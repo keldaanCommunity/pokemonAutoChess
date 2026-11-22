@@ -533,10 +533,15 @@ export function formatMessageRow(
         return t(`${ROW_KEY}.dig`, { where, found })
       }
       case Transfer.NPC_DIALOG: {
-        const o = p as { npc?: string; dialog?: string }
+        const o = p as { npc?: string; dialog?: string; price?: number }
         return t(`${ROW_KEY}.npc_dialog`, {
           npc: prettyName(String(o?.npc)),
-          dialog: o?.dialog ?? ""
+          dialog: o?.dialog
+            ? typedT(t)(`npc_dialog.${o.dialog}`, {
+                price: o.price,
+                defaultValue: prettyName(o.dialog)
+              })
+            : ""
         }).trim()
       }
       case Transfer.SHOW_EMOTE:
