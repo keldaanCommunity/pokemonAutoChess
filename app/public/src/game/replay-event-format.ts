@@ -188,9 +188,6 @@ function formatReplayEventRow(
     }
     case "region":
       return t(`${ROW_KEY}.region`, { region: mapName(t, String(a.map)) })
-    // a Normal-synergy scarf grant reads like any bench pickup, so reuse the shared "Got {{item}}" copy
-    case "scarf":
-      return t(`${ROW_KEY}.got_item`, { item: itemName(t, String(a.item)) })
     case "hatch":
       return t(`${ROW_KEY}.hatch`, { pkm: pkmName(t, String(a.pkm)) })
     case "evolve":
