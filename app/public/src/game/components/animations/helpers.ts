@@ -523,17 +523,21 @@ export const staticAnimation: AbilityAnimationMaker<{ x: number; y: number }> =
     }
 
     const delay = options.delay ?? args.delay ?? 0
-    scheduleAbilityStart(args.scene, delay, () => {
-      addAbilitySprite(
-        args.scene,
-        options.ability ?? args.ability,
-        args.ap,
-        [
-          options.x + (options?.positionOffset?.[0] ?? 0),
-          options.y + (options?.positionOffset?.[1] ?? 0)
-        ],
-        { ...options, rotation }
-      )
+    return new Promise<GameObjects.Sprite | null>((resolve) => {
+      scheduleAbilityStart(args.scene, delay, () => {
+        resolve(
+          addAbilitySprite(
+            args.scene,
+            options.ability ?? args.ability,
+            args.ap,
+            [
+              options.x + (options?.positionOffset?.[0] ?? 0),
+              options.y + (options?.positionOffset?.[1] ?? 0)
+            ],
+            { ...options, rotation }
+          )
+        )
+      })
     })
   }
 
