@@ -514,6 +514,8 @@ export const staticAnimation: AbilityAnimationMaker<{ x: number; y: number }> =
         args.positionY,
         args.flip
       )
+      coordinates[0] += options?.positionOffset?.[0] ?? 0
+      coordinates[1] += options?.positionOffset?.[1] ?? 0
       const coordinatesTarget = transformEntityCoordinates(
         args.targetX,
         args.targetY,
