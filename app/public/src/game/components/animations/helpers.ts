@@ -770,8 +770,8 @@ export const projectile: AbilityAnimationMaker<
 export const skyfall: AbilityAnimationMaker<TweenAnimationMakerOptions> =
   (options) => (args) => {
     return projectile({
-      ...options,
-      startCoords: [args.targetX, 9, false]
+      startCoords: [args.targetX, 9, false],
+      ...options
     })(args)
   }
 
