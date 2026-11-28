@@ -7,7 +7,7 @@ import type {
 import { distanceE } from "../../../../../utils/distance"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getBoardBounds, isBoardCellObject } from "./helpers"
+import { drawFourPointStar, getBoardBounds, isBoardCellObject } from "./helpers"
 
 const GATHER_DURATION = 180
 const MAX_STAGGER = 250
@@ -27,32 +27,6 @@ type WindPath = {
 }
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value))
-
-function drawStar(
-  graphics: Phaser.GameObjects.Graphics,
-  x: number,
-  y: number,
-  size: number,
-  color: number,
-  alpha: number
-) {
-  if (alpha <= 0) return
-  const point = (px: number, py: number) => new Phaser.Math.Vector2(px, py)
-  graphics.fillStyle(color, alpha)
-  graphics.fillPoints(
-    [
-      point(x, y - size),
-      point(x + size * 0.3, y - size * 0.3),
-      point(x + size, y),
-      point(x + size * 0.3, y + size * 0.3),
-      point(x, y + size),
-      point(x - size * 0.3, y + size * 0.3),
-      point(x - size, y),
-      point(x - size * 0.3, y - size * 0.3)
-    ],
-    true
-  )
-}
 
 export const fairyWindAnimation: AbilityAnimation = ({
   scene,
@@ -137,7 +111,7 @@ export const fairyWindAnimation: AbilityAnimation = ({
         mist.strokeEllipse(startX, startY, 74, 36)
         for (let i = 0; i < 4; i++) {
           const angle = (i / 4) * Math.PI * 2 + time * 0.008
-          drawStar(
+          drawFourPointStar(
             glints,
             startX + Math.cos(angle) * 38,
             startY + Math.sin(angle) * 20,
@@ -231,7 +205,7 @@ export const fairyWindAnimation: AbilityAnimation = ({
           const sparkleT = head - sparkle * 0.22
           if (sparkleT <= 0 || sparkleT < tail) continue
           const point = pointAt(sparkleT, sparkle ? -5 : 4)
-          drawStar(
+          drawFourPointStar(
             glints,
             point.x,
             point.y,
@@ -251,7 +225,7 @@ export const fairyWindAnimation: AbilityAnimation = ({
           mist.fillStyle(0xe4fff9, arrivalAlpha * 0.13)
           mist.fillEllipse(path.x, path.y, 34 + pulse * 14, 18 + pulse * 8)
           for (let sparkle = 0; sparkle < 3; sparkle++) {
-            drawStar(
+            drawFourPointStar(
               glints,
               path.x + (sparkle - 1) * 9,
               path.y -

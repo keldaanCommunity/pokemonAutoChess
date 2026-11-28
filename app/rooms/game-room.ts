@@ -120,7 +120,6 @@ import { pickRandomIn, shuffleArray } from "../utils/random"
 import { schemaValues } from "../utils/schemas"
 import {
   OnBuyPokemonCommand,
-  OnCancelTradeOfferCommand,
   OnDevCommand,
   OnDragDropCombineCommand,
   OnDragDropItemCommand,

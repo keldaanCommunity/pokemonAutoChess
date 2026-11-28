@@ -60,6 +60,32 @@ export function isBoardCellObject(
   )
 }
 
+export function drawFourPointStar(
+  graphics: GameObjects.Graphics,
+  x: number,
+  y: number,
+  size: number,
+  color: number,
+  alpha: number
+) {
+  if (alpha <= 0) return
+  const point = (px: number, py: number) => new Phaser.Math.Vector2(px, py)
+  graphics.fillStyle(color, alpha)
+  graphics.fillPoints(
+    [
+      point(x, y - size),
+      point(x + size * 0.3, y - size * 0.3),
+      point(x + size, y),
+      point(x + size * 0.3, y + size * 0.3),
+      point(x, y + size),
+      point(x - size * 0.3, y + size * 0.3),
+      point(x - size, y),
+      point(x - size * 0.3, y - size * 0.3)
+    ],
+    true
+  )
+}
+
 /** Interpolates packed RGB colors, rounding each channel to the nearest integer. */
 export function interpolateColor(from: number, to: number, t: number) {
   const a = Phaser.Display.Color.IntegerToColor(from)
