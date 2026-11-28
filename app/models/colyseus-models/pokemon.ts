@@ -19704,8 +19704,8 @@ export class Chespin extends Pokemon {
   hp = 60
   atk = 7
   speed = 41
-  def = 5
-  speDef = 3
+  def = 4
+  speDef = 2
   maxPP = 100
   range = 1
   skill = Ability.SPIKY_SHIELD
@@ -19719,8 +19719,8 @@ export class Quilladin extends Pokemon {
   hp = 120
   atk = 12
   speed = 41
-  def = 9
-  speDef = 5
+  def = 7
+  speDef = 4
   maxPP = 100
   range = 1
   skill = Ability.SPIKY_SHIELD

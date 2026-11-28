@@ -139,6 +139,7 @@ Climb Rainbow Peak, one synergy at a time! Finish at 1st place in a Classic game
 - Change Regidraco to be able to cast while not in melee range
 - Helping Hand now doubles all damage for 2 seconds instead of the damage of the next ability.
 - Drampa AP gain is now part of Dragon Pulse instead of a passive.
+- Nerf Chespin and Quilladin: DEF 5/9 → 4/7 ; SPE_DEF 3/5 → 2/4
 
 # Changes to Items
 
