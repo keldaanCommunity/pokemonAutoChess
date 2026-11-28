@@ -3099,7 +3099,7 @@
 		"GOLD_BOW": "지니게 한 포켓몬은 보드에 최대로 내보낼 수 있는 제한에서 카운트되지 않는다.",
 		"DAMP_ROCK": "RAIN 날씨 영향력 +3. RAIN가 내릴 때 같은 편은 매 초마다 PP를 2 회복한다.",
 		"ICY_ROCK": "SNOW 날씨 영향력 +3. SNOW이 내릴 때 같은 편은 FREEZE 상태에서 20% 빠르게 벗어나고 기본 공격이 [5,LK]% 확률로 상대를 FREEZE 상태로 만들 수 있다.",
-		"SMOOTH_ROCK": "SANDSTORM 날씨 영향력 +3. SANDSTORM이 불어올 때, 같은 편은 모래바람에 입는 데미지가 20% 감소하고 매 초마다 SPEED가 1씩 오른다.",
+		"SMOOTH_ROCK": "SANDSTORM 날씨 영향력 +3. SANDSTORM이 불어올 때, 같은 편은 모래바람에 입는 데미지가 1 감소하고 매 초마다 SPEED가 1씩 오른다.",
 		"BLACK_AUGURITE": "NIGHT 날씨 영향력 +3. NIGHT일 때, 같은 편이 입는 급소 데미지가 10% 감소하고 CRIT_CHANCE은 5% 오른다.",
 		"ELECTRIC_QUARTZ": "STORM 날씨 영향력 +3. STORM가 몰아칠 때, 같은 편이 낙뢰를 맞을 때 SHIELD를 50 획득하고, PARALYSIS 상태를 20% 빠르게 벗어난다.",
 		"FLOAT_STONE": "WINDY 날씨 영향력 +3. WINDY이 불어올 때 같은 편의 SPEED가 10 오른다.",

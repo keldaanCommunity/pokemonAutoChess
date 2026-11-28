@@ -3040,7 +3040,7 @@
 		"ICY_ROCK": "Cuenta por 3 para SNOW. Bajo SNOW, tu equipo se recupera de estar FREEZE un 20% más rápido y tiene un [5,LK]% adicional de FREEZE a sus oponentes con sus ataques.",
 		"SUN_STONE": "Cuenta por 3 para SUNNY. Bajo SUNNY, tu equipo recupera 5 HP cada 2 segundos y tiene un [5,LK]% adicional de causar BURN a sus oponentes con sus ataques.",
 		"HEAT_ROCK": "Cuenta por 3 para DROUGHT. Bajo DROUGHT, tu equipo gana 3 ATK y recibe un 20% menos de daño de BURN.",
-		"SMOOTH_ROCK": "Cuenta por 3 para SANDSTORM. Bajo SANDSTORM, tu equipo recibe un 20% menos de daño de arena y obtiene un 1 de SPEED cada segundo.",
+		"SMOOTH_ROCK": "Cuenta por 3 para SANDSTORM. Bajo SANDSTORM, tu equipo recibe un 1 menos de daño de arena y obtiene un 1 de SPEED cada segundo.",
 		"BLACK_AUGURITE": "Cuenta por 3 para NIGHT. Bajo NIGHT, tu equipo gana un 5% de CRIT_CHANCE y recibe 10% menos de daño crítico.",
 		"ELECTRIC_QUARTZ": "Cuenta por 3 para STORM. Bajo STORM, tu equipo gana 50 SHIELD cuando es golpeado por truenos y se recupera de PARALYSIS un 20% más rápido.",
 		"FLOAT_STONE": "Cuenta por 3 para WINDY. Bajo WINDY, tu equipo gana un 10 de SPEED adicional.",

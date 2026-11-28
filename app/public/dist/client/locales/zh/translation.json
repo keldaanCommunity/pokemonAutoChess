@@ -3103,7 +3103,7 @@
 		"ICY_ROCK": "计为3只生成SNOW所需的宝可梦。在SNOW中，我方所有宝可梦解除FREEZE耗时减少20%，且攻击使敌方宝可梦陷入FREEZE的概率提升[5,LK]%。",
 		"SUN_STONE": "计为3只生成ZENITH所需的宝可梦。在ZENITH中，我方所有宝可梦每2秒恢复5点HP，且攻击使敌方宝可梦陷入BURN的概率提升5%。",
 		"HEAT_ROCK": "计为3只生成DROUGHT所需的宝可梦。在DROUGHT中，我方所有宝可梦因BURN受到的伤害减少20%，且提升3点ATK。",
-		"SMOOTH_ROCK": "计为3只生成SANDSTORM所需的宝可梦。在SANDSTORM中，我方所有宝可梦受到的沙暴伤害减少20%，且每秒提升1点SPEED。",
+		"SMOOTH_ROCK": "计为3只生成SANDSTORM所需的宝可梦。在SANDSTORM中，我方所有宝可梦受到的沙暴伤害减少1，且每秒提升1点SPEED。",
 		"BLACK_AUGURITE": "计为3只生成NIGHT所需的宝可梦。在NIGHT中，我方所有宝可梦提升5%的CRIT_CHANCE，受到的CRIT_POWER减少10%。",
 		"ELECTRIC_QUARTZ": "计为3只生成STORM所需的宝可梦。在STORM中，我方所有宝可梦被雷击时获得50点SHIELD，且解除PARALYSIS耗时减少20%。",
 		"FLOAT_STONE": "计为3只生成WINDY所需的宝可梦。在WINDY中，我方所有宝可梦提升10点SPEED。",

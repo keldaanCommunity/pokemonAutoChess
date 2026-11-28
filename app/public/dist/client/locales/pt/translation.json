@@ -3093,7 +3093,7 @@
 		"ICY_ROCK": "Conta como 3 para SNOW. Sob o efeito de SNOW, sua equipe se recupera de FREEZE 20% mais rápido e tem [5,LK]% de chance adicional de causar FREEZE em seus oponentes com seus ataques.",
 		"SUN_STONE": "Conta como 3 para ZENITH. Sob o efeito de ZENITH, seus Pokémon recuperam +5 HP a cada 2 segundos e têm 5% de chance adicional de causar BURN com seus ataques.",
 		"HEAT_ROCK": "Conta como 3 para DROUGHT. Sob o efeito de DROUGHT, sua equipe recebe +3 ATK e recebe 20% menos dano de BURN.",
-		"SMOOTH_ROCK": "Conta como 3 para SANDSTORM. Sob o efeito de SANDSTORM, sua equipe recebe 20% menos dano de tempestade de areia e ganha +1 SPEED por segundo.",
+		"SMOOTH_ROCK": "Conta como 3 para SANDSTORM. Sob o efeito de SANDSTORM, sua equipe recebe 1 menos dano de tempestade de areia e ganha +1 SPEED por segundo.",
 		"BLACK_AUGURITE": "Conta como 3 para NIGHT. Sob o efeito de NOITE, sua equipe recebe +5% CRIT_CHANCE e recebe 10% menos dano crítico.",
 		"ELECTRIC_QUARTZ": "Conta como 3 para STORM. Sob o efeito de STORM, sua equipe recebe 50 SHIELD ao ser atingida por um raio e se recupera 20% mais rápido de PARALYSIS.",
 		"FLOAT_STONE": "Conta como 3 para WINDY. Sob o efeito de WINDY, sua equipe recebe +10 SPEED.",

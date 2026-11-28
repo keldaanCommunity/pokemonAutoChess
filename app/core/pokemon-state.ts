@@ -946,7 +946,7 @@ export default abstract class PokemonState {
         let sandstormDamage = WeatherConfigs.SANDSTORM.damagePerSecond
         const nbSmoothRocks = player ? count(player.items, Item.SMOOTH_ROCK) : 0
         if (nbSmoothRocks > 0) {
-          sandstormDamage -= sandstormDamage * (20 / 100) * nbSmoothRocks
+          sandstormDamage = min(0)(sandstormDamage - nbSmoothRocks)
           pokemon.addSpeed(nbSmoothRocks, pokemon, 0, false)
         }
         if (

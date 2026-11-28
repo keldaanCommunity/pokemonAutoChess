@@ -71,6 +71,7 @@ Climb Rainbow Peak, one synergy at a time! Finish at 1st place in a Classic game
 - A GOURMET GROUND Pokémon can now dig and cook in the same stage. The cooking will be delayed until the Pokémon is done digging.
 - Buff FLYING: now dodges the damage that would have dropped them below the HP threshold. Flying 8 Skydive damage: 150 → 200% of ATK
 - Buff Monster 8. New effect: When knocking out the last enemy on the board, permanently gain 3 ATK, 10 AP and 10 max HP. (thanks to tegberen)
+- Nerf SANDSTORM weather: 5 → 3 SPECIAL per second ; Smooth Rock reduces damage by ~~20%~~ 1 damage.
 - Synergies now have a more consistent order accross all places where they are displayed (synergy menu, game history, post-game screen, etc.). The order is based on the synergy level, then in case of tie on the synergy tier, then in case of tie on the amount of Pokémon representing that synergy. This order is also used to clarify the determination of some divergent evolutions (e.g. Meowstic, Gallade/Gardevoir) and some passives (Arceus, Kecleon).
 
 # Changes to Pokemon & Abilities
