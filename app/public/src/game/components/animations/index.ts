@@ -1,5 +1,6 @@
 export { accelerockAnimation } from "./accelerock"
 export { aquaJetAnimation } from "./aqua-jet"
+export { aquaRingAnimation } from "./aqua-ring"
 export { aquaSwirlAnimation } from "./aqua-swirl"
 export { auroraBeamAnimation } from "./aurora-beam"
 export { auroraVeilAnimation } from "./aurora-veil"
