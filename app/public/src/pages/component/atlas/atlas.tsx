@@ -35,6 +35,7 @@ import { isReplayRoom } from "../../../game/replay-room-id"
 import { selectConnectedPlayer, useAppSelector } from "../../../hooks"
 import { pickAtlasNode, rooms } from "../../../network"
 import store from "../../../stores"
+import { getGameScene } from "../../game"
 import { playSound, SOUNDS } from "../../utils/audio"
 import { addIconsToDescription } from "../../utils/descriptions"
 import { cc } from "../../utils/jsx"
@@ -82,7 +83,11 @@ export function Atlas({ origin = "game" }: { origin?: "game" | "wiki" }) {
   const canRemoveNodes = origin === "wiki"
 
   const handleNodeClick = (nodeId: AtlasNodeId) => {
-    if (origin === "game" && isReplayRoom(rooms.game)) return
+    if (
+      origin === "game" &&
+      (isReplayRoom(rooms.game) || getGameScene()?.spectate)
+    )
+      return
     if (unlockedNodes.has(nodeId)) {
       if (canRemoveNodes && nodeId !== "root") {
         setDemoUnlockedNodes((prev) => {
