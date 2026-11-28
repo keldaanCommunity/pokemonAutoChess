@@ -707,11 +707,7 @@ export default class Simulation extends Schema implements ISimulation {
             )
             if (ally && ally.team === pokemon.team) {
               ally.addShield(Math.ceil(0.2 * ally.maxHP), ally, 0, false)
-              ally.status.triggerRuneProtect(
-                5000,
-                ally,
-                pokemon as PokemonEntity
-              )
+              ally.status.triggerSafeguard(5000, ally, pokemon as PokemonEntity)
             }
           })
         }
@@ -1277,7 +1273,7 @@ export default class Simulation extends Schema implements ISimulation {
             false
           )
           pokemon.addAbilityPower(abilityPower, pokemon, 0, false)
-          pokemon.status.triggerRuneProtect(
+          pokemon.status.triggerSafeguard(
             safeguardDurationSeconds * 1000,
             pokemon,
             pokemon
@@ -1312,7 +1308,7 @@ export default class Simulation extends Schema implements ISimulation {
             false
           )
           pokemon.addAbilityPower(abilityPower, pokemon, 0, false)
-          pokemon.status.triggerRuneProtect(
+          pokemon.status.triggerSafeguard(
             safeguardDurationSeconds * 1000,
             pokemon,
             pokemon

@@ -47,7 +47,7 @@ export class DreamEaterStrategy extends AbilityStrategy {
         ) as PokemonEntity[])
       ].find(
         (e) =>
-          !e.status.runeProtect &&
+          !e.status.safeguard &&
           !e.status.skydiving &&
           !e.effects.has(EffectEnum.IMMUNITY_SLEEP) &&
           e.status.ccCooldown <= 0

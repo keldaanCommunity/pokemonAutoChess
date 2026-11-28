@@ -222,7 +222,7 @@ class GameContainer {
       "psychicField",
       "resurrection",
       "resurrecting",
-      "runeProtect",
+      "safeguard",
       "silence",
       "sleep",
       "spikeArmor",

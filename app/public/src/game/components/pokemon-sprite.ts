@@ -115,7 +115,7 @@ export default class PokemonSprite extends DraggableObject {
   poison: GameObjects.Sprite | undefined
   protect: GameObjects.Sprite | undefined
   resurrection: GameObjects.Sprite | undefined
-  runeProtect: GameObjects.Sprite | undefined
+  safeguard: GameObjects.Sprite | undefined
   reflectShield: GameObjects.Sprite | undefined
   electricField: GameObjects.Sprite | undefined
   psychicField: GameObjects.Sprite | undefined
@@ -1050,8 +1050,8 @@ export default class PokemonSprite extends DraggableObject {
     if (pokemon.status.resurrection) {
       this.addResurrection()
     }
-    if (pokemon.status.runeProtect && pokemon.passive !== Passive.INANIMATE) {
-      this.addRuneProtect()
+    if (pokemon.status.safeguard && pokemon.passive !== Passive.INANIMATE) {
+      this.addSafeguard()
     }
     if (pokemon.status.spikeArmor) {
       this.addReflectShieldAnim()
@@ -1489,20 +1489,20 @@ export default class PokemonSprite extends DraggableObject {
     }
   }
 
-  addRuneProtect() {
-    if (!this.runeProtect) {
-      this.runeProtect = this.scene.add
+  addSafeguard() {
+    if (!this.safeguard) {
+      this.safeguard = this.scene.add
         .sprite(0, -40, "status", "SAFEGUARD/000.png")
         .setScale(2)
-      this.runeProtect.anims.play("SAFEGUARD")
-      this.add(this.runeProtect)
+      this.safeguard.anims.play("SAFEGUARD")
+      this.add(this.safeguard)
     }
   }
 
-  removeRuneProtect() {
-    if (this.runeProtect) {
-      this.remove(this.runeProtect, true)
-      this.runeProtect = undefined
+  removeSafeguard() {
+    if (this.safeguard) {
+      this.remove(this.safeguard, true)
+      this.safeguard = undefined
     }
   }
 

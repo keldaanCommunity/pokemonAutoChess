@@ -527,7 +527,7 @@ export class DebugScene extends Phaser.Scene {
       this.pokemonSprite.removeBlinded()
       this.pokemonSprite.removeArmorReduction()
       this.pokemonSprite.removeCharm()
-      this.pokemonSprite.removeRuneProtect()
+      this.pokemonSprite.removeSafeguard()
       this.pokemonSprite.removePossessed()
       this.pokemonSprite.removeReflectShieldAnim()
       this.pokemonSprite.removeFlinch()
@@ -593,7 +593,7 @@ export class DebugScene extends Phaser.Scene {
         this.pokemonSprite.addCurse()
       }
       if (status == Status.SAFEGUARD) {
-        this.pokemonSprite.addRuneProtect()
+        this.pokemonSprite.addSafeguard()
       }
       if (status == Status.RAGE) {
         this.pokemonSprite.addRageEffect()

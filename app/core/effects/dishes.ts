@@ -31,7 +31,7 @@ export const DishEffects: Record<(typeof Dishes)[number], Effect[]> = {
   ],
   [Item.BALM_MUSHROOM]: [
     new OnSpawnEffect((entity) => {
-      entity.status.triggerRuneProtect(30000, entity, entity)
+      entity.status.triggerSafeguard(30000, entity, entity)
       entity.addSpeed(30, entity, 0, false)
       entity.effects.add(EffectEnum.BALM_MUSHROOM)
       entity.effectsSet.add(
@@ -145,7 +145,7 @@ export const DishEffects: Record<(typeof Dishes)[number], Effect[]> = {
   ],
   [Item.HERBA_MYSTICA_SALTY]: [
     new OnSpawnEffect((entity) => {
-      entity.status.triggerRuneProtect(FIGHTING_PHASE_DURATION, entity, entity)
+      entity.status.triggerSafeguard(FIGHTING_PHASE_DURATION, entity, entity)
     })
   ],
   [Item.HONEY]: [],
@@ -215,7 +215,7 @@ export const DishEffects: Record<(typeof Dishes)[number], Effect[]> = {
   ],
   [Item.ROCK_SALT]: [
     new OnSpawnEffect((entity) => {
-      entity.status.triggerRuneProtect(10000, entity, entity)
+      entity.status.triggerSafeguard(10000, entity, entity)
       entity.addShield(0.2 * entity.maxHP, entity, 0, false)
     })
   ],

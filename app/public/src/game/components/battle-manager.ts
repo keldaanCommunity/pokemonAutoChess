@@ -334,11 +334,11 @@ export default class BattleManager {
         } else {
           pkm.removeFlinch()
         }
-      } else if (field === "runeProtect") {
-        if (pokemon.status.runeProtect) {
-          pkm.addRuneProtect()
+      } else if (field === "safeguard") {
+        if (pokemon.status.safeguard) {
+          pkm.addSafeguard()
         } else {
-          pkm.removeRuneProtect()
+          pkm.removeSafeguard()
         }
       } else if (field === "curse") {
         if (pokemon.status.curse) {

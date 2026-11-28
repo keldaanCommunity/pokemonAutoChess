@@ -494,7 +494,7 @@ export interface IStatus {
   possessed: boolean
   blinded: boolean
   armorReduction: boolean
-  runeProtect: boolean
+  safeguard: boolean
   electricField: boolean
   psychicField: boolean
   grassField: boolean
