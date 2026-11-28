@@ -13,6 +13,7 @@ import {
   createFlushController
 } from "./recorder-flush-core"
 import type { ReplayFileInfo } from "./recorder-worker-core"
+import { packForDownload } from "./replay-codec"
 import {
   deriveFinalRank,
   ensureReplayTrailer,
@@ -168,13 +169,20 @@ function getWorker(): Worker {
   return worker
 }
 
-// browser download of the .colreplay bytes; filename from recordedAt
-function triggerBrowserDownload(buf: BufferSource, recordedAt: string): void {
-  const blob = new Blob([buf], { type: "application/octet-stream" })
+// browser download: a .paczd if compress and the pack checks out, else the .colreplay
+async function triggerBrowserDownload(
+  raw: Uint8Array<ArrayBuffer>,
+  recordedAt: string,
+  compress: boolean
+): Promise<void> {
+  const { bytes, packed } = compress
+    ? await packForDownload(raw)
+    : { bytes: raw, packed: false }
+  const blob = new Blob([bytes], { type: "application/octet-stream" })
   const url = URL.createObjectURL(blob)
   const a = document.createElement("a")
   a.href = url
-  a.download = `replay-${recordedAt.replace(/[:.]/g, "-")}.colreplay`
+  a.download = `replay-${recordedAt.replace(/[:.]/g, "-")}.${packed ? "paczd" : "colreplay"}`
   document.body.appendChild(a)
   a.click()
   a.remove()
@@ -397,7 +405,8 @@ export async function getStoredReplayInfo(
 // flush the in-memory tail, fetch the assembled OPFS file, and download it; no main-thread encode
 export async function downloadReplay(
   room: Room,
-  _viewerUid: string
+  _viewerUid: string,
+  compress: boolean
 ): Promise<void> {
   if (!room || isReplayRoom(room)) return
   await controller.drain(room.roomId) // persist and ack every captured frame before reading the file
@@ -409,7 +418,7 @@ export async function downloadReplay(
     new Uint8Array(buf),
     pendingSummary ?? captureSummary()
   )
-  triggerBrowserDownload(bytes, recordedAt)
+  await triggerBrowserDownload(bytes, recordedAt, compress)
 }
 
 // list OPFS recordings newest first; resolves [] if the worker can't enumerate
@@ -433,11 +442,13 @@ export async function loadStoredReplay(
 
 export async function downloadStoredReplay(
   roomId: string,
-  recordedAt: string | null
+  recordedAt: string | null,
+  compress: boolean
 ): Promise<void> {
-  triggerBrowserDownload(
-    await fetchReplayBytes(roomId),
-    recordedAt ?? new Date().toISOString()
+  await triggerBrowserDownload(
+    new Uint8Array(await fetchReplayBytes(roomId)),
+    recordedAt ?? new Date().toISOString(),
+    compress
   )
 }
 

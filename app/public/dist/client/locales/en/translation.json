@@ -4353,6 +4353,7 @@
 			"open_file": "Open a file",
 			"keep_before": "Keep",
 			"keep_after": "most recent",
+			"compress_downloads": "Compress downloads (.paczd)",
 			"loading": "Loading saved replays…",
 			"empty": "No replays are saved in this browser yet.",
 			"empty_on": "They'll appear here after you finish a game.",
@@ -4487,6 +4488,9 @@
 			"version": "This replay was recorded on game version {{recorded}}; you're running {{running}}. Some of it may not play back correctly.",
 			"serializer": "This replay was recorded with a different state format ({{recorded}} vs {{running}}). Some of it may not play back correctly.",
 			"build": "This replay was recorded on a different build of {{version}} ({{recorded}} vs {{running}}). Some of it may not play back correctly."
+		},
+		"paczd": {
+			"unreadable": "This .paczd file can't be opened."
 		}
 	},
 	"confirm_leave_game": "Do you want to leave the game ?",
