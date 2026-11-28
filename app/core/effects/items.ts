@@ -1097,6 +1097,19 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
     })
   ],
 
+  [Item.DIRE_HIT]: [
+    new OnItemGainedEffect((pokemon) => {
+      pokemon.status.triggerPoison(
+        300000,
+        pokemon as PokemonEntity,
+        pokemon as PokemonEntity
+      )
+    }),
+    new OnItemLostInCombatEffect((pokemon) => {
+      pokemon.status.poisonCooldown = 0
+    })
+  ],
+
   [Item.MUSCLE_BAND]: [
     new OnDamageReceivedEffect(({ pokemon, damage }) => {
       if (pokemon.count.muscleBandCount < 20 && damage > 0) {

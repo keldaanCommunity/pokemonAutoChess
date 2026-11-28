@@ -3633,7 +3633,7 @@
 		"PURPLE_NECTAR": "Can be given to Oricorio to switch to Sensu Style",
 		"YELLOW_NECTAR": "Can be given to Oricorio to switch to Pom Pom Style",
 		"RED_NECTAR": "Can be given to Oricorio to switch to Baile Style",
-		"DIRE_HIT": "A powerful steroid with some side effects, such as changing skin color.",
+		"DIRE_HIT": "A powerful steroid with some side effects, such as inflicting POISONED to the holder and changing skin color.",
 		"DUBIOUS_DISC": "Holder gains one of those bonuses randomly ON_ATTACK: +5 SPEED, +3 ATK, +5% CRIT_CHANCE, +10% CRIT_POWER",
 		"EJECT_BUTTON": "Once below 30% HP, holder is ejected in the sky and falls on the furthest enemy, dealing [100,SP] SPECIAL",
 		"GRIP_CLAW": "Holder has [30,LK]% chance to inflict LOCKED for 5 seconds to both the attacker and the target ON_ATTACK at close range.",
