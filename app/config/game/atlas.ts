@@ -18,9 +18,9 @@ const nodes = {
     encounter: TownEncounters.CROAGUNK,
     position: rotToXY(-150, 10 * D)
   },
-  meowth: {
+  wobbuffet: {
     type: "encounter",
-    encounter: TownEncounters.MEOWTH,
+    encounter: TownEncounters.WOBBUFFET,
     position: rotToXY(-30, 10 * D)
   },
   lapras: {
@@ -50,9 +50,9 @@ const nodes = {
     encounter: TownEncounters.KECLEON,
     position: rotToXY(180, 17 * D)
   },
-  wobbuffet: {
+  meowth: {
     type: "encounter",
-    encounter: TownEncounters.WOBBUFFET,
+    encounter: TownEncounters.MEOWTH,
     position: rotToXY(240, 17 * D)
   },
   kingambit: {
@@ -275,7 +275,7 @@ const nodes = {
   },
   atlas_item10: {
     type: "item",
-    item: Item.STAR_PIECE,
+    item: Item.GOLD_MASK,
     position: rotToXY(270, 45 * D)
   },
 
@@ -286,7 +286,7 @@ const nodes = {
   },
   atlas_item11: {
     type: "item",
-    item: Item.GOLD_MASK,
+    item: Item.STAR_PIECE,
     position: rotToXY(300, 45 * D)
   },
 
@@ -311,17 +311,17 @@ const nodes = {
 
 const connections = [
   { from: "root", to: "croagunk" },
-  { from: "root", to: "meowth" },
+  { from: "root", to: "wobbuffet" },
   { from: "root", to: "lapras" },
 
-  { from: "meowth", to: "kingambit" },
-  { from: "meowth", to: "makuhita" },
+  { from: "wobbuffet", to: "kingambit" },
+  { from: "wobbuffet", to: "makuhita" },
 
   { from: "lapras", to: "marowak" },
   { from: "lapras", to: "duskull" },
 
   { from: "croagunk", to: "kecleon" },
-  { from: "croagunk", to: "wobbuffet" },
+  { from: "croagunk", to: "meowth" },
 
   { from: "makuhita", to: "chimecho" },
   { from: "makuhita", to: "legendary1" },
@@ -339,9 +339,9 @@ const connections = [
   { from: "kecleon", to: "legendary4" },
   { from: "kecleon", to: "xatu" },
 
-  { from: "wobbuffet", to: "celebi" },
-  { from: "wobbuffet", to: "legendary5" },
-  { from: "wobbuffet", to: "munchlax" },
+  { from: "meowth", to: "celebi" },
+  { from: "meowth", to: "legendary5" },
+  { from: "meowth", to: "munchlax" },
 
   { from: "kingambit", to: "kangaskhan" },
   { from: "kingambit", to: "legendary6" },
