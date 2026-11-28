@@ -59,7 +59,7 @@
 .game-experience {
   width: 12vw;
   display: grid;
-  grid-template: 32px 1fr 1fr / 3vw 1fr;
+  grid-template: 1fr 1fr 1fr / 3vw 1fr;
   gap: 0.25em 0.5em;
   align-items: center;
   text-align: center;
@@ -67,6 +67,11 @@
 
 .game-experience > span {
   color: var(--color-fg-primary);
+}
+
+.game-experience .my-progress {
+  margin: 0 4px;
+  height: 32px;
 }
 
 .game-rarity-percentage.my-box {

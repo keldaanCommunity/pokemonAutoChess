@@ -3,6 +3,7 @@ import { Tooltip } from "react-tooltip"
 import { RarityColor, RarityProbabilityPerLevel } from "../../../../../config"
 import { Rarity } from "../../../../../types/enum/Game"
 import { useAppSelector } from "../../../hooks"
+import { cc } from "../../utils/jsx"
 import { Box } from "../box/box"
 import "./game-rarity-percentage.css"
 
@@ -68,16 +69,14 @@ export default function GameRarityPercentage() {
                     </td>
                     {RarityTiers.map((rarity, index) => (
                       <td
-                        style={{
-                          color:
+                        className={cc({
+                          increasing:
+                            RarityProbabilityPerLevel[level + 1][index] >
+                            RarityProbabilityPerLevel[level][index],
+                          decreasing:
                             RarityProbabilityPerLevel[level + 1][index] <
                             RarityProbabilityPerLevel[level][index]
-                              ? "#e76e55"
-                              : RarityProbabilityPerLevel[level + 1][index] >
-                                  RarityProbabilityPerLevel[level][index]
-                                ? "#92cc41"
-                                : "white"
-                        }}
+                        })}
                       >
                         {Math.round(
                           RarityProbabilityPerLevel[level + 1][index] * 100
