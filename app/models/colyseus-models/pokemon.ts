@@ -21554,7 +21554,7 @@ export class OricorioBaile extends Pokemon {
   speed = 60
   def = 7
   speDef = 7
-  maxPP = 100
+  maxPP = 85
   range = 2
   skill = Ability.REVELATION_DANCE
   passive = Passive.NECTAR
@@ -21581,7 +21581,7 @@ export class OricorioPomPom extends Pokemon {
   speed = 60
   def = 7
   speDef = 7
-  maxPP = 100
+  maxPP = 85
   range = 2
   skill = Ability.REVELATION_DANCE
   passive = Passive.NECTAR
@@ -21608,7 +21608,7 @@ export class OricorioPaU extends Pokemon {
   speed = 60
   def = 7
   speDef = 7
-  maxPP = 100
+  maxPP = 85
   range = 2
   skill = Ability.REVELATION_DANCE
   passive = Passive.NECTAR
@@ -21631,7 +21631,7 @@ export class OricorioSensu extends Pokemon {
   speed = 60
   def = 7
   speDef = 7
-  maxPP = 100
+  maxPP = 85
   range = 2
   skill = Ability.REVELATION_DANCE
   passive = Passive.NECTAR

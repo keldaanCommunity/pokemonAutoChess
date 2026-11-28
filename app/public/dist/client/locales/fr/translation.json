@@ -2348,7 +2348,7 @@
 		"SWARM": "Une copie d'un Pokémon BUG sort du nid pour rejoindre votre banc. La rareté du Pokémon augmente à chaque fois que cela se produit.",
 		"FLING": "Lors du lancer de BALL, tous les ennemis entre le lanceur et le receveur reçoivent [30,30,30,100,SP]% de la SPEED du lanceur en SPECIAL. S'il n'a pas la balle, le lanceur saute dans un coin du terrain et obtient une nouvelle BALL.",
 		"DEFAULT": " ",
-		"REVELATION_DANCE": "Réalise une danse qui envoie des plumes sur les emplacements ADJACENT. Les ennemis touchés subissent [15,30,50,80,SP] SPECIAL et les alliés reçoivent un bonus dépendant du style du pokémon:\n- Style Flamenco: [3,6,10,15,SP] SPEED\n- Style Pom-Pom: [2,4,6,10,SP] ATK\n- Style Hula: [2,4,6,10,SP] SPE_DEF\n- Style Buyō: [15,30,50,80,SP] SHIELD ",
+		"REVELATION_DANCE": "Réalise une danse qui envoie des plumes sur les emplacements ADJACENT. Les ennemis touchés subissent [15,30,50,80,SP] SPECIAL et les alliés reçoivent un bonus dépendant du style du pokémon:\n- Style Flamenco: [3,6,10,15,SP] SPEED\n- Style Pom-Pom: [2,4,6,10,SP] ATK\n- Style Hula: [2,4,6,10,SP] SPE_DEF\n- Style Buyō: [10,20,40,80,SP] SHIELD ",
 		"THUNDERCLAP_PRESS": "La cible subit un plaquage électrique et est repoussée au loin. Pikachu et la cible de l'attaque subissent ensuite PARALYSIS pendant 4 secondes et [20,40,80,160,SP] SPECIAL.",
 		"DRAGON_RAGE": "Obtient [15,30,45,60,SP] SHIELD. Chaque seconde durant les 6 prochaines secondes, reçoit [5,10,15,20] SHIELD de plus et inflige [5,10,15,20,SP] SPECIAL aux ennemis ADJACENT. Quand la capacité arrive à son terme, consomme le SHIELD restant et soigne le pokemon de 40% de ce montant."
 	},
