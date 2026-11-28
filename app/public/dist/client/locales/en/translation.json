@@ -5859,7 +5859,7 @@
 		},
 		"keystone_description": {
 			"legendary": "A random legendary will be put in this node, based on the portal you took at stage 20, your region and your dominant synergies.",
-			"awakening": "Allow two reach level 10. All common and uncommon 1 STAR Pokémon on your board evolve immediately.",
+			"awakening": "Allow to reach level 10. All common and uncommon Pokémon on your board evolve immediately if they can.",
 			"gigantamax": "Pokémon that can gigantamax and hold a DYNAMAX_BAND will increase their HP by 400% instead of 200%"
 		},
 		"condition": {
