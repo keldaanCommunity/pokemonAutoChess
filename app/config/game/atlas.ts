@@ -126,6 +126,7 @@ const nodes = {
   celebi: {
     type: "encounter",
     encounter: TownEncounters.CELEBI,
+    shiny: true,
     position: rotToXY(220, 27 * D)
   },
   munchlax: {

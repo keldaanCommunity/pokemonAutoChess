@@ -18,6 +18,7 @@ import { canMegaEvolve } from "../../../../../core/evolution-logic/mega-evolutio
 import {
   type AtlasNode,
   type Emera,
+  type EncounterNode,
   isLegendaryNode
 } from "../../../../../types/atlas"
 import {
@@ -339,7 +340,7 @@ function Node({
       {/* Encounter Icon */}
       {node.type === "encounter" && (
         <image
-          href={getPortraitSrc(PkmIndex[node.encounter])}
+          href={getPortraitSrc(PkmIndex[node.encounter], node.shiny)}
           height="40"
           width="40"
           transform="translate(-20 -20)"
@@ -524,7 +525,10 @@ function AtlasNodeDetail({
     title: string | null = null,
     description: string = node.type
   if (node.type === "encounter") {
-    portrait = { index: PkmIndex[node.encounter] }
+    portrait = {
+      index: PkmIndex[node.encounter],
+      shiny: (node as EncounterNode).shiny
+    }
     title = t(`pkm.${node.encounter}`)
     description = t(`atlas.encounter.${node.encounter}`)
   } else if (node.type === "start") {
