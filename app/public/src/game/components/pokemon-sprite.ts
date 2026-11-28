@@ -565,7 +565,12 @@ export default class PokemonSprite extends DraggableObject {
         let animationCompleted = false
         let completionTimer: Phaser.Time.TimerEvent | undefined
         const completeIfReady = () => {
-          if (!projectileArrived || !animationCompleted || completionTimer) {
+          if (
+            !this.scene ||
+            !projectileArrived ||
+            !animationCompleted ||
+            completionTimer
+          ) {
             return
           }
 
