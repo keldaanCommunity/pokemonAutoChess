@@ -2170,6 +2170,9 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
           pokemon.addPP(20, pokemon, 0, false)
           pokemon.effectsSet.add(blueBuffOnAttackEffect)
         }
+        if(pinkBuff && redBuff && goldBuff && greenBuff && blueBuff){
+          pokemon.status.triggerRuneProtect(5000, pokemon, pokemon)
+        }
       }
     }),
     new OnItemLostInCombatEffect((pokemon) => {

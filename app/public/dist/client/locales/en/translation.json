@@ -3319,7 +3319,7 @@
 		"RARE_CANDY": "Immediately make a Pokémon evolve. Can only be given to Pokémon that can evolve, and reduce its sell price to its previous tier.",
 		"GOLD_MASK": "At the start of the fight, spawn 3 Pokémon that share a type with the holder. Rarity and tier scale with stage level.",
 		"STAR_PIECE": "Gives the holder one additional STAR, which increases the power of their ability.",
-		"LOOPLET": "Each EMERA sealed in the looplet through the Atlas grants additional stats and effects to the holder.",
+		"LOOPLET": "Each EMERA sealed in the looplet through the Atlas grants additional stats and effects to the holder. If fully sealed, gives SAFEGUARD for 5 seconds when combat begins.",
 		"MEGA_STONE": "Allows you to mega evolve a pokémon. $t(atlas.pokemon_that_can_mega_evolve)",
 		"REPEAT_BALL": "Each time you spend gold on a reroll, gain 1 free reroll. After lots of rerolls, you may encounter powerful Pokémon in your shop.",
 		"GOLD_BOW": "The holder does not count for team size limit.",
