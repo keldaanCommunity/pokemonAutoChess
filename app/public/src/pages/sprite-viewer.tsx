@@ -59,6 +59,7 @@ export function SpriteDebug() {
     scenario.targetMode
   )
   const [customTarget, setCustomTarget] = useState(scenario.customTarget)
+  const [dash, setDash] = useState(scenario.dash ?? null)
   const [flip, setFlip] = useState(scenario.flip)
   const [payloadText, setPayloadText] = useState(
     JSON.stringify(scenario.data, null, 2)
@@ -98,11 +99,12 @@ export function SpriteDebug() {
     () => ({
       caster,
       target,
+      dash,
       flip,
       data: payload,
       ability: hyperBeam ? Ability.HYPER_BEAM : undefined
     }),
-    [caster, target, flip, payload, hyperBeam]
+    [caster, target, dash, flip, payload, hyperBeam]
   )
   const payloadDirty = payloadText !== JSON.stringify(payload, null, 2)
   const shareUrl = useMemo(
@@ -117,6 +119,7 @@ export function SpriteDebug() {
         caster,
         targetMode,
         customTarget,
+        dash,
         flip,
         map,
         weather,
@@ -127,6 +130,7 @@ export function SpriteDebug() {
       animationType,
       caster,
       customTarget,
+      dash,
       flip,
       hyperBeam,
       map,
@@ -161,7 +165,16 @@ export function SpriteDebug() {
   }
 
   const applyPreset = (preset: AbilityPreviewPreset) => {
-    const data = createAbilityPreviewPreset(preset, caster, target)
+    const data = createAbilityPreviewPreset(
+      preset,
+      preset === "allies" && dash ? dash : caster,
+      target
+    )
+    if (preset === "allies" && dash && Array.isArray(data.allies)) {
+      data.allies = data.allies.filter(
+        (cell) => cell.x !== caster.x || cell.y !== caster.y
+      )
+    }
     setPayloadText(JSON.stringify(data, null, 2))
     setPayload(data)
     setPayloadError("")
@@ -343,289 +356,390 @@ export function SpriteDebug() {
             </select>
           </div>
           <div className="sprite-viewer-controls my-box">
-            <div className="sprite-viewer-control-row">
-              <label htmlFor="preview-caster-x">Caster X</label>
-              <select
-                id="preview-caster-x"
-                value={caster.x}
-                onChange={(e) =>
-                  setCaster({ ...caster, x: +e.currentTarget.value })
-                }
-              >
-                {Array.from({ length: BOARD_WIDTH }, (_, x) => (
-                  <option key={x} value={x}>
-                    {x}
-                  </option>
-                ))}
-              </select>
-              <label htmlFor="preview-caster-y">Y</label>
-              <select
-                id="preview-caster-y"
-                value={caster.y}
-                onChange={(e) =>
-                  setCaster({ ...caster, y: +e.currentTarget.value })
-                }
-              >
-                {Array.from({ length: BOARD_HEIGHT }, (_, y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-              <label htmlFor="preview-target-mode">Selected target</label>
-              <select
-                id="preview-target-mode"
-                value={targetMode}
-                onChange={(e) =>
-                  setTargetMode(e.currentTarget.value as typeof targetMode)
-                }
-              >
-                <option value="auto">Auto</option>
-                <option value="custom">Custom</option>
-                <option value="none">None</option>
-              </select>
-              <label htmlFor="preview-target-x">X</label>
-              <select
-                id="preview-target-x"
-                disabled={targetMode === "none"}
-                value={target?.x ?? customTarget.x}
-                onChange={(e) => {
-                  setCustomTarget({
-                    x: +e.currentTarget.value,
-                    y: target?.y ?? customTarget.y
-                  })
-                  setTargetMode("custom")
-                }}
-              >
-                {Array.from({ length: BOARD_WIDTH }, (_, x) => (
-                  <option key={x} value={x}>
-                    {x}
-                  </option>
-                ))}
-              </select>
-              <label htmlFor="preview-target-y">Y</label>
-              <select
-                id="preview-target-y"
-                disabled={targetMode === "none"}
-                value={target?.y ?? customTarget.y}
-                onChange={(e) => {
-                  setCustomTarget({
-                    x: target?.x ?? customTarget.x,
-                    y: +e.currentTarget.value
-                  })
-                  setTargetMode("custom")
-                }}
-              >
-                {Array.from({ length: BOARD_HEIGHT }, (_, y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-              <label>
-                <input
-                  id="preview-flip"
-                  type="checkbox"
-                  checked={flip}
-                  onChange={(event) => setFlip(event.currentTarget.checked)}
-                />
-                Flip board
-              </label>
-            </div>
-            <div className="sprite-viewer-control-row">
-              <label htmlFor="preview-map">Background</label>
-              <select
-                id="preview-map"
-                value={map}
-                onChange={(e) =>
-                  setMap(e.currentTarget.value as DungeonPMDO | "plain")
-                }
-              >
-                <option value="plain">Plain</option>
-                {Object.values(DungeonPMDO).map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-              <label htmlFor="preview-weather">Weather</label>
-              <select
-                id="preview-weather"
-                value={weather}
-                onChange={(e) => setWeather(e.currentTarget.value as Weather)}
-              >
-                {Object.values(Weather).map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="sprite-viewer-control-row">
-              <span>Payload presets:</span>
-              <button
-                id="preview-preset-target"
-                type="button"
-                onClick={() => applyPreset("target")}
-              >
-                Target
-              </button>
-              <button
-                id="preview-preset-adjacent"
-                type="button"
-                onClick={() => applyPreset("adjacent")}
-              >
-                Target + adjacent
-              </button>
-              <button
-                id="preview-preset-enemies"
-                type="button"
-                onClick={() => applyPreset("enemies")}
-              >
-                Adjacent enemies
-              </button>
-              <button
-                id="preview-preset-allies"
-                type="button"
-                onClick={() => applyPreset("allies")}
-              >
-                Adjacent allies
-              </button>
-              <button
-                id="preview-preset-none"
-                type="button"
-                onClick={() => applyPreset("none")}
-              >
-                No affected targets
-              </button>
-            </div>
-            <div className="sprite-viewer-control-row">
-              <button
-                id="preview-fit"
-                type="button"
-                aria-pressed={fitBoard}
-                onClick={() => setFitBoard(!fitBoard)}
-              >
-                Fit board
-              </button>
-              <button
-                id="preview-share"
-                type="button"
-                aria-expanded={shareOpen}
-                onClick={() => setShareOpen(!shareOpen)}
-              >
-                Share preview
-              </button>
-              <button
-                id="preview-check-client"
-                type="button"
-                disabled={checkingClient}
-                onClick={checkClientUpdate}
-              >
-                {checkingClient ? "Checking client..." : "Check for updates"}
-              </button>
-            </div>
-            {(clientCheckStatus || clientCheckError) && (
-              <div className="sprite-viewer-client-status">
-                {clientCheckStatus && (
-                  <span id="preview-client-status" role="status">
-                    {clientCheckStatus}
-                  </span>
-                )}
-                {clientCheckError && (
-                  <span role="alert">
-                    Client update check failed: {clientCheckError}
-                  </span>
-                )}
-                {clientUpdateAvailable && (
-                  <button
-                    id="preview-reload-client"
-                    type="button"
-                    onClick={() => location.reload()}
+            <section className="sprite-viewer-option-section">
+              <h3>Board positions</h3>
+              <div className="sprite-viewer-option-row">
+                <span className="sprite-viewer-option-label">Caster</span>
+                <div className="sprite-viewer-coordinates">
+                  <label htmlFor="preview-caster-x">X</label>
+                  <select
+                    id="preview-caster-x"
+                    aria-label="Caster X"
+                    value={caster.x}
+                    onChange={(e) =>
+                      setCaster({ ...caster, x: +e.currentTarget.value })
+                    }
                   >
-                    Reload preview
-                  </button>
-                )}
+                    {Array.from({ length: BOARD_WIDTH }, (_, x) => (
+                      <option key={x} value={x}>
+                        {x}
+                      </option>
+                    ))}
+                  </select>
+                  <label htmlFor="preview-caster-y">Y</label>
+                  <select
+                    id="preview-caster-y"
+                    aria-label="Caster Y"
+                    value={caster.y}
+                    onChange={(e) =>
+                      setCaster({ ...caster, y: +e.currentTarget.value })
+                    }
+                  >
+                    {Array.from({ length: BOARD_HEIGHT }, (_, y) => (
+                      <option key={y} value={y}>
+                        {y}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-            )}
-            {shareOpen && (
-              <div className="sprite-viewer-share">
-                <label htmlFor="preview-share-url">Preview link</label>
-                <input
-                  id="preview-share-url"
-                  readOnly
-                  ref={shareLinkInput}
-                  onFocus={(event) => event.currentTarget.select()}
-                  value={shareUrl}
-                />
-                <button
-                  id="preview-copy-link"
-                  type="button"
-                  disabled={payloadDirty}
-                  onClick={copyPreviewLink}
+              <div className="sprite-viewer-option-row sprite-viewer-target-row">
+                <label
+                  className="sprite-viewer-option-label"
+                  htmlFor="preview-target-mode"
                 >
-                  Copy link
-                </button>
-                <span id="preview-share-status" role="status">
-                  {shareStatus}
-                </span>
-                {payloadDirty && (
-                  <span role="status">
-                    Apply the edited ability data before sharing it.
-                  </span>
-                )}
+                  Target
+                </label>
+                <div className="sprite-viewer-target-controls">
+                  <select
+                    id="preview-target-mode"
+                    value={targetMode}
+                    onChange={(e) =>
+                      setTargetMode(e.currentTarget.value as typeof targetMode)
+                    }
+                  >
+                    <option value="auto">Auto</option>
+                    <option value="custom">Custom</option>
+                    <option value="none">None</option>
+                  </select>
+                  <div className="sprite-viewer-coordinates">
+                    <label htmlFor="preview-target-x">X</label>
+                    <select
+                      id="preview-target-x"
+                      aria-label="Target X"
+                      disabled={targetMode === "none"}
+                      value={target?.x ?? customTarget.x}
+                      onChange={(e) => {
+                        setCustomTarget({
+                          x: +e.currentTarget.value,
+                          y: target?.y ?? customTarget.y
+                        })
+                        setTargetMode("custom")
+                      }}
+                    >
+                      {Array.from({ length: BOARD_WIDTH }, (_, x) => (
+                        <option key={x} value={x}>
+                          {x}
+                        </option>
+                      ))}
+                    </select>
+                    <label htmlFor="preview-target-y">Y</label>
+                    <select
+                      id="preview-target-y"
+                      aria-label="Target Y"
+                      disabled={targetMode === "none"}
+                      value={target?.y ?? customTarget.y}
+                      onChange={(e) => {
+                        setCustomTarget({
+                          x: target?.x ?? customTarget.x,
+                          y: +e.currentTarget.value
+                        })
+                        setTargetMode("custom")
+                      }}
+                    >
+                      {Array.from({ length: BOARD_HEIGHT }, (_, y) => (
+                        <option key={y} value={y}>
+                          {y}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
               </div>
-            )}
-            <details
-              className="sprite-viewer-payload-details"
-              open={payloadOpen}
-              onToggle={(event) => setPayloadOpen(event.currentTarget.open)}
-            >
-              <summary>Ability data (JSON)</summary>
-              <small>
-                Presets use the current board positions; reapply after moving
-                units. Adjacent enemies is centered on the caster. The selected
-                target remains visible independently of the affected targets.
+              <Checkbox
+                id="preview-flip"
+                checked={flip}
+                onToggle={setFlip}
+                label="Flip board"
+                isDark
+              />
+            </section>
+            <section className="sprite-viewer-option-section">
+              <h3>Movement</h3>
+              <Checkbox
+                id="preview-dash-enabled"
+                checked={dash !== null}
+                onToggle={(enabled) => setDash(enabled ? { ...caster } : null)}
+                label="Simulate movement"
+                isDark
+              />
+              <div className="sprite-viewer-option-row">
+                <span className="sprite-viewer-option-label">Destination</span>
+                <div className="sprite-viewer-coordinates">
+                  <label htmlFor="preview-dash-x">X</label>
+                  <select
+                    id="preview-dash-x"
+                    aria-label="Destination X"
+                    disabled={!dash}
+                    value={dash?.x ?? caster.x}
+                    onChange={(event) =>
+                      setDash({
+                        x: +event.currentTarget.value,
+                        y: dash?.y ?? caster.y
+                      })
+                    }
+                  >
+                    {Array.from({ length: BOARD_WIDTH }, (_, x) => (
+                      <option key={x} value={x}>
+                        {x}
+                      </option>
+                    ))}
+                  </select>
+                  <label htmlFor="preview-dash-y">Y</label>
+                  <select
+                    id="preview-dash-y"
+                    aria-label="Destination Y"
+                    disabled={!dash}
+                    value={dash?.y ?? caster.y}
+                    onChange={(event) =>
+                      setDash({
+                        x: dash?.x ?? caster.x,
+                        y: +event.currentTarget.value
+                      })
+                    }
+                  >
+                    {Array.from({ length: BOARD_HEIGHT }, (_, y) => (
+                      <option key={y} value={y}>
+                        {y}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <small className="sprite-viewer-option-help">
+                Manual preview only, not the server-selected destination.
+                Reapply Adjacent allies after moving the destination.
               </small>
-              <label htmlFor="preview-payload">
-                Ability data (JSON object)
-              </label>
-              <div className="sprite-viewer-payload">
-                <textarea
-                  id="preview-payload"
-                  value={payloadText}
-                  aria-invalid={Boolean(payloadError || payloadDirty)}
-                  onChange={(e) => {
-                    setPayloadText(e.currentTarget.value)
-                    setPayloadError("")
-                  }}
-                  spellCheck={false}
-                  rows={4}
-                />
-                <button id="preview-apply" type="button" onClick={applyPayload}>
-                  Apply data
+            </section>
+            <section className="sprite-viewer-option-section">
+              <h3>Environment</h3>
+              <div className="sprite-viewer-option-row">
+                <label
+                  className="sprite-viewer-option-label"
+                  htmlFor="preview-map"
+                >
+                  Background
+                </label>
+                <select
+                  id="preview-map"
+                  value={map}
+                  onChange={(e) =>
+                    setMap(e.currentTarget.value as DungeonPMDO | "plain")
+                  }
+                >
+                  <option value="plain">Plain</option>
+                  {Object.values(DungeonPMDO).map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="sprite-viewer-option-row">
+                <label
+                  className="sprite-viewer-option-label"
+                  htmlFor="preview-weather"
+                >
+                  Weather
+                </label>
+                <select
+                  id="preview-weather"
+                  value={weather}
+                  onChange={(e) => setWeather(e.currentTarget.value as Weather)}
+                >
+                  {Object.values(Weather).map((value) => (
+                    <option key={value} value={value}>
+                      {value}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </section>
+            <section className="sprite-viewer-option-section">
+              <h3>Affected targets</h3>
+              <div className="sprite-viewer-control-row">
+                <button
+                  id="preview-preset-target"
+                  type="button"
+                  onClick={() => applyPreset("target")}
+                >
+                  Target
+                </button>
+                <button
+                  id="preview-preset-adjacent"
+                  type="button"
+                  onClick={() => applyPreset("adjacent")}
+                >
+                  Target + adjacent
+                </button>
+                <button
+                  id="preview-preset-enemies"
+                  type="button"
+                  onClick={() => applyPreset("enemies")}
+                >
+                  Adjacent enemies
+                </button>
+                <button
+                  id="preview-preset-allies"
+                  type="button"
+                  onClick={() => applyPreset("allies")}
+                >
+                  Adjacent allies
+                </button>
+                <button
+                  id="preview-preset-none"
+                  type="button"
+                  onClick={() => applyPreset("none")}
+                >
+                  No affected targets
                 </button>
               </div>
-              {payloadError && (
-                <p role="alert" className="sprite-viewer-error">
-                  Invalid payload: {payloadError}
+              <details
+                className="sprite-viewer-payload-details"
+                open={payloadOpen}
+                onToggle={(event) => setPayloadOpen(event.currentTarget.open)}
+              >
+                <summary>Ability data (JSON)</summary>
+                <small>
+                  Presets use the current board positions; reapply after moving
+                  units. Adjacent enemies is centered on the caster. The
+                  selected target remains visible independently of the affected
+                  targets.
+                </small>
+                <label htmlFor="preview-payload">
+                  Ability data (JSON object)
+                </label>
+                <div className="sprite-viewer-payload">
+                  <textarea
+                    id="preview-payload"
+                    value={payloadText}
+                    aria-invalid={Boolean(payloadError || payloadDirty)}
+                    onChange={(e) => {
+                      setPayloadText(e.currentTarget.value)
+                      setPayloadError("")
+                    }}
+                    spellCheck={false}
+                    rows={4}
+                  />
+                  <button
+                    id="preview-apply"
+                    type="button"
+                    onClick={applyPayload}
+                  >
+                    Apply data
+                  </button>
+                </div>
+                {payloadError && (
+                  <p role="alert" className="sprite-viewer-error">
+                    Invalid payload: {payloadError}
+                  </p>
+                )}
+              </details>
+              <details className="sprite-viewer-payload-details">
+                <summary>
+                  Applied ability data ({Object.keys(payload).length} fields)
+                </summary>
+                <pre id="preview-applied-data">
+                  {JSON.stringify(payload, null, 2)}
+                </pre>
+              </details>
+              {payloadDirty && (
+                <p id="preview-payload-dirty" role="status">
+                  Ability data has unapplied edits. Preview and share link still
+                  use the applied data.
                 </p>
               )}
-            </details>
-            <details className="sprite-viewer-payload-details">
-              <summary>
-                Applied ability data ({Object.keys(payload).length} fields)
-              </summary>
-              <pre id="preview-applied-data">
-                {JSON.stringify(payload, null, 2)}
-              </pre>
-            </details>
-            {payloadDirty && (
-              <p id="preview-payload-dirty" role="status">
-                Ability data has unapplied edits. Preview and share link still
-                use the applied data.
-              </p>
-            )}
+            </section>
+            <section className="sprite-viewer-option-section">
+              <h3>Preview tools</h3>
+              <div className="sprite-viewer-control-row">
+                <button
+                  id="preview-fit"
+                  type="button"
+                  aria-pressed={fitBoard}
+                  onClick={() => setFitBoard(!fitBoard)}
+                >
+                  Fit board
+                </button>
+                <button
+                  id="preview-share"
+                  type="button"
+                  aria-expanded={shareOpen}
+                  onClick={() => setShareOpen(!shareOpen)}
+                >
+                  Share preview
+                </button>
+                <button
+                  id="preview-check-client"
+                  type="button"
+                  disabled={checkingClient}
+                  onClick={checkClientUpdate}
+                >
+                  {checkingClient ? "Checking client..." : "Check for updates"}
+                </button>
+              </div>
+              {(clientCheckStatus || clientCheckError) && (
+                <div className="sprite-viewer-client-status">
+                  {clientCheckStatus && (
+                    <span id="preview-client-status" role="status">
+                      {clientCheckStatus}
+                    </span>
+                  )}
+                  {clientCheckError && (
+                    <span role="alert">
+                      Client update check failed: {clientCheckError}
+                    </span>
+                  )}
+                  {clientUpdateAvailable && (
+                    <button
+                      id="preview-reload-client"
+                      type="button"
+                      onClick={() => location.reload()}
+                    >
+                      Reload preview
+                    </button>
+                  )}
+                </div>
+              )}
+              {shareOpen && (
+                <div className="sprite-viewer-share">
+                  <label htmlFor="preview-share-url">Preview link</label>
+                  <input
+                    id="preview-share-url"
+                    readOnly
+                    ref={shareLinkInput}
+                    onFocus={(event) => event.currentTarget.select()}
+                    value={shareUrl}
+                  />
+                  <button
+                    id="preview-copy-link"
+                    type="button"
+                    disabled={payloadDirty}
+                    onClick={copyPreviewLink}
+                  >
+                    Copy link
+                  </button>
+                  <span id="preview-share-status" role="status">
+                    {shareStatus}
+                  </span>
+                  {payloadDirty && (
+                    <span role="status">
+                      Apply the edited ability data before sharing it.
+                    </span>
+                  )}
+                </div>
+              )}
+            </section>
           </div>
         </div>
         <div className="sprite-viewer-sprite">

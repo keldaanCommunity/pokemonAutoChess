@@ -34,6 +34,7 @@ export type PreviewScenario = {
   caster: PreviewCell
   targetMode: "auto" | "custom" | "none"
   customTarget: PreviewCell
+  dash?: PreviewCell | null
   flip: boolean
   map: DungeonPMDO | "plain"
   weather: Weather
@@ -101,6 +102,9 @@ function isScenario(value: unknown): value is PreviewScenario {
       scenario.targetMode === "custom" ||
       scenario.targetMode === "none") &&
     isPreviewCell(scenario.customTarget) &&
+    (scenario.dash === undefined ||
+      scenario.dash === null ||
+      isPreviewCell(scenario.dash)) &&
     typeof scenario.flip === "boolean" &&
     (scenario.map === "plain" ||
       (scenario.map !== undefined &&
