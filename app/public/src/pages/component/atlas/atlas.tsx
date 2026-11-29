@@ -68,15 +68,24 @@ export function Atlas({ origin = "game" }: { origin?: "game" | "wiki" }) {
   const [isLegendariesRevealed, setIsRevealed] = useState<boolean>(false)
 
   useEffect(() => {
+    const legendariesNotUnlocked = legendaries
+      .map((_, i) => i + 1)
+      .filter(
+        (i) => !unlockedNodes.has(`legendary${i as 1 | 2 | 3 | 4 | 5 | 6}`)
+      )
+      .map((i) => legendaries[i - 1])
     if (
       !isLegendariesRevealed &&
-      legendaries.some((l) => l !== "") &&
+      legendariesNotUnlocked.some((l) => l !== "") &&
       symbols.length > 0 &&
       atlasVisible
     ) {
       setIsRevealed(true)
       playSound(SOUNDS.LEGENDARY_REVEAL, 0.7)
-    } else if (isLegendariesRevealed && legendaries.every((l) => l === "")) {
+    } else if (
+      isLegendariesRevealed &&
+      legendariesNotUnlocked.every((l) => l === "")
+    ) {
       setIsRevealed(false)
     }
   }, [symbols, legendaries, isLegendariesRevealed, atlasVisible])
