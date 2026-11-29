@@ -49,6 +49,8 @@ import {
   auroraVeilAnimation,
   behemothBladeAnimation,
   blizzardAnimation,
+  blueFlareAnimation,
+  blueFlareHitAnimation,
   boomburstAnimation,
   bugBuzzAnimation,
   bulldozeAnimation,
@@ -1156,7 +1158,8 @@ export const AbilitiesAnimations: {
     ease: "Power2",
     tweenProps: { yoyo: true }
   }),
-  [Ability.BLUE_FLARE]: projectile({ scale: 3 }),
+  [Ability.BLUE_FLARE]: blueFlareAnimation,
+  ["BLUE_FLARE_HIT"]: blueFlareHitAnimation,
   [Ability.GLACIATE]: projectile({ scale: 3, duration: 1000 }),
   [Ability.WHEEL_OF_FIRE]: projectile({
     ease: "Power2",

@@ -1,3 +1,5 @@
+import { AbilityConfigs } from "../../config/game/abilities"
+import { Ability } from "../../types/enum/Ability"
 import { AttackType } from "../../types/enum/Game"
 import { Synergy } from "../../types/enum/Synergy"
 import type { Board } from "../board"
@@ -20,6 +22,11 @@ export class BlueFlareStrategy extends AbilityStrategy {
 
     pokemon.commands.push(
       new DelayedCommand(() => {
+        pokemon.broadcastAbility({
+          skill: "BLUE_FLARE_HIT",
+          targetX: target.positionX,
+          targetY: target.positionY
+        })
         const cells = board.getAdjacentCells(
           target.positionX,
           target.positionY,
@@ -36,7 +43,7 @@ export class BlueFlareStrategy extends AbilityStrategy {
             )
           }
         })
-      }, 250)
+      }, AbilityConfigs[Ability.BLUE_FLARE].impactDelay)
     )
   }
 }

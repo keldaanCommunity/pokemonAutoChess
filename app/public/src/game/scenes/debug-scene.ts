@@ -1048,6 +1048,13 @@ export class DebugScene extends Phaser.Scene {
           delay: timing.chargeDuration + timing.flightDuration
         })
       }
+      if (args.ability === Ability.BLUE_FLARE) {
+        displayAbility({
+          ...args,
+          ability: "BLUE_FLARE_HIT",
+          delay: AbilityConfigs[Ability.BLUE_FLARE].impactDelay
+        })
+      }
       if (args.ability === Ability.FUTURE_SIGHT) {
         displayAbility({
           ...args,

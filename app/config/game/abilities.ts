@@ -6,6 +6,9 @@ const unownSTidalWaveLevel = 2
 const tidalWave = EffectConfigs.TIDAL_WAVE
 
 export const AbilityConfigs = {
+  [Ability.BLUE_FLARE]: {
+    impactDelay: 250
+  },
   [Ability.MIST_BALL]: {
     returnDelay: 1000
   },
