@@ -2044,7 +2044,7 @@
 		"DARK_AURA": "对2格内的敌方宝可梦造成SPECIAL，数值相当于[10,SP]加[50,SP]%的ATK。使用者自身恢复HP，数值相当于15加造成伤害的75%。",
 		"SLACK_OFF": "清除自身所有异常状态，恢复[30,30,30,60,SP]%的最大HP，并陷入SLEEP 3秒。",
 		"DARK_VOID": "对目标周围4格半径内的所有敌方宝可梦造成[10,20,30,60,SP]点SPECIAL，并有[80,LK]%的概率使他们陷入SLEEP 2秒。",
-		"OVERHEAT": "对4格半径内的所有敌方宝可梦造成[12,25,50,100,SP]点SPECIAL，对处于BURN的宝可梦造成的伤害提升30%。解除此范围内所有宝可梦的FREEZE。",
+		"OVERHEAT": "对4格半径内的所有敌方宝可梦造成[12,25,50,100,SP]点SPECIAL，对处于BURN的宝可梦造成的伤害提升30%。相同范围内的所有宝可梦解除FREEZE。",
 		"HYPNOSIS": "使最远的敌方宝可梦陷入SLEEP [1,1.75,3,6,ND=2] + [1,1.75,3,6,SP,ND=2]秒。",
 		"MIMIC": "复制当前目标的招式（除非其INIMITABLE）。",
 		"HEX": "对目标造成[20,40,80,160,SP]点SPECIAL。若目标处于异常状态下，造成的伤害翻倍。",
@@ -2480,7 +2480,7 @@
 		"CONTINENTAL_CRUSH": "召唤山脉般的巨岩，在5秒后（每有一只我方ROCK宝可梦，此延迟减少10%）砸向敌方队伍中央，对3×3范围内的敌方宝可梦造成[100,200,300,400,800,SP]点SPECIAL并击退3格半径内的其他敌方宝可梦，且对他们造成[20,40,80,160,SP]点SPECIAL。",
 		"CORKSCREW_CRASH": "高速旋转，冲入敌方队伍，对至多6只敌方宝可梦造成[20,40,80,120,200,SP]点TRUE，随后对HP最高的敌方宝可梦再造成[50,100,150,200,300,SP]点TRUE。",
 		"PURPLE_RAIN": "在接下来的3秒内，场上随机降下总计[4,6,8,10,12,SP]只百变怪。这些百变怪的招式变为$t(ability.AMALGAMATE)，其效果为和最近的其他我方百变怪融合并累加数值。",
-		"PALAEO_COLLAPSE": "一枚陨石砸向敌方宝可梦最密集的位置，对3格半径内的所有敌方宝可梦造成[100,200,300,400,800,SP]点SPECIAL（DAMAGE_REDUCTION_OVER_DISTANCE：20%）。此范围内的所有我方FOSSIL宝可梦立即触发其FOSSIL共鸣的原始力量，除非其已经触发过。",
+		"PALAEO_COLLAPSE": "一枚陨石砸向敌方宝可梦最密集的位置，对3格半径内的所有敌方宝可梦造成[100,200,300,400,800,SP]点SPECIAL（DAMAGE_REDUCTION_OVER_DISTANCE：20%）。相同范围内的所有我方FOSSIL宝可梦立即触发其FOSSIL共鸣的原始力量，除非其已经触发过。",
 		"KNOWLEDGE_IS_POWER": "将此Z纯晶随机变为另一Z纯晶，然后使用对应的Z招式。变化后的Z纯晶在战斗结束时维持，携带者返回备战区后重置。每次Z纯晶变化时，玩家获得4点XP。",
 		"TERA_BLAST": "在所有8个方向上各发射一枚TERA_SHARD，每枚随机拥有我方当前激活的共鸣之一。这些TERA_SHARD对穿过的敌方宝可梦造成[40,80,120,200,300,SP]点SPECIAL，并使穿过的我方宝可梦永久获得对应的共鸣。",
 		"TERA_SHIFT": "永久变化为星晶形态。",
@@ -3750,7 +3750,6 @@
 		"LUVDISC": "对战开始时，此宝可梦左侧和右侧的我方宝可梦会坠入爱河，互相分享两者中较高的ATK、AP，DEF和SPE_DEF。",
 		"MANTYKE": "小球飞鱼在场时，钓鱼有[33,LK]%的概率钓到铁炮鱼。若有铁炮鱼与此宝可梦相邻，进化为巨翅飞鱼。",
 		"MANTINE": "巨翅飞鱼在场时，钓鱼有[33,LK]%的概率钓到铁炮鱼。",
-		"SABLEYE": "勾魂眼似乎需要一枚RED_ORB……",
 		"MEGA_SABLEYE": "超级勾魂眼在战斗中全程处于SAFEGUARD。",
 		"MELMETAL": "美录梅塔无法提升SPEED。若其将要提升SPEED，则按比例改为提升ATK（比例为10点SPEED对应5点ATK）。",
 		"SKARMORY": "BOARD_EFFECT：战斗开始前，盔甲鸟会在地图上洒下SPIKES。",
@@ -3844,7 +3843,9 @@
 		"STEELY_SPIRIT": "ADJACENT_IN_THE_SAME_ROW我方宝可梦的攻击伤害的10%改为TRUE。",
 		"MITOSIS": "被击倒时，此宝可梦会分裂为两只前一进化等级的复制体。这些复制体不携带任何道具，初始PP为此宝可梦被击倒时PP值的一半。",
 		"WURMPLE": "若POISON共鸣已激活，刺尾虫会进化为盾甲茧，否则会进化为甲壳茧。",
-		"BOMBIRDIER": "此宝可梦每次DASH或FLY_AWAY时会抛下岩石，产生其招式的效果，但不触发ON_CAST效果。"
+		"BOMBIRDIER": "此宝可梦每次DASH或FLY_AWAY时会抛下岩石，产生其招式的效果，但不触发ON_CAST效果。",
+		"CHARIZARD": "喷火龙有Ｘ和Ｙ两种超级进化形态，根据FIRE和FLYING共鸣中等级较高的一方决定。",
+		"MEWTWO": "超梦有Ｘ和Ｙ两种超级进化形态，根据PSYCHIC和MONSTER共鸣中等级较高的一方决定。"
 	},
 	"stat": {
 		"ATK": "攻击",
@@ -3949,7 +3950,8 @@
 		"LIGHT": "聚光",
 		"WILD": "野性",
 		"AMORPHOUS": "不定形",
-		"GOURMET": "美食家"
+		"GOURMET": "美食家",
+		"STELLAR": "星晶"
 	},
 	"synergy_description": {
 		"NORMAL": "NORMAL宝可梦和他们的ADJACENT我方宝可梦在战斗开始时能获得SHIELD，且能合成各样的围巾。{{additionalInfo}}",
@@ -3988,7 +3990,8 @@
 		"WILD": "若共鸣未激活，WILD宝可梦只会在野生对战轮次出现（基础概率为{{pveEncounterChancePercent}}%）。他们的攻击有{{woundChance}}%的概率让目标陷入WOUND {{woundDurationSeconds}}秒。{{additionalInfo}}",
 		"WILD_ADDITIONAL": "\n\n当前发现WILD宝可梦的概率：{{wildChance}}%",
 		"AMORPHOUS": "AMORPHOUS宝可梦极为善于适应，自身形状不定。所有我方宝可梦能根据当前具有的不同共鸣种类数提升HP和SPEED。",
-		"GOURMET": "GOURMET宝可梦能够携带CHEF_HAT，成为厨师。厨师会在战斗准备期间制作其专属料理，并喂给ADJACENT我方宝可梦，使其获得多种多样的增幅和效果。"
+		"GOURMET": "GOURMET宝可梦能够携带CHEF_HAT，成为厨师。厨师会在战斗准备期间制作其专属料理，并喂给ADJACENT我方宝可梦，使其获得多种多样的增幅和效果。",
+		"STELLAR": "STELLAR宝可梦视为拥有所有共鸣，相应的拥有所有激活共鸣的效果。"
 	},
 	"title": {
 		"no_title": "不使用头衔",
@@ -4042,6 +4045,7 @@
 		"GYM_TRAINER": "道馆训练家",
 		"CAMPER": "露营少年",
 		"RIVAL": "劲敌",
+		"TERASTAL": "太晶",
 		"TYRANT": "暴君",
 		"SURVIVOR": "幸存者",
 		"GAMBLER": "赌徒",
@@ -4093,8 +4097,10 @@
 		"LEGIONNAIRE": "军团长",
 		"FIVE_STARS": "★★★★★",
 		"BODYBUILDER": "健美者",
-		"ASCENDANT": "登顶者",
-		"RADIANT": "光辉者"
+		"AWAKENED": "觉醒者",
+		"MAD_TITAN": "疯狂泰坦",
+		"ASCENDANT": "攀登者",
+		"RADIANT": "光耀者"
 	},
 	"title_description": {
 		"NOVICE": "玩一局游戏",
@@ -4138,6 +4144,7 @@
 		"CHOSEN_ONE": "在一局游戏中，将LIGHT共鸣提升到最大等级",
 		"CAMPER": "在一局游戏中，将FIELD共鸣提升到最大等级",
 		"RIVAL": "在一局游戏中，将HUMAN共鸣提升到最大等级",
+		"TERASTAL": "在一局游戏中，将STELLAR共鸣提升到最大等级",
 		"HARLEQUIN": "在同一时间激活5个不同的共鸣",
 		"TACTICIAN": "在同一时间激活10个不同的共鸣",
 		"STRATEGIST": "在同一时间激活15个不同的共鸣",
@@ -4166,6 +4173,7 @@
 		"FEARSOME": "获得弱丁鱼鱼群",
 		"GOLDEN": "获得赛富豪",
 		"ANNIHILATOR": "获得弃世猴",
+		"LUCKY": "在一轮战斗中，通过AMULET_COIN的奖励获得5 GOLD",
 		"GIANT": "获得一只永久生命值不低于1500的宝可梦",
 		"LEGEND": "同时派出至少3只传说宝可梦出战",
 		"DECURION": "同时派出10只非复制体或召唤物的宝可梦出战",
@@ -4196,8 +4204,10 @@
 		"LEGIONNAIRE": "以至少8只列阵兵跟班组成阵型",
 		"FIVE_STARS": "派出一只五星宝可梦出战",
 		"BODYBUILDER": "使一只FIGHTING宝可梦在一次备战区训练后ATK增幅额度达到40。",
-		"ASCENDANT": "完成彩虹之巅活动",
-		"RADIANT": "第一个完成彩虹之巅活动"
+		"AWAKENED": "局内等级达到10",
+		"MAD_TITAN": "持有一个嵌有全部EMERA的LOOPLET",
+		"ASCENDANT": "完成一轮彩虹山顶活动",
+		"RADIANT": "以第一名一轮完成彩虹山顶活动"
 	},
 	"weather": {
 		"NEUTRAL": "无天气",
@@ -4425,6 +4435,7 @@
 				"unequip": "从{{unit}}身上移除了{{item}}",
 				"craft": "用{{c0}}和{{c1}}合成了{{result}}",
 				"craft_on": "用{{c0}}和{{c1}}在{{unit}}身上合成了{{result}}",
+				"craft_pop": "用{{c0}}和{{c1}}在{{unit}}身上合成了{{result}}，随后送至备战区",
 				"move": "{{pkm}}移动至({{x}},{{y}})",
 				"combatmove": "{{unit}}从({{fromX}},{{fromY}})移动至({{x}},{{y}})",
 				"level": "升级：新等级为{{level}}",
@@ -4435,6 +4446,13 @@
 				"wanderer": "游荡宝可梦入场：{{pkm}}",
 				"pick": "选中：{{chosen}}",
 				"pick_over": "选中：{{chosen}}，其他选项为{{alternatives}}",
+				"pick_zmove": "为{{unit}}选择了{{chosen}}",
+				"pick_zmove_over": "为{{unit}}选择了{{chosen}}，其他选项为{{alternatives}}",
+				"atlas_node": "联系网：激活节点{{node}}",
+				"atlas_spinda": "联系网：$t(pkm.SPINDA)激活节点{{node}}",
+				"atlas_condition": "联系网：激活节点{{condition}}",
+				"atlas_buff": "$t(item.LOOPLET)：激活{{color}}增幅",
+				"emera": "获得了{{count}}枚$t(atlas.emera)",
 				"town": "城镇NPC：{{npc}}",
 				"rule": "特殊规则：{{rule}}",
 				"weather": "天气变化：{{weather}}",
@@ -4672,6 +4690,7 @@
 		"choose_legendary": "选择一只传说宝可梦加入队伍。这是唯一的选择机会，务必慎重！",
 		"choose_wand": "选择一根魔杖，为我方FAIRY宝可梦的攻击附加额外效果",
 		"choose_gift": "选择一份礼物赠予你的搭档",
+		"choose_zmove": "选择想要使用的Ｚ招式",
 		"choose_form": "选择你想要转化的形态",
 		"more_choices": "还可选择{{count}}次！",
 		"cost_amount": "价格：{{cost}} GOLD"
@@ -4684,6 +4703,7 @@
 	"pve_stages": "对战野生宝可梦",
 	"carousel_stages": "携带道具轮盘",
 	"additional_picks": "选择附加宝可梦",
+	"portal_stages": "传送门轮次",
 	"stages": "轮次",
 	"waiting_final_rank": "正在等待其他战斗结束……",
 	"stay_till_the_end": "继续逗留",
@@ -4758,6 +4778,7 @@
 	"special_items": "特殊道具",
 	"wands": "魔杖",
 	"gifts": "礼品",
+	"atlas_items": "联系道具",
 	"inimitable": "不可模仿",
 	"full_patch_notes": "完整更新内容",
 	"patch_notes": "更新内容",
@@ -4847,7 +4868,8 @@
 		"place_up_to_pokemons_on_your_board": "在你的出战区放置不超过{{maxTeamSize}}只宝可梦。",
 		"team_size_hint": "升级以增加出战队伍容量",
 		"encounter_rates": "遭遇概率",
-		"increase_level_hint": "提升你的等级，从而提升获得更高等阶宝可梦的概率。"
+		"increase_level_hint": "提升你的等级，从而提升获得更高等阶宝可梦的概率。",
+		"connection_orb_hint": "使用琉石的力量，重建联系网中的连结"
 	},
 	"carousel": "道具轮盘",
 	"unique_pick": "选择独特宝可梦",
@@ -5186,7 +5208,7 @@
 		"REGIROCK": "雷吉洛克会为所有玩家提升15点HP。",
 		"MUNCHLAX": "小卡比兽给大家带来了PICNIC_SET。",
 		"SABLEYE": "勾魂眼提供能够提升共鸣等级的共鸣宝石。",
-		"CELEBI": "时拉比预见到下一轮野生对战必定出现闪光的对手。",
+		"CELEBI": "时拉比为每个玩家提供一枚EMERA。",
 		"MAKUHITA": "幕下力士为你的一只宝可梦提供特训，用几轮时间提升其属性值。",
 		"WIGGLYTUFF": "完成胖可丁公会发布的任务可以获得奖励。",
 		"CINCCINO": "奇诺栗鼠提供优雅的SILK_SCARF。",
@@ -5194,7 +5216,14 @@
 		"KINGAMBIT": "仆刀将军将一枚LEADERS_CREST交给了第一名的玩家。在战斗中击败他就能获得额外的GOLD！",
 		"LAPRAS": "拉普拉斯能将你带到一个不同的地区。",
 		"LUDICOLO": "乐天河童正在欢庆节日，他提供乐器与大家同乐。",
-		"CHIMECHO": "风铃铃能用SOOTHE_BELL召集队员。"
+		"CHIMECHO": "风铃铃能用SOOTHE_BELL召集队员。",
+		"GROVYLE": "森林蜥蜴偷走了时之齿轮！下两轮战斗被跳过了。",
+		"DUSKNOIR": "黑夜魔灵将会没收你在接下来5轮内获得的所有EMERA。",
+		"OMANYTE": "菊石兽挖出了一些古老的化石。",
+		"AMPHAROS": "大家都去哪儿了？电龙把联系球交给了你，帮助你找到朋友们。",
+		"AZURILL": "露力丽有一个照顾他的哥哥。本局对战中，选择初始宝可梦后，还会获得其进化型。",
+		"BIDOOF": "嗯嗯！大牙狸为本局战斗带来了罕见初始宝可梦。",
+		"LOUDRED": "快起床啦！！！本局对战的初始宝可梦为稀有宝可梦。"
 	},
 	"loading_hints": {
 		"tab_out": "不要切屏离开！如果这个浏览器窗口不活跃，加载会自动暂停。",
@@ -5221,6 +5250,7 @@
 			"weather_label": "天气列表",
 			"town_label": "事件列表",
 			"dungeon_label": "地区列表",
+			"atlas_label": "联系网",
 			"glossary_label": "词汇表",
 			"data_label": "其他数据"
 		},
@@ -5291,13 +5321,15 @@
 		"items": {
 			"item_recipes": "道具配方",
 			"craftable_items_description": "将两件组件合成，创造强大的道具！",
+			"atlas_items_description": "这些强大的道具可以从联系球中通过点亮联系网节点获得：",
 			"town_items": "商人独有道具",
-			"town_items_description": "这些道具可以从城镇商人处买到：",
+			"town_items_description": "这些道具可以从城镇里的宝可梦那里买到：",
 			"special_items_description": "这些道具和某些宝可梦绑定：",
 			"items_from_synergies": "共鸣专属道具",
 			"scarves_description": "NORMAL共鸣在激活时会为你提供SILK_SCARF，可以以此和其他组件合成来制造专属道具。此类道具会在NORMAL共鸣等级下降或失效时移除。将携带者置于备战区可以卸下围巾。",
 			"tools_description": "ARTIFICIAL共鸣在激活时会为你提供专属于此共鸣的道具。每场游戏开始时会为每个玩家决定其在本场战斗中能收到哪三件。此类道具均会在宝可梦返回备战区时卸下。",
 			"other_tools_description": "某些其他的工具类道具只能从特定的城镇商人处购买，或是通过特定方式获得：",
+			"dubious_gadgets_description": "另外，还有一批可疑的工具因为存在质量问题，已经下架：",
 			"buried_items": "埋藏的道具",
 			"buried_items_description": "GROUND宝可梦在挖地时，至多能发现以下数量的以下道具。",
 			"buried_treasures_description": "以下宝藏中，至多获得1件：",
@@ -5319,7 +5351,14 @@
 			"wands_description": "魔杖为FAIRY宝可梦的攻击附加额外效果。",
 			"cell_battery_description": "ELECTRIC共鸣达到最高等级后，我方宝可梦的攻击会为CELL_BATTERY充电。消耗之可以为一只ELECTRIC增压一轮。",
 			"gifts": "礼品",
-			"gifts_description": "礼品是双打模式下可以赠予队友的物品。"
+			"gifts_description": "礼品是双打模式下可以赠予队友的物品。",
+			"tera_shards": "太晶碎块",
+			"tera_shards_description": "太晶碎块可以使用特定的招式获得。他们能够为宝可梦赋予新共鸣，无需占用道具槽位。"
+		},
+		"abilities": {
+			"zmove": "Ｚ招式",
+			"zmove_description": "Ｚ招式是通过Ｚ手环解放的极为强大的招式。",
+			"learned_ability_description": "这只宝可梦已经学会了这个招式。若想将其招式重置为初始招式，将其移动至备战区。"
 		},
 		"statistics": {
 			"stat_description": {
@@ -5355,13 +5394,13 @@
 			"item_pool": "道具池",
 			"town_encounters": "城镇遭遇",
 			"portal_description_1": "通过传送门前往新的地区。每个传送门上都有从所有玩家的激活共鸣中随机选取的共鸣符号。",
-			"portal_description_2": "Atlas 现已解锁，并揭示六只传说宝可梦。共鸣符号与你将要前往的地区以及 Atlas 中的传说宝可梦有关。",
+			"portal_description_2": "联系网已解锁，其中揭示了6只传说宝可梦。传送门上的共鸣符号与你将要前往的地区以及联系网中的传说宝可梦有关。",
 			"portal_description_3": "如果你选择不进入任一传送门，则你将留在当前地区，且可供选取的宝可梦将完全随机。",
 			"additional_description": "从所给出的3个选项中选择一只附加宝可梦和一件道具组件。附加宝可梦是只有两个进化阶段的宝可梦，被选取后所有玩家均可从商店中刷出。",
 			"battle_description": "常规的战斗轮次，你将与其他玩家或机器人展开一轮对战。",
 			"gift_shop_description": "礼物店轮次是双打模式中你为你的搭档购买礼物的轮次。有三种不同等级的礼物，如下所示（价格由低到高）：",
 			"starter_pick": "选择初始宝可梦",
-			"atlas_open": "Atlas 开启"
+			"atlas_open": "联系网开启"
 		},
 		"town": {
 			"town_encounters_hint": "在道具轮盘轮次，你有可能会见到一些城镇居民。他们会出售特别的道具，或是导致特殊事件发生。",
@@ -5370,6 +5409,9 @@
 		"regions": {
 			"region_hint1": "某些宝可梦只能在特定地区发现，或是在特定地区找到其地区亚种。",
 			"region_hint2": "在第10轮和第20轮出现的传送门能将你送往新的地区。传送门上出现的符号会提示目的地。"
+		},
+		"atlas": {
+			"atlas_hint": "联系网在第20轮玩家获得联系球时解锁。可以使用EMERA解锁奖励，并寻求宝藏镇中的宝可梦的帮助。向联系网中镶嵌EMERA以解锁节点。自第20轮起，每轮玩家对战后会获得一枚EMERA。"
 		},
 		"status": {
 			"statuses": "状态效果",
@@ -5528,6 +5570,7 @@
 		"BOARD_EFFECT": "战场效果",
 		"CONE": "锥形区域",
 		"DASH": "突进",
+		"DAMAGE_REDUCTION_OVER_DISTANCE": "伤害衰减",
 		"FLY_AWAY": "飞离",
 		"INIMITABLE": "不可模仿",
 		"ON_ATTACK": "攻击时",
@@ -5542,6 +5585,7 @@
 		"BOARD_EFFECT": "持续影响处于某一格子上的任意宝可梦，无论敌我，直至本轮战斗结束或被特定招式清除",
 		"CONE": "以目标为中心的圆心角为90°的扇形区域",
 		"DASH": "以通常移动一格所需的时间移动更远的距离，允许越过路径中可能存在的其他宝可梦",
+		"DAMAGE_REDUCTION_OVER_DISTANCE": "根据目标与招式起爆点或使用者之间的距离，按百分比减少伤害。ADJACENT敌方宝可梦受到100%的伤害，每超出此距离1格便按所写百分比减少伤害。",
 		"FLY_AWAY": "位移至至少一只敌方宝可梦的RANGE范围内的最安全的位置",
 		"INIMITABLE": "不可模仿招式无法被其他宝可梦复制和使用",
 		"ON_ATTACK": "宝可梦对攻击时应当仍存活的目标进行普通攻击（无论此攻击是否命中）时触发的效果",
@@ -5595,14 +5639,14 @@
 		"change_pal": "更换搭档"
 	},
 	"rainbow_peak": {
-		"title": "彩虹之巅",
-		"points": "{{points}} 分",
+		"title": "彩虹山顶",
+		"points": "{{points}}分",
 		"your_points": "你的分数：{{points}}",
-		"current_synergy": "当前协同：{{synergy}}",
-		"instructions": "一次一个协同，攀登彩虹之巅！",
-		"help1": "在经典模式中以第1名完赛，同时当前高亮的协同达到最高层级，即可获得1分并进入下一个协同。",
-		"help2": "BABY 很特别：你需要队伍中至少有3只 Hatch 宝可梦并获胜。",
-		"help3": "STELLAR 将是你的最后一步！在 STELLAR 激活的情况下获胜即可完成活动！",
+		"current_synergy": "当前共鸣：{{synergy}}",
+		"instructions": "一次一个共鸣，攀登彩虹山顶！",
+		"help1": "在经典模式中，在当前指定的共鸣达到最高等级的情况下取得冠军，即可获得1分并准备挑战下一个共鸣。",
+		"help2": "BABY较为特殊：其要求改为取得冠军的队伍中至少有3只孵化宝可梦。",
+		"help3": "最后一轮的共鸣必定是STELLA！激活STELLAR并取得冠军即可手摘星辰，完成活动！",
 		"runners": "攀登者",
 		"finishers": "登顶者"
 	},
@@ -5738,5 +5782,98 @@
 			"username_disclaimer": "管理员有权因不当用户名将你的账户封禁。“不当”包括但不限于——\n1.违法内容：仇恨言论，威胁性内容，和对非法材料的影射\n2.黄色内容：少儿不宜的内容\n3.攻击性言论：可能激怒其他玩家的用户名\n4.仿冒用户名：试图高仿管理员或知名玩家的用户名\n5.骚扰言论：针对某特定玩家的内容（例：“某甲彩笔”）\n6.广告：宣传与游戏无关的内容（例：“关注永雏塔菲谢谢喵”）\n7.滥用unicode或字符：不可见文字，过量的附加符号，或是其他妨碍UI显示的字符",
 			"invalid_username": "无效的用户名。用户名长度必须为3到24个字符，第一个字符必须为字母，且只能包含字母、数字和 . - _ 三种特殊符号，还不能含有空格。"
 		}
+		},
+	"atlas": {
+		"atlas": "联系网",
+		"emera": "琉石",
+		"encounter": {
+			"KECLEON": "从3枚共鸣赋予石头中选择1枚",
+			"CHANSEY": "所有我方孵化宝可梦提升50点HP，5点ATK和30点AP",
+			"ELECTIVIRE": "从3件可疑工具中选择1件",
+			"XATU": "打开一个TREASURE_BOX，获得一份随机奖励",
+			"KANGASKHAN": "从3件合成道具中选择1件",
+			"DUSKULL": "本局游戏中你每获得过10 GOLD，获得1 GOLD",
+			"MEOWTH": "获得10 GOLD",
+			"MAROWAK": "野生轮次的战斗更为困难，但若能取胜则会获得额外的奖励",
+			"WOBBUFFET": "获得2张RECYCLE_TICKET",
+			"SPINDA": "激活一个其他的随机联系网节点，并获取其奖励",
+			"REGIROCK": "玩家恢复15点HP",
+			"MUNCHLAX": "随机获得5份可以自由选择投喂时机和目标的料理",
+			"SABLEYE": "从6枚共鸣宝石中选择1枚",
+			"CELEBI": "穿越时空，恢复玩家HP至上一轮开始时的数值。",
+			"MAKUHITA": "获得1张GOLD_DOJO_TICKET。宝可梦锻炼所需的时间减少至1轮。",
+			"CROAGUNK": "获得3张EXCHANGE_TICKET",
+			"AMPHAROS": "接下来每轮战斗开始时，你每激活一个联系网节点（含此节点），我方宝可梦获得10点SHIELD。",
+			"WIGGLYTUFF": "完成公会的最终任务，获取30 GOLD： 成为最后两名存活玩家之一",
+			"CINCCINO": "从3件SILK_SCARF合成的道具中选择1件",
+			"CHIMECHO": "获得一枚SOOTHE_BELL",
+			"KINGAMBIT": "获得5 GOLD。若你当前为第一名，改为获得15 GOLD和LEADERS_CREST",
+			"LAPRAS": "获得一张LAPRAS_PASSPORT。根据你前往的新地区，刷新联系网中的传说宝可梦选项。",
+			"LUDICOLO": "乐天河童用音乐为你的队伍加油。战斗中所有我方宝可梦每秒提升1点SPEED。",
+			"MAGNEZONE": "战斗胜利时，对其它玩家造成的伤害提升3点",
+			"GROVYLE": "每轮战斗失败后，额外获得1枚EMERA",
+			"OMANYTE": "从3种化石岩块中选择1种，并获得1只百变怪。",
+			"AZURILL": "所有我方常见宝可梦每有一颗STAR，便提升提升30点HP，3点ATK和10点AP。",
+			"BIDOOF": "所有我方罕见宝可梦每有一颗STAR，便提升提升30点HP，3点ATK和10点AP。",
+			"LOUDRED": "所有我方稀有宝可梦每有一颗STAR，便提升提升30点HP，3点ATK和10点AP。",
+			"DUSKNOIR": "熄灭所有其他当前已点亮的联系网节点。这些节点可以被重新连结。"
+		},
+		"encounter_dialog": {
+			"KECLEON": "We're in business now!",
+			"CHANSEY": "I will take care of your team after the battle!",
+			"ELECTIVIRE": "Use all the tools at your disposal! Gahaha!",
+			"XATU": "Fail you must not. Surpass yourselves.",
+			"KANGASKHAN": "No matter how stressful it is, don't give up!",
+			"DUSKULL": "It’s time for return on investment.",
+			"MEOWTH": "Spend your gold wisely! Meowth, that's right!",
+			"MAROWAK": "Show me how tough you are!",
+			"WOBBUFFET": "Wobbuffet!",
+			"SPINDA": "Shake it this way, shake it that way, stir it all around!",
+			"REGIROCK": "Thank you for playing Pokémon Auto Chess",
+			"MUNCHLAX": "Do you have anything to eat?",
+			"SABLEYE": "Wheh-heh-heh",
+			"CELEBI": "Let's go wherever you need to go!",
+			"MAKUHITA": "Through rigorous training, one begets true power",
+			"CROAGUNK": "Meh-heh-heh. Want to swap?",
+			"AMPHAROS": "We are all with you.",
+			"WIGGLYTUFF": "YOOM... TAH!",
+			"CINCCINO": "Your team looks amazing!",
+			"CHIMECHO": "Ring my bell for good luck!",
+			"KINGAMBIT": "One of you shall stand above all others.",
+			"LAPRAS": "I will carry you across the sea",
+			"LUDICOLO": "Oh, yeaaaaaaah!",
+			"MAGNEZONE": "I'll arrest anyone bad! Arresting! Arresting!",
+			"GROVYLE": "It's times like this, when things are tough, that you have to be strong.",
+			"OMANYTE": "If you fall, get back up!",
+			"AZURILL": "♪ Yay!",
+			"BIDOOF": "Yup yup! I'll lend my support from Treasure Town! Go do it!",
+			"LOUDRED": "I'M SO EXCITED!",
+			"DUSKNOIR": "Whether it's in our world or another world… it's always darkest before dawn."
+		},
+		"keystone": {
+			"gigantamax": "超级巨琉石",
+			"stellar": "太晶琉石",
+			"legendary": "传说琉石",
+			"awakening": "觉醒琉石"
+		},
+		"keystone_description": {
+			"legendary": "这个节点中会有一只随机传说宝可梦。你在第20轮选择的传送门，你所抵达的地区和你的主要共鸣会影响具体是谁。",
+			"awakening": "将局内等级上限提升至10。我方场上所有常见和罕见的星级为STAR的宝可梦立即进化。",
+			"gigantamax": "能够超极巨化且携带了DYNAMAX_BAND的我方宝可梦会提升400%的HP，而不是200%"
+		},
+		"condition": {
+			"mega": "在你场上有能够下列能够超级进化的宝可梦之一前，此节点无法点亮。$t(atlas.pokemon_that_can_mega_evolve)",
+			"gigantamax": "在你场上有能够下列能够超极巨化的宝可梦之一前，此节点无法点亮。$t(atlas.pokemon_that_can_gigantamax)"
+		},
+		"buff": {
+			"looplet": "LOOPLET额外获得效果：\n",
+			"pink": "$t(atlas.buff.looplet)提升20点LUCK。携带者无法被暴击。",
+			"red": "$t(atlas.buff.looplet)提升20%的BASE ATK。攻击ON_HIT使目标陷入BURN 3秒。",
+			"yellow": "$t(atlas.buff.looplet)提升20点SPEED。携带者每次击倒敌方宝可梦，玩家获得1 GOLD。",
+			"green": "$t(atlas.buff.looplet)提升20%的BASE最大HP。携带者恢复所造成任何伤害的20%。",
+			"blue": "$t(atlas.buff.looplet)提升20点PP携带者ON_ATTACK额外恢复5点PP。"
+		},
+		"connection_orb": "联系球",
+		"connection_orb_description": "旅程的起点。你只能点亮和已连结的节点相连的节点。"
 	}
 }
