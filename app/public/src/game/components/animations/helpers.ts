@@ -1,5 +1,10 @@
 import Phaser, { type GameObjects } from "phaser"
-import { BOARD_HEIGHT, BOARD_WIDTH, CELL_WIDTH } from "../../../../../config"
+import {
+  BOARD_HEIGHT,
+  BOARD_WIDTH,
+  CELL_HEIGHT,
+  CELL_WIDTH
+} from "../../../../../config"
 import type {
   AbilityAnimation,
   AbilityAnimationArgs,
@@ -27,6 +32,203 @@ export type AbilityCoordinates =
   | "target"
   | "caster"
 
+/** True for integer coordinates inside the combat board. */
+export function isBoardCell(x: unknown, y: unknown): x is number {
+  return (
+    typeof x === "number" &&
+    typeof y === "number" &&
+    Number.isInteger(x) &&
+    Number.isInteger(y) &&
+    x >= 0 &&
+    x < BOARD_WIDTH &&
+    y >= 0 &&
+    y < BOARD_HEIGHT
+  )
+}
+
+/** Validates an unknown payload cell and narrows both coordinates. */
+export function isBoardCellObject(
+  value: unknown
+): value is { x: number; y: number } {
+  return (
+    !!value &&
+    typeof value === "object" &&
+    "x" in value &&
+    "y" in value &&
+    typeof value.y === "number" &&
+    isBoardCell(value.x, value.y)
+  )
+}
+
+export function drawFourPointStar(
+  graphics: GameObjects.Graphics,
+  x: number,
+  y: number,
+  size: number,
+  color: number,
+  alpha: number
+) {
+  if (alpha <= 0) return
+  const point = (px: number, py: number) => new Phaser.Math.Vector2(px, py)
+  graphics.fillStyle(color, alpha)
+  graphics.fillPoints(
+    [
+      point(x, y - size),
+      point(x + size * 0.3, y - size * 0.3),
+      point(x + size, y),
+      point(x + size * 0.3, y + size * 0.3),
+      point(x, y + size),
+      point(x - size * 0.3, y + size * 0.3),
+      point(x - size, y),
+      point(x - size * 0.3, y - size * 0.3)
+    ],
+    true
+  )
+}
+
+/** Interpolates packed RGB colors, rounding each channel to the nearest integer. */
+export function interpolateColor(from: number, to: number, t: number) {
+  const a = Phaser.Display.Color.IntegerToColor(from)
+  const b = Phaser.Display.Color.IntegerToColor(to)
+  return Phaser.Display.Color.GetColor(
+    Math.round(Phaser.Math.Linear(a.red, b.red, t)),
+    Math.round(Phaser.Math.Linear(a.green, b.green, t)),
+    Math.round(Phaser.Math.Linear(a.blue, b.blue, t))
+  )
+}
+
+/** World-space anchors along the sprite origin's vertical axis within its trimmed frame. */
+export function getSpriteVerticalAnchors(
+  sprite: GameObjects.Sprite | undefined
+) {
+  if (!sprite?.active || !sprite.frame) return undefined
+  const top = sprite.frame.y - sprite.displayOriginY
+  const bottom = top + sprite.frame.height
+  const matrix = sprite.getWorldTransformMatrix()
+  const a = matrix.transformPoint(0, sprite.flipY ? -top : top)
+  const b = matrix.transformPoint(0, sprite.flipY ? -bottom : bottom)
+  return {
+    x: (a.x + b.x) / 2,
+    top: Math.min(a.y, b.y),
+    center: (a.y + b.y) / 2
+  }
+}
+
+function getShadowFrameCenter(shadow: GameObjects.Sprite) {
+  const { frame } = shadow
+  return {
+    x:
+      (frame.x + frame.width / 2 - shadow.displayOriginX) *
+      (shadow.flipX ? -1 : 1),
+    y:
+      (frame.y + frame.height / 2 - shadow.displayOriginY) *
+      (shadow.flipY ? -1 : 1)
+  }
+}
+
+/** Center of the trimmed shadow frame in its parent container's coordinates. */
+export function getShadowLocalCenter(shadow: GameObjects.Sprite) {
+  const center = getShadowFrameCenter(shadow)
+  return {
+    x: shadow.x + center.x * shadow.scaleX,
+    y: shadow.y + center.y * shadow.scaleY
+  }
+}
+
+/** Center of the trimmed shadow frame in world coordinates. */
+export function getShadowWorldCenter(shadow: GameObjects.Sprite) {
+  const center = getShadowFrameCenter(shadow)
+  return shadow.getWorldTransformMatrix().transformPoint(center.x, center.y)
+}
+
+/** Combat board bounds in world coordinates; positive padding insets every edge. */
+export function getBoardBounds(flip: boolean, padding = 0) {
+  const [left, rowA] = transformEntityCoordinates(0, 0, flip)
+  const [right, rowB] = transformEntityCoordinates(
+    BOARD_WIDTH - 1,
+    BOARD_HEIGHT - 1,
+    flip
+  )
+  return new Phaser.Geom.Rectangle(
+    left - CELL_WIDTH / 2 + padding,
+    Math.min(rowA, rowB) - CELL_HEIGHT / 2 + padding,
+    right - left + CELL_WIDTH - padding * 2,
+    Math.abs(rowB - rowA) + CELL_HEIGHT - padding * 2
+  )
+}
+
+/** Projects the standard elevated beam origin to the board edge, allowing off-board endpoints. */
+export function getBoardBeamLine(
+  args: Pick<
+    AbilityAnimationArgs,
+    "positionX" | "positionY" | "targetX" | "targetY" | "flip"
+  >
+) {
+  const { positionX, positionY, targetX, targetY, flip } = args
+  if (
+    !Number.isFinite(targetX) ||
+    !Number.isFinite(targetY) ||
+    (targetX === -1 && targetY === -1)
+  )
+    return null
+
+  const [x, anchorY] = transformEntityCoordinates(positionX, positionY, flip)
+  const [tx, ty] = transformEntityCoordinates(targetX, targetY, flip)
+  if (tx === x && ty === anchorY) return null
+  const angle = Math.atan2(ty - anchorY, tx - x)
+  const dx = Math.cos(angle)
+  const dy = Math.sin(angle)
+  const bounds = getBoardBounds(flip)
+  const y = anchorY - 20
+  let length = Infinity
+  if (dx > 0) length = Math.min(length, (bounds.right - x) / dx)
+  if (dx < 0) length = Math.min(length, (bounds.left - x) / dx)
+  if (dy > 0) length = Math.min(length, (bounds.bottom - y) / dy)
+  if (dy < 0) length = Math.min(length, (bounds.top - y) / dy)
+  return { x, y, angle, dx, dy, length: Math.max(0, length), bounds }
+}
+
+/** Arrival time at a world-space point projected onto a beam with a unit direction. */
+export function getBeamImpactArrival(
+  line: { x: number; y: number; dx: number; dy: number; length: number },
+  x: number,
+  y: number,
+  travelDuration: number
+) {
+  const distance = Math.max(0, (x - line.x) * line.dx + (y - line.y) * line.dy)
+  return (
+    travelDuration *
+    Phaser.Math.Clamp(distance / Math.max(1, line.length), 0, 1)
+  )
+}
+
+/** Strokes a segmented elliptical arc in the graphics object's coordinates. */
+export function drawEllipseArc(
+  graphics: GameObjects.Graphics,
+  x: number,
+  y: number,
+  radiusX: number,
+  radiusY: number,
+  startAngle: number,
+  endAngle: number,
+  color: number,
+  alpha: number,
+  width: number,
+  segments = 20
+) {
+  graphics.lineStyle(width, color, alpha)
+  graphics.beginPath()
+  for (let step = 0; step <= segments; step++) {
+    const angle = startAngle + ((endAngle - startAngle) * step) / segments
+    const pointX = x + Math.cos(angle) * radiusX
+    const pointY = y + Math.sin(angle) * radiusY
+    if (step === 0) graphics.moveTo(pointX, pointY)
+    else graphics.lineTo(pointX, pointY)
+  }
+  graphics.strokePath()
+}
+
+/** Draws local-space arcs around a beam contact; rotate the graphics with the beam. */
 export function drawBeamImpactArcs(
   graphics: GameObjects.Graphics,
   elapsed: number,
@@ -61,6 +263,7 @@ export function drawBeamImpactArcs(
   }
 }
 
+/** Draws a WebGL alpha mask feathered at the board edges the beam exits. */
 export function drawBoardEdgeMask(
   mask: GameObjects.Graphics,
   bounds: Phaser.Geom.Rectangle,
@@ -111,6 +314,7 @@ export function drawBoardEdgeMask(
   }
 }
 
+/** Returns unique valid target cells in payload order, considering at most one board's worth. */
 export function getImpactCells(data: AbilityAnimationArgs["data"]) {
   const targets: unknown = data.targets
   if (!Array.isArray(targets)) return []
@@ -118,21 +322,8 @@ export function getImpactCells(data: AbilityAnimationArgs["data"]) {
   return targets
     .slice(0, BOARD_WIDTH * BOARD_HEIGHT)
     .filter((cell): cell is { x: number; y: number } => {
-      if (!cell || typeof cell !== "object" || !("x" in cell && "y" in cell))
-        return false
+      if (!isBoardCellObject(cell)) return false
       const { x, y } = cell
-      if (
-        typeof x !== "number" ||
-        typeof y !== "number" ||
-        !Number.isInteger(x) ||
-        !Number.isInteger(y) ||
-        x < 0 ||
-        x >= BOARD_WIDTH ||
-        y < 0 ||
-        y >= BOARD_HEIGHT
-      ) {
-        return false
-      }
       const key = y * BOARD_WIDTH + x
       if (seen.has(key)) return false
       seen.add(key)
@@ -140,6 +331,7 @@ export function getImpactCells(data: AbilityAnimationArgs["data"]) {
     })
 }
 
+/** Returns unique valid ally cells in payload order, excluding the caster. */
 export function getSurgeAllies(
   data: AbilityAnimationArgs["data"],
   casterX: number,
@@ -151,23 +343,9 @@ export function getSurgeAllies(
   const seen = new Set<number>()
   const allies: { x: number; y: number }[] = []
   for (const cell of cells.slice(0, BOARD_WIDTH * BOARD_HEIGHT)) {
-    if (!cell || typeof cell !== "object" || !("x" in cell && "y" in cell)) {
-      continue
-    }
+    if (!isBoardCellObject(cell)) continue
     const { x, y } = cell
-    if (
-      typeof x !== "number" ||
-      !Number.isInteger(x) ||
-      typeof y !== "number" ||
-      !Number.isInteger(y) ||
-      x < 0 ||
-      x >= BOARD_WIDTH ||
-      y < 0 ||
-      y >= BOARD_HEIGHT ||
-      (x === casterX && y === casterY)
-    ) {
-      continue
-    }
+    if (x === casterX && y === casterY) continue
     const key = y * BOARD_WIDTH + x
     if (seen.has(key)) continue
     seen.add(key)
@@ -189,6 +367,7 @@ function scheduleAbilityStart(
   }
 }
 
+/** Draws the small coin motif at the graphics object's local origin. */
 export function drawGoldCoin(graphics: GameObjects.Graphics) {
   graphics.fillStyle(0xffc629, 0.98)
   graphics.fillEllipse(0, 0, 10, 14)
@@ -201,7 +380,7 @@ export function drawGoldCoin(graphics: GameObjects.Graphics) {
 export type TweenAnimationMakerOptions = {
   duration?: number
   ease?: string | ((v: number) => number)
-  hitAnim?: AbilityAnimation
+  hitAnim?: AbilityAnimation | AbilityAnimation[]
   tweenProps?: Record<string, any>
   startCoords?: AbilityCoordinates
   endCoords?: AbilityCoordinates
@@ -216,7 +395,7 @@ export function displayHit(
   hitSpriteTypes: HitSprite | HitSprite[],
   x: number,
   y: number,
-  flip: boolean
+  _flip: boolean
 ) {
   const hitSpriteType = Array.isArray(hitSpriteTypes)
     ? pickRandomIn(hitSpriteTypes)
@@ -300,11 +479,12 @@ export function addAbilitySprite(
         ? [origin]
         : [0.5, 0.5])
   )
+  const apScaling = options.apScaling !== false ? 1 + ap / 200 : 1
   const scaleX = max(10)(
-    (Array.isArray(scale) ? scale[0] : (scale ?? 2)) * (1 + ap / 200)
+    (Array.isArray(scale) ? scale[0] : (scale ?? 2)) * apScaling
   )
   const scaleY = max(10)(
-    (Array.isArray(scale) ? scale[1] : (scale ?? 2)) * (1 + ap / 200)
+    (Array.isArray(scale) ? scale[1] : (scale ?? 2)) * apScaling
   )
   sprite.setScale(scaleX, scaleY)
   sprite.setDepth(depth ?? DEPTH.ABILITY)
@@ -468,7 +648,13 @@ export const tweenAnimation: AbilityAnimationMaker<TweenAnimationMakerOptions> =
         ease: options.ease || "linear",
         onComplete: () => {
           if (options.destroyOnTweenComplete !== false) sprite?.destroy()
-          if (options.hitAnim) options.hitAnim(args)
+          if (options.hitAnim) {
+            if (Array.isArray(options.hitAnim)) {
+              options.hitAnim.forEach((anim) => {
+                anim(args)
+              })
+            } else options.hitAnim(args)
+          }
         },
         ...(options.tweenProps ?? {})
       }
@@ -594,42 +780,42 @@ export const parabolicProjectile: AbilityAnimationMaker<
 > =
   (options = {}) =>
   async (args) => {
-    const { onProjectileLand, ...projectileOptions } = options
     const { scene, ap, positionX, positionY, targetX, targetY, flip } = args
-    const delay = projectileOptions.delay ?? args.delay ?? 0
+    const delay = options.delay ?? args.delay ?? 0
     if (delay) await wait(delay)
     let [startX, startY] = transformEntityCoordinates(
       positionX,
       positionY,
       flip
     )
-    startX += projectileOptions.startPositionOffset?.[0] ?? 0
-    startY += projectileOptions.startPositionOffset?.[1] ?? 0
+    startX += options.startPositionOffset?.[0] ?? 0
+    startY += options.startPositionOffset?.[1] ?? 0
 
     let [endX, endY] = transformEntityCoordinates(targetX, targetY, flip)
-    endX += projectileOptions.endPositionOffset?.[0] ?? 0
-    endY += projectileOptions.endPositionOffset?.[1] ?? 0
+    endX += options.endPositionOffset?.[0] ?? 0
+    endY += options.endPositionOffset?.[1] ?? 0
 
     const projectile = addAbilitySprite(
       scene,
-      projectileOptions.ability ?? args.ability,
+      options.ability ?? args.ability,
       ap,
       [startX, startY],
       {
         destroyOnComplete: false,
-        ...projectileOptions
+        ...options
       }
     )
     if (!projectile) return null
 
-    const peakHeight = projectileOptions.peakHeight ?? 150
+    const peakHeight = options.peakHeight ?? 150
     scene.tweens.addCounter({
       from: 0,
       to: 1,
-      duration: projectileOptions.duration || 1000,
-      ease: projectileOptions.ease || "linear",
+      duration: options.duration || 1000,
+      ease: options.ease || "linear",
       onUpdate: (tween) => {
-        const t = tween.getValue()! // Progress from 0 to 1
+        const t = tween.getValue() // Progress from 0 to 1
+        if (t === null) return
 
         // Linear interpolation for X
         projectile.x = startX + (endX - startX) * t
@@ -640,25 +826,27 @@ export const parabolicProjectile: AbilityAnimationMaker<
         projectile.y =
           Phaser.Math.Interpolation.Linear([startY, endY], t) - heightOffset
 
-        if (projectileOptions.tweenProps?.rotation) {
+        if (options.tweenProps?.rotation) {
           projectile.rotation = Phaser.Math.Interpolation.Linear(
-            [0, projectileOptions.tweenProps.rotation],
+            [0, options.tweenProps.rotation],
             t
           )
         }
       },
       onComplete: () => {
-        if (projectileOptions.destroyOnTweenComplete !== false) {
+        if (options.destroyOnTweenComplete !== false) {
           projectile.destroy()
         }
-        onProjectileLand?.(projectile, args)
-        if (projectileOptions.hitAnim) {
-          if (Array.isArray(projectileOptions.hitAnim)) {
-            projectileOptions.hitAnim.forEach((anim) => anim(args))
-          } else projectileOptions.hitAnim(args)
+        options.onProjectileLand?.(projectile, args)
+        if (options.hitAnim) {
+          if (Array.isArray(options.hitAnim)) {
+            options.hitAnim.forEach((anim) => {
+              anim(args)
+            })
+          } else options.hitAnim(args)
         }
       },
-      ...(projectileOptions.tweenProps ?? {})
+      ...(options.tweenProps ?? {})
     })
     return projectile
   }
@@ -752,3 +940,99 @@ export function followDashMovement(
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, onSceneShutdown)
   scene.events.on(Phaser.Scenes.Events.UPDATE, onSceneUpdate)
 }
+
+type PathAnimationMakerOptions = {
+  duration?: number
+  ease?: string | ((v: number) => number)
+  sprite?: GameObjects.Sprite
+  finishAnim?: AbilityAnimation | AbilityAnimation[]
+  tweenProps?: Record<string, any>
+  path: Phaser.Curves.Curve
+  destroyOnTweenComplete?: boolean
+  initSprite?: (sprite: GameObjects.Sprite) => void
+}
+
+export const pathAnimation: AbilityAnimationMaker<PathAnimationMakerOptions> =
+  (options) => (args) => {
+    const { scene } = args
+    let { rotation } = options
+    const delay = options.delay ?? args.delay ?? 0
+    setTimeout(() => {
+      const follower = { t: 0, vec: new Phaser.Math.Vector2() }
+      const { x: startX, y: startY } = options.path.getStartPoint()
+      let lastX = startX,
+        lastY = startY
+
+      const sprite =
+        options.sprite ??
+        addAbilitySprite(
+          scene,
+          options.ability ?? args.ability,
+          args.ap,
+          [startX, startY],
+          {
+            destroyOnComplete: false,
+            ...options,
+            rotation
+          }
+        )
+      if (!sprite) return null
+      if (options.initSprite) options.initSprite(sprite)
+
+      const tweenConfig: Phaser.Types.Tweens.TweenBuilderConfig = {
+        targets: follower,
+        duration: options.duration || 500,
+        ease: options.ease || "linear",
+        t: 1,
+        onUpdate: () => {
+          options.path.getPointAt(follower.t, follower.vec)
+          sprite.setPosition(follower.vec.x, follower.vec.y)
+          if (options?.oriented) {
+            rotation =
+              angleBetween([lastX, lastY], [follower.vec.x, follower.vec.y]) +
+              (options.rotation ?? 0)
+            sprite.setRotation(rotation)
+          }
+          lastX = follower.vec.x
+          lastY = follower.vec.y
+        },
+        onComplete: () => {
+          if (options.destroyOnTweenComplete !== false) sprite?.destroy()
+          if (options.finishAnim) {
+            if (Array.isArray(options.finishAnim)) {
+              options.finishAnim.forEach((anim) => {
+                anim(args)
+              })
+            } else {
+              options.finishAnim(args)
+            }
+          }
+        },
+        ...(options.tweenProps ?? {})
+      }
+
+      scene.tweens.add(tweenConfig)
+    }, delay)
+  }
+
+export const shakeCamera: AbilityAnimationMaker<{
+  duration?: number
+  intensity?: number
+}> =
+  (options) =>
+  ({ scene }) =>
+    setTimeout(() => scene.shakeCamera(options), options.delay ?? 0)
+
+export const poppingIcon: AbilityAnimationMaker<
+  TweenAnimationMakerOptions & { maxScale: number }
+> = (options) => (args) =>
+  tweenAnimation({
+    ...options,
+    startCoords:
+      options.startCoords === "target"
+        ? [args.targetX, args.targetY]
+        : [args.positionX, args.positionY],
+    ease: Phaser.Math.Easing.Cubic.Out,
+    scale: options.scale ?? 0.25,
+    tweenProps: { scale: options?.maxScale ?? 3, ...(options.tweenProps ?? {}) }
+  })(args)

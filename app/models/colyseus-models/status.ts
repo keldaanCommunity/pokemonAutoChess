@@ -6,12 +6,8 @@ import { WeatherConfigs } from "../../config/game/weathers"
 import type { Board } from "../../core/board"
 import { transformToIceFace } from "../../core/effects/passives"
 import type { PokemonEntity } from "../../core/pokemon-entity"
-import {
-  type IPokemonEntity,
-  type ISimulation,
-  type IStatus,
-  Transfer
-} from "../../types"
+import type Simulation from "../../core/simulation"
+import { type IPokemonEntity, type IStatus, Transfer } from "../../types"
 import { EffectEnum } from "../../types/enum/Effect"
 import { AttackType, Stat, Team } from "../../types/enum/Game"
 import { Item } from "../../types/enum/Item"
@@ -40,7 +36,7 @@ export default class Status extends Schema implements IStatus {
   @type("boolean") locked = false
   @type("boolean") blinded = false
   @type("boolean") armorReduction = false
-  @type("boolean") runeProtect = false
+  @type("boolean") safeguard = false
   @type("boolean") charm = false
   @type("boolean") flinch = false
   @type("boolean") electricField = false
@@ -78,7 +74,7 @@ export default class Status extends Schema implements IStatus {
   woundCooldown = 0
   paralysisCooldown = 0
   armorReductionCooldown = 0
-  runeProtectCooldown = 0
+  safeguardCooldown = 0
   charmCooldown = 0
   flinchCooldown = 0
   enrageCooldown = 0
@@ -95,7 +91,7 @@ export default class Status extends Schema implements IStatus {
   ccCooldown = 0
   untargettable = false
 
-  constructor(simulation: ISimulation) {
+  constructor(simulation: Simulation) {
     super()
     const elapsedTime = FIGHTING_PHASE_DURATION - simulation.room.state.time
     this.enrageDelay = this.enrageDelay - elapsedTime
@@ -109,7 +105,7 @@ export default class Status extends Schema implements IStatus {
   clearPositiveStatus(entity: PokemonEntity) {
     this.ccCooldown = 0
     this.protectCooldown = 0
-    this.runeProtectCooldown = 0
+    this.safeguardCooldown = 0
     this.enrageCooldown = 0
     this.spikeArmorCooldown = 0
     this.magicBounceCooldown = 0
@@ -122,7 +118,7 @@ export default class Status extends Schema implements IStatus {
     this.removeFairyField(entity)
   }
 
-  clearNegativeStatus(entity: IPokemonEntity, origin?: IPokemonEntity) {
+  clearNegativeStatus(entity: PokemonEntity, origin?: PokemonEntity) {
     this.burnCooldown = 0
     this.silenceCooldown = 0
     this.fatigueCooldown = 0
@@ -202,7 +198,7 @@ export default class Status extends Schema implements IStatus {
       pokemon.effects.has(EffectEnum.POISON_GAS) &&
       this.poisonStacks === 0 &&
       !pokemon.effects.has(EffectEnum.IMMUNITY_BOARD_EFFECTS) &&
-      pokemon.types.has(Synergy.POISON) === false
+      pokemon.hasSynergy(Synergy.POISON) === false
     ) {
       const duration = EffectConfigs.POISON_GAS.durationSeconds * 1000
       this.triggerPoison(duration, pokemon, undefined)
@@ -236,8 +232,8 @@ export default class Status extends Schema implements IStatus {
       pokemon.effects.delete(EffectEnum.COTTON_BALL)
     }
 
-    if (pokemon.status.runeProtect) {
-      this.updateRuneProtect(dt)
+    if (pokemon.status.safeguard) {
+      this.updateSafeguard(dt)
     }
 
     if (this.burn) {
@@ -352,7 +348,7 @@ export default class Status extends Schema implements IStatus {
   }
 
   triggerArmorReduction(duration: number, pkm: PokemonEntity) {
-    if (!this.runeProtect) {
+    if (!this.safeguard) {
       this.armorReduction = true
 
       duration = this.applyStatusDurationReductions(duration, pkm)
@@ -415,7 +411,7 @@ export default class Status extends Schema implements IStatus {
     const alreadyBurning = this.burn
     if (
       !pkm.effects.has(EffectEnum.IMMUNITY_BURN) &&
-      !this.runeProtect &&
+      !this.safeguard &&
       pkm.passive !== Passive.WATER_BUBBLE
     ) {
       this.burn = true
@@ -537,7 +533,7 @@ export default class Status extends Schema implements IStatus {
   }
 
   triggerSilence(duration: number, pkm: PokemonEntity, origin?: PokemonEntity) {
-    if (!this.runeProtect && !this.tree) {
+    if (!this.safeguard && !this.tree) {
       if (pkm.simulation.weather === Weather.MURKY) {
         duration *= 1 + WeatherConfigs.MURKY.silenceDurationBonusPercent / 100
       }
@@ -569,7 +565,7 @@ export default class Status extends Schema implements IStatus {
     origin: PokemonEntity | null,
     apBoost = false
   ) {
-    if (!this.runeProtect) {
+    if (!this.safeguard) {
       duration = apBoost && origin ? duration * (1 + origin.ap / 100) : duration
       duration = this.applyStatusDurationReductions(duration, pkm)
 
@@ -591,9 +587,10 @@ export default class Status extends Schema implements IStatus {
   triggerPoison(
     duration: number,
     pkm: PokemonEntity,
-    origin: PokemonEntity | undefined
+    origin: PokemonEntity | undefined,
+    nbStacks = 1
   ) {
-    if (!pkm.effects.has(EffectEnum.IMMUNITY_POISON) && !this.runeProtect) {
+    if (!pkm.effects.has(EffectEnum.IMMUNITY_POISON) && !this.safeguard) {
       let maxStacks = StatusConfigs.POISONED.maxStacks
       this.poisonOrigin = origin ?? null
       if (origin) {
@@ -606,7 +603,7 @@ export default class Status extends Schema implements IStatus {
             EffectConfigs.TOXIC.maxStacksBonus
         }
       }
-      this.poisonStacks = max(maxStacks)(this.poisonStacks + 1)
+      this.poisonStacks = max(maxStacks)(this.poisonStacks + nbStacks)
 
       if (pkm.simulation.weather === Weather.SMOG) {
         duration *= 1 + WeatherConfigs.SMOG.poisonDurationBonusPercent / 100
@@ -697,7 +694,8 @@ export default class Status extends Schema implements IStatus {
 
       if (
         pkm.effects.has(EffectEnum.POISON_GAS) &&
-        !pkm.effects.has(EffectEnum.IMMUNITY_BOARD_EFFECTS)
+        !pkm.effects.has(EffectEnum.IMMUNITY_BOARD_EFFECTS) &&
+        pkm.hasSynergy(Synergy.POISON) === false
       ) {
         // reapply poison stack on every poison tick if in poison gas
         const duration = EffectConfigs.POISON_GAS.durationSeconds * 1000
@@ -733,7 +731,7 @@ export default class Status extends Schema implements IStatus {
   ) {
     if (
       !this.freeze && // freeze cannot be stacked
-      !this.runeProtect &&
+      !this.safeguard &&
       !this.skydiving &&
       !pkm.effects.has(EffectEnum.IMMUNITY_FREEZE) &&
       this.ccCooldown <= 0
@@ -802,7 +800,7 @@ export default class Status extends Schema implements IStatus {
   triggerSleep(duration: number, pkm: PokemonEntity) {
     if (
       !this.sleep &&
-      !this.runeProtect &&
+      !this.safeguard &&
       !this.skydiving &&
       !pkm.effects.has(EffectEnum.IMMUNITY_SLEEP) &&
       this.ccCooldown <= 0
@@ -854,7 +852,7 @@ export default class Status extends Schema implements IStatus {
   ) {
     if (
       !this.confusion &&
-      !this.runeProtect &&
+      !this.safeguard &&
       !pkm.effects.has(EffectEnum.IMMUNITY_CONFUSION)
     ) {
       duration = apBoost && origin ? duration * (1 + origin.ap / 100) : duration
@@ -889,11 +887,11 @@ export default class Status extends Schema implements IStatus {
 
   triggerCharm(
     duration: number,
-    pkm: IPokemonEntity,
+    pkm: PokemonEntity,
     origin: PokemonEntity,
     apBoost = false
   ) {
-    if (!this.charm && !this.runeProtect) {
+    if (!this.charm && !this.safeguard) {
       duration = apBoost && origin ? duration * (1 + origin.ap / 100) : duration
       if (pkm.simulation.weather === Weather.MISTY) {
         duration *= 1 + WeatherConfigs.MISTY.charmDurationBonusPercent / 100
@@ -923,7 +921,7 @@ export default class Status extends Schema implements IStatus {
     pkm: PokemonEntity,
     origin: PokemonEntity | undefined
   ) {
-    if (!this.runeProtect) {
+    if (!this.safeguard) {
       this.wound = true
       if (pkm.simulation.weather === Weather.BLOODMOON) {
         duration *= 1 + WeatherConfigs.BLOODMOON.woundDurationBonusPercent / 100
@@ -955,7 +953,7 @@ export default class Status extends Schema implements IStatus {
     origin: PokemonEntity | null,
     apBoost = false
   ) {
-    if (!this.runeProtect && !pkm.effects.has(EffectEnum.IMMUNITY_PARALYSIS)) {
+    if (!this.safeguard && !pkm.effects.has(EffectEnum.IMMUNITY_PARALYSIS)) {
       if (!this.paralysis) {
         this.paralysis = true
       }
@@ -997,28 +995,28 @@ export default class Status extends Schema implements IStatus {
     }
   }
 
-  triggerRuneProtect(
+  triggerSafeguard(
     timer: number,
-    pokemon: IPokemonEntity,
-    origin: IPokemonEntity
+    pokemon: PokemonEntity,
+    origin: PokemonEntity
   ) {
-    this.runeProtect = true
+    this.safeguard = true
     this.clearNegativeStatus(pokemon, origin)
-    if (timer > this.runeProtectCooldown) {
-      this.runeProtectCooldown = timer
+    if (timer > this.safeguardCooldown) {
+      this.safeguardCooldown = timer
     }
   }
 
-  updateRuneProtect(dt: number) {
-    if (this.runeProtectCooldown - dt <= 0) {
-      this.runeProtect = false
+  updateSafeguard(dt: number) {
+    if (this.safeguardCooldown - dt <= 0) {
+      this.safeguard = false
     } else {
-      this.runeProtectCooldown -= dt
+      this.safeguardCooldown -= dt
     }
   }
 
   triggerFlinch(duration: number, pkm: PokemonEntity, origin?: PokemonEntity) {
-    if (!this.runeProtect) {
+    if (!this.safeguard) {
       this.flinch = true
 
       duration = this.applyStatusDurationReductions(duration, pkm)
@@ -1108,7 +1106,7 @@ export default class Status extends Schema implements IStatus {
   }
 
   triggerCurse(timer: number, pokemon: PokemonEntity) {
-    if (!this.runeProtect) {
+    if (!this.safeguard) {
       if (this.curse) {
         this.curseCooldown = 0 // apply curse immediately if already cursed
       } else {
@@ -1191,7 +1189,7 @@ export default class Status extends Schema implements IStatus {
     if (
       !this.locked && // lock cannot be stacked
       !this.skydiving &&
-      !this.runeProtect &&
+      !this.safeguard &&
       !pkm.effects.has(EffectEnum.IMMUNITY_LOCKED) &&
       this.ccCooldown <= 0
     ) {
@@ -1221,7 +1219,7 @@ export default class Status extends Schema implements IStatus {
       if (
         pokemon.player &&
         pokemon.player.items.includes(Item.LONG_WAND) &&
-        pokemon.types.has(Synergy.FAIRY) &&
+        pokemon.hasSynergy(Synergy.FAIRY) &&
         pokemon.baseRange > 1
       ) {
         range += 1
@@ -1239,7 +1237,7 @@ export default class Status extends Schema implements IStatus {
     pkm: PokemonEntity,
     origin: PokemonEntity
   ) {
-    if (!this.runeProtect) {
+    if (!this.safeguard) {
       const pkmTeam =
         pkm.team === Team.RED_TEAM
           ? pkm.simulation.redTeam
@@ -1307,7 +1305,7 @@ export default class Status extends Schema implements IStatus {
     origin: PokemonEntity | null,
     apBoost = false
   ) {
-    if (!this.blinded && !this.runeProtect) {
+    if (!this.blinded && !this.safeguard) {
       duration = apBoost && origin ? duration * (1 + origin.ap / 100) : duration
 
       if (pkm.status.enraged) {
@@ -1331,26 +1329,23 @@ export default class Status extends Schema implements IStatus {
 
   private applyStatusDurationReductions(
     duration: number,
-    pkm: IPokemonEntity
+    pkm: PokemonEntity
   ): number {
+    let reductionPercentage = 0
     if (pkm.effects.has(EffectEnum.SWIFT_SWIM)) {
-      duration = Math.round(
-        duration *
-          ((100 - EffectConfigs.SWIFT_SWIM.statusReductionPercent) / 100)
-      )
+      reductionPercentage += EffectConfigs.SWIFT_SWIM.statusReductionPercent
     } else if (pkm.effects.has(EffectEnum.HYDRATION)) {
-      duration = Math.round(
-        duration *
-          ((100 - EffectConfigs.HYDRATION.statusReductionPercent) / 100)
-      )
+      reductionPercentage += EffectConfigs.HYDRATION.statusReductionPercent
     } else if (
       pkm.effects.has(EffectEnum.WATER_VEIL) ||
       pkm.effects.has(EffectEnum.SURGE_SURFER)
     ) {
-      duration = Math.round(
-        duration *
-          ((100 - EffectConfigs.WATER_VEIL.statusReductionPercent) / 100)
-      )
+      reductionPercentage += EffectConfigs.WATER_VEIL.statusReductionPercent
+    }
+
+    if (pkm.effects.has(EffectEnum.RAINBOW_BEAN_AQUATIC)) {
+      reductionPercentage +=
+        EffectConfigs.RAINBOW_BEAN_AQUATIC.statusReductionPercent
     }
 
     const nbOddStones =
@@ -1358,13 +1353,14 @@ export default class Status extends Schema implements IStatus {
         ? count(pkm.player.items, Item.ODD_KEYSTONE)
         : 0
     if (nbOddStones > 0) {
-      duration = Math.round(duration * (1 - 0.1 * nbOddStones))
+      reductionPercentage += 10 * nbOddStones
     }
 
+    duration = Math.round(duration * (1 - max(1)(reductionPercentage / 100)))
     return duration
   }
 
-  addPsychicField(entity: IPokemonEntity) {
+  addPsychicField(entity: PokemonEntity) {
     if (this.psychicField) return
     this.psychicField = true
     if (entity.passive === Passive.SURGE_SURFER) {
@@ -1372,7 +1368,7 @@ export default class Status extends Schema implements IStatus {
     }
   }
 
-  removePsychicField(entity: IPokemonEntity) {
+  removePsychicField(entity: PokemonEntity) {
     if (!this.psychicField) return
     this.psychicField = false
     if (entity.passive === Passive.SURGE_SURFER) {
@@ -1380,7 +1376,7 @@ export default class Status extends Schema implements IStatus {
     }
   }
 
-  addElectricField(entity: IPokemonEntity) {
+  addElectricField(entity: PokemonEntity) {
     if (this.electricField) return
     this.electricField = true
     if (entity.passive === Passive.SURGE_SURFER) {
@@ -1388,7 +1384,7 @@ export default class Status extends Schema implements IStatus {
     }
   }
 
-  removeElectricField(entity: IPokemonEntity) {
+  removeElectricField(entity: PokemonEntity) {
     if (!this.electricField) return
     this.electricField = false
     if (entity.passive === Passive.SURGE_SURFER) {
@@ -1396,19 +1392,19 @@ export default class Status extends Schema implements IStatus {
     }
   }
 
-  addFairyField(entity: IPokemonEntity) {
+  addFairyField(entity: PokemonEntity) {
     this.fairyField = true
   }
 
-  removeFairyField(entity: IPokemonEntity) {
+  removeFairyField(entity: PokemonEntity) {
     this.fairyField = false
   }
 
-  addGrassField(entity: IPokemonEntity) {
+  addGrassField(entity: PokemonEntity) {
     this.grassField = true
   }
 
-  removeGrassField(entity: IPokemonEntity) {
+  removeGrassField(entity: PokemonEntity) {
     this.grassField = false
   }
 }

@@ -10,6 +10,10 @@ import {
   ItemStats
 } from "../../../../config"
 import {
+  SYNERGY_COLORS,
+  SynergyTiersThresholds
+} from "../../../../config/game/synergies"
+import {
   FLOWER_POTS_POSITIONS_BLUE,
   FLOWER_POTS_POSITIONS_RED,
   FlowerMonByPot
@@ -36,6 +40,7 @@ import {
 import { Item } from "../../../../types/enum/Item"
 import { Passive } from "../../../../types/enum/Passive"
 import { Pkm, PkmByIndex } from "../../../../types/enum/Pokemon"
+import { Synergy } from "../../../../types/enum/Synergy"
 import { min } from "../../../../utils/number"
 import {
   OrientationArray,
@@ -58,6 +63,7 @@ import {
   displayAbility,
   displayBoost
 } from "./abilities-animations"
+import { drawFourPointStar } from "./animations/helpers"
 import DraggableObject from "./draggable-object"
 import { EmoteBubble } from "./emote-bubble"
 import type { GameDialog } from "./game-dialog"
@@ -69,6 +75,7 @@ import {
 } from "./pokemon-animations"
 
 const spriteCountPerPokemon = new Map<string, number>()
+const STELLAR_PARTICLE_TEXTURE = "stellar-star-particle"
 
 export function resetSpriteCounts() {
   spriteCountPerPokemon.clear()
@@ -77,6 +84,14 @@ export function resetSpriteCounts() {
 
 const isGameScene = (scene: Phaser.Scene): scene is GameScene =>
   "lastPokemonDetail" in scene
+
+function generateStellarParticleTexture(scene: Phaser.Scene) {
+  if (scene.textures.exists(STELLAR_PARTICLE_TEXTURE)) return
+  const graphics = scene.make.graphics()
+  drawFourPointStar(graphics, 8, 8, 7, 0xffffff, 1)
+  graphics.generateTexture(STELLAR_PARTICLE_TEXTURE, 16, 16)
+  graphics.destroy()
+}
 
 export default class PokemonSprite extends DraggableObject {
   scene: GameScene | DebugScene
@@ -114,12 +129,13 @@ export default class PokemonSprite extends DraggableObject {
   poison: GameObjects.Sprite | undefined
   protect: GameObjects.Sprite | undefined
   resurrection: GameObjects.Sprite | undefined
-  runeProtect: GameObjects.Sprite | undefined
+  safeguard: GameObjects.Sprite | undefined
   reflectShield: GameObjects.Sprite | undefined
   electricField: GameObjects.Sprite | undefined
   psychicField: GameObjects.Sprite | undefined
   grassField: GameObjects.Sprite | undefined
   fairyField: GameObjects.Sprite | undefined
+  stellarParticles: GameObjects.Particles.ParticleEmitter | undefined
   curseVulnerability: GameObjects.Sprite | undefined
   curseWeakness: GameObjects.Sprite | undefined
   curseTorment: GameObjects.Sprite | undefined
@@ -238,16 +254,17 @@ export default class PokemonSprite extends DraggableObject {
 
     if (isEntity(pokemon)) {
       this.addStatusEffectsSprites(pokemon)
-    } else {
-      if (pokemon.items.has(Item.SHINY_STONE)) {
-        this.addLight()
-      }
     }
     if (pokemon.items.has(Item.BERSERK_GENE)) {
-      this.addBerserkEffect()
+      this.changeSkinColor(Item.BERSERK_GENE)
+    } else if (pokemon.items.has(Item.DIRE_HIT)) {
+      this.changeSkinColor(Item.DIRE_HIT)
     }
     if (pokemon.items.has(Item.AIR_BALLOON)) {
       this.addFloatingAnimation()
+    }
+    if (pokemon.types.has(Synergy.STELLAR)) {
+      this.addStellarEffect()
     }
     this.add(this.itemsContainer)
 
@@ -532,12 +549,45 @@ export default class PokemonSprite extends DraggableObject {
         )
         onComplete?.()
       } else {
-        projectile.anims.play({ key: attackSprite })
+        const projectileDuration = min(250)(travelTime)
+        const projectileAnimation = this.scene.anims.get(attackSprite)
+        if (!projectileAnimation) {
+          throw new Error(`Missing attack animation: ${attackSprite}`)
+        }
+        const projectileFrameRate =
+          projectileAnimation.getTotalFrames() / (projectileDuration / 1000)
         const coordinatesTarget = transformEntityCoordinates(
           targetX,
           targetY,
           this.flip
         )
+        let projectileArrived = false
+        let animationCompleted = false
+        let completionTimer: Phaser.Time.TimerEvent | undefined
+        const completeIfReady = () => {
+          if (
+            !this.scene ||
+            !projectileArrived ||
+            !animationCompleted ||
+            completionTimer
+          ) {
+            return
+          }
+
+          completionTimer = this.scene.time.delayedCall(1000 / 60, () => {
+            if (!projectile.active) {
+              return
+            }
+
+            projectile.destroy()
+            onComplete?.()
+          })
+        }
+
+        projectile.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+          animationCompleted = true
+          completeIfReady()
+        })
 
         /*logger.debug(
           `Shooting a projectile to (${this.targetX},${this.targetY}) travel time ${travelTime}ms delay ${delayBeforeShoot}ms`
@@ -547,14 +597,24 @@ export default class PokemonSprite extends DraggableObject {
           x: coordinatesTarget[0] + randomBetween(-5, 5),
           y: coordinatesTarget[1] + randomBetween(-5, 5),
           ease: "Linear",
-          duration: min(250)(travelTime),
+          duration: projectileDuration,
           delay: delayBeforeShoot - LATENCY_COMPENSATION,
           onComplete: () => {
-            projectile.destroy()
-            onComplete?.()
+            projectileArrived = true
+            completeIfReady()
           },
-          onStop: () => projectile.destroy(),
-          onStart: () => projectile.setVisible(true)
+          onStop: () => {
+            completionTimer?.remove()
+            projectile.destroy()
+          },
+          onStart: () => {
+            projectile.setVisible(true)
+            projectile.anims.play({
+              key: attackSprite,
+              frameRate: projectileFrameRate,
+              repeat: 0
+            })
+          }
         })
       }
     }
@@ -643,7 +703,7 @@ export default class PokemonSprite extends DraggableObject {
       targetY: this.targetY ?? -1,
       flip: this.flip,
       ap: this.pokemon.ap,
-      data: {},
+      data: args.data ?? {},
       ...args
     })
   }
@@ -1009,8 +1069,8 @@ export default class PokemonSprite extends DraggableObject {
     if (pokemon.status.resurrection) {
       this.addResurrection()
     }
-    if (pokemon.status.runeProtect && pokemon.passive !== Passive.INANIMATE) {
-      this.addRuneProtect()
+    if (pokemon.status.safeguard && pokemon.passive !== Passive.INANIMATE) {
+      this.addSafeguard()
     }
     if (pokemon.status.spikeArmor) {
       this.addReflectShieldAnim()
@@ -1448,20 +1508,20 @@ export default class PokemonSprite extends DraggableObject {
     }
   }
 
-  addRuneProtect() {
-    if (!this.runeProtect) {
-      this.runeProtect = this.scene.add
+  addSafeguard() {
+    if (!this.safeguard) {
+      this.safeguard = this.scene.add
         .sprite(0, -40, "status", "SAFEGUARD/000.png")
         .setScale(2)
-      this.runeProtect.anims.play("SAFEGUARD")
-      this.add(this.runeProtect)
+      this.safeguard.anims.play("SAFEGUARD")
+      this.add(this.safeguard)
     }
   }
 
-  removeRuneProtect() {
-    if (this.runeProtect) {
-      this.remove(this.runeProtect, true)
-      this.runeProtect = undefined
+  removeSafeguard() {
+    if (this.safeguard) {
+      this.remove(this.safeguard, true)
+      this.safeguard = undefined
     }
   }
 
@@ -1597,19 +1657,107 @@ export default class PokemonSprite extends DraggableObject {
     })
   }
 
-  removeRageEffect(hasBerserkGene: boolean = false) {
-    if (hasBerserkGene) {
-      this.addBerserkEffect()
-    } else {
-      this.sprite.clearTint()
+  getStellarParticleColors() {
+    const synergies =
+      this.scene && isGameScene(this.scene)
+        ? this.scene.room?.state.players.get(this.playerId)?.synergies
+        : undefined
+    const activeSynergies: Synergy[] = []
+    synergies?.forEach((value, synergy) => {
+      if (
+        value >= SynergyTiersThresholds[synergy][0] &&
+        synergy !== Synergy.STELLAR
+      ) {
+        activeSynergies.push(synergy)
+      }
+    })
+    if (!activeSynergies?.length) {
+      return [Number.parseInt(SYNERGY_COLORS[Synergy.STELLAR].slice(1), 16)]
+    }
+    return activeSynergies.map((synergy) =>
+      Number.parseInt(SYNERGY_COLORS[synergy].slice(1), 16)
+    )
+  }
+
+  addStellarEffect() {
+    if (this.stellarParticles) return
+    let i = 0
+    const particleColors = this.getStellarParticleColors()
+    let particleColorKey = particleColors.join(",")
+    const hsv = Phaser.Display.Color.HSVColorWheel(0.3, 1)
+    const updateStellarEffect = () => {
+      const top = hsv[i].color
+      const bottom = hsv[359 - i].color
+      this.sprite.setTint(top, top, bottom, bottom)
+      i = (i + 1) % 360
+      const colors = this.getStellarParticleColors()
+      const colorKey = colors.join(",")
+      if (colorKey !== particleColorKey) {
+        particleColors.splice(0, particleColors.length, ...colors)
+        particleColorKey = colorKey
+      }
+    }
+    this.scene.events.on("update", updateStellarEffect)
+    this.sprite.once("destroy", () => {
+      this.scene.events.off("update", updateStellarEffect)
+    })
+    this.sprite.once("remove-stellar", () => {
+      this.scene.events.off("update", updateStellarEffect)
+    })
+    this.sprite.enableFilters()
+    this.sprite.filters?.internal.addGlow(0xffffff, 2, 0, 0.4)
+    if (!this.stellarParticles) {
+      generateStellarParticleTexture(this.scene)
+      this.stellarParticles = this.scene.add.particles(
+        0,
+        0,
+        STELLAR_PARTICLE_TEXTURE,
+        {
+          x: { min: -24, max: 24 },
+          y: { min: -5, max: 20 },
+          speedX: { min: -8, max: 8 },
+          speedY: { min: -50, max: -30 },
+          lifespan: { min: 900, max: 1500 },
+          alpha: { start: 1, end: 0.5 },
+          scale: { start: 0.5, end: 0.15 },
+          rotate: { min: 0, max: 360 },
+          frequency: 130,
+          maxAliveParticles: 18,
+          tint: particleColors
+        }
+      )
+      this.stellarParticles.setDepth(DEPTH.BOARD_EFFECT_AIR_LEVEL)
+      this.addAt(this.stellarParticles, this.getIndex(this.sprite) + 1)
     }
   }
 
-  addBerserkEffect() {
-    this.sprite.setTint(0x00ff00)
+  removeStellarEffect() {
+    this.sprite.emit("remove-stellar")
+    if (this.stellarParticles) {
+      this.remove(this.stellarParticles, true)
+      delete this.stellarParticles
+    }
   }
 
-  removeBerserkEffect() {
+  removeRageEffect() {
+    if (this.pokemon.items.has(Item.BERSERK_GENE)) {
+      this.changeSkinColor(Item.BERSERK_GENE)
+    } else if (this.pokemon.items.has(Item.DIRE_HIT)) {
+      this.changeSkinColor(Item.DIRE_HIT)
+    } else {
+      this.removeSkinColorChange()
+    }
+  }
+
+  changeSkinColor(item: Item) {
+    if (item === Item.BERSERK_GENE) this.sprite.setTint(0x00ff00)
+    else if (item === Item.DIRE_HIT) {
+      const randomColor = Phaser.Display.Color.RandomRGB(128, 255).color
+      this.sprite.setTint(randomColor)
+    }
+  }
+
+  removeSkinColorChange() {
     this.sprite.clearTint()
   }
 
@@ -1655,7 +1803,7 @@ export default class PokemonSprite extends DraggableObject {
       radius: 50,
       ease: Phaser.Math.Easing.Quartic.Out,
       duration: 3000,
-      onUpdate: function (tween) {
+      onUpdate: (tween) => {
         Phaser.Actions.RotateAroundDistance(
           flowerTrick.getAll(),
           { x: 0, y: 0 },
@@ -1663,7 +1811,7 @@ export default class PokemonSprite extends DraggableObject {
           circle.radius
         )
       },
-      onComplete: function () {
+      onComplete: () => {
         flowerTrick.destroy(true)
       }
     })
@@ -1798,7 +1946,7 @@ export function loadCompressedAtlas(
           delete lazyLoadingRequests[index]
           resolve(index)
         })
-        // @ts-ignore: there is an error in phaser types, the second parameter can be an object
+        // @ts-expect-error: there is an error in phaser types, the second parameter can be an object
         scene.load.multiatlas(index, multiatlas, "/assets/pokemons").start()
       }
     )

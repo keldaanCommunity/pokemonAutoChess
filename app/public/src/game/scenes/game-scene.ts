@@ -1,5 +1,6 @@
 import type { Room } from "@colyseus/sdk"
 import Phaser, { GameObjects, Scene } from "phaser"
+import pkg from "../../../../../package.json"
 import {
   BERRY_TREE_POSITIONS,
   BOARD_WIDTH,
@@ -13,6 +14,7 @@ import type Player from "../../../../models/colyseus-models/player"
 import { PokemonClasses } from "../../../../models/colyseus-models/pokemon"
 import type GameState from "../../../../rooms/states/game-state"
 import {
+  FossilStones,
   type IDragDropCombineMessage,
   type IDragDropItemMessage,
   type IDragDropMessage,
@@ -20,12 +22,7 @@ import {
 } from "../../../../types"
 import { DungeonMusic, type DungeonPMDO } from "../../../../types/enum/Dungeon"
 import { GamePhaseState } from "../../../../types/enum/Game"
-import {
-  Gifts,
-  type Item,
-  ItemRecipe,
-  Mulches
-} from "../../../../types/enum/Item"
+import { Gifts, Item, ItemRecipe, Mulches } from "../../../../types/enum/Item"
 import type { Pkm } from "../../../../types/enum/Pokemon"
 import { isIn } from "../../../../utils/array"
 import { throttle } from "../../../../utils/function"
@@ -381,7 +378,10 @@ export default class GameScene extends Scene {
     this.room?.send(Transfer.SWITCH_BENCH_AND_BOARD, pokemon.id)
   }
 
-  updatePhase(newPhase: GamePhaseState, previousPhase: GamePhaseState) {
+  updatePhase(
+    newPhase: GamePhaseState | null,
+    previousPhase: GamePhaseState | null
+  ) {
     this.weatherManager?.clearWeather()
     clearAbilityAnimations(this)
     this.resetDragState()
@@ -403,7 +403,7 @@ export default class GameScene extends Scene {
   preloadMaps(mapNames: DungeonPMDO[]) {
     return Promise.all(
       mapNames.map((mapName: DungeonPMDO) =>
-        fetch(`/tilemap/${mapName}`)
+        fetch(`/tilemap/${mapName}?v=${pkg.assetsVersion}`)
           .then((res) => res.json())
           .then((tilemap: DesignTiled) => {
             this.tilemaps.set(mapName, tilemap)
@@ -411,7 +411,7 @@ export default class GameScene extends Scene {
               //logger.debug(`loading tileset ${mapName + "/" + t.name}`)
               this.load.image(
                 mapName + "/" + t.name,
-                "/assets/tilesets/" + mapName + "/" + t.image
+                `/assets/tilesets/${mapName}/${t.image}?v=${pkg.assetsVersion}`
               )
             })
             this.load.tilemapTiledJSON("map_" + mapName, tilemap)
@@ -777,9 +777,15 @@ export default class GameScene extends Scene {
         ) {
           // item dragged above another item: find the resulting item
           for (const [key, value] of Object.entries(ItemRecipe)) {
+            const itemA = isIn(FossilStones, gameObject.name)
+              ? Item.FOSSIL_STONE
+              : gameObject.name
+            const itemB = isIn(FossilStones, dropZone.name)
+              ? Item.FOSSIL_STONE
+              : dropZone.name
             if (
-              (value[0] == gameObject.name && value[1] == dropZone.name) ||
-              (value[0] == dropZone.name && value[1] == gameObject.name)
+              (value[0] === itemA && value[1] === itemB) ||
+              (value[0] === itemB && value[1] === itemA)
             ) {
               this.itemsContainer?.sendToBack(dropZone)
               gameObject.showTempDetail(key as Item)
