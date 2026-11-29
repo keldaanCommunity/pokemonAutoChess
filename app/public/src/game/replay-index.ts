@@ -89,7 +89,6 @@ export type ReplayEventType =
   | "synergy" // player.synergies crossed a SynergyTiersThresholds threshold
   | "town" // a town-encounter NPC appeared (state.townEncounter; shared)
   | "region" // a player entered a new region (player.map; all players, owner-tagged)
-  | "scarf" // Normal tier bump granted a bench scarf (scarvesItems; not a craft)
   | "weather" // a fight started with weather other than NEUTRAL, any board, owner-tagged
   | "berries" // a player's berry-tree species repopulated (berryTreesType; all players)
   | "rule" // special game rule in effect (state.specialGameRule; scribble modes)
@@ -341,7 +340,6 @@ interface PlayerSnapshot {
   flowers: string[]
   wandererIds: Set<string>
   map: string | undefined
-  scarves: string[]
 }
 
 type DeriveCtx = {
@@ -368,9 +366,6 @@ function derivePlayerStateEvents(
   const money = p.money
   const level = p.experienceManager?.level
   const map = p.map
-  const scarves = p.scarvesItems
-    ? [...(p.scarvesItems as Iterable<string>)]
-    : []
   const shop = p.shop ? Array.from(p.shop as ArrayLike<string>) : []
   const board = new Map<string, string>()
   const unitItems = new Map<string, string[]>()
@@ -422,9 +417,6 @@ function derivePlayerStateEvents(
     // region change: player.map is set to the portal's destination when one is taken
     if (prev.map !== undefined && map && map !== prev.map)
       push("region", { map })
-    // Normal-synergy scarf grant: a bench scarf via scarvesItems at a tier bump (outside player.items, so the item diff misses it)
-    for (const x of multisetDiff(prev.scarves, scarves).added)
-      push("scarf", { item: x })
 
     // choices resolved this frame: present last frame, gone now. the slate is what the pick was made from; timeout auto-pick can resolve several
     const resolved = [...prev.choices]
@@ -830,8 +822,7 @@ function derivePlayerStateEvents(
     berryTypes: species,
     flowers,
     wandererIds,
-    map,
-    scarves
+    map
   }
   return { events, snap }
 }
