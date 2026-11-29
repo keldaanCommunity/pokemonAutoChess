@@ -273,3 +273,4 @@ Climb Rainbow Peak, one synergy at a time! Finish at 1st place in a Classic game
 - Add FPS limiter option to settings
 - Add "Base" to the glossary of technical terms
 - Added Turkish translation (thanks to badblli)
+- New theme: Gliscor

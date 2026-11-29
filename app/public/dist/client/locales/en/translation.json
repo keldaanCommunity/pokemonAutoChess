@@ -4660,6 +4660,7 @@
 		"zengarden": "Zen Garden",
 		"redsea": "Red Sea",
 		"deerling": "Deerling",
+		"gliscor": "Gliscor",
 		"origin": "Origin"
 	},
 	"jukebox": {
@@ -5180,7 +5181,7 @@
 		"TECHNOLOGIC": "Choose between 3 tools at stage 2 and 4",
 		"CROWDED": "+3 units max on board",
 		"FREE_MARKET": "Pokémon are bought and sold for 0 GOLD",
-		"SHINY_HUNTER": "Wild PvE encounters at stage 1, 9 and 14 are shiny",
+		"SHINY_HUNTER": "Wild PvE encounters at stage 1, 9 and 14 are all shiny",
 		"DO_IT_ALL_YOURSELF": "Start with a copy of your avatar. Lower rarity avatars get additional max HP and starting gold.",
 		"FIRST_PARTNER": "Choose your starter Pokémon. You get a copy of this unit every stage up to stage 10.",
 		"SLAMINGO": "All items are dropped when a Pokémon is put on the bench. Starts with 4 random components.",
