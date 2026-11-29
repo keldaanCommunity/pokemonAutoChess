@@ -45,6 +45,10 @@ import {
   displayAbility,
   displayHit
 } from "../components/abilities-animations"
+import {
+  ERUPTION_SHOT_DURATION,
+  ERUPTION_SHOT_INTERVAL
+} from "../components/animations/eruption"
 import { FUTURE_SIGHT_TIMING } from "../components/animations/future-sight-cast"
 import { GEOMANCY_DURATION } from "../components/animations/geomancy"
 import { MIST_BALL_RETURN_IMPACT_DURATION } from "../components/animations/mist-ball"
@@ -183,6 +187,11 @@ export class DebugScene extends Phaser.Scene {
     const ability =
       this.abilityPreview?.ability ?? this.pokemonSprite?.pokemon.skill
     if (ability === Ability.FUTURE_SIGHT) return FUTURE_SIGHT_TIMING.replay
+    if (ability === Ability.ERUPTION) {
+      const shots =
+        [20, 30, 45, 60][(this.pokemonSprite?.pokemon.stars ?? 1) - 1] ?? 60
+      return (shots - 1) * ERUPTION_SHOT_INTERVAL + ERUPTION_SHOT_DURATION + 100
+    }
     if (ability === Ability.GEOMANCY) return GEOMANCY_DURATION + 100
     if (ability === Ability.MIST_BALL || ability === Ability.LUSTER_PURGE)
       return (
@@ -955,7 +964,22 @@ export class DebugScene extends Phaser.Scene {
               }
             : (this.abilityPreview?.data ?? {})
       }
-      if (args.ability === Ability.HYPER_BEAM) {
+      if (args.ability === Ability.ERUPTION) {
+        displayAbility({ ...args, targetX: -1, targetY: -1 })
+        const shots = [20, 30, 45, 60][caster.pokemon.stars - 1] ?? 60
+        const hasTarget = isPreviewCell({ x: args.targetX, y: args.targetY })
+        for (let i = 0; i < shots; i++) {
+          const aimAtTarget = hasTarget && i % 7 === 0
+          displayAbility({
+            ...args,
+            targetX: aimAtTarget ? args.targetX : (i * 5 + 2) % BOARD_WIDTH,
+            targetY: aimAtTarget
+              ? args.targetY
+              : (i * 3 + 1 + Math.floor(i / BOARD_WIDTH)) % BOARD_HEIGHT,
+            delay: i * ERUPTION_SHOT_INTERVAL
+          })
+        }
+      } else if (args.ability === Ability.HYPER_BEAM) {
         displayAbility({ ...args, ability: "HYPER_BEAM_CHARGE" })
         displayAbility({
           ...args,

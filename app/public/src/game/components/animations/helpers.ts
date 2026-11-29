@@ -60,6 +60,67 @@ export function isBoardCellObject(
   )
 }
 
+/** Draws a pixel-stepped cloud; phase animates its shape, not its position. */
+export function drawSmokeCloud(
+  graphics: GameObjects.Graphics,
+  x: number,
+  y: number,
+  radiusX: number,
+  radiusY: number,
+  color: number,
+  alpha: number,
+  phase: number
+) {
+  const points: Phaser.Math.Vector2[] = []
+  for (let index = 0; index <= 32; index++) {
+    const angle = ((index % 32) / 32) * Math.PI * 2
+    const irregularity =
+      1 +
+      Math.sin(angle * 3 + phase) * 0.08 +
+      Math.sin(angle * 5 - phase * 0.7) * 0.1 +
+      Math.cos(angle * 7 + phase * 0.4) * 0.04
+    const px =
+      x + (Math.round(Math.cos(angle) * irregularity * 12) / 12) * radiusX
+    const py =
+      y + (Math.round(Math.sin(angle) * irregularity * 9) / 9) * radiusY
+    if (points.length > 0) {
+      points.push(new Phaser.Math.Vector2(px, points[points.length - 1].y))
+    }
+    points.push(new Phaser.Math.Vector2(px, py))
+  }
+  graphics.fillStyle(color, alpha)
+  graphics.fillPoints(points, true)
+
+  const shadow = Phaser.Display.Color.GetColor(
+    Math.floor(((color >> 16) & 0xff) * 0.7),
+    Math.floor(((color >> 8) & 0xff) * 0.7),
+    Math.floor((color & 0xff) * 0.7)
+  )
+  graphics.fillStyle(shadow, alpha * 0.55)
+  for (const [dx, dy] of [
+    [-0.48, 0.22],
+    [0.12, 0.35],
+    [0.38, -0.18]
+  ]) {
+    const px = x + dx * radiusX
+    const py = y + dy * radiusY
+    graphics.fillRect(px, py, radiusX * 0.28, radiusY * 0.12)
+    graphics.fillRect(
+      px + radiusX * 0.08,
+      py + radiusY * 0.12,
+      radiusX * 0.3,
+      radiusY * 0.1
+    )
+  }
+  graphics.fillStyle(0xffffff, alpha * 0.12)
+  graphics.fillRect(
+    x - radiusX * 0.33,
+    y - radiusY * 0.36,
+    radiusX * 0.24,
+    radiusY * 0.1
+  )
+}
+
 export function drawFourPointStar(
   graphics: GameObjects.Graphics,
   x: number,

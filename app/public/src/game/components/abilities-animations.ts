@@ -64,6 +64,7 @@ import {
   dynamaxCannonChargeAnimation,
   dynamicPunchAnimation,
   electricSurgeAnimation,
+  eruptionAnimation,
   fairyLockAnimation,
   fairyWindAnimation,
   featherAnimation,
@@ -1384,10 +1385,7 @@ export const AbilitiesAnimations: {
     duration: 800,
     scale: 1
   }),
-  [Ability.ERUPTION]: projectile({
-    startCoords: "target",
-    startPositionOffset: [72, 72]
-  }),
+  [Ability.ERUPTION]: eruptionAnimation,
 
   [Ability.THOUSAND_ARROWS]: (args) =>
     projectile({

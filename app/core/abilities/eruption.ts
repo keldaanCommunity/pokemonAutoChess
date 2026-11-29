@@ -1,4 +1,5 @@
 import { BOARD_HEIGHT, BOARD_WIDTH } from "../../config"
+import { Ability } from "../../types/enum/Ability"
 import { AttackType } from "../../types/enum/Game"
 import { randomBetween } from "../../utils/random"
 import type { Board } from "../board"
@@ -8,8 +9,20 @@ import { AbilityStrategy } from "./ability-strategy"
 
 export class EruptionStrategy extends AbilityStrategy {
   requiresTarget = false
-  process(pokemon: PokemonEntity, board: Board, target: null, crit: boolean) {
-    super.process(pokemon, board, target, crit)
+  process(
+    pokemon: PokemonEntity,
+    board: Board,
+    target: PokemonEntity | null,
+    crit: boolean
+  ) {
+    super.process(pokemon, board, target, crit, true)
+    pokemon.broadcastAbility({
+      skill: Ability.ERUPTION,
+      targetX: -1,
+      targetY: -1,
+      ap: Math.round(pokemon.ap * (crit ? pokemon.critPower : 1))
+    })
+    const { positionX, positionY } = pokemon
     const damage = [30, 50, 70, 90][pokemon.stars - 1] ?? 90
     const numberOfProjectiles = [20, 30, 45, 60][pokemon.stars - 1] ?? 60
 
@@ -29,7 +42,13 @@ export class EruptionStrategy extends AbilityStrategy {
             )
             value.status.triggerBurn(5000, value, pokemon)
           }
-          pokemon.broadcastAbility({ targetX: x, targetY: y })
+          pokemon.broadcastAbility({
+            skill: Ability.ERUPTION,
+            positionX,
+            positionY,
+            targetX: x,
+            targetY: y
+          })
         }, i * 100)
       )
     }

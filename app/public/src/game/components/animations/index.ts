@@ -23,6 +23,7 @@ export {
 } from "./dynamax-cannon"
 export { dynamicPunchAnimation } from "./dynamic-punch"
 export { electricSurgeAnimation } from "./electric-surge"
+export { eruptionAnimation } from "./eruption"
 export { fairyLockAnimation } from "./fairy-lock"
 export { fairyWindAnimation } from "./fairy-wind"
 export { featherAnimation } from "./feather"

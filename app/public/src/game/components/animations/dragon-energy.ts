@@ -5,7 +5,7 @@ import type {
 } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { isBoardCell } from "./helpers"
+import { drawSmokeCloud, isBoardCell } from "./helpers"
 
 const TAU = Math.PI * 2
 const CHARGE_DURATION = 260
@@ -246,32 +246,6 @@ const smokePuffs = [
   { x: 39, y: 13, radius: 11, color: 0xf079ef },
   { x: -3, y: -34, radius: 12, color: 0xe94de4 }
 ]
-
-function drawSmokeCloud(
-  graphics: Phaser.GameObjects.Graphics,
-  x: number,
-  y: number,
-  radiusX: number,
-  radiusY: number,
-  color: number,
-  alpha: number,
-  phase: number
-) {
-  const points = Array.from({ length: 28 }, (_, index) => {
-    const angle = (index / 28) * TAU
-    const irregularity =
-      1 +
-      Math.sin(angle * 3 + phase) * 0.09 +
-      Math.sin(angle * 5 - phase * 0.7) * 0.06 +
-      Math.cos(angle * 8 + phase * 0.4) * 0.035
-    return new Phaser.Math.Vector2(
-      x + Math.cos(angle) * radiusX * irregularity,
-      y + Math.sin(angle) * radiusY * irregularity
-    )
-  })
-  graphics.fillStyle(color, alpha)
-  graphics.fillPoints(points, true)
-}
 
 function drawImpact(
   graphics: Phaser.GameObjects.Graphics,
