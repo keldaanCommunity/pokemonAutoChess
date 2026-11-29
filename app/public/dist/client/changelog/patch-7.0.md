@@ -48,7 +48,7 @@
 
 The late game (post stage 20) has received a complete overhaul. At stage 20, you now receive the Connection Orb. The Connection Orb allows you to browse the Atlas, a new tree-based progression system that let you explore different paths to unlock the many new late-game mechanics we added this patch, and reconnect with the residents of Treasure Town.
 
-The Atlas is inspired by the Connection Orb mechanic from Pokémon Super Mystery Dungeon. The number of paths you can follow is enormous. Our goal is to make every game even more unique. The same team composition will have a different outcome depending on the Atlas path you choose. All the team caps have been raised, and the game can be turned around at any stage with much more comeback options available to everyone.
+> The Atlas is inspired by the Connection Orb mechanic from Pokémon Super Mystery Dungeon. The number of paths you can follow is enormous. Our goal is to make every game even more unique. The same team composition will have a different outcome depending on the Atlas path you choose. All the team caps have been raised, and the game can be turned around at any stage with much more comeback options available to everyone.
 
 # Stellar
 
@@ -64,13 +64,13 @@ Climb Rainbow Peak, one synergy at a time! Finish at 1st place in a Classic game
 
 # Changes to Synergies
 
-- Fire 8 rework: no longer gives Fire Shard. After 10 seconds, the whole board is set on fire and BURN all Pokémon, allies and enemies, and your FIRE Pokémon gain 15 SPEED.
-- Baby 7: Golden eggs now give an EMERA when hatched. Removed the limit of max 1 golden egg on bench.
+- FIRE 8 rework: no longer gives Fire Shard. After 10 seconds, the whole board is set on fire and BURN all Pokémon, allies and enemies, and your FIRE Pokémon gain 15 SPEED.
+- BABY 7: Golden eggs now give an EMERA when hatched. Removed the limit of max 1 golden egg on bench.
 
 - GOURMET cooking mechanic has been revisited. The cooking process now takes up to 8 seconds to complete, giving you time to move your chef around to properly distribute the dishes to your allies. If the battle is about to start, the cooking time will be reduced and even be instant on the last seconds of the preparation phase. Your chefs now cook immediately when receiving the CHEF_HAT. Dishes made this stage are now removed if the chef loses their hat by deactivating GOURMET synergy or benching the chef. This allows you to freely switch dishes between rounds without having to think one stage ahead.
 - A GOURMET GROUND Pokémon can now dig and cook in the same stage. The cooking will be delayed until the Pokémon is done digging.
 - Buff FLYING: now dodges the damage that would have dropped them below the HP threshold. Flying 8 Skydive damage: 150 → 200% of ATK
-- Buff Monster 8. New effect: When knocking out the last enemy on the board, permanently gain 3 ATK, 10 AP and 10 max HP. (thanks to tegberen)
+- Buff MONSTER 8. New effect: When knocking out the last enemy on the board, permanently gain 3 ATK, 10 AP and 10 max HP. (thanks to tegberen)
 - Nerf SANDSTORM weather: 5 → 3 SPECIAL per second ; Smooth Rock reduces damage by ~~20%~~ 1 damage.
 - Synergies now have a more consistent order accross all places where they are displayed (synergy menu, game history, post-game screen, etc.). The order is based on the synergy level, then in case of tie on the synergy tier, then in case of tie on the amount of Pokémon representing that synergy. This order is also used to clarify the determination of some divergent evolutions (e.g. Meowstic, Gallade/Gardevoir) and some passives (Arceus, Kecleon).
 
@@ -85,6 +85,7 @@ Climb Rainbow Peak, one synergy at a time! Finish at 1st place in a Classic game
 - Snivy is now in Rare pool. PP 70 → 100. Adjusted stats.
 - Turtwig is now in Hatch pool. Adjusted stats.
 - Bulbasaur line is now 1-range. Adjusted stats. New ability Mega Drain: Drain all ADJACENT enemies for [10,20,40,80,150,SP] SPECIAL, healing for 50% of the damage dealt.
+- Nerf Chespin and Quilladin: DEF 5/9 → 4/7 ; SPE_DEF 3/5 → 2/4
 - Petilil and Liligant are now 2-range. Adjusted stats. Hisui Lilligant remains 1-range.
 - New passive to Duosion and Reuniclus: Mitosis. Upon KO, the Pokémon will split into 2 copies of its previous stage of evolution with no items and half its current PP.
 - Pirouette Meloetta no longer transforms to Aria Meloetta when put on bench
@@ -120,7 +121,7 @@ Climb Rainbow Peak, one synergy at a time! Finish at 1st place in a Classic game
 - Nerf Attack Order (Vespiqueen): base damage [20,40,60,120] → [10,20,30,60] SPECIAL
 - Buff Wartortle: DEF/SPE_DEF 3 → 4 ; Buff Blastoise: DEF/SPE_DEF 4 → 6, ATK 20 → 23
 - Rework Nightmare (Ghastly): now applies damage to all enemies suffering from a negative status condition instead of just GHOST curse.
-- Revert Cosmog and Cosmoem buffs from 6.7.5 and 6.8 HP : 100 → 140 ; Cosmoem HP: 200 → 220 ; evolutiion stacks required: 8 → 10 ; this is due to the increase of selling prices of evolved Pokémon.
+- Revert Cosmog and Cosmoem buffs from 6.7.5 and 6.8 HP : 100 → 140 ; Cosmoem HP: 200 → 220 ; evolution stacks required: 8 → 10 ; this is due to the increase of selling prices of evolved Pokémon.
 - New ability for Paras: Scatters 3 spores around the nearest non POISONED enemy. After 2 seconds, it explodes on nearby ADJACENT enemies dealing [10,20,40,80,SP] SPECIAL, inflicting POISONED for 3s.
 - New ability for Milotic: Creates an oceanic swirl around the largest 3x3 group of Pokémon. For 3 seconds, it heals allies in the area for [5,10,15,20,SP] HP and deals [3,6,9,12,SP] SPECIAL to enemies every 0.5 seconds. At the end of the duration, the swirl dissipates, leaving enemies in the area with CHARM for 1 second.
 - New ability for Jirachi: Calls down 3 stars in succession, each targeting the ally with the lowest HP%. Each star takes 1.5 seconds to reach its target, and the next star appears as the previous one lands. On impact, grants [10,15,20,25,SP] SHIELD to ADJACENT allies, and applies BURN to ADJACENT enemies for 2 seconds.
@@ -140,7 +141,6 @@ Climb Rainbow Peak, one synergy at a time! Finish at 1st place in a Classic game
 - Change Regidraco to be able to cast while not in melee range
 - Helping Hand now doubles all damage for 2 seconds instead of the damage of the next ability.
 - Drampa AP gain is now part of Dragon Pulse instead of a passive.
-- Nerf Chespin and Quilladin: DEF 5/9 → 4/7 ; SPE_DEF 3/5 → 2/4
 - Buff Oricorio: PP 100 → 85 for all forms; Sensu Style: 15/30/50/80 → 10/20/40/80 SHIELD
 
 # Changes to Items
@@ -265,7 +265,11 @@ Climb Rainbow Peak, one synergy at a time! Finish at 1st place in a Classic game
 # Misc
 
 - The post game screen has new victory jingles made by John Rei
-- New title: Terastal -  Awakened, Mad Titan, Ascendant, Radiant
+- New title: Terastal - Reach max synergy level of STELLAR in a game
+- New title: Awakened - Reach level 10 in a game
+- New title: Mad Titan - Get a fully sealed LOOPLET
+- New title: Ascendant - Finish the Rainbow Peak event
+- New title: Radiant - Finish first at the Rainbow Peak event
 - New title: Bodybuilder. Get a FIGHTING Pokémon to +40 ATK after training on the bench.
 - New title: Guild Hero - Finish first on the Expeditions leaderboard at the end of the event.
 - New title: Bestie-  Finish first on Poképals leaderboard with your pal at the end of the event.
