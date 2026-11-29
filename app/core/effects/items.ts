@@ -1044,11 +1044,11 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   [Item.SAFETY_GOGGLES]: [
     new OnItemGainedEffect((pokemon) => {
       pokemon.effects.add(EffectEnum.IMMUNITY_WEATHER)
-      pokemon.status.triggerRuneProtect(60000, pokemon, pokemon)
+      pokemon.status.triggerSafeguard(60000, pokemon, pokemon)
     }),
     new OnItemLostInCombatEffect((pokemon) => {
       pokemon.effects.delete(EffectEnum.IMMUNITY_WEATHER)
-      pokemon.status.runeProtectCooldown = 0
+      pokemon.status.safeguardCooldown = 0
     })
   ],
 
@@ -1094,6 +1094,19 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
           pokemon.addCritPower(10, pokemon, 0, false)
           break
       }
+    })
+  ],
+
+  [Item.DIRE_HIT]: [
+    new OnItemGainedEffect((pokemon) => {
+      pokemon.status.triggerPoison(
+        300000,
+        pokemon as PokemonEntity,
+        pokemon as PokemonEntity
+      )
+    }),
+    new OnItemLostInCombatEffect((pokemon) => {
+      pokemon.status.poisonCooldown = 0
     })
   ],
 
@@ -2066,11 +2079,11 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
     // Holder is immune to all negative status effects and sandstorm damage. When receiving a hit, the attacker has [5,LK]% chance of being struck by lightning, receiving [100,SP] SPECIAL.
     new OnItemGainedEffect((pokemon) => {
       pokemon.effects.add(EffectEnum.IMMUNITY_WEATHER)
-      pokemon.status.triggerRuneProtect(60000, pokemon, pokemon)
+      pokemon.status.triggerSafeguard(60000, pokemon, pokemon)
     }),
     new OnItemLostInCombatEffect((pokemon) => {
       pokemon.effects.delete(EffectEnum.IMMUNITY_WEATHER)
-      pokemon.status.runeProtectCooldown = 0
+      pokemon.status.safeguardCooldown = 0
     }),
     new OnDamageReceivedEffect(({ pokemon, attacker, board }) => {
       if (attacker && chance(0.05, pokemon)) {
@@ -2156,6 +2169,9 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
         if (blueBuff) {
           pokemon.addPP(20, pokemon, 0, false)
           pokemon.effectsSet.add(blueBuffOnAttackEffect)
+        }
+        if (pinkBuff && redBuff && goldBuff && greenBuff && blueBuff) {
+          pokemon.status.triggerSafeguard(5000, pokemon, pokemon)
         }
       }
     }),

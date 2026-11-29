@@ -30,6 +30,7 @@ import {
   type IPokemon,
   type IPokemonEntity
 } from "../../../../types"
+import type { EncounterNode } from "../../../../types/atlas"
 import { DungeonMusic } from "../../../../types/enum/Dungeon"
 import {
   GameMode,
@@ -801,7 +802,7 @@ export default class BoardManager {
       this.player.atlasManager.unlockedNodes.forEach((nodeId) => {
         const node = AtlasTree.nodes[nodeId]
         if (node.type === "encounter") {
-          this.addAtlasEncounter(node.encounter)
+          this.addAtlasEncounter(node.encounter, (node as EncounterNode).shiny)
         }
       })
     }
@@ -1268,7 +1269,7 @@ export default class BoardManager {
     })
   }
 
-  addAtlasEncounter(encounter: TownEncounter) {
+  addAtlasEncounter(encounter: TownEncounter, shiny?: boolean) {
     const x = 30 + Math.floor(this.npcs.length / 3)
     const y = 16 + (this.npcs.length % 3)
     this.npcs.push(
@@ -1277,6 +1278,7 @@ export default class BoardManager {
         x: x * 48,
         y: y * 48,
         name: encounter,
+        shiny,
         orientation: Orientation.UPLEFT,
         dialog: t(`atlas.encounter_dialog.${encounter}`)
       })

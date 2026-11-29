@@ -1563,8 +1563,8 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
 
     this.status.clearAllStatus(this)
     // copy statuses applied from item effects
-    this.status.runeProtect = cloneReference.status.runeProtect // from safety goggles
-    this.status.runeProtectCooldown = cloneReference.status.runeProtectCooldown
+    this.status.safeguard = cloneReference.status.safeguard // from safety goggles
+    this.status.safeguardCooldown = cloneReference.status.safeguardCooldown
     this.status.burn = cloneReference.status.burn // from flame orb
     this.status.burnCooldown = cloneReference.status.burnCooldown
 
@@ -1640,7 +1640,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
       case Item.LUM_BERRY:
         heal(50)
         this.status.clearNegativeStatus(this, this)
-        this.status.triggerRuneProtect(5000, this, this)
+        this.status.triggerSafeguard(5000, this, this)
         break
       case Item.ORAN_BERRY:
         heal(50)

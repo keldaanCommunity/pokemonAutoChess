@@ -17,13 +17,13 @@ export class RevelationDanceStrategy extends AbilityStrategy {
     - Baile Style: [3,6,10,15,SP] SPEED
     - Pom-Pom Style: [2,4,6,10,SP] ATK
     - Pa’u Style: [2,4,6,10,SP] SPE_DEF
-    - Sensu Style: [15,30,50,80,SP] SHIELD
+    - Sensu Style: [10,20,40,80,SP] SHIELD
     */
 
     const speedBuff = [3, 6, 10, 15][pokemon.stars - 1] ?? 15
     const speDefBuff = [2, 4, 6, 10][pokemon.stars - 1] ?? 10
     const atkBuff = [2, 4, 6, 10][pokemon.stars - 1] ?? 10
-    const shieldBuff = [15, 30, 50, 80][pokemon.stars - 1] ?? 80
+    const shieldBuff = [10, 20, 40, 80][pokemon.stars - 1] ?? 80
     const damage = [15, 30, 50, 80][pokemon.stars - 1] ?? 80
 
     const cells = board.getAdjacentCells(

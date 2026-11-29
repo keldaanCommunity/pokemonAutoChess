@@ -19704,8 +19704,8 @@ export class Chespin extends Pokemon {
   hp = 60
   atk = 7
   speed = 41
-  def = 5
-  speDef = 3
+  def = 4
+  speDef = 2
   maxPP = 100
   range = 1
   skill = Ability.SPIKY_SHIELD
@@ -19719,8 +19719,8 @@ export class Quilladin extends Pokemon {
   hp = 120
   atk = 12
   speed = 41
-  def = 9
-  speDef = 5
+  def = 7
+  speDef = 4
   maxPP = 100
   range = 1
   skill = Ability.SPIKY_SHIELD
@@ -21554,7 +21554,7 @@ export class OricorioBaile extends Pokemon {
   speed = 60
   def = 7
   speDef = 7
-  maxPP = 100
+  maxPP = 85
   range = 2
   skill = Ability.REVELATION_DANCE
   passive = Passive.NECTAR
@@ -21581,7 +21581,7 @@ export class OricorioPomPom extends Pokemon {
   speed = 60
   def = 7
   speDef = 7
-  maxPP = 100
+  maxPP = 85
   range = 2
   skill = Ability.REVELATION_DANCE
   passive = Passive.NECTAR
@@ -21608,7 +21608,7 @@ export class OricorioPaU extends Pokemon {
   speed = 60
   def = 7
   speDef = 7
-  maxPP = 100
+  maxPP = 85
   range = 2
   skill = Ability.REVELATION_DANCE
   passive = Passive.NECTAR
@@ -21631,7 +21631,7 @@ export class OricorioSensu extends Pokemon {
   speed = 60
   def = 7
   speDef = 7
-  maxPP = 100
+  maxPP = 85
   range = 2
   skill = Ability.REVELATION_DANCE
   passive = Passive.NECTAR

@@ -1,10 +1,5 @@
 import Phaser from "phaser"
-import {
-  BOARD_HEIGHT,
-  BOARD_WIDTH,
-  CELL_HEIGHT,
-  CELL_WIDTH
-} from "../../../../../config"
+import { BOARD_HEIGHT, BOARD_WIDTH } from "../../../../../config"
 import type {
   AbilityAnimation,
   AbilityAnimationArgs
@@ -12,6 +7,7 @@ import type {
 import { distanceE } from "../../../../../utils/distance"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
+import { drawFourPointStar, getBoardBounds, isBoardCellObject } from "./helpers"
 
 const GATHER_DURATION = 180
 const MAX_STAGGER = 250
@@ -32,54 +28,6 @@ type WindPath = {
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value))
 
-function isBoardCell(value: unknown): value is { x: number; y: number } {
-  if (
-    !value ||
-    typeof value !== "object" ||
-    !("x" in value) ||
-    !("y" in value)
-  ) {
-    return false
-  }
-  const { x, y } = value as { x: unknown; y: unknown }
-  return (
-    typeof x === "number" &&
-    Number.isInteger(x) &&
-    typeof y === "number" &&
-    Number.isInteger(y) &&
-    x >= 0 &&
-    x < BOARD_WIDTH &&
-    y >= 0 &&
-    y < BOARD_HEIGHT
-  )
-}
-
-function drawStar(
-  graphics: Phaser.GameObjects.Graphics,
-  x: number,
-  y: number,
-  size: number,
-  color: number,
-  alpha: number
-) {
-  if (alpha <= 0) return
-  const point = (px: number, py: number) => new Phaser.Math.Vector2(px, py)
-  graphics.fillStyle(color, alpha)
-  graphics.fillPoints(
-    [
-      point(x, y - size),
-      point(x + size * 0.3, y - size * 0.3),
-      point(x + size, y),
-      point(x + size * 0.3, y + size * 0.3),
-      point(x, y + size),
-      point(x - size * 0.3, y + size * 0.3),
-      point(x - size, y),
-      point(x - size * 0.3, y - size * 0.3)
-    ],
-    true
-  )
-}
-
 export const fairyWindAnimation: AbilityAnimation = ({
   scene,
   positionX,
@@ -93,14 +41,7 @@ export const fairyWindAnimation: AbilityAnimation = ({
     positionY,
     flip
   )
-  const [leftCenter] = transformEntityCoordinates(0, 0, flip)
-  const [rightCenter] = transformEntityCoordinates(BOARD_WIDTH - 1, 0, flip)
-  const [, firstRowY] = transformEntityCoordinates(0, 0, flip)
-  const [, lastRowY] = transformEntityCoordinates(0, BOARD_HEIGHT - 1, flip)
-  const left = Math.min(leftCenter, rightCenter) - CELL_WIDTH * 0.5 + 8
-  const right = Math.max(leftCenter, rightCenter) + CELL_WIDTH * 0.5 - 8
-  const top = Math.min(firstRowY, lastRowY) - CELL_HEIGHT * 0.5 + 8
-  const bottom = Math.max(firstRowY, lastRowY) + CELL_HEIGHT * 0.5 - 8
+  const { left, right, top, bottom } = getBoardBounds(flip, 8)
   const startX = Phaser.Math.Clamp(casterX, left, right)
   const startY = Phaser.Math.Clamp(casterY - 18, top, bottom)
   const paths: WindPath[] = []
@@ -109,7 +50,7 @@ export const fairyWindAnimation: AbilityAnimation = ({
 
   if (Array.isArray(cells)) {
     for (const cell of cells.slice(0, BOARD_WIDTH * BOARD_HEIGHT)) {
-      if (!isBoardCell(cell)) continue
+      if (!isBoardCellObject(cell)) continue
       const key = cell.x + cell.y * BOARD_WIDTH
       if (seen.has(key)) continue
       seen.add(key)
@@ -170,7 +111,7 @@ export const fairyWindAnimation: AbilityAnimation = ({
         mist.strokeEllipse(startX, startY, 74, 36)
         for (let i = 0; i < 4; i++) {
           const angle = (i / 4) * Math.PI * 2 + time * 0.008
-          drawStar(
+          drawFourPointStar(
             glints,
             startX + Math.cos(angle) * 38,
             startY + Math.sin(angle) * 20,
@@ -264,7 +205,7 @@ export const fairyWindAnimation: AbilityAnimation = ({
           const sparkleT = head - sparkle * 0.22
           if (sparkleT <= 0 || sparkleT < tail) continue
           const point = pointAt(sparkleT, sparkle ? -5 : 4)
-          drawStar(
+          drawFourPointStar(
             glints,
             point.x,
             point.y,
@@ -284,7 +225,7 @@ export const fairyWindAnimation: AbilityAnimation = ({
           mist.fillStyle(0xe4fff9, arrivalAlpha * 0.13)
           mist.fillEllipse(path.x, path.y, 34 + pulse * 14, 18 + pulse * 8)
           for (let sparkle = 0; sparkle < 3; sparkle++) {
-            drawStar(
+            drawFourPointStar(
               glints,
               path.x + (sparkle - 1) * 9,
               path.y -

@@ -3,8 +3,11 @@ import { Tooltip } from "react-tooltip"
 import { RarityColor, RarityProbabilityPerLevel } from "../../../../../config"
 import { Rarity } from "../../../../../types/enum/Game"
 import { useAppSelector } from "../../../hooks"
+import { cc } from "../../utils/jsx"
 import { Box } from "../box/box"
 import "./game-rarity-percentage.css"
+import ReactDOM from "react-dom"
+import { DEPTH } from "../../../game/depths"
 
 export default function GameRarityPercentage() {
   const { t } = useTranslation()
@@ -21,77 +24,79 @@ export default function GameRarityPercentage() {
   ]
   return (
     <>
-      <Tooltip
-        id="detail-game-rarity-percentage"
-        className="custom-theme-tooltip"
-        place="top-start"
-      >
-        <Box tooltip>
-          <Box.Header title={t("shop.encounter_rates")}>
-            <p className="help">{t("shop.increase_level_hint")}</p>
-          </Box.Header>
-          <Box.Content>
-            <table style={{ width: "100%", textAlign: "center" }}>
-              <thead>
-                <tr>
-                  <th></th>
-                  {RarityTiers.map((rarity, index) => (
-                    <th
-                      style={{
-                        backgroundColor: RarityColor[rarity],
-                        color: "white"
-                      }}
-                    >
-                      {t(`rarity.${rarity}`)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>
-                    {t("level")} {level}
-                  </td>
-                  {RarityTiers.map((rarity, index) => (
-                    <td>
-                      {Math.round(
-                        RarityProbabilityPerLevel[level][index] * 100
-                      )}
-                      %
-                    </td>
-                  ))}
-                </tr>
-                {level < maxLevel && (
+      {ReactDOM.createPortal(
+        <Tooltip
+          id="detail-game-rarity-percentage"
+          className="custom-theme-tooltip"
+          place="top-start"
+          style={{ zIndex: DEPTH.TOOLTIP_FRONT }}
+        >
+          <Box tooltip>
+            <Box.Header title={t("shop.encounter_rates")}>
+              <p className="help">{t("shop.increase_level_hint")}</p>
+            </Box.Header>
+            <Box.Content>
+              <table style={{ width: "100%", textAlign: "center" }}>
+                <thead>
                   <tr>
-                    <td>
-                      {t("level")} {level + 1}
-                    </td>
+                    <th></th>
                     {RarityTiers.map((rarity, index) => (
-                      <td
+                      <th
                         style={{
-                          color:
-                            RarityProbabilityPerLevel[level + 1][index] <
-                            RarityProbabilityPerLevel[level][index]
-                              ? "#e76e55"
-                              : RarityProbabilityPerLevel[level + 1][index] >
-                                  RarityProbabilityPerLevel[level][index]
-                                ? "#92cc41"
-                                : "white"
+                          backgroundColor: RarityColor[rarity],
+                          color: "white"
                         }}
                       >
+                        {t(`rarity.${rarity}`)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>
+                      {t("level")} {level}
+                    </td>
+                    {RarityTiers.map((rarity, index) => (
+                      <td>
                         {Math.round(
-                          RarityProbabilityPerLevel[level + 1][index] * 100
+                          RarityProbabilityPerLevel[level][index] * 100
                         )}
                         %
                       </td>
                     ))}
                   </tr>
-                )}
-              </tbody>
-            </table>
-          </Box.Content>
-        </Box>
-      </Tooltip>
+                  {level < maxLevel && (
+                    <tr>
+                      <td>
+                        {t("level")} {level + 1}
+                      </td>
+                      {RarityTiers.map((rarity, index) => (
+                        <td
+                          className={cc({
+                            increasing:
+                              RarityProbabilityPerLevel[level + 1][index] >
+                              RarityProbabilityPerLevel[level][index],
+                            decreasing:
+                              RarityProbabilityPerLevel[level + 1][index] <
+                              RarityProbabilityPerLevel[level][index]
+                          })}
+                        >
+                          {Math.round(
+                            RarityProbabilityPerLevel[level + 1][index] * 100
+                          )}
+                          %
+                        </td>
+                      ))}
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </Box.Content>
+          </Box>
+        </Tooltip>,
+        document.body
+      )}
       <div
         className="my-box game-rarity-percentage"
         data-tooltip-id="detail-game-rarity-percentage"

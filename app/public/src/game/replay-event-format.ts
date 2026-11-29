@@ -82,7 +82,7 @@ const STATUS_LOCALE_KEY: Record<string, Status> = {
   locked: Status.LOCKED,
   blinded: Status.BLINDED,
   armorReduction: Status.ARMOR_BREAK,
-  runeProtect: Status.SAFEGUARD,
+  safeguard: Status.SAFEGUARD,
   charm: Status.CHARM,
   flinch: Status.FLINCH,
   electricField: Status.ELECTRIC_FIELD,

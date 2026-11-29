@@ -47,6 +47,7 @@ export type LegendaryNode = Node & {
 export type EncounterNode = Node & {
   type: "encounter"
   encounter: TownEncounter
+  shiny?: boolean
 }
 
 export type ConditionNode = Node & {

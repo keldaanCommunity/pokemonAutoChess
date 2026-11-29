@@ -54,7 +54,7 @@ The Atlas is inspired by the Connection Orb mechanic from Pokémon Super Mystery
 
 We introduce what will be the final 32th synergy to Pokémon Auto Chess: STELLAR
 
-This special synergy is only given through special items and Pokémon. Its effect is to increase by 1 the synergy level of all active synergies, and Stellar Pokémon benefit from the effects of all active synergies. Stellar cannot be a symbol on portals. A STELLAR_GEM exists but cannot be sold by Sableye town encounter.
+This special synergy is only given through special items and Pokémon. Its effect is to increase by 1 the synergy level of all active synergies, and Stellar Pokémon benefit from the effects of all active synergies. Stellar cannot be a symbol on portals.
 
 # New monthly event: Rainbow Peak
 
@@ -71,6 +71,7 @@ Climb Rainbow Peak, one synergy at a time! Finish at 1st place in a Classic game
 - A GOURMET GROUND Pokémon can now dig and cook in the same stage. The cooking will be delayed until the Pokémon is done digging.
 - Buff FLYING: now dodges the damage that would have dropped them below the HP threshold. Flying 8 Skydive damage: 150 → 200% of ATK
 - Buff Monster 8. New effect: When knocking out the last enemy on the board, permanently gain 3 ATK, 10 AP and 10 max HP. (thanks to tegberen)
+- Nerf SANDSTORM weather: 5 → 3 SPECIAL per second ; Smooth Rock reduces damage by ~~20%~~ 1 damage.
 - Synergies now have a more consistent order accross all places where they are displayed (synergy menu, game history, post-game screen, etc.). The order is based on the synergy level, then in case of tie on the synergy tier, then in case of tie on the amount of Pokémon representing that synergy. This order is also used to clarify the determination of some divergent evolutions (e.g. Meowstic, Gallade/Gardevoir) and some passives (Arceus, Kecleon).
 
 # Changes to Pokemon & Abilities
@@ -139,6 +140,8 @@ Climb Rainbow Peak, one synergy at a time! Finish at 1st place in a Classic game
 - Change Regidraco to be able to cast while not in melee range
 - Helping Hand now doubles all damage for 2 seconds instead of the damage of the next ability.
 - Drampa AP gain is now part of Dragon Pulse instead of a passive.
+- Nerf Chespin and Quilladin: DEF 5/9 → 4/7 ; SPE_DEF 3/5 → 2/4
+- Buff Oricorio: PP 100 → 85 for all forms; Sensu Style: 15/30/50/80 → 10/20/40/80 SHIELD
 
 # Changes to Items
 
@@ -155,7 +158,7 @@ Climb Rainbow Peak, one synergy at a time! Finish at 1st place in a Classic game
 - Repeat Ball is now unholdable and no longer gives SHIELD and SPEED. Unique Pokémon are more frequent in shops and can be found even after Legendaries are found.
 - Shiny stone is now considered a synergy stone, given by Kecleon town encounter, on item carousels or by exchanging another synergy stone. Removed base stats and removed its effect of adding a second spotlight on the holder cell.
 - New tool: Energy Root: 50 SHIELD ; 50% of all SHIELD received is converted to max HP
-- Hatch Bundle Double Up Gift: 5 → 10% chance to get a GOLDEN_EGG
+- Hatch Bundle Double Up Gift: 5 → 10% chance to get a Golden Egg
 - New Double Up Gifts: EMERA and GOLDEN_EMERA
 - Rework Casteliacone dish: In the next fight, get [30,LK]% chance to inflict FREEZE for 2 seconds ON_HIT. The first attack always FREEZE.
 - Rework Whipped Dream dish: In the next fight, get [30,LK]% chance to inflict CHARM for 2 seconds ON_HIT. The first attack always CHARM.
@@ -257,17 +260,16 @@ Climb Rainbow Peak, one synergy at a time! Finish at 1st place in a Classic game
 - Fixed Dragon Rage shield scaling with AP and repeated casts before the end of the effect not converting the whole SHIELD and not granting a new fresh shield.
 - Fixed Firestarter path being computed after knockback.
 - Corrected Cotton Guard DEF gain description.
-- Corrected Plasma Flash description to start at 5 flashes.
+- Corrected Plasma Flash description.
 
 # Misc
 
-- New titles: Terastal, Awakened, Mad Titan, Ascendant, Radiant
 - The post game screen has new victory jingles made by John Rei
-- Removed Bench is Lava scribble
-- Add "Base" to the glossary of technical terms
+- New title: Terastal -  Awakened, Mad Titan, Ascendant, Radiant
 - New title: Bodybuilder. Get a FIGHTING Pokémon to +40 ATK after training on the bench.
-- New title: Guild Hero. Finish first on the Expeditions leaderboard at the end of the event.
-- New title: Bestie. Finish first on Poképals leaderboard with your pal at the end of the event.
+- New title: Guild Hero - Finish first on the Expeditions leaderboard at the end of the event.
+- New title: Bestie-  Finish first on Poképals leaderboard with your pal at the end of the event.
 - Synergy meta report is now public
 - Add FPS limiter option to settings
+- Add "Base" to the glossary of technical terms
 - Added Turkish translation (thanks to badblli)

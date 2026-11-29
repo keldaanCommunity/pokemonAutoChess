@@ -18,6 +18,7 @@ import { canMegaEvolve } from "../../../../../core/evolution-logic/mega-evolutio
 import {
   type AtlasNode,
   type Emera,
+  type EncounterNode,
   isLegendaryNode
 } from "../../../../../types/atlas"
 import {
@@ -35,6 +36,7 @@ import { isReplayRoom } from "../../../game/replay-room-id"
 import { selectConnectedPlayer, useAppSelector } from "../../../hooks"
 import { pickAtlasNode, rooms } from "../../../network"
 import store from "../../../stores"
+import { getGameScene } from "../../game"
 import { playSound, SOUNDS } from "../../utils/audio"
 import { addIconsToDescription } from "../../utils/descriptions"
 import { cc } from "../../utils/jsx"
@@ -66,15 +68,24 @@ export function Atlas({ origin = "game" }: { origin?: "game" | "wiki" }) {
   const [isLegendariesRevealed, setIsRevealed] = useState<boolean>(false)
 
   useEffect(() => {
+    const legendariesNotUnlocked = legendaries
+      .map((_, i) => i + 1)
+      .filter(
+        (i) => !unlockedNodes.has(`legendary${i as 1 | 2 | 3 | 4 | 5 | 6}`)
+      )
+      .map((i) => legendaries[i - 1])
     if (
       !isLegendariesRevealed &&
-      legendaries.some((l) => l !== "") &&
+      legendariesNotUnlocked.some((l) => l !== "") &&
       symbols.length > 0 &&
       atlasVisible
     ) {
       setIsRevealed(true)
       playSound(SOUNDS.LEGENDARY_REVEAL, 0.7)
-    } else if (isLegendariesRevealed && legendaries.every((l) => l === "")) {
+    } else if (
+      isLegendariesRevealed &&
+      legendariesNotUnlocked.every((l) => l === "")
+    ) {
       setIsRevealed(false)
     }
   }, [symbols, legendaries, isLegendariesRevealed, atlasVisible])
@@ -82,7 +93,11 @@ export function Atlas({ origin = "game" }: { origin?: "game" | "wiki" }) {
   const canRemoveNodes = origin === "wiki"
 
   const handleNodeClick = (nodeId: AtlasNodeId) => {
-    if (origin === "game" && isReplayRoom(rooms.game)) return
+    if (
+      origin === "game" &&
+      (isReplayRoom(rooms.game) || getGameScene()?.spectate)
+    )
+      return
     if (unlockedNodes.has(nodeId)) {
       if (canRemoveNodes && nodeId !== "root") {
         setDemoUnlockedNodes((prev) => {
@@ -334,7 +349,7 @@ function Node({
       {/* Encounter Icon */}
       {node.type === "encounter" && (
         <image
-          href={getPortraitSrc(PkmIndex[node.encounter])}
+          href={getPortraitSrc(PkmIndex[node.encounter], node.shiny)}
           height="40"
           width="40"
           transform="translate(-20 -20)"
@@ -519,7 +534,10 @@ function AtlasNodeDetail({
     title: string | null = null,
     description: string = node.type
   if (node.type === "encounter") {
-    portrait = { index: PkmIndex[node.encounter] }
+    portrait = {
+      index: PkmIndex[node.encounter],
+      shiny: (node as EncounterNode).shiny
+    }
     title = t(`pkm.${node.encounter}`)
     description = t(`atlas.encounter.${node.encounter}`)
   } else if (node.type === "start") {

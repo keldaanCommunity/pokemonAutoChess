@@ -140,7 +140,6 @@ export enum Transfer {
   NOTIFICATIONS = "NOTIFICATIONS",
   NOTIFICATION_SEEN = "NOTIFICATION_SEEN",
   DEV = "DEV",
-  CANCEL_TRADE_OFFER = "CANCEL_TRADE_OFFER",
   SELECT_PARTNER = "SELECT_PARTNER",
   TRADE_ACCEPT = "TRADE_ACCEPT"
 }
@@ -494,7 +493,7 @@ export interface IStatus {
   possessed: boolean
   blinded: boolean
   armorReduction: boolean
-  runeProtect: boolean
+  safeguard: boolean
   electricField: boolean
   psychicField: boolean
   grassField: boolean

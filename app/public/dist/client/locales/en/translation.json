@@ -2442,7 +2442,7 @@
 		"AMALGAMATE": "Merge with the one ADJACENT other Ditto ally on board, combining their max HP, current HP, ATK, DEF and SPE_DEF. Performs a regular attack if no Ditto ally is found.",
 		"SWARM": "A copy of a BUG Pokémon on your board hops out of the nest. Rarity increases with every cast.",
 		"FLING": "When throwing the BALL, all enemies in between user and receiver take [30,30,30,100,SP]% of user's SPEED as SPECIAL. If not holding a BALL, jump in a corner of the board and get a new BALL instead",
-		"REVELATION_DANCE": "Performs a dance which projects feathers on ADJACENT tiles. Enemies hit take [15,30,50,80,SP] SPECIAL and allies gain a bonus dependent of the style:\n- Baile Style: [3,6,10,15,SP] SPEED\n- Pom-Pom Style: [2,4,6,10,SP] ATK\n- Pa’u Style: [2,4,6,10,SP] SPE_DEF\n- Sensu Style: [15,30,50,80,SP] SHIELD",
+		"REVELATION_DANCE": "Performs a dance which projects feathers on ADJACENT tiles. Enemies hit take [15,30,50,80,SP] SPECIAL and allies gain a bonus dependent of the style:\n- Baile Style: [3,6,10,15,SP] SPEED\n- Pom-Pom Style: [2,4,6,10,SP] ATK\n- Pa’u Style: [2,4,6,10,SP] SPE_DEF\n- Sensu Style: [10,20,40,80,SP] SHIELD",
 		"THUNDERCLAP_PRESS": "The target is hit with an electric bodyslam and pushed away. It and the enemy collided on the way are PARALYSIS for 4 seconds and take [20,40,80,160,SP] SPECIAL.",
 		"DRAGON_RAGE": "Gain [15,30,45,60,SP] SHIELD. Each second for the next 6 seconds, gain [5,10,15,20] more SHIELD and deal [5,10,15,20,SP] SPECIAL to ADJACENT enemies. When this ability ends, consume the remaining SHIELD and heal for 40% of its value.",
 		"PURSUIT": "Deal [35,70,140,280,SP] SPECIAL to the target and marks it. If the target subsequently jumps, teleports or FLY_AWAY, jump next to it and cast again immediately.",
@@ -2482,7 +2482,7 @@
 		"PURPLE_RAIN": "It rains Ditto for 3 seconds on random spots of the board ([4,6,8,10,12,SP] Ditto in total). Their ability is replaced with $t(ability.AMALGAMATE), which cause them to merge with the closest other Ditto ally, combining their stats.",
 		"PALAEO_COLLAPSE": "A meteorite slams into the board, targeting the biggest cluster of enemies. It deals [100,200,300,400,800,SP] SPECIAL to all enemies in a 3-tile radius with 20% DAMAGE_REDUCTION_OVER_DISTANCE. All FOSSIL allies in the impact zone trigger their FOSSIL primordial power immediately if not already triggered.",
 		"KNOWLEDGE_IS_POWER": "Changes its Z-Crystal to a random type and casts the Z-Move of that type. The new Z-Crystal persists between fights and can be reset by benching the user. Gain 4 XP every time the Z-Crystal is changed.",
-		"TERA_BLAST": "Projects a TERA_SHARD in each of the 8 directions. Each shard has a type taken randomly from user's active synergies and traverse enemies and allies, dealing [40,80,120,200,300,SP] SPECIAL to enemies hit and giving permanently their associated synergy to allies hit.",
+		"TERA_BLAST": "Projects a Tera Shard in each of the 8 directions. Each shard has a type taken randomly from user's active synergies and traverse enemies and allies, dealing [40,80,120,200,300,SP] SPECIAL to enemies hit and giving permanently their associated synergy to allies hit.",
 		"TERA_SHIFT": "Permanently transforms into Stellar Form",
 		"TERA_STARSTORM": "A rain of [10,20,30,50,100] Tera Shards fall on random tiles of the board. Each shard has a type taken randomly from user's active synergies and deals [40,60,80,120,150,SP] SPECIAL to enemies hit and giving permanently their associated synergy to allies hit."
 	},
@@ -3319,8 +3319,8 @@
 		"RARE_CANDY": "Immediately make a Pokémon evolve. Can only be given to Pokémon that can evolve, and reduce its sell price to its previous tier.",
 		"GOLD_MASK": "At the start of the fight, spawn 3 Pokémon that share a type with the holder. Rarity and tier scale with stage level.",
 		"STAR_PIECE": "Gives the holder one additional STAR, which increases the power of their ability.",
-		"LOOPLET": "Each EMERA sealed in the looplet through the Atlas grants additional stats and effects to the holder.",
-		"MEGA_STONE": "Allows you to mega evolve a pokémon. $t(atlas.pokemon_that_can_mega_evolve)",
+		"LOOPLET": "Each EMERA sealed in the looplet through the Atlas grants additional stats and effects to the holder. If fully sealed, gives SAFEGUARD for 5 seconds when combat begins.",
+		"MEGA_STONE": "Allows you to mega evolve a pokémon.",
 		"REPEAT_BALL": "Each time you spend gold on a reroll, gain 1 free reroll. After lots of rerolls, you may encounter powerful Pokémon in your shop.",
 		"GOLD_BOW": "The holder does not count for team size limit.",
 		"TERA_ORB": "The holder replaces their base types with the STELLAR type.",
@@ -3329,7 +3329,7 @@
 		"ICY_ROCK": "Counts for 3 towards SNOW. Under SNOW, your team recovers from FREEZE 20% faster and have [5,LK]% additional chance to FREEZE their opponents with their attacks.",
 		"SUN_STONE": "Counts for 3 towards ZENITH. Under ZENITH, your Pokémon heal for 5 HP every 2 seconds and have 5% additional chance to BURN with their attacks.",
 		"HEAT_ROCK": "Counts for 3 towards DROUGHT. Under DROUGHT, your team gains 3 ATK and takes 20% less damage from BURN.",
-		"SMOOTH_ROCK": "Counts for 3 towards SANDSTORM. Under SANDSTORM, your team takes 20% less sandstorm damage and gain 1 SPEED every second.",
+		"SMOOTH_ROCK": "Counts for 3 towards SANDSTORM. Under SANDSTORM, your team takes 1 less sandstorm damage and gain 1 SPEED every second.",
 		"BLACK_AUGURITE": "Counts for 3 towards NIGHT. Under NIGHT, your team gains 5% CRIT_CHANCE and take 10% less critical damage.",
 		"ELECTRIC_QUARTZ": "Counts for 3 towards STORM. Under STORM, your team gains 50 SHIELD when struck by lightning and recovers from PARALYSIS 20% faster.",
 		"FLOAT_STONE": "Counts for 3 towards WINDY. Under WINDY, your team gains 10 SPEED.",
@@ -3633,7 +3633,7 @@
 		"PURPLE_NECTAR": "Can be given to Oricorio to switch to Sensu Style",
 		"YELLOW_NECTAR": "Can be given to Oricorio to switch to Pom Pom Style",
 		"RED_NECTAR": "Can be given to Oricorio to switch to Baile Style",
-		"DIRE_HIT": "A powerful steroid with some side effects, such as changing skin color.",
+		"DIRE_HIT": "A powerful steroid with some side effects, such as inflicting POISONED to the holder and changing skin color.",
 		"DUBIOUS_DISC": "Holder gains one of those bonuses randomly ON_ATTACK: +5 SPEED, +3 ATK, +5% CRIT_CHANCE, +10% CRIT_POWER",
 		"EJECT_BUTTON": "Once below 30% HP, holder is ejected in the sky and falls on the furthest enemy, dealing [100,SP] SPECIAL",
 		"GRIP_CLAW": "Holder has [30,LK]% chance to inflict LOCKED for 5 seconds to both the attacker and the target ON_ATTACK at close range.",
@@ -5764,6 +5764,7 @@
 			"current_elo": "Current Elo",
 			"max_elo_reached": "Highest Elo reached",
 			"elo_decay_info": "If you don't play at least 3 games within the last 20 days (Ranked games if Ultra Ball rank or above), your elo will start to decay (-{{eloLoss}} elo/day).",
+			"elo_decay_disabled": "Elo decay is currently disabled on the server",
 			"elo_decay_active": "Your elo is currently decaying",
 			"elo_decay_inactive": "Your elo will start to decay on {{time}}"
 		},
@@ -5858,12 +5859,12 @@
 		},
 		"keystone_description": {
 			"legendary": "A random legendary will be put in this node, based on the portal you took at stage 20, your region and your dominant synergies.",
-			"awakening": "Allow two reach level 10. All common and uncommon 1 STAR Pokémon on your board evolve immediately.",
+			"awakening": "Allow to reach level 10. All common and uncommon Pokémon on your board evolve immediately if they can.",
 			"gigantamax": "Pokémon that can gigantamax and hold a DYNAMAX_BAND will increase their HP by 400% instead of 200%"
 		},
 		"condition": {
-			"mega": "This node is locked until you get a Pokémon on your board that can mega evolve. $t(atlas.pokemon_that_can_mega_evolve)",
-			"gigantamax": "This node is locked until you get a Pokémon on your board that can gigantamax. $t(atlas.pokemon_that_can_gigantamax)"
+			"mega": "This node is locked until you get a Pokémon on your board that can mega evolve.",
+			"gigantamax": "This node is locked until you get a Pokémon on your board that can gigantamax."
 		},
 		"buff": {
 			"looplet": "Additional effect for the LOOPLET:\n",

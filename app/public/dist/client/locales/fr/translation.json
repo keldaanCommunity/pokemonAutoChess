@@ -2348,7 +2348,7 @@
 		"SWARM": "Une copie d'un Pokémon BUG sort du nid pour rejoindre votre banc. La rareté du Pokémon augmente à chaque fois que cela se produit.",
 		"FLING": "Lors du lancer de BALL, tous les ennemis entre le lanceur et le receveur reçoivent [30,30,30,100,SP]% de la SPEED du lanceur en SPECIAL. S'il n'a pas la balle, le lanceur saute dans un coin du terrain et obtient une nouvelle BALL.",
 		"DEFAULT": " ",
-		"REVELATION_DANCE": "Réalise une danse qui envoie des plumes sur les emplacements ADJACENT. Les ennemis touchés subissent [15,30,50,80,SP] SPECIAL et les alliés reçoivent un bonus dépendant du style du pokémon:\n- Style Flamenco: [3,6,10,15,SP] SPEED\n- Style Pom-Pom: [2,4,6,10,SP] ATK\n- Style Hula: [2,4,6,10,SP] SPE_DEF\n- Style Buyō: [15,30,50,80,SP] SHIELD ",
+		"REVELATION_DANCE": "Réalise une danse qui envoie des plumes sur les emplacements ADJACENT. Les ennemis touchés subissent [15,30,50,80,SP] SPECIAL et les alliés reçoivent un bonus dépendant du style du pokémon:\n- Style Flamenco: [3,6,10,15,SP] SPEED\n- Style Pom-Pom: [2,4,6,10,SP] ATK\n- Style Hula: [2,4,6,10,SP] SPE_DEF\n- Style Buyō: [10,20,40,80,SP] SHIELD ",
 		"THUNDERCLAP_PRESS": "La cible subit un plaquage électrique et est repoussée au loin. Pikachu et la cible de l'attaque subissent ensuite PARALYSIS pendant 4 secondes et [20,40,80,160,SP] SPECIAL.",
 		"DRAGON_RAGE": "Obtient [15,30,45,60,SP] SHIELD. Chaque seconde durant les 6 prochaines secondes, reçoit [5,10,15,20] SHIELD de plus et inflige [5,10,15,20,SP] SPECIAL aux ennemis ADJACENT. Quand la capacité arrive à son terme, consomme le SHIELD restant et soigne le pokemon de 40% de ce montant."
 	},
@@ -3083,7 +3083,7 @@
 		"ICY_ROCK": "Compte pour 3 pour SNOW. Sous la SNOW, votre équipe est FREEZE 20% moins longtemps et a [5,LK]% de chance en plus d'infliger FREEZE à leurs ennemis avec leurs attaques.",
 		"SUN_STONE": "Compte pour 3 pour ZENITH. Sous ZENITH, votre équipe regagne 5 HP toutes les 2 secondes et a [5,LK]% de chance en plus d'infliger BURN à leurs ennemis avec leurs attaques.",
 		"HEAT_ROCK": "Compte pour 3 pour DROUGHT. Sous DROUGHT, votre équipe gagne 3 ATK et subit 20% moins de dégâts de BURN.",
-		"SMOOTH_ROCK": "Compte pour 3 pour SANDSTORM. Sous SANDSTORM, votre équipe subit 20% moins de dégâts de la tempête et gagne 1 SPEED chaque seconde.",
+		"SMOOTH_ROCK": "Compte pour 3 pour SANDSTORM. Sous SANDSTORM, votre équipe subit 1 dégât en moins de la tempête et gagne 1 SPEED chaque seconde.",
 		"BLACK_AUGURITE": "Compte pour 3 pour la NIGHT. Pendant la NIGHT, votre équipe gagne 5% CRIT_CHANCE et subit 10% de dégâts critiques en moins.",
 		"ELECTRIC_QUARTZ": "Compte pour 3 pour la STORM. Sous la STORM, votre équipe gagne 50 SHIELD quand elle est frappée par la foudre et récupère de la PARALYSIS 20% plus vite.",
 		"FLOAT_STONE": "Compte pour 3 pour WINDY. Sous WINDY, votre équipe gagne 10 de SPEED.",
