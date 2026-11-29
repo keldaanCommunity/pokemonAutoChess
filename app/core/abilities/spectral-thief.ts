@@ -1,4 +1,5 @@
 import { PokemonClasses } from "../../models/colyseus-models/pokemon"
+import { EffectEnum } from "../../types/enum/Effect"
 import { AttackType } from "../../types/enum/Game"
 import { Item } from "../../types/enum/Item"
 import { PkmByIndex } from "../../types/enum/Pokemon"
@@ -67,6 +68,8 @@ export class SpectralThiefStrategy extends AbilityStrategy {
         pokemon.addCritPower(boostCritPower, pokemon, 0, false)
         pokemon.addLuck(boostLuck, pokemon, 0, false)
         target.items.forEach((item) => target.itemStatsStolen.add(item))
+        if (target.effects.has(EffectEnum.STONE_EDGE))
+          target.itemStatsStolen.add(EffectEnum.STONE_EDGE)
       }
     }
   }
