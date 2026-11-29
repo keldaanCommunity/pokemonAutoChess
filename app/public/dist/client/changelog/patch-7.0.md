@@ -142,6 +142,7 @@ Climb Rainbow Peak, one synergy at a time! Finish at 1st place in a Classic game
 - Helping Hand now doubles all damage for 2 seconds instead of the damage of the next ability.
 - Drampa AP gain is now part of Dragon Pulse instead of a passive.
 - Buff Oricorio: PP 100 → 85 for all forms; Sensu Style: 15/30/50/80 → 10/20/40/80 SHIELD
+- Nerf Castform (Rainy): bonus PP is no longer given to Castform itself, only other allies
 
 # Changes to Items
 

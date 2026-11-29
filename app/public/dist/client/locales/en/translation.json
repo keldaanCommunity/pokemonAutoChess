@@ -2033,7 +2033,7 @@
 		"MEGA_PUNCH": "Deal [20,40,60,120,SP] SPECIAL to the target. The damage is doubled if the user has a higher DEF than the target.",
 		"TRIPLE_KICK": "Deal [20,40,60,120,SP] SPECIAL to up to 3 ADJACENT enemy Pokémon.",
 		"MAWASHI_GERI": "Deal [20,40,60,120,SP] SPECIAL to the target and push it away. The damage is doubled if the user has a higher ATK than the target.",
-		"FORECAST": "Grant [10,10,10,20,SP] SHIELD to all allies, plus an additional bonus depending on the weather:\n SNOW: +[2,2,2,4,SP] DEF / SPE_DEF\n ZENITH/DROUGHT: +[4,4,4,8,SP] ATK \n RAIN: +[8,8,8,16,SP] PP",
+		"FORECAST": "Grant [10,10,10,20,SP] SHIELD to all allies, plus an additional bonus depending on the weather:\n SNOW: +[2,2,2,4,SP] DEF / SPE_DEF\n ZENITH/DROUGHT: +[4,4,4,8,SP] ATK \n RAIN: +[8,8,8,16,SP] PP to other allies",
 		"X_SCISSOR": "Deal [10,20,40,60,SP] TRUE twice.",
 		"MANTIS_BLADES": "Unleash a trio of blades upon the target, each dealing [10,20,40,80,SP] with a distinct damage type: PHYSICAL, SPECIAL and TRUE.",
 		"MEGA_DRAIN": "Drain all ADJACENT enemies for [10,20,40,80,150,SP] SPECIAL, healing for 50% of the damage dealt.",
