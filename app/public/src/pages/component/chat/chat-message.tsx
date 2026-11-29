@@ -1,3 +1,4 @@
+import { t } from "i18next"
 import { type IChatV2, Role } from "../../../../../types"
 import { Emotion } from "../../../../../types/enum/Emotion"
 import { PkmIndex } from "../../../../../types/enum/Pokemon"
@@ -10,6 +11,7 @@ import PokemonPortrait from "../pokemon-portrait"
 export default function ChatMessage(props: {
   message: IChatV2
   source: ChatRoom
+  isNew?: boolean
 }) {
   const user = useAppSelector((state) => state.network.profile)
   const role = user?.role
@@ -42,6 +44,7 @@ export default function ChatMessage(props: {
             <span className="chat-message-author">{props.message.author}</span>
             <span className="chat-message-time">{time}</span>
           </div>
+          {props.isNew && <span className="chat-message-new">{t("new")}</span>}
           {role && (role === Role.MODERATOR || role === Role.ADMIN) && (
             <button
               className="remove-chat bubbly red"
