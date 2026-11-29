@@ -74,6 +74,7 @@ export { shoreUpAnimation } from "./shore-up"
 export { snipeShotAnimation } from "./snipe-shot"
 export { soulTrapAnimation } from "./soul-trap"
 export { spiritBreakAnimation } from "./spirit-break"
+export { steelWingAnimation } from "./steel-wing"
 export { starShieldAnimation } from "./star-shield"
 export {
   storedPowerAnimation,

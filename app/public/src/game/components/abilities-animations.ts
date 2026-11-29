@@ -116,6 +116,7 @@ import {
   soulTrapAnimation,
   spiritBreakAnimation,
   starShieldAnimation,
+  steelWingAnimation,
   storedPowerAnimation,
   storedPowerHitAnimation,
   storedPowerTargetAnimation,
@@ -282,7 +283,7 @@ export const AbilitiesAnimations: {
   [Ability.BULK_UP]: onCasterScale2,
   [Ability.FLASH]: onCasterScale2,
   [Ability.METEOR_MASH]: meteorMashAnimation,
-  [Ability.STEEL_WING]: onCasterScale2,
+  [Ability.STEEL_WING]: steelWingAnimation,
   [Ability.HYPNOSIS]: projectile({
     oriented: true,
     textureKey: "attacks",

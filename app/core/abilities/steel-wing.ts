@@ -19,6 +19,7 @@ export class SteelWingStrategy extends AbilityStrategy {
     const farthestCoordinate =
       board.getFarthestTargetCoordinateAvailablePlace(pokemon)
     const targetsHit: Set<PokemonEntity> = new Set()
+    const targetCells: { x: number; y: number }[] = []
 
     if (farthestCoordinate) {
       const cells = board.getCellsBetween(
@@ -29,7 +30,7 @@ export class SteelWingStrategy extends AbilityStrategy {
       )
       cells.forEach((cell) => {
         if (cell.value && cell.value.team != pokemon.team) {
-          pokemon.broadcastAbility({ positionX: cell.x, positionY: cell.y })
+          targetCells.push({ x: cell.x, y: cell.y })
           targetsHit.add(cell.value)
         }
       })
@@ -38,6 +39,8 @@ export class SteelWingStrategy extends AbilityStrategy {
     }
 
     if (targetsHit.size === 0) targetsHit.add(target) // ensure to at least hit the target
+    // one cast event carrying the caster position and every hit cell
+    pokemon.broadcastAbility({ data: { targets: targetCells } })
     targetsHit.forEach((enemy) => {
       if (enemy.items.has(Item.TWIST_BAND) === false) {
         pokemon.addDefense(1, pokemon, 0, false)

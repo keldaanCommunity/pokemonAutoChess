@@ -674,7 +674,8 @@ export const parabolicProjectile: AbilityAnimationMaker<
 
 export function followDashMovement(
   args: AbilityAnimationArgs,
-  spawnTrail: (x: number, y: number, angle: number) => void
+  spawnTrail: (x: number, y: number, angle: number) => void,
+  onFrame?: (x: number, y: number, time: number, running: boolean) => void
 ) {
   const { scene, positionX, positionY, targetX, targetY, flip } = args
   if (targetX < 0 || targetY < 0) return
@@ -735,6 +736,13 @@ export function followDashMovement(
       cleanup()
       return
     }
+
+    onFrame?.(
+      casterSprite.x,
+      casterSprite.y,
+      time,
+      casterSprite.moveManager.isRunning
+    )
 
     if (casterSprite.moveManager.isRunning) {
       movementStarted = true
