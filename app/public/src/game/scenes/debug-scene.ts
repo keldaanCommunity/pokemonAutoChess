@@ -9,6 +9,7 @@ import {
   RegionDetails
 } from "../../../../config"
 import { AbilityConfigs } from "../../../../config/game/abilities"
+import { StatusConfigs } from "../../../../config/game/statuses"
 import type { DesignTiled } from "../../../../core/design"
 import PokemonFactory from "../../../../models/pokemon-factory"
 import {
@@ -909,6 +910,14 @@ export class DebugScene extends Phaser.Scene {
     this.time.clearPendingEvents().removeAllEvents()
     this.previewElapsed = 0
     const caster = this.pokemonSprite
+    caster.moveManager.stop()
+    const origin = this.abilityPreview?.caster
+    if (origin) {
+      const [x, y] = transformEntityCoordinates(origin.x, origin.y, caster.flip)
+      caster.setPosition(x, y)
+      caster.pokemon.positionX = origin.x
+      caster.pokemon.positionY = origin.y
+    }
     const animation =
       PokemonAnimations[caster.name]?.ability ??
       DEFAULT_POKEMON_ANIMATION_CONFIG.ability
@@ -936,7 +945,15 @@ export class DebugScene extends Phaser.Scene {
         targetY: caster.targetY ?? -1,
         flip: caster.flip,
         ap: 0,
-        data: this.abilityPreview?.data ?? {}
+        data:
+          (this.abilityPreview?.ability ?? caster.pokemon.skill) ===
+          Ability.AQUA_RING
+            ? {
+                ...this.abilityPreview?.data,
+                casterId: caster.id,
+                destination: this.abilityPreview?.dash ?? undefined
+              }
+            : (this.abilityPreview?.data ?? {})
       }
       if (args.ability === Ability.HYPER_BEAM) {
         displayAbility({ ...args, ability: "HYPER_BEAM_CHARGE" })
@@ -1051,6 +1068,23 @@ export class DebugScene extends Phaser.Scene {
       }
     }
     showAbilityAnim()
+    const dash = this.abilityPreview?.dash
+    if (dash && origin && (dash.x !== origin.x || dash.y !== origin.y)) {
+      const [x, y] = transformEntityCoordinates(dash.x, dash.y, caster.flip)
+      const speed =
+        caster.pokemon.speed *
+        (this.previewStatus === Status.PARALYSIS
+          ? 1 - StatusConfigs.PARALYSIS.speedReductionPercent / 100
+          : 1)
+      caster.moveManager.setSpeed(
+        2 *
+          (0.5 + speed / 100) *
+          Math.max(Math.abs(caster.x - x), Math.abs(caster.y - y))
+      )
+      caster.moveManager.moveTo(x, y)
+      caster.pokemon.positionX = dash.x
+      caster.pokemon.positionY = dash.y
+    }
   }
 
   shakeCamera(options?: { intensity?: number; duration?: number }) {

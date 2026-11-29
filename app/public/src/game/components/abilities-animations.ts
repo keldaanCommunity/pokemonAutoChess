@@ -43,6 +43,7 @@ import type GameScene from "../scenes/game-scene"
 import {
   accelerockAnimation,
   aquaJetAnimation,
+  aquaRingAnimation,
   aquaSwirlAnimation,
   auroraBeamAnimation,
   auroraVeilAnimation,
@@ -170,7 +171,7 @@ export const AbilitiesAnimations: {
   [Ability.TELEPORT]: onCasterScale2,
   [Ability.PSYCHO_BOOST]: onCasterScale2,
   [Ability.SHIELDS_UP]: onCasterScale2,
-  [Ability.AQUA_RING]: onCasterScale2,
+  [Ability.AQUA_RING]: aquaRingAnimation,
   [Ability.INGRAIN]: onCasterScale2,
   [Ability.DEFENSE_CURL]: onCasterScale2,
   [Ability.RECOVER]: onCasterScale2,

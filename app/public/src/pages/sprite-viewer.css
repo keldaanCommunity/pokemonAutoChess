@@ -63,7 +63,73 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
+  gap: 12px;
+}
+
+.sprite-viewer-option-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sprite-viewer-option-section + .sprite-viewer-option-section {
+  border-top: 1px solid var(--color-bg-tertiary);
+  padding-top: 10px;
+}
+
+.sprite-viewer-option-section h3 {
+  margin: 0;
+  font-size: 1em;
+}
+
+.sprite-viewer-option-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
+}
+
+.sprite-viewer-option-label {
+  flex: 0 0 5.5em;
+}
+
+.sprite-viewer-target-controls {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sprite-viewer-target-row {
+  align-items: flex-start;
+}
+
+.sprite-viewer-target-row > label {
+  padding-top: 6px;
+}
+
+.sprite-viewer-coordinates {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sprite-viewer-option-row > select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sprite-viewer-controls select:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.sprite-viewer-option-help {
+  color: var(--color-fg-secondary);
+  line-height: 1.35;
 }
 
 .sprite-viewer-control-row {
