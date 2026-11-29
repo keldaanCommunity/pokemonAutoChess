@@ -188,9 +188,6 @@ function formatReplayEventRow(
     }
     case "region":
       return t(`${ROW_KEY}.region`, { region: mapName(t, String(a.map)) })
-    // a Normal-synergy scarf grant reads like any bench pickup, so reuse the shared "Got {{item}}" copy
-    case "scarf":
-      return t(`${ROW_KEY}.got_item`, { item: itemName(t, String(a.item)) })
     case "hatch":
       return t(`${ROW_KEY}.hatch`, { pkm: pkmName(t, String(a.pkm)) })
     case "evolve":
@@ -536,10 +533,15 @@ export function formatMessageRow(
         return t(`${ROW_KEY}.dig`, { where, found })
       }
       case Transfer.NPC_DIALOG: {
-        const o = p as { npc?: string; dialog?: string }
+        const o = p as { npc?: string; dialog?: string; price?: number }
         return t(`${ROW_KEY}.npc_dialog`, {
           npc: prettyName(String(o?.npc)),
-          dialog: o?.dialog ?? ""
+          dialog: o?.dialog
+            ? typedT(t)(`npc_dialog.${o.dialog}`, {
+                price: o.price,
+                defaultValue: prettyName(o.dialog)
+              })
+            : ""
         }).trim()
       }
       case Transfer.SHOW_EMOTE:
