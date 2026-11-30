@@ -16,7 +16,7 @@ export class TeraStarstormStrategy extends AbilityStrategy {
       pokemon.hasSynergyEffect(type)
     )
     const damage = [40, 60, 80, 120, 150][pokemon.stars - 1] ?? 150
-    const numberOfProjectiles = [10, 20, 30, 50, 100][pokemon.stars - 1] ?? 100
+    const numberOfProjectiles = [6, 12, 20, 40, 100][pokemon.stars - 1] ?? 100
 
     for (let i = 0; i < numberOfProjectiles; i++) {
       pokemon.commands.push(
