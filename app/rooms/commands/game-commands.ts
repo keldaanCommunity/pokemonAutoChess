@@ -1951,7 +1951,12 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
           }
 
           if (this.state.stageLevel > STAGE_ATLAS_UNLOCKED && !isPVE) {
-            if (this.state.townEncounter !== TownEncounters.DUSKNOIR) {
+            if (
+              !(
+                this.state.townEncounter === TownEncounters.DUSKNOIR &&
+                this.state.stageLevel < 24
+              )
+            ) {
               player.atlasManager.emera += 1
             }
             if (player.atlasManager.unlockedNodes.has("grovyle")) {
