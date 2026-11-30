@@ -27,6 +27,15 @@ import type GameScene from "./scenes/game-scene"
 const FPS_EFFECTS = 20
 const FPS_POKEMON_ANIMS = 36
 
+export function getPokemonSpriteTint(
+  index: string,
+  shiny: boolean
+): PokemonTint {
+  return shiny && !PokemonAnimations[PkmByIndex[index]]?.shinyUnavailable
+    ? PokemonTint.SHINY
+    : PokemonTint.NORMAL
+}
+
 export const isAnimationOriented = (action: AnimationType, index: string) => {
   const defaultsOverrides =
     PokemonAnimations[PkmByIndex[index]]?.animationsOriented
@@ -370,10 +379,11 @@ export default class AnimationManager {
       pokemonSprite.orientation = Orientation.DOWN
     }
 
+    const { index, shiny } = pokemonSprite.pokemon
     if (
       action === PokemonActionState.EAT &&
       this.game.anims.exists(
-        `${pokemonSprite.pokemon.index}/${pokemonSprite.pokemon.shiny ? PokemonTint.SHINY : PokemonTint.NORMAL}/${animation}/${SpriteType.ANIM}/${Orientation.DOWN}`
+        `${index}/${getPokemonSpriteTint(index, shiny)}/${animation}/${SpriteType.ANIM}/${Orientation.DOWN}`
       ) === false
     ) {
       // fallback to sleep animation if eat animation doesn't exist
@@ -446,11 +456,10 @@ export default class AnimationManager {
       pkmSprite.scene.textures.exists(pkmSprite.pokemon.index)
         ? pkmSprite.pokemon.index
         : "0000"
-    const tint =
-      pkmSprite.pokemon.shiny &&
-      !PokemonAnimations[PkmByIndex[pkmSprite.pokemon.index]].shinyUnavailable
-        ? PokemonTint.SHINY
-        : PokemonTint.NORMAL
+    const tint = getPokemonSpriteTint(
+      pkmSprite.pokemon.index,
+      pkmSprite.pokemon.shiny
+    )
     const animKey = `${textureIndex}/${tint}/${animation}/${SpriteType.ANIM}/${orientation}`
     const shadowKey = `${textureIndex}/${tint}/${animation}/${SpriteType.SHADOW}/${orientation}`
 

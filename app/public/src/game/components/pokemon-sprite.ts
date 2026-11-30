@@ -54,6 +54,7 @@ import {
   transformEntityCoordinates
 } from "../../pages/utils/utils"
 import { preference } from "../../preferences"
+import { getPokemonSpriteTint } from "../animation-manager"
 import { DEPTH } from "../depths"
 import { isReplayRoom } from "../replay-room-id"
 import type { DebugScene } from "../scenes/debug-scene"
@@ -324,21 +325,19 @@ export default class PokemonSprite extends DraggableObject {
 
   lazyLoadAnimations(scene: GameScene | DebugScene): Promise<void> {
     return new Promise((resolve) => {
-      const tint = this.pokemon.shiny ? PokemonTint.SHINY : PokemonTint.NORMAL
-      const pokemonSpriteKey = `${this.pokemon.index}/${tint}`
+      const { index, shiny } = this.pokemon
+      const tint = getPokemonSpriteTint(index, shiny)
+      const pokemonSpriteKey = `${index}/${tint}`
       const loadAnimations = () => {
-        scene.animationManager?.createPokemonAnimations(
-          this.pokemon.index,
-          tint
-        )
+        scene.animationManager?.createPokemonAnimations(index, tint)
         resolve()
       }
 
       let spriteCount = spriteCountPerPokemon.get(pokemonSpriteKey) ?? 0
       if (spriteCount === 0 && scene?.animationManager) {
-        if (scene.textures.exists(this.pokemon.index) === false) {
+        if (scene.textures.exists(index) === false) {
           // needs to load the atlas & textures first
-          loadCompressedAtlas(scene, this.pokemon.index).then(loadAnimations)
+          loadCompressedAtlas(scene, index).then(loadAnimations)
         } else {
           loadAnimations()
         }
@@ -360,14 +359,15 @@ export default class PokemonSprite extends DraggableObject {
     indexToUnload: string,
     tintToUnload: PokemonTint
   ) {
-    const pokemonSpriteKey = `${indexToUnload}/${tintToUnload}`
+    const tint = getPokemonSpriteTint(
+      indexToUnload,
+      tintToUnload === PokemonTint.SHINY
+    )
+    const pokemonSpriteKey = `${indexToUnload}/${tint}`
     let spriteCount = spriteCountPerPokemon.get(pokemonSpriteKey) ?? 0
     spriteCount = min(0)(spriteCount - 1)
     if (spriteCount === 0 && scene?.animationManager) {
-      scene.animationManager?.unloadPokemonAnimations(
-        indexToUnload,
-        tintToUnload
-      )
+      scene.animationManager?.unloadPokemonAnimations(indexToUnload, tint)
     }
     spriteCountPerPokemon.set(pokemonSpriteKey, spriteCount)
   }
