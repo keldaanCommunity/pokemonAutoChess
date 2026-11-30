@@ -143,6 +143,7 @@ Climb Rainbow Peak, one synergy at a time! Finish at 1st place in a Classic game
 - Drampa AP gain is now part of Dragon Pulse instead of a passive.
 - Buff Oricorio: PP 100 → 85 for all forms; Sensu Style: 15/30/50/80 → 10/20/40/80 SHIELD
 - Nerf Castform (Rainy): bonus PP is no longer given to Castform itself, only other allies
+- Buff Substitute TM: bonus HP 25/25/25/50% → 50/50/50/100/150%
 
 # Changes to Items
 

@@ -17,7 +17,7 @@ export class SubstituteStrategy extends AbilityStrategy {
         pokemon.player
       )
       const bonusHP = Math.round(
-        ([0.25, 0.25, 0.25, 0.5][pokemon.stars - 1] ?? 0.5) *
+        ([0.5, 0.5, 0.5, 1, 1.5][pokemon.stars - 1] ?? 1.5) *
           pokemon.maxHP *
           (1 + pokemon.ap / 100) *
           (crit ? pokemon.critPower : 1)

@@ -49,7 +49,7 @@ export class PursuitStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit, true)
-    const damage = [35, 70, 140, 280][pokemon.stars - 1] ?? 280
+    const damage = [35, 70, 140, 280, 420][pokemon.stars - 1] ?? 420
     target.handleSpecialDamage(damage, board, AttackType.SPECIAL, pokemon, crit)
     if (
       ![...target.effectsSet.values()].some(
