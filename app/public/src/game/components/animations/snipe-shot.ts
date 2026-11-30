@@ -5,7 +5,7 @@ import type {
 } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getImpactCells } from "./helpers"
+import { drawWaterBubble, getImpactCells } from "./helpers"
 
 const ACQUISITION_DURATION = 300
 const FLIGHT_DURATION = 180
@@ -103,21 +103,6 @@ function drawRibbon(
   }
   graphics.fillStyle(color, alpha)
   graphics.fillPoints([...left, ...right.reverse()], true)
-}
-
-function drawBubble(
-  graphics: Phaser.GameObjects.Graphics,
-  x: number,
-  y: number,
-  radius: number,
-  alpha: number
-) {
-  graphics.fillStyle(0x68dff3, 0.23 * alpha)
-  graphics.fillCircle(x, y, radius)
-  graphics.lineStyle(1.2, 0xbaf8ff, 0.78 * alpha)
-  graphics.strokeCircle(x, y, radius)
-  graphics.fillStyle(0xf0ffff, 0.85 * alpha)
-  graphics.fillCircle(x - radius * 0.28, y - radius * 0.3, radius * 0.22)
 }
 
 function playAcquisition(args: AbilityAnimationArgs) {
@@ -254,7 +239,7 @@ function drawWaterStream(
     const offset = Math.sin(age / 32 + i * 1.7) * (3 + (i % 3) * 1.5)
     const x = line.startX + line.directionX * line.length * t + normalX * offset
     const y = line.startY + line.directionY * line.length * t + normalY * offset
-    drawBubble(graphics, x, y, 1.8 + (i % 3) * 0.55, fade * 0.9)
+    drawWaterBubble(graphics, x, y, 1.8 + (i % 3) * 0.55, fade * 0.9)
   }
 }
 
@@ -306,7 +291,7 @@ function drawSplash(
       directionY * (initialDistance + drift) +
       normalY * (arc + bob) -
       travel * (4 + (i % 3) * 2)
-    drawBubble(graphics, x, y, 3.5 + (i % 3), fade)
+    drawWaterBubble(graphics, x, y, 3.5 + (i % 3), fade)
   }
 }
 

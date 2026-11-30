@@ -1,227 +1,216 @@
-import Phaser, { type GameObjects } from "phaser"
+import Phaser from "phaser"
+import { CELL_HEIGHT, CELL_WIDTH } from "../../../../../config"
 import type { AbilityAnimation } from "../../../../../types/Animation"
+import { logger } from "../../../../../utils/logger"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
-  drawFourPointStar,
-  getShadowLocalCenter,
+  drawWaterBubble,
+  getBoardBounds,
   getSurgeAllies,
   isBoardCellObject
 } from "./helpers"
 
-const DURATION = 1450
-
-function drawWater(
-  back: GameObjects.Graphics,
-  front: GameObjects.Graphics,
-  time: number,
-  scale: number
-) {
-  const fade =
-    Phaser.Math.Clamp(time / 180, 0, 1) *
-    Phaser.Math.Clamp((DURATION - time) / 400, 0, 1)
-  const rotation = time * 0.003
-  for (let ring = 0; ring < 3; ring++) {
-    const point = (i: number) => {
-      const angle = (i / 32) * Math.PI * 2 + rotation
-      const progress = ring + i / 32
-      return {
-        x: Math.cos(angle) * (34 - progress * 2) * scale,
-        y:
-          (-8 -
-            progress * 18 +
-            Math.sin(angle) * 7 +
-            Math.sin(angle * 3) * 1.6) *
-          scale,
-        width:
-          (3.5 + 0.9 * Math.sin(angle * 4 + ring * 2 + time * 0.004)) * scale
-      }
-    }
-    let first = 0
-    while (first < 32) {
-      const layer =
-        Math.sin(((first + 0.5) / 32) * Math.PI * 2 + rotation) < 0
-          ? back
-          : front
-      let end = first + 1
-      while (
-        end < 32 &&
-        Math.sin(((end + 0.5) / 32) * Math.PI * 2 + rotation) < 0 ===
-          (layer === back)
-      ) {
-        end++
-      }
-      const upper: Phaser.Math.Vector2[] = []
-      const lower: Phaser.Math.Vector2[] = []
-      for (let i = first; i <= end; i++) {
-        const p = point(i)
-        upper.push(new Phaser.Math.Vector2(p.x, p.y - p.width))
-        lower.push(new Phaser.Math.Vector2(p.x, p.y + p.width))
-      }
-      layer.fillStyle(0x43c5ec, fade * 0.56)
-      layer.fillPoints([...upper, ...lower.reverse()], true)
-      first = end
-    }
-    for (let i = 0; i < 32; i += 2) {
-      const angle = (i / 32) * Math.PI * 2 + rotation
-      const layer = Math.sin(angle) < 0 ? back : front
-      const p = point(i)
-      const shimmer = 0.55 + 0.45 * Math.sin(time * 0.009 + i * 1.7) ** 2
-      layer.fillStyle(i % 4 ? 0xb1f4ff : 0xffffff, fade * shimmer * 0.9)
-      layer.fillEllipse(
-        p.x,
-        p.y + Math.sin(i * 2.4 + ring) * p.width * 0.45,
-        (3.4 + (i % 3)) * scale,
-        (1.4 + (i % 4) * 0.35) * scale
-      )
-      if (i % 8 === 0) {
-        layer.fillStyle(
-          0xffffff,
-          fade * (0.5 + 0.4 * Math.sin(time * 0.012 + i) ** 2)
-        )
-        layer.fillCircle(p.x, p.y - p.width * 0.5, 1.1 * scale)
-      }
-    }
-  }
-  for (let i = 0; i < 14; i++) {
-    const phase = (time * (0.00055 + (i % 3) * 0.00012) + i * 0.137) % 1
-    const angle = i * 2.4 + rotation * 0.45
-    const layer = Math.sin(angle) < 0 ? back : front
-    const x = Math.cos(angle) * (29 + phase * (9 + (i % 4))) * scale
-    const y = (-5 - phase * (61 + (i % 4) * 5) + Math.sin(angle) * 5) * scale
-    const alpha = fade * Math.sin(phase * Math.PI)
-    const radius = (1.3 + (i % 3) * 0.55) * scale
-    layer.fillStyle(0x68dff3, alpha * 0.45)
-    layer.fillEllipse(x, y, radius * 2, radius * 2.8)
-    layer.fillStyle(0xe4ffff, alpha * 0.85)
-    layer.fillEllipse(
-      x - radius * 0.25,
-      y - radius * 0.5,
-      radius * 0.65,
-      radius
-    )
-  }
-  for (let i = 0; i < 8; i++) {
-    const angle = i * 2.4 + rotation
-    const rise = (time * 0.035 + i * 9) % 70
-    const layer = Math.sin(angle) < 0 ? back : front
-    const x = Math.cos(angle) * (26 + (i % 3) * 4) * scale
-    const y = (-rise + Math.sin(angle) * 5) * scale
-    const alpha = fade * Math.sin((rise / 70) * Math.PI)
-    if (i % 3 === 0) {
-      drawFourPointStar(layer, x, y, 3 * scale, 0xe9ffff, alpha)
-    } else {
-      layer.fillStyle(0xc5faff, alpha * 0.85)
-      layer.fillCircle(x, y, (1.3 + (i % 2) * 0.5) * scale)
-    }
-  }
-}
+export const AQUA_RING_DURATION = 1450
+const EXPANSION_DURATION = 350
+const ARRIVAL_TIMEOUT = 2500
+const SEGMENTS = 64
+const TAU = Math.PI * 2
 
 export const aquaRingAnimation: AbilityAnimation = ({
   scene,
   positionX,
   positionY,
+  pokemonsOnBoard,
   flip,
   delay = 0,
-  data,
-  pokemonsOnBoard
+  data
 }) => {
-  const [x, y] = transformEntityCoordinates(positionX, positionY, flip)
-  const destination = isBoardCellObject(data?.destination)
-    ? data.destination
-    : undefined
+  if (!isBoardCellObject(data?.destination)) return
+
+  const [x, y] = transformEntityCoordinates(
+    data.destination.x,
+    data.destination.y,
+    flip
+  )
+  const radiusX = CELL_WIDTH * 1.51
+  const radiusY = CELL_HEIGHT * 1.35
   const caster =
-    typeof data?.casterId === "string"
+    typeof data.casterId === "string"
       ? pokemonsOnBoard.find((pokemon) => pokemon.id === data.casterId)
       : pokemonsOnBoard.find(
           (pokemon) =>
             pokemon.positionX === positionX && pokemon.positionY === positionY
         )
-
-  const createWater = (
-    initialX: number,
-    initialY: number,
-    scale: number,
-    start: number,
-    followCaster: boolean
-  ) => {
-    const back = scene.add
-      .graphics({ x: initialX, y: initialY })
-      .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-    const front = scene.add
-      .graphics({ x: initialX, y: initialY })
-      .setDepth(DEPTH.PROJECTILE)
-    const halo = followCaster
-      ? scene.add
-          .graphics({ x: initialX, y: initialY + 5 })
-          .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-      : undefined
-    if (halo && caster) {
-      caster.addAt(halo, caster.getIndex(caster.sprite))
-      // Shadow frame trimming can shift its center between animation frames.
-      const center = caster.shadow?.active
-        ? getShadowLocalCenter(caster.shadow)
-        : { x: 0, y: 5 }
-      halo.setPosition(center.x, center.y)
-    }
-    scene.abilitiesVfxGroup?.add(back)
-    const follow = () => {
-      if (caster?.active) {
-        back.setPosition(caster.x, caster.y)
-        front.setPosition(caster.x, caster.y)
+  const allies = getSurgeAllies(data, data.destination.x, data.destination.y)
+    .filter(
+      (ally) =>
+        Math.abs(ally.x - data.destination.x) <= 1 &&
+        Math.abs(ally.y - data.destination.y) <= 1
+    )
+    .map((ally) => {
+      const [allyX, allyY] = transformEntityCoordinates(ally.x, ally.y, flip)
+      const distance = Math.min(
+        1,
+        Math.hypot((allyX - x) / radiusX, (allyY - y) / radiusY)
+      )
+      return {
+        x: allyX,
+        y: allyY,
+        contact: EXPANSION_DURATION * (1 - Math.sqrt(1 - distance))
       }
-    }
-    if (followCaster && caster) {
-      scene.events.on(Phaser.Scenes.Events.POST_UPDATE, follow)
-    }
-    const tween = scene.tweens.addCounter({
-      from: 0,
-      to: DURATION,
-      duration: DURATION,
-      delay: Math.max(0, delay) + start,
-      onUpdate: (counter) => {
-        if (!back.active || !front.active) return
-        back.clear()
-        front.clear()
-        const time = counter.getValue() ?? 0
-        if (halo?.active) {
-          const opacity =
-            Phaser.Math.Clamp(time / 180, 0, 1) *
-            Phaser.Math.Clamp((DURATION - time) / 400, 0, 1)
-          halo.clear()
-          halo.fillStyle(0x38bde2, opacity * 0.2)
-          halo.fillEllipse(0, 0, 92, 33)
-          halo.lineStyle(3, 0x8beeff, opacity * 0.72)
-          halo.strokeEllipse(0, 0, 92, 33)
-          halo.lineStyle(1.5, 0xd8ffff, opacity * 0.62)
-          halo.strokeEllipse(0, 0, 68, 23)
-          const wave = (time % 720) / 720
-          halo.lineStyle(
-            1.5,
-            0xe9ffff,
-            opacity * 0.8 * Math.sin(Math.PI * wave)
-          )
-          halo.strokeEllipse(0, 0, 18 + wave * 64, 6 + wave * 23)
-        }
-        drawWater(back, front, time, scale)
-      },
-      onComplete: () => back.destroy()
     })
-    back.once(Phaser.GameObjects.Events.DESTROY, () => {
-      tween.stop()
-      scene.events.off(Phaser.Scenes.Events.POST_UPDATE, follow)
-      front.destroy()
-      if (halo?.active) halo.destroy()
-    })
+  const bounds = getBoardBounds(flip)
+  const water = scene.add.graphics().setDepth(DEPTH.ABILITY_BELOW_POKEMON)
+  const bubbles = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
+  const maskShape = scene.add.graphics().setVisible(false)
+  maskShape
+    .fillStyle(0xffffff)
+    .fillRect(bounds.x, bounds.y, bounds.width, bounds.height)
+  const canvasMask =
+    scene.renderer.type === Phaser.CANVAS
+      ? maskShape.createGeometryMask()
+      : null
+  if (canvasMask) {
+    water.setMask(canvasMask)
+  } else {
+    water.enableFilters()
+    water.filters?.external.addMask(maskShape, false, scene.cameras.main)
   }
+  scene.abilitiesVfxGroup?.add(water)
 
-  createWater(x, y, 1, 0, true)
-  for (const ally of getSurgeAllies(
-    data,
-    destination?.x ?? positionX,
-    destination?.y ?? positionY
-  )) {
-    const [allyX, allyY] = transformEntityCoordinates(ally.x, ally.y, flip)
-    createWater(allyX, allyY, 0.7, 150, false)
+  let tween: Phaser.Tweens.Tween | undefined
+  const start = () => {
+    scene.events.off(Phaser.Scenes.Events.POST_UPDATE, waitForArrival)
+    tween = scene.tweens.addCounter({
+      from: 0,
+      to: AQUA_RING_DURATION,
+      duration: AQUA_RING_DURATION,
+      onUpdate: (counter) => {
+        if (!water.active || !bubbles.active) return
+        const time = counter.getValue() ?? 0
+        const fade =
+          Phaser.Math.Clamp(time / 180, 0, 1) *
+          Phaser.Math.Clamp((AQUA_RING_DURATION - time) / 400, 0, 1)
+        const expansion = Phaser.Math.Easing.Quadratic.Out(
+          Phaser.Math.Clamp(time / EXPANSION_DURATION, 0, 1)
+        )
+        const flow = time * 0.003
+        const breathing = Math.sin(time * 0.004) * 4
+        const point = (angle: number, edge: number) => {
+          const ripple =
+            Math.sin(angle * 5 - flow * 1.8) * 3 +
+            Math.sin(angle * 9 - flow * 1.3) * 2
+          return new Phaser.Math.Vector2(
+            x +
+              Math.cos(angle) *
+                (radiusX + breathing + ripple + edge) *
+                expansion,
+            y +
+              Math.sin(angle) *
+                (radiusY + breathing + ripple + edge) *
+                expansion
+          )
+        }
+        const halfWidth = (angle: number) =>
+          10 + Math.sin(angle * 6 - flow * 2) * 2.5
+
+        water.clear()
+        for (let i = 0; i < SEGMENTS; i++) {
+          const a = (i / SEGMENTS) * TAU
+          const b = ((i + 1) / SEGMENTS) * TAU
+          const widthA = halfWidth(a)
+          const widthB = halfWidth(b)
+          water.fillStyle(0x218fae, fade * 0.6)
+          water.fillPoints(
+            [
+              point(a, -widthA),
+              point(a, widthA),
+              point(b, widthB),
+              point(b, -widthB)
+            ],
+            true
+          )
+          water.fillStyle(0x43c5ec, fade * 0.72)
+          water.fillPoints(
+            [
+              point(a, -widthA * 0.7),
+              point(a, widthA * 0.65),
+              point(b, widthB * 0.65),
+              point(b, -widthB * 0.7)
+            ],
+            true
+          )
+        }
+        for (let i = 0; i < 12; i++) {
+          const start = (i / 12) * TAU + flow * (0.32 + (i % 3) * 0.04)
+          const length = 0.19 + (i % 3) * 0.04
+          const edge = (i % 2 === 0 ? -1 : 1) * (2 + (i % 3))
+          const upper: Phaser.Math.Vector2[] = []
+          const lower: Phaser.Math.Vector2[] = []
+          for (let j = 0; j <= 6; j++) {
+            const progress = j / 6
+            const angle = start + length * progress
+            const drift = edge + (progress - 0.5) * 4
+            const width = Math.sin(progress * Math.PI) * (2.1 + (i % 2) * 1.2)
+            upper.push(point(angle, drift + width))
+            lower.push(point(angle, drift - width))
+          }
+          water.fillStyle(i % 3 ? 0xb1f4ff : 0xffffff, fade * 0.8)
+          water.fillPoints([...upper, ...lower.reverse()], true)
+        }
+        for (let i = 0; i < 12; i++) {
+          const phase = (time * (0.00055 + (i % 3) * 0.00012) + i * 0.137) % 1
+          const angle = (i / 12) * TAU + flow * 0.22
+          const p = point(angle, 3 + phase * 12)
+          const alpha = fade * Math.sin(phase * Math.PI)
+          water.fillStyle(0x68dff3, alpha * 0.6)
+          water.fillEllipse(p.x, p.y, 3 + (i % 3), 5 + (i % 3))
+          water.fillStyle(0xe4ffff, alpha * 0.8)
+          water.fillCircle(p.x - 0.5, p.y - 1, 0.8)
+        }
+        bubbles.clear()
+        for (const ally of allies) {
+          const age = time - ally.contact
+          if (age < 0 || age > 380) continue
+          for (let i = 0; i < 4; i++) {
+            const progress = Phaser.Math.Clamp((age - i * 22) / 300, 0, 1)
+            if (progress === 0 || progress === 1) continue
+            const alpha = Math.sin(progress * Math.PI)
+            drawWaterBubble(
+              bubbles,
+              ally.x + (i - 1.5) * 11 + Math.sin(progress * 3 + i) * 2,
+              ally.y - 20 - progress * (18 + (i % 2) * 7),
+              4 + (i % 2),
+              alpha
+            )
+          }
+        }
+      },
+      onComplete: () => water.destroy()
+    })
   }
+  const startedAt = scene.time.now + Math.max(0, delay)
+  const waitForArrival = (time: number) => {
+    if (time < startedAt) return
+    if (
+      !caster ||
+      (caster.active && Math.hypot(caster.x - x, caster.y - y) < 2)
+    ) {
+      start()
+    } else if (!caster.active) {
+      water.destroy()
+    } else if (time - startedAt >= ARRIVAL_TIMEOUT) {
+      logger.warn("Aqua Ring animation cancelled: caster did not arrive")
+      water.destroy()
+    }
+  }
+  scene.events.on(Phaser.Scenes.Events.POST_UPDATE, waitForArrival)
+  water.once(Phaser.GameObjects.Events.DESTROY, () => {
+    scene.events.off(Phaser.Scenes.Events.POST_UPDATE, waitForArrival)
+    tween?.stop()
+    bubbles.destroy()
+    canvasMask?.destroy()
+    maskShape.destroy()
+  })
 }

@@ -45,6 +45,7 @@ import {
   displayAbility,
   displayHit
 } from "../components/abilities-animations"
+import { AQUA_RING_DURATION } from "../components/animations/aqua-ring"
 import {
   ERUPTION_SHOT_DURATION,
   ERUPTION_SHOT_INTERVAL,
@@ -188,6 +189,7 @@ export class DebugScene extends Phaser.Scene {
 
     const ability =
       this.abilityPreview?.ability ?? this.pokemonSprite?.pokemon.skill
+    if (ability === Ability.AQUA_RING) return AQUA_RING_DURATION + 2600
     if (ability === Ability.FLOWER_TRICK)
       return (
         AbilityConfigs[Ability.FLOWER_TRICK].explosionDelay +

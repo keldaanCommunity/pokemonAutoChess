@@ -147,6 +147,22 @@ export function drawFourPointStar(
   )
 }
 
+/** Draws a translucent water bubble centered at the given position. */
+export function drawWaterBubble(
+  graphics: GameObjects.Graphics,
+  x: number,
+  y: number,
+  radius: number,
+  alpha: number
+) {
+  graphics.fillStyle(0x68dff3, 0.23 * alpha)
+  graphics.fillCircle(x, y, radius)
+  graphics.lineStyle(1.2, 0xbaf8ff, 0.78 * alpha)
+  graphics.strokeCircle(x, y, radius)
+  graphics.fillStyle(0xf0ffff, 0.85 * alpha)
+  graphics.fillCircle(x - radius * 0.28, y - radius * 0.3, radius * 0.22)
+}
+
 /** Interpolates packed RGB colors, rounding each channel to the nearest integer. */
 export function interpolateColor(from: number, to: number, t: number) {
   const a = Phaser.Display.Color.IntegerToColor(from)
