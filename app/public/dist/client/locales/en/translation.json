@@ -5667,6 +5667,7 @@
 	"game_stats": {
 		"title": "Battle Stats",
 		"total_money_earned": "Total money earned during the game",
+		"total_interests_earned": "Total gold earned through interest during the game",
 		"total_player_damage_dealt": "Total damage dealt to other players",
 		"total_reroll_count": "Total count of shop rerolls",
 		"damage_dealt": "Damage dealt",
@@ -5794,7 +5795,7 @@
 			"ELECTIVIRE": "Pick 1 of 3 dubious tools",
 			"XATU": "Get a random reward from a TREASURE_BOX",
 			"KANGASKHAN": "Pick 1 of 3 craftable items",
-			"DUSKULL": "Gain 1 GOLD for each 10 GOLD you earned so far in this game",
+			"DUSKULL": "Gain 1 GOLD for each 5 GOLD you earned so far as interests in this game",
 			"MEOWTH": "Gain 10 GOLD",
 			"MAROWAK": "PvE fights are more difficult for you but bring extra rewards if you win",
 			"WOBBUFFET": "Get 2 RECYCLE_TICKET",

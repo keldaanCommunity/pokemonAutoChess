@@ -1448,6 +1448,9 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
             Math.floor(player.money / 10)
           )
           income += player.interest
+          if (player.interest > 0) {
+            player.gameStats.totalInterestsEarned += player.interest
+          }
         }
         if (!isPVE) {
           income += max(5)(player.streak)

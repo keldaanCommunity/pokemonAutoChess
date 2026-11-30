@@ -94,6 +94,14 @@ export default function AfterMenu() {
                       />{" "}
                       {player.gameStats.totalMoneyEarned}
                     </p>
+                    <p title={t("game_stats.total_interests_earned")}>
+                      <img
+                        src="assets/icons/money.svg"
+                        alt="$"
+                        style={{ width: "24px", height: "24px" }}
+                      />{" "}
+                      {player.gameStats.totalInterestsEarned}
+                    </p>
                     <p title={t("game_stats.total_player_damage_dealt")}>
                       <img
                         src="assets/icons/ATK.png"
@@ -157,6 +165,11 @@ function PlayerStatsTooltip({ player }: { player: IAfterGamePlayer }) {
       icon: "assets/icons/money_total.svg",
       label: t("game_stats.total_money_earned"),
       value: player.gameStats.totalMoneyEarned
+    },
+    {
+      icon: "assets/icons/money.svg",
+      label: t("game_stats.total_interests_earned"),
+      value: player.gameStats.totalInterestsEarned
     },
     {
       icon: "assets/icons/ATK.png",
