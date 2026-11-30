@@ -281,7 +281,7 @@ export function addSynergiesGivenByItems(pkm: IPokemon) {
     if (synergy) {
       if (synergy === Synergy.DRAGON) {
         pkm.types = new SetSchema<Synergy>([synergy, ...pkm.types])
-      } else if (item === Item.TERA_ORB || item === Item.STELLAR_MEMORY) {
+      } else if (item === Item.TERA_ORB) {
         // remove native types if stellar
         const types = schemaValues(pkm.types)
         const nativeTypes = types.filter(
