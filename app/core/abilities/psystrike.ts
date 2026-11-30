@@ -11,7 +11,7 @@ export class PsystrikeStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit, true)
-    const damage = [20, 40, 80, 160][pokemon.stars - 1] ?? 160
+    const damage = [20, 40, 80, 160, 320][pokemon.stars - 1] ?? 320
     const furthestTarget =
       pokemon.state.getFarthestTarget(pokemon, board) ?? target
     const targetsHit: Set<PokemonEntity> = new Set()

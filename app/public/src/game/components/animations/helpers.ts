@@ -514,6 +514,8 @@ export const staticAnimation: AbilityAnimationMaker<{ x: number; y: number }> =
         args.positionY,
         args.flip
       )
+      coordinates[0] += options?.positionOffset?.[0] ?? 0
+      coordinates[1] += options?.positionOffset?.[1] ?? 0
       const coordinatesTarget = transformEntityCoordinates(
         args.targetX,
         args.targetY,
@@ -523,17 +525,21 @@ export const staticAnimation: AbilityAnimationMaker<{ x: number; y: number }> =
     }
 
     const delay = options.delay ?? args.delay ?? 0
-    scheduleAbilityStart(args.scene, delay, () => {
-      addAbilitySprite(
-        args.scene,
-        options.ability ?? args.ability,
-        args.ap,
-        [
-          options.x + (options?.positionOffset?.[0] ?? 0),
-          options.y + (options?.positionOffset?.[1] ?? 0)
-        ],
-        { ...options, rotation }
-      )
+    return new Promise<GameObjects.Sprite | null>((resolve) => {
+      scheduleAbilityStart(args.scene, delay, () => {
+        resolve(
+          addAbilitySprite(
+            args.scene,
+            options.ability ?? args.ability,
+            args.ap,
+            [
+              options.x + (options?.positionOffset?.[0] ?? 0),
+              options.y + (options?.positionOffset?.[1] ?? 0)
+            ],
+            { ...options, rotation }
+          )
+        )
+      })
     })
   }
 
@@ -764,8 +770,8 @@ export const projectile: AbilityAnimationMaker<
 export const skyfall: AbilityAnimationMaker<TweenAnimationMakerOptions> =
   (options) => (args) => {
     return projectile({
-      ...options,
-      startCoords: [args.targetX, 9, false]
+      startCoords: [args.targetX, 9, false],
+      ...options
     })(args)
   }
 

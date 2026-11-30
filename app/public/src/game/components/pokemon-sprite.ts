@@ -506,8 +506,10 @@ export default class PokemonSprite extends DraggableObject {
     targetY: number,
     delayBeforeShoot: number,
     travelTime: number,
-    onComplete?: () => void
+    onComplete?: () => void,
+    projectiles?: GameObjects.Group
   ) {
+    const scene = this.scene
     const isRange = this.attackSprite.endsWith("/range")
     const startX = isRange ? this.positionX : targetX
     const startY = isRange ? this.positionY : targetY
@@ -525,12 +527,13 @@ export default class PokemonSprite extends DraggableObject {
         tint = 0x80ff60
       }
 
-      const projectile = this.scene.add.sprite(
+      const projectile = scene.add.sprite(
         coordinates[0],
         coordinates[1] - 10,
         "attacks",
         `${attackSprite}/000.png`
       )
+      projectiles?.add(projectile)
 
       projectile
         .setScale(scale[0], scale[1])
@@ -550,7 +553,7 @@ export default class PokemonSprite extends DraggableObject {
         onComplete?.()
       } else {
         const projectileDuration = min(250)(travelTime)
-        const projectileAnimation = this.scene.anims.get(attackSprite)
+        const projectileAnimation = scene.anims.get(attackSprite)
         if (!projectileAnimation) {
           throw new Error(`Missing attack animation: ${attackSprite}`)
         }
@@ -565,16 +568,11 @@ export default class PokemonSprite extends DraggableObject {
         let animationCompleted = false
         let completionTimer: Phaser.Time.TimerEvent | undefined
         const completeIfReady = () => {
-          if (
-            !this.scene ||
-            !projectileArrived ||
-            !animationCompleted ||
-            completionTimer
-          ) {
+          if (!projectileArrived || !animationCompleted || completionTimer) {
             return
           }
 
-          completionTimer = this.scene.time.delayedCall(1000 / 60, () => {
+          completionTimer = scene.time.delayedCall(1000 / 60, () => {
             if (!projectile.active) {
               return
             }
@@ -588,11 +586,14 @@ export default class PokemonSprite extends DraggableObject {
           animationCompleted = true
           completeIfReady()
         })
+        projectile.once(Phaser.GameObjects.Events.DESTROY, () => {
+          completionTimer?.remove()
+        })
 
         /*logger.debug(
           `Shooting a projectile to (${this.targetX},${this.targetY}) travel time ${travelTime}ms delay ${delayBeforeShoot}ms`
         )*/
-        this.scene.tweens.add({
+        scene.tweens.add({
           targets: projectile,
           x: coordinatesTarget[0] + randomBetween(-5, 5),
           y: coordinatesTarget[1] + randomBetween(-5, 5),

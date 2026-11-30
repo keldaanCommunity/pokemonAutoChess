@@ -34,6 +34,7 @@ import { getPortraitSrc } from "../../../../../utils/avatar"
 import { roundToNDigits } from "../../../../../utils/number"
 import { schemaValues } from "../../../../../utils/schemas"
 import { isEntity } from "../../../game/components/pokemon-sprite"
+import { getGameScene } from "../../game"
 import { getDescriptionConfig } from "../../utils/description-config"
 import { addIconsToDescription } from "../../utils/descriptions"
 import { cc } from "../../utils/jsx"
@@ -203,6 +204,11 @@ export function GamePokemonDetail(props: {
   }, [pokemon?.items, props.origin, pokemon?.shield])
 
   let name = pokemon ? t(`pkm.${pokemon.name}`) : ""
+  if (
+    pokemon?.name === Pkm.GLISCOR &&
+    getGameScene()?.spectatedPlayerId === "rruvEEcT4WXSN549WufnfBVdwQe2"
+  )
+    name = "Io" // secret santa
   if (
     pokemon &&
     pokemon.index === PkmIndex[Pkm.SUBSTITUTE] &&

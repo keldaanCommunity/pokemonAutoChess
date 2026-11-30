@@ -14,7 +14,8 @@ export const THEMES = [
   "autumn",
   "redsea",
   "zengarden",
-  "deerling"
+  "deerling",
+  "gliscor"
 ] as const
 
 export type Theme = (typeof THEMES)[number]

@@ -1,5 +1,5 @@
 {
-  "version": "7.0.0-beta.2026-11-28.0",
+  "version": "7.0.0-beta.2026-11-29.0",
   "packs": {
     "abilities": {
       "name": "abilities",
@@ -50,9 +50,6 @@
           "frames": 35
         },
         "ANCIENT_POWER": {
-          "frames": 21
-        },
-        "AQUA_RING": {
           "frames": 21
         },
         "AQUA_STEP": {
@@ -1658,9 +1655,6 @@
           "frames": 10,
           "repeat": -1,
           "fps": 10
-        },
-        "STELLAR": {
-          "frames": 10
         },
         "VOID_BOOST": {
           "frames": 8,

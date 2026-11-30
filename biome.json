@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
   "files": {
     "includes": [
       "**",
@@ -114,10 +114,7 @@
         "useIterableCallbackReturn": "off"
       }
     },
-    "includes": [
-      "**",
-      "!**/app/public/dist/**/*.js"
-    ]
+    "includes": ["**", "!**/app/public/dist/**/*.js"]
   },
   "javascript": {
     "formatter": {
@@ -134,12 +131,7 @@
   },
   "overrides": [
     {
-      "includes": [
-        "**/*.ts",
-        "**/*.tsx",
-        "**/*.mts",
-        "**/*.cts"
-      ],
+      "includes": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
       "linter": {
         "rules": {
           "correctness": {

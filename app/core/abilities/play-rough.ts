@@ -13,7 +13,7 @@ export class PlayRoughStrategy extends AbilityStrategy {
     super.process(pokemon, board, target, crit)
     target.status.triggerCharm(2500, target, pokemon, false)
     target.handleSpecialDamage(
-      [30, 60, 120, 240][pokemon.stars - 1] ?? 240,
+      [30, 60, 120, 240, 480][pokemon.stars - 1] ?? 480,
       board,
       AttackType.SPECIAL,
       pokemon,

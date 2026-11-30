@@ -9,7 +9,10 @@ const itemsToReplace = new Map<string, Item>([
   ["EVIOLITE", Item.STAR_PIECE],
   ["ABSORB_BULB", Item.STAR_PIECE],
   ["GOLD_BOTTLE_CAP", Item.STAR_PIECE],
-  ["SACRED_ASH", Item.STAR_PIECE]
+  ["SACRED_ASH", Item.STAR_PIECE],
+  ["WHITE_FLUTE", Item.GOLD_MASK],
+  ["COMET_SHARD", Item.STAR_PIECE],
+  ["TM_PROTECT", Item.TM_SUBSTITUTE]
 ])
 
 async function main() {
