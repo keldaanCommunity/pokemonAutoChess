@@ -31,7 +31,8 @@ export const TownEncounters = {
   [Pkm.DUSKNOIR]: Pkm.DUSKNOIR,
   [Pkm.AZURILL]: Pkm.AZURILL,
   [Pkm.BIDOOF]: Pkm.BIDOOF,
-  [Pkm.LOUDRED]: Pkm.LOUDRED
+  [Pkm.LOUDRED]: Pkm.LOUDRED,
+  [Pkm.SPOINK]: Pkm.SPOINK
 } as const
 
 export type TownEncounter = (typeof TownEncounters)[keyof typeof TownEncounters]
