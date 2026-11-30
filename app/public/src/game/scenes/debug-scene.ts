@@ -49,6 +49,7 @@ import {
   ERUPTION_SHOT_DURATION,
   ERUPTION_SHOT_INTERVAL
 } from "../components/animations/eruption"
+import { FLOWER_TRICK_EXPLOSION_DURATION } from "../components/animations/flower-trick"
 import { FUTURE_SIGHT_TIMING } from "../components/animations/future-sight-cast"
 import { GEOMANCY_DURATION } from "../components/animations/geomancy"
 import { MIST_BALL_RETURN_IMPACT_DURATION } from "../components/animations/mist-ball"
@@ -186,6 +187,12 @@ export class DebugScene extends Phaser.Scene {
 
     const ability =
       this.abilityPreview?.ability ?? this.pokemonSprite?.pokemon.skill
+    if (ability === Ability.FLOWER_TRICK)
+      return (
+        AbilityConfigs[Ability.FLOWER_TRICK].explosionDelay +
+        FLOWER_TRICK_EXPLOSION_DURATION +
+        100
+      )
     if (ability === Ability.FUTURE_SIGHT) return FUTURE_SIGHT_TIMING.replay
     if (ability === Ability.ERUPTION) {
       const shots =
@@ -998,6 +1005,37 @@ export class DebugScene extends Phaser.Scene {
         displayAbility({ ...args, data: {} })
       } else {
         displayAbility(args)
+      }
+      if (args.ability === Ability.FLOWER_TRICK) {
+        const target = { x: args.targetX, y: args.targetY }
+        const cells = Array.isArray(args.data.targets)
+          ? args.data.targets
+          : [target]
+        if (isPreviewCell(target)) {
+          cells
+            .filter(isPreviewCell)
+            .filter(
+              (cell) =>
+                Math.abs(cell.x - target.x) <= 1 &&
+                Math.abs(cell.y - target.y) <= 1 &&
+                (cell.x !== args.positionX || cell.y !== args.positionY)
+            )
+            .filter(
+              (cell, index, list) =>
+                list.findIndex(
+                  (other) => other.x === cell.x && other.y === cell.y
+                ) === index
+            )
+            .forEach((cell) => {
+              displayAbility({
+                ...args,
+                ability: "FLOWER_TRICK_EXPLOSION",
+                positionX: cell.x,
+                positionY: cell.y,
+                delay: AbilityConfigs[Ability.FLOWER_TRICK].explosionDelay
+              })
+            })
+        }
       }
       if (
         args.ability === Ability.MIST_BALL ||

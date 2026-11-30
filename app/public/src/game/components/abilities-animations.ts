@@ -74,6 +74,8 @@ import {
   fieryDanceAnimation,
   fieryDanceHitAnimation,
   fishiousRendAnimation,
+  flowerTrickAnimation,
+  flowerTrickExplosionAnimation,
   forecastAnimation,
   foulPlayAnimation,
   futureSightCastAnimation,
@@ -931,10 +933,8 @@ export const AbilitiesAnimations: {
   }),
   [Ability.RAPID_SPIN]: onTarget({ scale: 1.5 }),
   [Ability.COTTON_GUARD]: onCaster({ ability: Ability.COTTON_SPORE, scale: 3 }),
-  ["FLOWER_TRICK_EXPLOSION"]: onCaster({ ability: "PUFF_PINK", scale: 3 }),
-  [Ability.FLOWER_TRICK]: onSprite(({ targetSprite }) =>
-    targetSprite?.addFlowerTrick()
-  ),
+  ["FLOWER_TRICK_EXPLOSION"]: flowerTrickExplosionAnimation,
+  [Ability.FLOWER_TRICK]: flowerTrickAnimation,
   [Ability.ENTRAINMENT]: onSprite(({ targetSprite }) =>
     targetSprite?.emoteAnimation()
   ),

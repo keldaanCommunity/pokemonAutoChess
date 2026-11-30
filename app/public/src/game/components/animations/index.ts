@@ -31,6 +31,10 @@ export { featherAnimation } from "./feather"
 export { fickleBeamAnimation } from "./fickle-beam"
 export { fieryDanceAnimation, fieryDanceHitAnimation } from "./fiery-dance"
 export { fishiousRendAnimation } from "./fishious-rend"
+export {
+  flowerTrickAnimation,
+  flowerTrickExplosionAnimation
+} from "./flower-trick"
 export { forecastAnimation } from "./forecast"
 export { foulPlayAnimation } from "./foul-play"
 export { futureSightCastAnimation } from "./future-sight-cast"

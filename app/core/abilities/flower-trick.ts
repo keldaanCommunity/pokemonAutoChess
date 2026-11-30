@@ -1,3 +1,5 @@
+import { AbilityConfigs } from "../../config/game/abilities"
+import { Ability } from "../../types/enum/Ability"
 import { AttackType } from "../../types/enum/Game"
 import type { Board } from "../board"
 import type { PokemonEntity } from "../pokemon-entity"
@@ -39,7 +41,7 @@ export class FlowerTrickStrategy extends AbilityStrategy {
             )
           }
         }
-      }, 3000)
+      }, AbilityConfigs[Ability.FLOWER_TRICK].explosionDelay)
     )
   }
 }
