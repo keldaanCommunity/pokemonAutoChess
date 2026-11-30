@@ -2,7 +2,7 @@ import { BOARD_HEIGHT, BOARD_WIDTH } from "../../config"
 import { AttackType } from "../../types/enum/Game"
 import { TeraShardsBySynergy } from "../../types/enum/Item"
 import { Synergy } from "../../types/enum/Synergy"
-import { pickRandomIn, randomBetween } from "../../utils/random"
+import { chance, pickRandomIn, randomBetween } from "../../utils/random"
 import type { Board } from "../board"
 import type { PokemonEntity } from "../pokemon-entity"
 import { DelayedCommand } from "../simulation-command"
@@ -37,7 +37,7 @@ export class TeraStarstormStrategy extends AbilityStrategy {
                   value.refToBoardPokemon.types.has(type) === false
                 ) {
                   value.types.add(type)
-                  if (!value.isGhostOpponent) {
+                  if (chance(1 / 10, pokemon) && !value.isGhostOpponent) {
                     value.refToBoardPokemon.types.add(type)
                   }
                   value.broadcastAbility({ skill: "TERASTALIZE" })

@@ -2484,7 +2484,7 @@
 		"KNOWLEDGE_IS_POWER": "Changes its Z-Crystal to a random type and casts the Z-Move of that type. The new Z-Crystal persists between fights and can be reset by benching the user. Gain 4 XP every time the Z-Crystal is changed.",
 		"TERA_BLAST": "Projects a Tera Shard in each of the 8 directions. Each shard has a type taken randomly from user's active synergies and traverse enemies and allies, dealing [40,80,120,200,300,SP] SPECIAL to enemies hit and giving permanently their associated synergy to allies hit.",
 		"TERA_SHIFT": "Permanently transforms into Stellar Form",
-		"TERA_STARSTORM": "A rain of [10,20,30,50,100] Tera Shards fall on random tiles of the board. Each shard has a type taken randomly from user's active synergies and deals [40,60,80,120,150,SP] SPECIAL to enemies hit and giving permanently their associated synergy to allies hit."
+		"TERA_STARSTORM": "A rain of [10,20,30,50,100] Tera Shards fall on random tiles of the board. Each shard has a type taken randomly from user's active synergies and deals [40,60,80,120,150,SP] SPECIAL to enemies hit and give their associated synergy to allies hit, with [10,LK]% chance to give it permanently."
 	},
 	"effect": {
 		"STAMINA": "Stamina",
