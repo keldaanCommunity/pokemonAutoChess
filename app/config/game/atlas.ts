@@ -40,9 +40,9 @@ const nodes = {
     encounter: TownEncounters.MAROWAK,
     position: rotToXY(60, 17 * D)
   },
-  duskull: {
+  ludicolo: {
     type: "encounter",
-    encounter: TownEncounters.DUSKULL,
+    encounter: TownEncounters.LUDICOLO,
     position: rotToXY(120, 17 * D)
   },
   kecleon: {
@@ -108,9 +108,14 @@ const nodes = {
     encounter: TownEncounters.ELECTIVIRE,
     position: rotToXY(100, 27 * D)
   },
-  ludicolo: {
+  /*ludicolo: {
     type: "encounter",
     encounter: TownEncounters.LUDICOLO,
+    position: rotToXY(140, 27 * D)
+  },*/
+  omanyte: {
+    type: "encounter",
+    encounter: TownEncounters.OMANYTE,
     position: rotToXY(140, 27 * D)
   },
   sableye: {
@@ -214,9 +219,9 @@ const nodes = {
     buff: "blue"
   },
 
-  omanyte: {
+  duskull: {
     type: "encounter",
-    encounter: TownEncounters.OMANYTE,
+    encounter: TownEncounters.DUSKULL,
     position: rotToXY(120, 36 * D)
   },
   atlas_item5: {
@@ -319,7 +324,7 @@ const connections = [
   { from: "wobbuffet", to: "makuhita" },
 
   { from: "lapras", to: "marowak" },
-  { from: "lapras", to: "duskull" },
+  { from: "lapras", to: "ludicolo" },
 
   { from: "croagunk", to: "kecleon" },
   { from: "croagunk", to: "meowth" },
@@ -332,9 +337,9 @@ const connections = [
   { from: "marowak", to: "legendary2" },
   { from: "marowak", to: "chansey" },
 
-  { from: "duskull", to: "electivire" },
-  { from: "duskull", to: "legendary3" },
-  { from: "duskull", to: "ludicolo" },
+  { from: "ludicolo", to: "electivire" },
+  { from: "ludicolo", to: "legendary3" },
+  { from: "ludicolo", to: "omanyte" },
 
   { from: "kecleon", to: "sableye" },
   { from: "kecleon", to: "legendary4" },
@@ -350,7 +355,7 @@ const connections = [
 
   { from: "spinda", to: "regirock" },
   { from: "chansey", to: "electivire" },
-  { from: "ludicolo", to: "sableye" },
+  { from: "omanyte" /*"ludicolo"*/, to: "sableye" },
   { from: "xatu", to: "celebi" },
   { from: "munchlax", to: "kangaskhan" },
   { from: "cinccino", to: "chimecho" },
@@ -375,11 +380,11 @@ const connections = [
   { from: "looplet", to: "looplet_green_buff" },
   { from: "looplet", to: "looplet_blue_buff" },
 
-  { from: "electivire", to: "omanyte" },
-  { from: "ludicolo", to: "omanyte" },
-  { from: "omanyte", to: "atlas_item5" },
+  { from: "electivire", to: "duskull" },
+  { from: "omanyte", to: "duskull" },
+  { from: "duskull", to: "atlas_item5" },
 
-  { from: "ludicolo", to: "ampharos" },
+  { from: "omanyte", to: "ampharos" },
   { from: "sableye", to: "ampharos" },
   { from: "ampharos", to: "atlas_item6" },
 
