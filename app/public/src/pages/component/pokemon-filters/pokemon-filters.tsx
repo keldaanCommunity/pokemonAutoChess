@@ -1,4 +1,11 @@
 import { useTranslation } from "react-i18next"
+import { PkmAltForms } from "../../../../../config"
+import { isMegaPokemon } from "../../../../../core/evolution-logic/mega-evolution"
+import { getPokemonData } from "../../../../../models/precomputed/precomputed-pokemon-data"
+import { Ability } from "../../../../../types/enum/Ability"
+import { Rarity } from "../../../../../types/enum/Game"
+import { NonPkm, type Pkm, PkmFamily } from "../../../../../types/enum/Pokemon"
+import type { PoolType } from "../../../../../types/enum/PoolType"
 import {
   type IPreferencesState,
   type PreferenceKey,
@@ -7,12 +14,6 @@ import {
 import { closeSiblingDetails } from "../../utils/toggle"
 import { Checkbox } from "../checkbox/checkbox"
 import "./pokemon-filters.css"
-import { PkmAltForms } from "../../../../../config"
-import { getPokemonData } from "../../../../../models/precomputed/precomputed-pokemon-data"
-import { Ability } from "../../../../../types/enum/Ability"
-import { Rarity } from "../../../../../types/enum/Game"
-import { NonPkm, type Pkm, PkmFamily } from "../../../../../types/enum/Pokemon"
-import type { PoolType } from "../../../../../types/enum/PoolType"
 
 export function PokemonFilters() {
   const { t } = useTranslation()
@@ -20,15 +21,13 @@ export function PokemonFilters() {
   const pools = [
     "showRegularPool",
     "showAdditionalPool",
-    "showRegionalPool",
-    "showSpecialPool"
+    "showRegionalPool"
   ] satisfies PreferenceKey[]
 
   const poolByPreference: Record<(typeof pools)[number], PoolType> = {
     showRegularPool: "regular",
     showAdditionalPool: "additional",
-    showRegionalPool: "regional",
-    showSpecialPool: "special"
+    showRegionalPool: "regional"
   }
 
   const isTheOnlyPoolSelected = (pool: keyof typeof preferences) => {
@@ -41,7 +40,7 @@ export function PokemonFilters() {
 
   return (
     <details className="pokemon-filters" onToggle={closeSiblingDetails}>
-      <summary>{t("filters")}</summary>
+      <summary>{t("filters.title")}</summary>
       <div>
         {pools.map((pool) => (
           <Checkbox
@@ -60,7 +59,7 @@ export function PokemonFilters() {
           onToggle={(checked) => {
             setPreferences({ showEvolutions: checked })
           }}
-          label={t("show_evolutions")}
+          label={t("filters.show_evolutions")}
           isDark
         />
         <Checkbox
@@ -68,7 +67,15 @@ export function PokemonFilters() {
           onToggle={(checked) => {
             setPreferences({ showAltForms: checked })
           }}
-          label={t("show_alt_forms")}
+          label={t("filters.show_alt_forms")}
+          isDark
+        />
+        <Checkbox
+          checked={preferences.showMegaEvolutions}
+          onToggle={(checked) => {
+            setPreferences({ showMegaEvolutions: checked })
+          }}
+          label={t("filters.show_mega_evolutions")}
           isDark
         />
       </div>
@@ -79,21 +86,27 @@ export function PokemonFilters() {
 export function filterPokemonsAccordingToPreferences(
   pokemons: Pkm[],
   preferences: IPreferencesState,
-  includesNonPkm = false
+  includesNonPkm = false,
+  includesPkm = true
 ) {
   const data = pokemons.map((p) => getPokemonData(p))
   return pokemons.filter((p) => {
-    if (NonPkm.includes(p) && !includesNonPkm) return false
+    if (NonPkm.includes(p)) {
+      if (!includesNonPkm) return false
+    } else {
+      if (!includesPkm) return false
+    }
+
     const { additional, regional, rarity, skill, stars } = getPokemonData(p)
     if (skill === Ability.DEFAULT && !includesNonPkm) return false // pokemons with no ability are not ready
     const special = rarity === Rarity.SPECIAL
     if (!preferences.showAdditionalPool && additional) return false
     if (!preferences.showRegionalPool && regional) return false
-    if (!preferences.showSpecialPool && special) return false
     if (!preferences.showRegularPool && !(additional || regional || special))
       return false
 
     if (PkmAltForms.includes(p) && !preferences.showAltForms) return false
+    if (isMegaPokemon(p) && !preferences.showMegaEvolutions) return false
     if (!preferences.showEvolutions) {
       const prevolution = data.find((p2) => {
         return (

@@ -12,6 +12,36 @@ Source: [https://github.com/keldaanCommunity/pokemonAutoChess](https://github.co
 
 ## Getting started
 
+### Docker (recommended for onboarding)
+
+Install and start [Docker Desktop](https://www.docker.com/products/docker-desktop/),
+then clone or download this repository. On Windows, double-click `start-local.bat`.
+On any platform, run:
+
+```
+docker compose up --build --watch
+```
+
+Once the application is ready, open [http://localhost:9000](http://localhost:9000/)
+and create a local account with an email and password. Docker supplies Node.js,
+MongoDB and a Firebase Auth emulator; no Firebase account, credentials or local
+Node.js installation is needed. The first build downloads dependencies and music
+and packs the game assets, so it may take a while.
+
+The local database is initially populated with the bundled bots. MongoDB data and
+emulated accounts persist between normal stops and restarts. Stop the services
+with Ctrl+C; do not use real credentials in the local emulator. The emulator and
+game ports are exposed only on the local machine. This setup is for development,
+not deployment.
+
+Docker runs `npm run dev` inside the application container. Source changes under
+`app/` are synchronized automatically, except assets and files under
+`app/public/dist/`. Refresh the browser after client changes; rebuild the image
+to apply asset changes. See the
+[Docker guide](docker/README.md) for details and troubleshooting.
+
+### Manual setup
+
 Install [Node LTS](https://nodejs.org/en). (It's recommended to use [nvm](https://github.com/nvm-sh/nvm) to install Node with the proper version)
 
 Install project dependencies:
@@ -40,7 +70,7 @@ If you are using MongoDB Cloud, you may need to create an admin user under Datab
 - A cloud uri will look like smth `mongodb+srv://admin:<password>@<cluster>.mongodb.net/dev?retryWrites=true&w=majority`.
 - The local uri will look smth like `mongodb://localhost:27017/dev`.
 
-In order to play against bots, you will need to load bots data into your newly created database. In MongoDB Compass, import bots data (`./db-commmands/botv2.json`) in the `botV2` empty collection.
+In order to play against bots, you will need to load bots data into your newly created database. In MongoDB Compass, import bots data (`./db-commmands/botv2.json`) in the `botv2` empty collection.
 
 In the `.env` file at the root folder, add the mongoDB URI:
 
@@ -134,6 +164,7 @@ You might want to have full access rights on your local version. To do so, you c
 # Development
 
 - Assets are automatically packed from `public/src/assets` to `public/dist/client/assets` with assetpack: `npm run assetpack` ; You will need to run assetpack everytime you change the assets
+- The source `app/public/src/assets/atlas.json` is formatted and checked by Biome; Assetpack writes a minified copy to the client assets in `dist`.
 - The game use precomputed data stored in `app/models/precomputed` folder ; You will need to run `npm run precompute` everytime you change pokemon or synergy data
 - We recommend VSCode and the extension Biome for formatting and linting
 

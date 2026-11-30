@@ -94,6 +94,7 @@ export enum Item {
   AIR_BALLOON = "AIR_BALLOON",
   PROTECTOR = "PROTECTOR",
   INCENSE = "INCENSE",
+  ENERGY_ROOT = "ENERGY_ROOT",
   EXP_SHARE = "EXP_SHARE",
   TERRAIN_EXTENDER = "TERRAIN_EXTENDER",
   POKERUS_VIAL = "POKERUS_VIAL",
@@ -113,15 +114,15 @@ export enum Item {
   GOOD_ROD = "GOOD_ROD",
   SUPER_ROD = "SUPER_ROD",
   RARE_CANDY = "RARE_CANDY",
-  EVIOLITE = "EVIOLITE",
   RED_SCALE = "RED_SCALE",
-  WHITE_FLUTE = "WHITE_FLUTE",
-  GOLD_BOTTLE_CAP = "GOLD_BOTTLE_CAP",
-  ABSORB_BULB = "ABSORB_BULB",
-  SACRED_ASH = "SACRED_ASH",
-  COMET_SHARD = "COMET_SHARD",
+  GOLD_MASK = "GOLD_MASK",
+  STAR_PIECE = "STAR_PIECE",
+  LOOPLET = "LOOPLET",
+  Z_RING = "Z_RING",
+  MEGA_STONE = "MEGA_STONE",
   REPEAT_BALL = "REPEAT_BALL",
   GOLD_BOW = "GOLD_BOW",
+  TERA_ORB = "TERA_ORB",
   DAMP_ROCK = "DAMP_ROCK",
   ICY_ROCK = "ICY_ROCK",
   HEAT_ROCK = "HEAT_ROCK",
@@ -164,7 +165,38 @@ export enum Item {
   WILD_GEM = "WILD_GEM",
   AMORPHOUS_GEM = "AMORPHOUS_GEM",
   GOURMET_GEM = "GOURMET_GEM",
+  NORMAL_SHARD = "NORMAL_SHARD",
   FIRE_SHARD = "FIRE_SHARD",
+  WATER_SHARD = "WATER_SHARD",
+  GRASS_SHARD = "GRASS_SHARD",
+  ELECTRIC_SHARD = "ELECTRIC_SHARD",
+  ICE_SHARD = "ICE_SHARD",
+  FIGHTING_SHARD = "FIGHTING_SHARD",
+  POISON_SHARD = "POISON_SHARD",
+  GROUND_SHARD = "GROUND_SHARD",
+  FLYING_SHARD = "FLYING_SHARD",
+  PSYCHIC_SHARD = "PSYCHIC_SHARD",
+  BUG_SHARD = "BUG_SHARD",
+  ROCK_SHARD = "ROCK_SHARD",
+  GHOST_SHARD = "GHOST_SHARD",
+  DRAGON_SHARD = "DRAGON_SHARD",
+  DARK_SHARD = "DARK_SHARD",
+  STEEL_SHARD = "STEEL_SHARD",
+  FAIRY_SHARD = "FAIRY_SHARD",
+  FIELD_SHARD = "FIELD_SHARD",
+  MONSTER_SHARD = "MONSTER_SHARD",
+  HUMAN_SHARD = "HUMAN_SHARD",
+  AQUATIC_SHARD = "AQUATIC_SHARD",
+  FLORA_SHARD = "FLORA_SHARD",
+  WILD_SHARD = "WILD_SHARD",
+  AMORPHOUS_SHARD = "AMORPHOUS_SHARD",
+  ARTIFICIAL_SHARD = "ARTIFICIAL_SHARD",
+  LIGHT_SHARD = "LIGHT_SHARD",
+  GOURMET_SHARD = "GOURMET_SHARD",
+  BABY_SHARD = "BABY_SHARD",
+  FOSSIL_SHARD = "FOSSIL_SHARD",
+  SOUND_SHARD = "SOUND_SHARD",
+  STELLAR_SHARD = "STELLAR_SHARD",
   TEAL_MASK = "TEAL_MASK",
   WELLSPRING_MASK = "WELLSPRING_MASK",
   CORNERSTONE_MASK = "CORNERSTONE_MASK",
@@ -180,12 +212,13 @@ export enum Item {
   TM_PAYDAY = "TM_PAYDAY",
   TM_FOCUS_PUNCH = "TM_FOCUS_PUNCH",
   TM_HYPER_BEAM = "TM_HYPER_BEAM",
-  TM_PROTECT = "TM_PROTECT",
+  TM_SUBSTITUTE = "TM_SUBSTITUTE",
   TM_SKILL_SWAP = "TM_SKILL_SWAP",
   CHEF_HAT = "CHEF_HAT",
   PICNIC_SET = "PICNIC_SET",
   SANDWICH = "SANDWICH",
   HEARTY_STEW = "HEARTY_STEW",
+  RAINBOW_BEAN = "RAINBOW_BEAN",
   RAGE_CANDY_BAR = "RAGE_CANDY_BAR",
   TEA = "TEA",
   CURRY = "CURRY",
@@ -194,6 +227,7 @@ export enum Item {
   BERRY_JUICE = "BERRY_JUICE",
   NANAB_BERRY = "NANAB_BERRY",
   OLIVE_OIL = "OLIVE_OIL",
+  LUCKY_EGG = "LUCKY_EGG",
   TART_APPLE = "TART_APPLE",
   SWEET_APPLE = "SWEET_APPLE",
   SIRUPY_APPLE = "SIRUPY_APPLE",
@@ -240,6 +274,8 @@ export enum Item {
   CARAMEL_SWIRL_FLAVOR = "CARAMEL_SWIRL_FLAVOR",
   RAINBOW_SWIRL_FLAVOR = "RAINBOW_SWIRL_FLAVOR",
   EGG_FOR_SELL = "EGG_FOR_SELL",
+  EMERA = "EMERA",
+  GOLDEN_EMERA = "GOLDEN_EMERA",
   COIN = "COIN",
   NUGGET = "NUGGET",
   BIG_NUGGET = "BIG_NUGGET",
@@ -291,6 +327,7 @@ export enum Item {
   MISSION_ORDER_BLUE = "MISSION_ORDER_BLUE",
   MISSION_ORDER_GREEN = "MISSION_ORDER_GREEN",
   MISSION_ORDER_GOLD = "MISSION_ORDER_GOLD",
+  MISSION_ORDER_BLACK = "MISSION_ORDER_BLACK",
   LEADERS_CREST = "LEADERS_CREST",
   LAPRAS_PASSPORT = "LAPRAS_PASSPORT",
   CELL_BATTERY = "CELL_BATTERY",
@@ -304,7 +341,6 @@ export enum Item {
   LUCKY_RIBBON = "LUCKY_RIBBON",
   COVER_BAND = "COVER_BAND",
   EFFICIENT_BANDANNA = "EFFICIENT_BANDANNA",
-  NULLIFY_BANDANNA = "NULLIFY_BANDANNA",
   TATSUGIRI_CURLY = "TATSUGIRI_CURLY",
   TATSUGIRI_DROOPY = "TATSUGIRI_DROOPY",
   TATSUGIRI_STRETCHY = "TATSUGIRI_STRETCHY",
@@ -330,8 +366,102 @@ export enum Item {
   ICY_FLUTE = "ICY_FLUTE",
   ROCK_HORN = "ROCK_HORN",
   SKY_MELODICA = "SKY_MELODICA",
-  TERRA_CYMBAL = "TERRA_CYMBAL"
+  TERRA_CYMBAL = "TERRA_CYMBAL",
+  SOOTHE_BELL = "SOOTHE_BELL",
+  BALL = "BALL",
+  ALUMINIUM_Z = "ALUMINIUM_Z",
+  ANTHROPIUM_Z = "ANTHROPIUM_Z",
+  AQUARIUM_Z = "AQUARIUM_Z",
+  BUGINIUM_Z = "BUGINIUM_Z",
+  COLOSSIUM_Z = "COLOSSIUM_Z",
+  CONCERTIUM_Z = "CONCERTIUM_Z",
+  DARKIUM_Z = "DARKIUM_Z",
+  DELICIUM_Z = "DELICIUM_Z",
+  DIAPERIUM_Z = "DIAPERIUM_Z",
+  DRAGONIUM_Z = "DRAGONIUM_Z",
+  ELECTRIUM_Z = "ELECTRIUM_Z",
+  FAIRIUM_Z = "FAIRIUM_Z",
+  FERALIUM_Z = "FERALIUM_Z",
+  FIELDIUM_Z = "FIELDIUM_Z",
+  FIGHTIUM_Z = "FIGHTIUM_Z",
+  FIRIUM_Z = "FIRIUM_Z",
+  FLYNIUM_Z = "FLYNIUM_Z",
+  GHOSTIUM_Z = "GHOSTIUM_Z",
+  GRASSIUM_Z = "GRASSIUM_Z",
+  GROUNDIUM_Z = "GROUNDIUM_Z",
+  ICIUM_Z = "ICIUM_Z",
+  NORMALIUM_Z = "NORMALIUM_Z",
+  PETALIUM_Z = "PETALIUM_Z",
+  PETROLIUM_Z = "PETROLIUM_Z",
+  PHOTONIUM_Z = "PHOTONIUM_Z",
+  POISONIUM_Z = "POISONIUM_Z",
+  PSYCHIUM_Z = "PSYCHIUM_Z",
+  ROCKIUM_Z = "ROCKIUM_Z",
+  SLIMIUM_Z = "SLIMIUM_Z",
+  STEELIUM_Z = "STEELIUM_Z",
+  STELLARIUM_Z = "STELLARIUM_Z",
+  WATERIUM_Z = "WATERIUM_Z",
+  BERRIES_GIFT = "BERRIES_GIFT",
+  SWEETS_GIFT = "SWEETS_GIFT",
+  DITTO_GIFT = "DITTO_GIFT",
+  TICKET_BUNDLE = "TICKET_BUNDLE",
+  HATCH_BUNDLE = "HATCH_BUNDLE",
+  REGIONAL_TOUR = "REGIONAL_TOUR",
+  BANQUET = "BANQUET",
+  GEMS_BUNDLE = "GEMS_BUNDLE",
+  POTION = "POTION",
+  FORAGE_BAG = "FORAGE_BAG",
+  COLLECTION_BOX = "COLLECTION_BOX",
+  PRETTY_BOX = "PRETTY_BOX",
+  DELUXE_BOX = "DELUXE_BOX",
+  TOOLBOX = "TOOLBOX",
+  SMALL_EXP_GIFT = "SMALL_EXP_GIFT",
+  LARGE_EXP_GIFT = "LARGE_EXP_GIFT",
+  STAR_GIFT = "STAR_GIFT",
+  COMMON_GIFT = "COMMON_GIFT",
+  UNCOMMON_GIFT = "UNCOMMON_GIFT",
+  RARE_GIFT = "RARE_GIFT",
+  EPIC_GIFT = "EPIC_GIFT",
+  ULTRA_GIFT = "ULTRA_GIFT",
+  UNIQUE_GIFT = "UNIQUE_GIFT",
+  LEGENDARY_GIFT = "LEGENDARY_GIFT",
+  PURPLE_NECTAR = "PURPLE_NECTAR",
+  RED_NECTAR = "RED_NECTAR",
+  PINK_NECTAR = "PINK_NECTAR",
+  YELLOW_NECTAR = "YELLOW_NECTAR",
+  DIRE_HIT = "DIRE_HIT",
+  DUBIOUS_DISC = "DUBIOUS_DISC",
+  EJECT_BUTTON = "EJECT_BUTTON",
+  GRIP_CLAW = "GRIP_CLAW",
+  LUCKY_PUNCH = "LUCKY_PUNCH",
+  PROGRESS_DEVICE = "PROGRESS_DEVICE",
+  UTILITY_UMBRELLA = "UTILITY_UMBRELLA",
+  ARMOR_FOSSIL = "ARMOR_FOSSIL",
+  CLAW_FOSSIL = "CLAW_FOSSIL",
+  COVER_FOSSIL = "COVER_FOSSIL",
+  DOME_FOSSIL = "DOME_FOSSIL",
+  HELIX_FOSSIL = "HELIX_FOSSIL",
+  JAW_FOSSIL = "JAW_FOSSIL",
+  PLUME_FOSSIL = "PLUME_FOSSIL",
+  ROOT_FOSSIL = "ROOT_FOSSIL",
+  SAIL_FOSSIL = "SAIL_FOSSIL",
+  SKULL_FOSSIL = "SKULL_FOSSIL"
 }
+
+export const FossilStones = [
+  Item.ARMOR_FOSSIL,
+  Item.CLAW_FOSSIL,
+  //Item.COVER_FOSSIL,
+  Item.DOME_FOSSIL,
+  Item.HELIX_FOSSIL,
+  Item.JAW_FOSSIL,
+  Item.PLUME_FOSSIL,
+  Item.ROOT_FOSSIL,
+  Item.SAIL_FOSSIL,
+  Item.SKULL_FOSSIL
+] satisfies Item[]
+
+export type FossilStone = (typeof FossilStones)[number]
 
 export const MemoryDiscs = [
   Item.FIRE_MEMORY,
@@ -393,12 +523,20 @@ export const MemoryDiscsBySynergy: {
   [Synergy.FLORA]: Item.FLORA_MEMORY
 }
 
+export const Nectars = [
+  Item.RED_NECTAR,
+  Item.PURPLE_NECTAR,
+  Item.YELLOW_NECTAR,
+  Item.PINK_NECTAR
+] satisfies Item[]
+
 export const MissionOrders = [
   Item.MISSION_ORDER_PINK,
   Item.MISSION_ORDER_RED,
   Item.MISSION_ORDER_BLUE,
   Item.MISSION_ORDER_GREEN,
-  Item.MISSION_ORDER_GOLD
+  Item.MISSION_ORDER_GOLD,
+  Item.MISSION_ORDER_BLACK
 ] satisfies Item[]
 
 export type MissionOrder = (typeof MissionOrders)[number]
@@ -426,58 +564,16 @@ export const TownItems = [
   Item.EXCHANGE_TICKET,
   Item.RECYCLE_TICKET,
   ...DojoTickets,
-  ...MissionOrders,
+  ...MissionOrders.filter((i) => i !== Item.MISSION_ORDER_BLACK),
   ...SevenTreasures,
   Item.EGG_FOR_SELL,
   Item.PICNIC_SET,
   Item.WANTED_NOTICE,
   Item.LEADERS_CREST,
-  Item.LAPRAS_PASSPORT
-] satisfies Item[]
-
-// should be excluded from carousels
-export const SpecialItems: Item[] = [
-  ...TownItems,
-  Item.COIN,
-  Item.NUGGET,
-  Item.BIG_NUGGET,
-  Item.TRASH,
-  Item.FIRE_SHARD,
-  Item.CELL_BATTERY,
-  Item.OLD_ROD,
-  Item.GOOD_ROD,
-  Item.SUPER_ROD,
-  Item.CHEF_HAT,
-  Item.VANILLA_FLAVOR,
-  Item.RUBY_FLAVOR,
-  Item.MATCHA_FLAVOR,
-  Item.MINT_FLAVOR,
-  Item.LEMON_FLAVOR,
-  Item.SALTED_FLAVOR,
-  Item.RUBY_SWIRL_FLAVOR,
-  Item.CARAMEL_SWIRL_FLAVOR,
-  Item.RAINBOW_SWIRL_FLAVOR,
-  Item.RICH_MULCH,
-  Item.AMAZE_MULCH,
-  Item.ROTOM_CATALOG,
-  Item.TEAL_MASK,
-  Item.WELLSPRING_MASK,
-  Item.CORNERSTONE_MASK,
-  Item.HEARTHFLAME_MASK,
-  Item.ZYGARDE_CUBE,
-  Item.METEORITE,
-  Item.AUSPICIOUS_ARMOR,
-  Item.MALICIOUS_ARMOR,
-  Item.MYSTERY_BOX,
-  Item.RUSTED_SWORD,
-  Item.SCROLL_OF_WATERS,
-  Item.SCROLL_OF_DARKNESS,
-  Item.MEMORY_DISCS,
-  ...MemoryDiscs,
-  Item.COMFEY,
-  Item.TATSUGIRI_CURLY,
-  Item.TATSUGIRI_DROOPY,
-  Item.TATSUGIRI_STRETCHY
+  Item.LAPRAS_PASSPORT,
+  Item.SOOTHE_BELL,
+  Item.SHINY_STONE,
+  ...FossilStones
 ] satisfies Item[]
 
 export const FishingRods = [
@@ -504,9 +600,15 @@ export const ItemComponentsNoScarf: Item[] = [
   Item.FOSSIL_STONE
 ]
 
+export const ItemComponentsSingleFossil: Item[] = [
+  ...ItemComponentsNoFossilOrScarf,
+  Item.SILK_SCARF,
+  Item.FOSSIL_STONE
+]
+
 export const ItemComponents: Item[] = [
   ...ItemComponentsNoFossilOrScarf,
-  Item.FOSSIL_STONE,
+  ...FossilStones,
   Item.SILK_SCARF
 ]
 
@@ -564,8 +666,7 @@ export const ItemRecipe: { [key in Item]?: Item[] } = {
   [Item.LUCKY_RIBBON]: [Item.SILK_SCARF, Item.TWISTED_SPOON],
   [Item.BIG_EATER_BELT]: [Item.SILK_SCARF, Item.MIRACLE_SEED],
   [Item.COVER_BAND]: [Item.SILK_SCARF, Item.HEART_SCALE],
-  [Item.EFFICIENT_BANDANNA]: [Item.SILK_SCARF, Item.MYSTIC_WATER],
-  [Item.NULLIFY_BANDANNA]: [Item.SILK_SCARF, Item.SILK_SCARF]
+  [Item.EFFICIENT_BANDANNA]: [Item.SILK_SCARF, Item.MYSTIC_WATER]
 }
 
 export const Scarves = Object.keys(ItemRecipe).filter((itemKey) =>
@@ -608,6 +709,82 @@ export const Berries = [...NonSpecialBerries, ...SpecialBerries]
 
 export type Berry = (typeof Berries)[number]
 
+export const TeraShards = [
+  Item.NORMAL_SHARD,
+  Item.FIRE_SHARD,
+  Item.WATER_SHARD,
+  Item.GRASS_SHARD,
+  Item.ELECTRIC_SHARD,
+  Item.ICE_SHARD,
+  Item.FIGHTING_SHARD,
+  Item.POISON_SHARD,
+  Item.GROUND_SHARD,
+  Item.FLYING_SHARD,
+  Item.PSYCHIC_SHARD,
+  Item.BUG_SHARD,
+  Item.ROCK_SHARD,
+  Item.GHOST_SHARD,
+  Item.DRAGON_SHARD,
+  Item.DARK_SHARD,
+  Item.STEEL_SHARD,
+  Item.FAIRY_SHARD,
+  Item.FIELD_SHARD,
+  Item.MONSTER_SHARD,
+  Item.HUMAN_SHARD,
+  Item.AQUATIC_SHARD,
+  Item.FLORA_SHARD,
+  Item.WILD_SHARD,
+  Item.AMORPHOUS_SHARD,
+  Item.ARTIFICIAL_SHARD,
+  Item.LIGHT_SHARD,
+  Item.GOURMET_SHARD,
+  Item.BABY_SHARD,
+  Item.FOSSIL_SHARD,
+  Item.SOUND_SHARD,
+  Item.STELLAR_SHARD
+]
+
+export type TeraShard = (typeof TeraShards)[number]
+
+export const TeraShardsBySynergy: { [key in Synergy]: TeraShard } = {
+  [Synergy.NORMAL]: Item.NORMAL_SHARD,
+  [Synergy.FIRE]: Item.FIRE_SHARD,
+  [Synergy.WATER]: Item.WATER_SHARD,
+  [Synergy.GRASS]: Item.GRASS_SHARD,
+  [Synergy.ELECTRIC]: Item.ELECTRIC_SHARD,
+  [Synergy.ICE]: Item.ICE_SHARD,
+  [Synergy.FIGHTING]: Item.FIGHTING_SHARD,
+  [Synergy.POISON]: Item.POISON_SHARD,
+  [Synergy.GROUND]: Item.GROUND_SHARD,
+  [Synergy.FLYING]: Item.FLYING_SHARD,
+  [Synergy.PSYCHIC]: Item.PSYCHIC_SHARD,
+  [Synergy.BUG]: Item.BUG_SHARD,
+  [Synergy.ROCK]: Item.ROCK_SHARD,
+  [Synergy.GHOST]: Item.GHOST_SHARD,
+  [Synergy.DRAGON]: Item.DRAGON_SHARD,
+  [Synergy.DARK]: Item.DARK_SHARD,
+  [Synergy.STEEL]: Item.STEEL_SHARD,
+  [Synergy.FAIRY]: Item.FAIRY_SHARD,
+  [Synergy.FIELD]: Item.FIELD_SHARD,
+  [Synergy.MONSTER]: Item.MONSTER_SHARD,
+  [Synergy.HUMAN]: Item.HUMAN_SHARD,
+  [Synergy.AQUATIC]: Item.AQUATIC_SHARD,
+  [Synergy.FLORA]: Item.FLORA_SHARD,
+  [Synergy.WILD]: Item.WILD_SHARD,
+  [Synergy.AMORPHOUS]: Item.AMORPHOUS_SHARD,
+  [Synergy.ARTIFICIAL]: Item.ARTIFICIAL_SHARD,
+  [Synergy.LIGHT]: Item.LIGHT_SHARD,
+  [Synergy.GOURMET]: Item.GOURMET_SHARD,
+  [Synergy.BABY]: Item.BABY_SHARD,
+  [Synergy.FOSSIL]: Item.FOSSIL_SHARD,
+  [Synergy.SOUND]: Item.SOUND_SHARD,
+  [Synergy.STELLAR]: Item.STELLAR_SHARD
+}
+
+export const SynergyByTeraShards: Map<TeraShard, Synergy> = reverseMap(
+  objToMap(TeraShardsBySynergy)
+)
+
 export const Tools = [
   Item.LIGHT_BALL,
   Item.PROTECTOR,
@@ -624,11 +801,11 @@ export const Tools = [
   Item.COOKING_POT,
   Item.RUNNING_SHOES,
   Item.INCENSE,
+  Item.ENERGY_ROOT,
   Item.ELECTIRIZER,
   Item.MAGMARIZER,
   Item.POKERUS_VIAL,
   Item.MAX_ELIXIR,
-  Item.EXP_SHARE,
   Item.TERRAIN_EXTENDER
 ] satisfies Item[]
 
@@ -644,26 +821,33 @@ export const ArtificialItems = [
   Item.POKERUS_VIAL,
   Item.COOKING_POT,
   Item.MAX_ELIXIR,
-  Item.EXP_SHARE,
   Item.TERRAIN_EXTENDER
 ] satisfies Tool[]
 
-export const ShinyItems = [
-  Item.DYNAMAX_BAND,
-  Item.SHINY_STONE,
-  Item.RARE_CANDY,
-  Item.EVIOLITE,
-  Item.WHITE_FLUTE,
-  Item.GOLD_BOTTLE_CAP,
-  Item.ABSORB_BULB,
-  Item.SACRED_ASH,
-  Item.COMET_SHARD,
-  Item.REPEAT_BALL,
-  Item.GOLD_BOW,
-  Item.RED_SCALE
+export const DubiousGadgets = [
+  Item.DIRE_HIT,
+  Item.DUBIOUS_DISC,
+  Item.EJECT_BUTTON,
+  Item.GRIP_CLAW,
+  Item.LUCKY_PUNCH,
+  Item.PROGRESS_DEVICE,
+  Item.UTILITY_UMBRELLA
 ] satisfies Item[]
 
-export type ShinyItem = (typeof ShinyItems)[number]
+export const AtlasItems = [
+  Item.DYNAMAX_BAND,
+  Item.RARE_CANDY,
+  Item.GOLD_MASK,
+  Item.STAR_PIECE,
+  Item.REPEAT_BALL,
+  Item.GOLD_BOW,
+  Item.TERA_ORB,
+  Item.LOOPLET,
+  Item.Z_RING,
+  Item.MEGA_STONE
+] satisfies Item[]
+
+export type AtlasItem = (typeof AtlasItems)[number]
 
 export const WeatherRocks = [
   Item.SUN_STONE,
@@ -712,7 +896,8 @@ export const SynergyStones = [
   Item.MOON_STONE,
   Item.DUSK_STONE,
   Item.LEAF_STONE,
-  Item.ICE_STONE
+  Item.ICE_STONE,
+  Item.SHINY_STONE
 ] satisfies Item[]
 
 export const SynergyGems = [
@@ -761,8 +946,19 @@ export const SynergyGemsBuried: SynergyGem[] = [
   Item.STEEL_GEM,
   Item.DRAGON_GEM,
   Item.POISON_GEM,
-  Item.GHOST_GEM
+  Item.GHOST_GEM,
+  Item.FIELD_GEM,
+  Item.GROUND_GEM,
+  Item.AMORPHOUS_GEM
 ] satisfies SynergyGem[]
+
+export const BuriedTrash: Item[] = [
+  Item.TRASH,
+  Item.LEFTOVERS,
+  Item.COIN,
+  Item.NUGGET,
+  Item.FOSSIL_STONE
+] satisfies Item[]
 
 export const ToolsBuried: Tool[] = [
   Item.PROTECTOR,
@@ -771,12 +967,18 @@ export const ToolsBuried: Tool[] = [
   Item.SPELL_TAG,
   Item.SHED_SHELL,
   Item.INCENSE,
+  Item.ENERGY_ROOT,
   Item.ELECTIRIZER,
   Item.MAGMARIZER,
   Item.MAX_ELIXIR,
-  Item.EXP_SHARE,
   Item.DRAGON_SCALE
 ]
+
+export const BuriedTreasures: Item[] = [
+  ...ToolsBuried,
+  Item.TREASURE_BOX,
+  Item.BIG_NUGGET
+] satisfies Item[]
 
 export const SynergyItemsNoSpecial = [
   Item.OLD_AMBER,
@@ -800,19 +1002,20 @@ export const SynergyItemsNoSpecial = [
   Item.MAGMARIZER,
   Item.EXPLORER_KIT,
   Item.SPELL_TAG,
-  Item.SHINY_STONE,
   Item.SHED_SHELL,
   Item.COOKING_POT,
   Item.RUNNING_SHOES,
   Item.BERSERK_GENE,
   Item.SURFBOARD,
   Item.INCENSE,
-  Item.FRIEND_BOW
+  Item.FRIEND_BOW,
+  Item.SHINY_STONE
 ] satisfies Item[]
 
 export const SynergyItems = [
   ...SynergyItemsNoSpecial,
-  ...MemoryDiscs
+  ...MemoryDiscs,
+  Item.TERA_ORB
 ] satisfies Item[]
 
 export const SynergyGivenByItem = {
@@ -838,6 +1041,7 @@ export const SynergyGivenByItem = {
   [Item.EXPLORER_KIT]: Synergy.GROUND,
   [Item.SPELL_TAG]: Synergy.GHOST,
   [Item.SHINY_STONE]: Synergy.LIGHT,
+  [Item.TERA_ORB]: Synergy.STELLAR,
   [Item.FRIEND_BOW]: Synergy.NORMAL,
   [Item.SHED_SHELL]: Synergy.BUG,
   [Item.COOKING_POT]: Synergy.GOURMET,
@@ -912,7 +1116,7 @@ export const CraftableNoStonesOrScarves: Item[] =
     (item) => SynergyGivenByItem.hasOwnProperty(item) === false
   )
 
-export const Wands: Item[] = [
+export const Wands = [
   Item.BLAST_WAND,
   Item.HP_SWAP_WAND,
   Item.SPIRIT_WAND,
@@ -929,7 +1133,7 @@ export const Wands: Item[] = [
   Item.SWITCHER_WAND,
   Item.WHIRLWIND_WAND,
   Item.TUNNEL_WAND
-]
+] satisfies Item[]
 
 export const OgerponMasks: Item[] = [
   Item.TEAL_MASK,
@@ -943,23 +1147,23 @@ export const TMsBronze = [
   Item.TM_RETURN,
   Item.TM_COUNTER,
   Item.TM_DISABLE
-]
+] satisfies Item[]
 
 export const TMsSilver = [
   Item.TM_BULK_UP,
   Item.TM_CHARGE,
   Item.TM_REFLECT,
   Item.TM_PAYDAY
-]
+] satisfies Item[]
 
 export const TMsGold = [
   Item.TM_FOCUS_PUNCH,
   Item.TM_HYPER_BEAM,
-  Item.TM_PROTECT,
+  Item.TM_SUBSTITUTE,
   Item.TM_SKILL_SWAP
-]
+] satisfies Item[]
 
-export const TMs = [...TMsBronze, ...TMsSilver, ...TMsGold]
+export const TMs = [...TMsBronze, ...TMsSilver, ...TMsGold] satisfies Item[]
 
 export const AbilityPerTM: { [item in Item]?: Ability } = {
   [Item.TM_RAGE]: Ability.RAGE,
@@ -972,13 +1176,87 @@ export const AbilityPerTM: { [item in Item]?: Ability } = {
   [Item.TM_PAYDAY]: Ability.PAYDAY,
   [Item.TM_FOCUS_PUNCH]: Ability.FOCUS_PUNCH,
   [Item.TM_HYPER_BEAM]: Ability.HYPER_BEAM,
-  [Item.TM_PROTECT]: Ability.PROTECT,
+  [Item.TM_SUBSTITUTE]: Ability.SUBSTITUTE,
   [Item.TM_SKILL_SWAP]: Ability.SKILL_SWAP
 }
 
-export const TMPerAbility = reverseMap(
+export const TMPerAbility: Map<Ability, Item> = reverseMap(
   objToMap(AbilityPerTM as Record<Item, Ability>)
 )
+
+export const ZCrystals = [
+  Item.ALUMINIUM_Z,
+  Item.ANTHROPIUM_Z,
+  Item.AQUARIUM_Z,
+  Item.BUGINIUM_Z,
+  Item.COLOSSIUM_Z,
+  Item.CONCERTIUM_Z,
+  Item.DARKIUM_Z,
+  Item.DELICIUM_Z,
+  Item.DIAPERIUM_Z,
+  Item.DRAGONIUM_Z,
+  Item.ELECTRIUM_Z,
+  Item.FAIRIUM_Z,
+  Item.FERALIUM_Z,
+  Item.FIELDIUM_Z,
+  Item.FIGHTIUM_Z,
+  Item.FIRIUM_Z,
+  Item.FLYNIUM_Z,
+  Item.GHOSTIUM_Z,
+  Item.GRASSIUM_Z,
+  Item.GROUNDIUM_Z,
+  Item.ICIUM_Z,
+  Item.NORMALIUM_Z,
+  Item.PETALIUM_Z,
+  Item.PETROLIUM_Z,
+  Item.PHOTONIUM_Z,
+  Item.POISONIUM_Z,
+  Item.PSYCHIUM_Z,
+  Item.ROCKIUM_Z,
+  Item.SLIMIUM_Z,
+  Item.STEELIUM_Z,
+  Item.STELLARIUM_Z,
+  Item.WATERIUM_Z
+] satisfies Item[]
+
+export type ZCrystal = (typeof ZCrystals)[number]
+
+export const ZCrystalsBySynergy: {
+  [s in Synergy]: ZCrystal
+} = {
+  [Synergy.NORMAL]: Item.NORMALIUM_Z,
+  [Synergy.GRASS]: Item.GRASSIUM_Z,
+  [Synergy.FIRE]: Item.FIRIUM_Z,
+  [Synergy.WATER]: Item.WATERIUM_Z,
+  [Synergy.ELECTRIC]: Item.ELECTRIUM_Z,
+  [Synergy.FIGHTING]: Item.FIGHTIUM_Z,
+  [Synergy.PSYCHIC]: Item.PSYCHIUM_Z,
+  [Synergy.DARK]: Item.DARKIUM_Z,
+  [Synergy.STEEL]: Item.STEELIUM_Z,
+  [Synergy.GROUND]: Item.GROUNDIUM_Z,
+  [Synergy.POISON]: Item.POISONIUM_Z,
+  [Synergy.DRAGON]: Item.DRAGONIUM_Z,
+  [Synergy.FIELD]: Item.FIELDIUM_Z,
+  [Synergy.MONSTER]: Item.COLOSSIUM_Z,
+  [Synergy.HUMAN]: Item.ANTHROPIUM_Z,
+  [Synergy.AQUATIC]: Item.AQUARIUM_Z,
+  [Synergy.BUG]: Item.BUGINIUM_Z,
+  [Synergy.FLYING]: Item.FLYNIUM_Z,
+  [Synergy.FLORA]: Item.PETALIUM_Z,
+  [Synergy.ROCK]: Item.ROCKIUM_Z,
+  [Synergy.GHOST]: Item.GHOSTIUM_Z,
+  [Synergy.FAIRY]: Item.FAIRIUM_Z,
+  [Synergy.ICE]: Item.ICIUM_Z,
+  [Synergy.FOSSIL]: Item.PETROLIUM_Z,
+  [Synergy.SOUND]: Item.CONCERTIUM_Z,
+  [Synergy.ARTIFICIAL]: Item.ALUMINIUM_Z,
+  [Synergy.LIGHT]: Item.PHOTONIUM_Z,
+  [Synergy.WILD]: Item.FERALIUM_Z,
+  [Synergy.BABY]: Item.DIAPERIUM_Z,
+  [Synergy.AMORPHOUS]: Item.SLIMIUM_Z,
+  [Synergy.GOURMET]: Item.DELICIUM_Z,
+  [Synergy.STELLAR]: Item.STELLARIUM_Z
+}
 
 export const Dishes = [
   Item.OLIVE_OIL,
@@ -1008,6 +1286,7 @@ export const Dishes = [
   Item.MOOMOO_MILK,
   Item.SMOKED_FILET,
   Item.SPINDA_COCKTAIL,
+  Item.LUCKY_EGG,
   Item.BERRY_JUICE,
   Item.BINDING_MOCHI,
   Item.STRAWBERRY_SWEET,
@@ -1025,6 +1304,7 @@ export const Dishes = [
   Item.BIG_MUSHROOM,
   Item.BALM_MUSHROOM,
   Item.RICE,
+  Item.RAINBOW_BEAN,
   Item.BERRIES
 ] satisfies Item[]
 
@@ -1078,7 +1358,7 @@ export const SynergyFlavors = {
   [Synergy.ELECTRIC]: Item.LEMON_FLAVOR,
   [Synergy.FIGHTING]: Item.RUBY_FLAVOR,
   [Synergy.PSYCHIC]: Item.RAINBOW_SWIRL_FLAVOR,
-  [Synergy.DARK]: Item.CARAMEL_SWIRL_FLAVOR,
+  [Synergy.DARK]: Item.LEMON_FLAVOR,
   [Synergy.STEEL]: Item.RUBY_FLAVOR,
   [Synergy.GROUND]: Item.SALTED_FLAVOR,
   [Synergy.POISON]: Item.MATCHA_FLAVOR,
@@ -1095,13 +1375,14 @@ export const SynergyFlavors = {
   [Synergy.FAIRY]: Item.LEMON_FLAVOR,
   [Synergy.ICE]: Item.MINT_FLAVOR,
   [Synergy.FOSSIL]: Item.SALTED_FLAVOR,
-  [Synergy.SOUND]: Item.LEMON_FLAVOR,
+  [Synergy.SOUND]: Item.CARAMEL_SWIRL_FLAVOR,
   [Synergy.ARTIFICIAL]: Item.VANILLA_FLAVOR,
   [Synergy.LIGHT]: Item.RAINBOW_SWIRL_FLAVOR,
   [Synergy.WILD]: Item.RUBY_SWIRL_FLAVOR,
   [Synergy.BABY]: Item.RAINBOW_SWIRL_FLAVOR,
-  [Synergy.AMORPHOUS]: Item.RAINBOW_SWIRL_FLAVOR,
-  [Synergy.GOURMET]: Item.VANILLA_FLAVOR
+  [Synergy.AMORPHOUS]: Item.RUBY_FLAVOR,
+  [Synergy.GOURMET]: Item.VANILLA_FLAVOR,
+  [Synergy.STELLAR]: Item.RAINBOW_SWIRL_FLAVOR
 } satisfies { [key in Synergy]: (typeof Flavors)[number] }
 
 export const Sweets = [
@@ -1118,6 +1399,37 @@ export const Sweets = [
 
 export const Mulches = [Item.RICH_MULCH, Item.AMAZE_MULCH] satisfies Item[]
 
+export const Gifts = [
+  Item.BERRIES_GIFT,
+  Item.SWEETS_GIFT,
+  Item.DITTO_GIFT,
+  Item.TICKET_BUNDLE,
+  Item.HATCH_BUNDLE,
+  Item.REGIONAL_TOUR,
+  Item.BANQUET,
+  Item.SMALL_EXP_GIFT,
+  Item.GEMS_BUNDLE,
+  Item.POTION,
+  Item.FORAGE_BAG,
+  Item.PRETTY_BOX,
+  Item.COLLECTION_BOX,
+  Item.LARGE_EXP_GIFT,
+  Item.EMERA,
+  Item.GOLDEN_EMERA,
+  Item.UNCOMMON_GIFT,
+  Item.RARE_GIFT,
+  Item.COMMON_GIFT,
+  Item.EPIC_GIFT,
+  Item.ULTRA_GIFT,
+  Item.UNIQUE_GIFT,
+  Item.LEGENDARY_GIFT,
+  Item.STAR_GIFT,
+  Item.TOOLBOX,
+  Item.DELUXE_BOX
+] satisfies Item[]
+
+export type Gift = (typeof Gifts)[number]
+
 export const UnholdableItems = [
   ...WeatherRocks,
   ...FishingRods,
@@ -1129,6 +1441,8 @@ export const UnholdableItems = [
   ...Mulches,
   ...MissionOrders,
   ...SevenTreasures,
+  ...TeraShards,
+  ...Gifts,
   Item.METEORITE,
   Item.ROTOM_CATALOG,
   Item.MYSTERY_BOX,
@@ -1138,7 +1452,6 @@ export const UnholdableItems = [
   Item.SCROLL_OF_WATERS,
   Item.AUSPICIOUS_ARMOR,
   Item.MALICIOUS_ARMOR,
-  Item.FIRE_SHARD,
   Item.CELL_BATTERY,
   Item.GIMMIGHOUL_COIN,
   Item.EGG_FOR_SELL,
@@ -1149,8 +1462,10 @@ export const UnholdableItems = [
   Item.WANTED_NOTICE,
   Item.LEADERS_CREST,
   Item.LAPRAS_PASSPORT,
-  Item.RED_SCALE
+  Item.REPEAT_BALL
 ] satisfies Item[]
+
+export type UnholdableItem = (typeof UnholdableItems)[number]
 
 export const ConsumableItems = [
   ...TMs,
@@ -1160,15 +1475,16 @@ export const ConsumableItems = [
   ...Sweets,
   ...DojoTickets,
   ...Berries,
+  ...TeraShards,
   Item.EXCHANGE_TICKET,
   Item.RECYCLE_TICKET,
   Item.PICNIC_SET,
-  Item.FIRE_SHARD,
   Item.CELL_BATTERY,
   Item.SCROLL_OF_DARKNESS,
   Item.SCROLL_OF_WATERS,
   Item.AUSPICIOUS_ARMOR,
-  Item.MALICIOUS_ARMOR
+  Item.MALICIOUS_ARMOR,
+  Item.SOOTHE_BELL
 ] satisfies Item[]
 
 export const RemovableItems = [
@@ -1177,4 +1493,58 @@ export const RemovableItems = [
   ...Tools,
   ...Scarves,
   ...MemoryDiscs
+] satisfies Item[]
+
+export const UnholdableItemsToSaveForStats = [
+  Item.GIMMIGHOUL_COIN,
+  ...Wands,
+  ...SynergyGems,
+  ...SevenTreasures,
+  ...WeatherRocks
+] satisfies UnholdableItem[]
+
+// should be excluded from carousels
+export const SpecialItems: Item[] = [
+  ...TownItems,
+  Item.COIN,
+  Item.NUGGET,
+  Item.BIG_NUGGET,
+  Item.TRASH,
+  Item.CELL_BATTERY,
+  Item.OLD_ROD,
+  Item.GOOD_ROD,
+  Item.SUPER_ROD,
+  Item.CHEF_HAT,
+  Item.RICH_MULCH,
+  Item.AMAZE_MULCH,
+  Item.ROTOM_CATALOG,
+  Item.TEAL_MASK,
+  Item.WELLSPRING_MASK,
+  Item.CORNERSTONE_MASK,
+  Item.HEARTHFLAME_MASK,
+  Item.ZYGARDE_CUBE,
+  Item.METEORITE,
+  Item.AUSPICIOUS_ARMOR,
+  Item.MALICIOUS_ARMOR,
+  Item.MYSTERY_BOX,
+  Item.RUSTED_SWORD,
+  Item.SCROLL_OF_WATERS,
+  Item.SCROLL_OF_DARKNESS,
+  Item.MEMORY_DISCS,
+  ...MemoryDiscs,
+  Item.COMFEY,
+  Item.TATSUGIRI_CURLY,
+  Item.TATSUGIRI_DROOPY,
+  Item.TATSUGIRI_STRETCHY,
+  Item.BALL,
+  ...Flavors,
+  ...Nectars,
+  Item.RED_SCALE,
+  Item.EXP_SHARE
+] satisfies Item[]
+
+export const AbsorbedItems = [
+  Item.TATSUGIRI_CURLY,
+  Item.TATSUGIRI_DROOPY,
+  Item.TATSUGIRI_STRETCHY
 ] satisfies Item[]
