@@ -8201,7 +8201,7 @@ export class Diancie extends Pokemon {
 export class MegaDiancie extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.FOSSIL, Synergy.ROCK, Synergy.FAIRY])
   rarity = Rarity.EPIC
-  stars = 4
+  stars = 3
   hp = 300
   atk = 34
   speed = 72

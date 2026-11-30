@@ -11,7 +11,7 @@ export class BlastBurnStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit)
-    const damage = [30, 60, 120, 240][pokemon.stars - 1] ?? 240
+    const damage = [30, 60, 120, 240, 480][pokemon.stars - 1] ?? 480
     const cells = board.getAdjacentCells(pokemon.positionX, pokemon.positionY)
     cells.forEach((cell) => {
       if (cell.value && pokemon.team != cell.value.team) {

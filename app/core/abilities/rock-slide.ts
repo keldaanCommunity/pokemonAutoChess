@@ -12,7 +12,7 @@ export class RockSlideStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit)
-    let damage = [30, 60, 120, 240][pokemon.stars - 1] ?? 240
+    let damage = [30, 60, 120, 240, 480][pokemon.stars - 1] ?? 480
 
     if (target.hasSynergy(Synergy.FLYING)) {
       damage = damage * 2
