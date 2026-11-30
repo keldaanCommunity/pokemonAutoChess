@@ -5222,7 +5222,8 @@
 		"AMPHAROS": "Where has everyone gone? Ampharos gives you the Connection Orb to help you find your friends.",
 		"AZURILL": "Azurill's has a big brother to take care of him. When picking your starter, also get its evolution.",
 		"BIDOOF": "Yup yup! Bidoof brings Uncommon starters to the game !",
-		"LOUDRED": "WAKE UP! Starter Pokémon are Rare this game."
+		"LOUDRED": "WAKE UP! Starter Pokémon are Rare this game.",
+		"SPOINK": "Spoink lost their pearl ! Find it in a shop reroll to claim the 20 GOLD reward."
 	},
 	"loading_hints": {
 		"tab_out": "Don't tab out! Loading is paused when this browser window is inactive.",
@@ -5850,7 +5851,8 @@
 			"AZURILL": "♪ Yay!",
 			"BIDOOF": "Yup yup! I'll lend my support from Treasure Town! Go do it!",
 			"LOUDRED": "I'M SO EXCITED!",
-			"DUSKNOIR": "Whether it's in our world or another world… it's always darkest before dawn."
+			"DUSKNOIR": "Whether it's in our world or another world… it's always darkest before dawn.",
+			"SPOINK": "Keep bouncing !"
 		},
 		"keystone": {
 			"gigantamax": "Gigantamax Emera",
