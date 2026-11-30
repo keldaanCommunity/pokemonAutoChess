@@ -389,5 +389,12 @@ export const NpcsConfig: {
     y: 30.5 * 48,
     name: Pkm.AMPHAROS,
     orientation: Orientation.DOWN
+  },
+
+  [TownEncounters.SPOINK]: {
+    x: 44 * 48,
+    y: 13 * 48,
+    name: Pkm.SPOINK,
+    orientation: Orientation.DOWNRIGHT
   }
 }

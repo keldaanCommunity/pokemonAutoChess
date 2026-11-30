@@ -5222,7 +5222,8 @@
 		"AMPHAROS": "Where has everyone gone? Ampharos gives you the Connection Orb to help you find your friends.",
 		"AZURILL": "Azurill's has a big brother to take care of him. When picking your starter, also get its evolution.",
 		"BIDOOF": "Yup yup! Bidoof brings Uncommon starters to the game !",
-		"LOUDRED": "WAKE UP! Starter Pokémon are Rare this game."
+		"LOUDRED": "WAKE UP! Starter Pokémon are Rare this game.",
+		"SPOINK": "Spoink lost their pearl ! Find it in a shop reroll to claim the 20 GOLD reward."
 	},
 	"loading_hints": {
 		"tab_out": "Don't tab out! Loading is paused when this browser window is inactive.",
@@ -5392,7 +5393,7 @@
 			"carousel_description": "Item carousel rounds where you can pick items for your team. Items are randomly selected from the available item pool.",
 			"item_pool": "Items proposed",
 			"town_encounters": "Town encounters",
-			"portal_description_1": "Take a portal to travel to a new region. Each portal has synergy symbols taken randomly from the dominant synergies of all players.",			
+			"portal_description_1": "Take a portal to travel to a new region. Each portal has synergy symbols taken randomly from the dominant synergies of all players.",
 			"portal_description_2": "If you decide to not take any portal, you will stay in your current region, and the Pokémon proposed will be totally random.",
 			"additional_description": "Choose an additional pick and an item component among 3 propositions. Additional picks are 2-stage evolutions Pokémon that can be found in all players shops after being picked.",
 			"battle_description": "Regular battle stage where you fight against other players or bots.",
@@ -5817,7 +5818,8 @@
 			"AZURILL": "All your Common Pokémon gain 30 HP, 3 ATK and 10 AP per STAR level.",
 			"BIDOOF": "All your Uncommon Pokémon gain 30 HP, 3 ATK and 10 AP per STAR level.",
 			"LOUDRED": "All your Rare Pokémon gain 30 HP, 3 ATK and 10 AP per STAR level.",
-			"DUSKNOIR": "Removes all Atlas connections, that can be activated a second time."
+			"DUSKNOIR": "Removes all Atlas connections, that can be activated a second time.",
+			"SPOINK": "Gain 1 more EMERA for every 80 shop rerolls made and yet to be made."
 		},
 		"encounter_dialog": {
 			"KECLEON": "We're in business now!",
@@ -5849,7 +5851,8 @@
 			"AZURILL": "♪ Yay!",
 			"BIDOOF": "Yup yup! I'll lend my support from Treasure Town! Go do it!",
 			"LOUDRED": "I'M SO EXCITED!",
-			"DUSKNOIR": "Whether it's in our world or another world… it's always darkest before dawn."
+			"DUSKNOIR": "Whether it's in our world or another world… it's always darkest before dawn.",
+			"SPOINK": "Keep bouncing !"
 		},
 		"keystone": {
 			"gigantamax": "Gigantamax Emera",
@@ -5864,7 +5867,9 @@
 		},
 		"condition": {
 			"mega": "This node is locked until you get a Pokémon on your board that can mega evolve.",
-			"gigantamax": "This node is locked until you get a Pokémon on your board that can gigantamax."
+			"gigantamax": "This node is locked until you get a Pokémon on your board that can gigantamax.",
+			"keystone": "This node is locked until you unlock your first keystone in the Atlas.",
+			"unlocked": "This node is now unlocked and can be sealed with an EMERA."
 		},
 		"buff": {
 			"looplet": "Additional effect for the LOOPLET:\n",

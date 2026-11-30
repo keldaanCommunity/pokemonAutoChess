@@ -42,6 +42,7 @@ export default function GameRarityPercentage() {
                     <th></th>
                     {RarityTiers.map((rarity, index) => (
                       <th
+                        key={rarity}
                         style={{
                           backgroundColor: RarityColor[rarity],
                           color: "white"
