@@ -61,5 +61,5 @@ Pokemon Auto Chess introduces the Atlas, a new tree-based progression system unl
 ![Bombirdier](/assets/portraits/0962/Normal.png)
 ![Sandy Shocks](/assets/portraits/0989/Normal.png)
 ![Terapagos](/assets/portraits/1024/Normal.png)
-![Terapagos (Stellar Form)](/assets/portraits/1024/0002/Normal.png)
+![Terapagos (Terastal Form)](/assets/portraits/1024/0001/Normal.png)
 
