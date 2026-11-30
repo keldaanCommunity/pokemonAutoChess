@@ -7,9 +7,15 @@ import { drawSmokeCloud, isBoardCell } from "./helpers"
 export const ERUPTION_SHOT_INTERVAL = 100
 export const ERUPTION_SHOT_DURATION = 600
 const CAST_DURATION = 1800
+const CAST_FADE_DURATION = 550
 const FALL_DURATION = 240
-const SCORIA_FALL_HEIGHT = 120
+const SCORIA_ARC_HEIGHT = 120
+const COLUMN_BASE_OFFSET = 10
 const { Clamp } = Phaser.Math
+
+export function eruptionCastDuration(lastShotDelay: number) {
+  return lastShotDelay + FALL_DURATION + CAST_FADE_DURATION
+}
 
 function drawScoria(
   graphics: GameObjects.Graphics,
@@ -82,8 +88,16 @@ function drawColumn(
 }
 
 function castEruption(args: Parameters<AbilityAnimation>[0]) {
-  const { scene, positionX, positionY, flip, delay = 0 } = args
+  const { scene, positionX, positionY, flip, data, delay = 0 } = args
   if (!isBoardCell(positionX, positionY)) return
+  const lastShotDelay: unknown = data?.lastShotDelay
+  const duration =
+    typeof lastShotDelay === "number" &&
+    Number.isFinite(lastShotDelay) &&
+    lastShotDelay >= 0 &&
+    lastShotDelay <= 5900
+      ? eruptionCastDuration(lastShotDelay)
+      : CAST_DURATION
   const [x, y] = transformEntityCoordinates(positionX, positionY, flip)
   const column = scene.add.graphics().setDepth(DEPTH.ABILITY_BELOW_POKEMON)
   const smoke = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
@@ -107,17 +121,26 @@ function castEruption(args: Parameters<AbilityAnimation>[0]) {
   }))
   const tween = scene.tweens.addCounter({
     from: 0,
-    to: CAST_DURATION,
-    duration: CAST_DURATION,
+    to: duration,
+    duration,
     delay: Math.max(0, delay),
     onUpdate: (counter) => {
       if (!column.active || !smoke.active) return
       const time = counter.getValue() ?? 0
       const rise = Clamp(time / 210, 0, 1)
-      const fade = Clamp((CAST_DURATION - time) / 550, 0, 1)
+      const fade = Clamp((duration - time) / CAST_FADE_DURATION, 0, 1)
       column.clear()
       smoke.clear()
-      drawColumn(column, x, y + 10, 36, 155 * rise, time, 0xba290b, fade)
+      drawColumn(
+        column,
+        x,
+        y + COLUMN_BASE_OFFSET,
+        36,
+        155 * rise,
+        time,
+        0xba290b,
+        fade
+      )
       drawColumn(column, x, y + 9, 27, 145 * rise, time + 60, 0xff790e, fade)
       drawColumn(column, x, y + 8, 15, 127 * rise, time + 120, 0xffd439, fade)
 
@@ -192,8 +215,17 @@ function fallingScoria(args: Parameters<AbilityAnimation>[0]) {
     flip
   )
   const [x, y] = transformEntityCoordinates(targetX, targetY, flip)
-  const dx = (x - casterX) * 0.4
-  const dy = (y - casterY) * 0.4
+  const startY = casterY + COLUMN_BASE_OFFSET
+  const dx = x - casterX
+  const dy = y - startY
+  const flightX = (p: number) => Phaser.Math.Linear(casterX, x, p)
+  const flightY = (p: number) =>
+    Phaser.Math.Interpolation.QuadraticBezier(
+      p,
+      startY,
+      (startY + y) / 2 - 2 * SCORIA_ARC_HEIGHT,
+      y
+    )
   const shape = Math.random()
   const molten = Math.random() < 0.25
   const effect = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
@@ -221,16 +253,15 @@ function fallingScoria(args: Parameters<AbilityAnimation>[0]) {
       effect.clear()
       if (time < FALL_DURATION) {
         const p = time / FALL_DURATION
-        const rockX = x - dx * (1 - p)
-        const rockY = y - dy * (1 - p) - SCORIA_FALL_HEIGHT * (1 - p * p)
+        const rockX = flightX(p)
+        const rockY = flightY(p)
         for (const ember of embers) {
           const trail = p - ember.lag
           if (trail < 0) continue
-          const velocityY = dy + 2 * SCORIA_FALL_HEIGHT * trail
+          const velocityY = dy - 4 * SCORIA_ARC_HEIGHT * (1 - 2 * trail)
           const speed = Math.hypot(dx, velocityY) || 1
-          const trailX = x - dx * (1 - trail)
-          const trailY =
-            y - dy * (1 - trail) - SCORIA_FALL_HEIGHT * (1 - trail * trail)
+          const trailX = flightX(trail)
+          const trailY = flightY(trail)
           effect.fillStyle(ember.color, 0.8)
           effect.fillCircle(
             trailX - (velocityY / speed) * ember.offset,

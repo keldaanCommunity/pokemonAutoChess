@@ -47,7 +47,8 @@ import {
 } from "../components/abilities-animations"
 import {
   ERUPTION_SHOT_DURATION,
-  ERUPTION_SHOT_INTERVAL
+  ERUPTION_SHOT_INTERVAL,
+  eruptionCastDuration
 } from "../components/animations/eruption"
 import { FLOWER_TRICK_EXPLOSION_DURATION } from "../components/animations/flower-trick"
 import { FUTURE_SIGHT_TIMING } from "../components/animations/future-sight-cast"
@@ -197,7 +198,13 @@ export class DebugScene extends Phaser.Scene {
     if (ability === Ability.ERUPTION) {
       const shots =
         [20, 30, 45, 60][(this.pokemonSprite?.pokemon.stars ?? 1) - 1] ?? 60
-      return (shots - 1) * ERUPTION_SHOT_INTERVAL + ERUPTION_SHOT_DURATION + 100
+      const lastShotDelay = (shots - 1) * ERUPTION_SHOT_INTERVAL
+      return (
+        Math.max(
+          eruptionCastDuration(lastShotDelay),
+          lastShotDelay + ERUPTION_SHOT_DURATION
+        ) + 100
+      )
     }
     if (ability === Ability.GEOMANCY) return GEOMANCY_DURATION + 100
     if (ability === Ability.MIST_BALL || ability === Ability.LUSTER_PURGE)
@@ -972,8 +979,16 @@ export class DebugScene extends Phaser.Scene {
             : (this.abilityPreview?.data ?? {})
       }
       if (args.ability === Ability.ERUPTION) {
-        displayAbility({ ...args, targetX: -1, targetY: -1 })
         const shots = [20, 30, 45, 60][caster.pokemon.stars - 1] ?? 60
+        displayAbility({
+          ...args,
+          targetX: -1,
+          targetY: -1,
+          data: {
+            ...args.data,
+            lastShotDelay: (shots - 1) * ERUPTION_SHOT_INTERVAL
+          }
+        })
         const hasTarget = isPreviewCell({ x: args.targetX, y: args.targetY })
         for (let i = 0; i < shots; i++) {
           const aimAtTarget = hasTarget && i % 7 === 0

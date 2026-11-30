@@ -16,15 +16,17 @@ export class EruptionStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit, true)
+    const numberOfProjectiles = [20, 30, 45, 60][pokemon.stars - 1] ?? 60
+    const shotInterval = 100
     pokemon.broadcastAbility({
       skill: Ability.ERUPTION,
       targetX: -1,
       targetY: -1,
-      ap: Math.round(pokemon.ap * (crit ? pokemon.critPower : 1))
+      ap: Math.round(pokemon.ap * (crit ? pokemon.critPower : 1)),
+      data: { lastShotDelay: (numberOfProjectiles - 1) * shotInterval }
     })
     const { positionX, positionY } = pokemon
     const damage = [30, 50, 70, 90][pokemon.stars - 1] ?? 90
-    const numberOfProjectiles = [20, 30, 45, 60][pokemon.stars - 1] ?? 60
 
     for (let i = 0; i < numberOfProjectiles; i++) {
       pokemon.commands.push(
@@ -49,7 +51,7 @@ export class EruptionStrategy extends AbilityStrategy {
             targetX: x,
             targetY: y
           })
-        }, i * 100)
+        }, i * shotInterval)
       )
     }
   }
