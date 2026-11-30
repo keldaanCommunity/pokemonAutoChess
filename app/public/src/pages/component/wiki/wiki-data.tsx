@@ -60,7 +60,7 @@ export default function WikiData() {
           {Object.entries(RarityProbabilityPerLevel).map(([level, odds], i) => (
             <tr>
               <td>{level}</td>
-              <td>{level == "9" ? "" : ExpTable[level]}</td>
+              <td>{level == "10" ? "" : ExpTable[level]}</td>
               {Object.entries(odds).map(([rarity, probability], i) => (
                 <td key={rarity} style={{ color: RarityColor[rarities[i]] }}>
                   {percentage.format(probability)}
