@@ -57,14 +57,20 @@ export function activateAtlasNode(
 }
 
 export function testAtlasNodeCondition(
-  condition: "mega" | "gigantamax",
+  condition: "mega" | "gigantamax" | "keystone",
   player: Player
 ): boolean {
   switch (condition) {
+    case "keystone":
+      return Object.entries(AtlasTree.nodes).some(
+        ([nodeId, node]) =>
+          (node.type === "keystone" || node.type === "item") &&
+          player.atlasManager.unlockedNodes.has(nodeId as AtlasNodeId)
+      )
     case "mega":
-    default: {
       return schemaValues(player.board).some(canMegaEvolve)
-    }
+    default:
+      return false
   }
 }
 
@@ -231,9 +237,15 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
     // handled in stopFightingPhase
   },
 
+  spoink: (player) => {
+    const freeEmera = Math.floor(player.gameStats.rerollCount / 80)
+    player.atlasManager.emera += freeEmera
+  },
+
   dusknoir: (player) => {
     player.atlasManager.unlockedNodes = new SetSchema<AtlasNodeId>([
       "root",
+      "condition_dusknoir",
       "dusknoir"
     ])
   },
