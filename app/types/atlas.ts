@@ -52,7 +52,7 @@ export type EncounterNode = Node & {
 
 export type ConditionNode = Node & {
   type: "condition"
-  condition: "mega" | "gigantamax"
+  condition: "mega" | "gigantamax" | "keystone"
 }
 
 export type ItemNode = Node & {

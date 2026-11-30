@@ -1065,6 +1065,12 @@ export class OnShopRerollCommand extends Command<GameRoom, string> {
         if (repeatBalls.length > 0) player.shopFreeRolls += repeatBalls.length
       }
       this.state.shop.assignShop(player, true, this.state)
+      if (
+        player.gameStats.rerollCount % 100 === 0 &&
+        player.atlasManager.unlockedNodes.has("spoink")
+      ) {
+        player.atlasManager.emera += 1
+      }
     }
   }
 }

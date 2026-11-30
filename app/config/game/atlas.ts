@@ -28,6 +28,16 @@ const nodes = {
     encounter: TownEncounters.LAPRAS,
     position: rotToXY(90, 10 * D)
   },
+  condition_dusknoir: {
+    type: "condition",
+    condition: "keystone",
+    position: rotToXY(-90, 8 * D)
+  },
+  dusknoir: {
+    type: "encounter",
+    encounter: TownEncounters.DUSKNOIR,
+    position: rotToXY(-90, 15 * D)
+  },
 
   // inner circle 2
   makuhita: {
@@ -219,9 +229,9 @@ const nodes = {
     buff: "blue"
   },
 
-  duskull: {
+  spoink: {
     type: "encounter",
-    encounter: TownEncounters.DUSKULL,
+    encounter: TownEncounters.SPOINK,
     position: rotToXY(120, 36 * D)
   },
   atlas_item5: {
@@ -241,9 +251,9 @@ const nodes = {
     position: rotToXY(150, 45 * D)
   },
 
-  dusknoir: {
+  duskull: {
     type: "encounter",
-    encounter: TownEncounters.DUSKNOIR,
+    encounter: TownEncounters.DUSKULL,
     position: rotToXY(180, 36 * D)
   },
   atlas_item7: {
@@ -319,6 +329,8 @@ const connections = [
   { from: "root", to: "croagunk" },
   { from: "root", to: "wobbuffet" },
   { from: "root", to: "lapras" },
+  { from: "root", to: "condition_dusknoir" },
+  { from: "condition_dusknoir", to: "dusknoir" },
 
   { from: "wobbuffet", to: "kingambit" },
   { from: "wobbuffet", to: "makuhita" },
@@ -380,17 +392,17 @@ const connections = [
   { from: "looplet", to: "looplet_green_buff" },
   { from: "looplet", to: "looplet_blue_buff" },
 
-  { from: "electivire", to: "duskull" },
-  { from: "omanyte", to: "duskull" },
-  { from: "duskull", to: "atlas_item5" },
+  { from: "electivire", to: "spoink" },
+  { from: "omanyte", to: "spoink" },
+  { from: "spoink", to: "atlas_item5" },
 
   { from: "omanyte", to: "ampharos" },
   { from: "sableye", to: "ampharos" },
   { from: "ampharos", to: "atlas_item6" },
 
-  { from: "sableye", to: "dusknoir" },
-  { from: "xatu", to: "dusknoir" },
-  { from: "dusknoir", to: "atlas_item7" },
+  { from: "sableye", to: "duskull" },
+  { from: "xatu", to: "duskull" },
+  { from: "duskull", to: "atlas_item7" },
 
   { from: "xatu", to: "wigglytuff" },
   { from: "celebi", to: "wigglytuff" },

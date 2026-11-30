@@ -223,6 +223,12 @@ export function Atlas({ origin = "game" }: { origin?: "game" | "wiki" }) {
                       nodeId,
                       unlockedNodes
                     )
+                    const isConditionMet =
+                      node.type === "condition" &&
+                      testAtlasNodeConditionClientSide(
+                        node.condition,
+                        unlockedNodes
+                      )
                     const isAffordable = emera > 0 || origin === "wiki"
                     if (node.type === "legendary" && legendaries.length > 0) {
                       const index = Number(nodeId.at(-1)) - 1
@@ -237,6 +243,7 @@ export function Atlas({ origin = "game" }: { origin?: "game" | "wiki" }) {
                         pokemon={pokemon}
                         isUnlocked={isUnlocked}
                         isUnlockable={isUnlockable}
+                        isConditionMet={isConditionMet}
                         isAffordable={isAffordable}
                         onClick={handleNodeClick}
                       />
@@ -291,7 +298,11 @@ export function Atlas({ origin = "game" }: { origin?: "game" | "wiki" }) {
         className="custom-theme-tooltip"
         float
         render={({ content }) => (
-          <AtlasNodeDetail nodeId={content as AtlasNodeId} origin={origin} />
+          <AtlasNodeDetail
+            nodeId={content as AtlasNodeId}
+            origin={origin}
+            unlockedNodes={unlockedNodes}
+          />
         )}
       />
     </div>
@@ -304,6 +315,7 @@ function Node({
   pokemon,
   isUnlocked,
   isUnlockable,
+  isConditionMet,
   isAffordable,
   onClick
 }: {
@@ -312,6 +324,7 @@ function Node({
   pokemon: PkmProposition | ""
   isUnlocked: boolean
   isUnlockable: boolean
+  isConditionMet: boolean
   isAffordable: boolean
   onClick: (nodeId: AtlasNodeId) => any
 }) {
@@ -475,7 +488,7 @@ function Node({
             width="30"
             transform="translate(-15 -15)"
           />
-        ) : testAtlasNodeConditionClientSide(node.condition) === false ? (
+        ) : isConditionMet === false ? (
           <image
             href="/assets/atlas/locked.png"
             height="32"
@@ -489,10 +502,12 @@ function Node({
 
 function AtlasNodeDetail({
   nodeId,
-  origin
+  origin,
+  unlockedNodes
 }: {
   nodeId: AtlasNodeId
   origin?: "game" | "wiki"
+  unlockedNodes: Set<AtlasNodeId> | SetSchema<AtlasNodeId>
 }) {
   const { t } = useTranslation()
   const node = AtlasTree.nodes[nodeId]
@@ -550,7 +565,11 @@ function AtlasNodeDetail({
     title = t(`atlas.keystone.${node.type}`)
     description = t(`atlas.keystone_description.${node.type}`)
   } else if (node.type === "condition") {
-    description = t(`atlas.condition.${node.condition}`)
+    if (testAtlasNodeConditionClientSide(node.condition, unlockedNodes)) {
+      description = t(`atlas.condition.unlocked`)
+    } else {
+      description = t(`atlas.condition.${node.condition}`)
+    }
   } else if (node.type === "buff") {
     description = t(`atlas.buff.${node.buff}`)
   }
@@ -606,7 +625,8 @@ function isConnectedAndUnlockable(
     unlockedNodes.has(nodeId) === false &&
     node != null &&
     (node.type !== "condition" ||
-      testAtlasNodeConditionClientSide(node.condition) === true) &&
+      testAtlasNodeConditionClientSide(node.condition, unlockedNodes) ===
+        true) &&
     AtlasTree.connections.some(
       (conn) =>
         (conn.from === nodeId && unlockedNodes.has(conn.to)) ||
@@ -616,13 +636,20 @@ function isConnectedAndUnlockable(
 }
 
 function testAtlasNodeConditionClientSide(
-  condition: "mega" | "gigantamax"
+  condition: "mega" | "gigantamax" | "keystone",
+  unlockedNodes: Set<AtlasNodeId> | SetSchema<AtlasNodeId>
 ): boolean {
+  const player = selectConnectedPlayer(store.getState())
   switch (condition) {
+    case "keystone":
+      return Object.entries(AtlasTree.nodes).some(
+        ([nodeId, node]) =>
+          (node.type === "keystone" || node.type === "item") &&
+          unlockedNodes.has(nodeId as AtlasNodeId)
+      )
     case "mega":
-    default: {
-      const player = selectConnectedPlayer(store.getState())
       return player != null && schemaValues(player.board).some(canMegaEvolve)
-    }
+    default:
+      return false
   }
 }

@@ -1014,6 +1014,7 @@ export default function Game() {
               })
               $atlasManager.unlockedNodes.onChange(() => {
                 gameContainer.gameScene?.board?.updateNpcs()
+                dispatch(updateAtlasManager(atlasManager))
               })
 
               $atlasManager.listen("emera", (value, previousValue) => {
