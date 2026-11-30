@@ -1768,12 +1768,13 @@ export default class Simulation extends Schema implements ISimulation {
         // WIN
         if (!isPvE && !isGhostPlayer) {
           // no extra gold from PvE wins
-          const hasLeadersCrest =
-            opponentPlayer?.items.includes(Item.LEADERS_CREST) ?? false
-          const moneyGain = hasLeadersCrest ? 5 : 1
+          const canClaimLeadersCrest =
+            !isGhostOpponent &&
+            (opponentPlayer?.items.includes(Item.LEADERS_CREST) ?? false)
+          const moneyGain = canClaimLeadersCrest ? 5 : 1
           player.addMoney(moneyGain, true, null)
           client?.send(Transfer.PLAYER_INCOME, moneyGain)
-          if (hasLeadersCrest && opponentPlayer) {
+          if (canClaimLeadersCrest && opponentPlayer) {
             removeFromArray(opponentPlayer.items, Item.LEADERS_CREST)
             if (player.items.includes(Item.LEADERS_CREST) === false) {
               player.items.push(Item.LEADERS_CREST)

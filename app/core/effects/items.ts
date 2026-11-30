@@ -578,7 +578,7 @@ export class DojoTicketOnItemDroppedEffect extends OnItemDroppedEffect {
       player.board.delete(pokemonLeaving.id)
       player.board.set(substitute.id, substitute)
       const trainingDuration = player.atlasManager.unlockedNodes.has("makuhita")
-        ? 1
+        ? 2
         : 3
       player.pokemonsTrainingInDojo.push({
         pokemon: pokemonLeaving,
@@ -1410,6 +1410,8 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
 
   [Item.METEORITE]: [
     new OnItemDroppedEffect(({ pokemon, player }) => {
+      if (player.choices.some((choice) => choice.type === "form_change"))
+        return false
       const DeoxysForms = [
         Pkm.DEOXYS,
         Pkm.DEOXYS_ATTACK,
@@ -1422,7 +1424,9 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
             type: "form_change",
             pokemons: DeoxysForms,
             onChoice: (choiceIndex) => {
-              player.transformPokemon(pokemon, DeoxysForms[choiceIndex])
+              if (player.board.has(pokemon.id)) {
+                player.transformPokemon(pokemon, DeoxysForms[choiceIndex])
+              }
             }
           })
         )
@@ -1433,6 +1437,8 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
 
   [Item.ROTOM_CATALOG]: [
     new OnItemDroppedEffect(({ pokemon, player }) => {
+      if (player.choices.some((choice) => choice.type === "form_change"))
+        return false
       const RotomForms = [
         Pkm.ROTOM,
         Pkm.ROTOM_HEAT,
@@ -1448,7 +1454,9 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
             type: "form_change",
             pokemons: RotomForms,
             onChoice: (choiceIndex) => {
-              player.transformPokemon(pokemon, RotomForms[choiceIndex])
+              if (player.board.has(pokemon.id)) {
+                player.transformPokemon(pokemon, RotomForms[choiceIndex])
+              }
             }
           })
         )

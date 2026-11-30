@@ -11,8 +11,8 @@ export class DisableStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit)
-    const damage = [12, 25, 50, 100][pokemon.stars - 1] ?? 100
-    const duration = [2000, 3000, 4000, 8000][pokemon.stars - 1] ?? 8000
+    const damage = [12, 25, 50, 100, 200][pokemon.stars - 1] ?? 200
+    const duration = [2000, 3000, 4000, 8000, 15000][pokemon.stars - 1] ?? 15000
     const cells = board.getAdjacentCells(
       target.positionX,
       target.positionY,

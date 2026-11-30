@@ -71,6 +71,8 @@ import {
   type IPokemon,
   type ISimplePlayer,
   Role,
+  SynergyGems,
+  SynergyGivenByGem,
   Title,
   Transfer
 } from "../types"
@@ -1649,6 +1651,14 @@ export default class GameRoom extends Room<{ state: GameState }> {
       } else if (isIn(Wands, item)) {
         player.fairyWands.push(item)
         player.updateFairyWands()
+      } else if (isIn(SynergyGems, item)) {
+        const type = SynergyGivenByGem[item]
+        player.bonusSynergies.set(
+          type,
+          (player.bonusSynergies.get(type) ?? 0) + 1
+        )
+        player.items.push(item)
+        player.updateSynergies()
       } else {
         player.items.push(item)
       }

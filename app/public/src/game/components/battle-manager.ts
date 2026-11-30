@@ -52,6 +52,7 @@ export default class BattleManager {
   player: Player
   boardEventSprites: GameObjects.Sprite[][]
   pokemonSprites: Map<string, PokemonSprite> = new Map()
+  attackProjectiles: GameObjects.Group
 
   constructor(
     scene: GameScene,
@@ -62,6 +63,7 @@ export default class BattleManager {
   ) {
     this.group = group
     this.scene = scene
+    this.attackProjectiles = scene.add.group()
     this.animationManager = animationManager
     this.player = player
     this.boardEventSprites = Array.from(
@@ -146,6 +148,10 @@ export default class BattleManager {
   }
 
   clear() {
+    this.attackProjectiles.getChildren().forEach((projectile) => {
+      this.scene.tweens.killTweensOf(projectile)
+    })
+    this.attackProjectiles.clear(true, true)
     this.group.clear(true, true)
     this.boardEventSprites = Array.from(
       { length: BOARD_WIDTH * BOARD_HEIGHT },
@@ -486,7 +492,9 @@ export default class BattleManager {
               pokemon.targetX,
               pokemon.targetY,
               delayBeforeShoot,
-              travelTime
+              travelTime,
+              undefined,
+              this.attackProjectiles
             )
           }
         }

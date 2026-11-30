@@ -13,16 +13,18 @@ import { EvolutionHandler } from "./evolution-handler"
 export const isMegaPokemon = (pkm: Pkm): boolean => isIn(MegaPkm, pkm)
 
 export const hasMegaEvolution = (pkm: Pkm) => {
-  const pokemonData = getPokemonData(pkm)
-  return (
-    ("evolutions" in pokemonData &&
-      pokemonData.evolutions.some(
-        (e) => isIn(MegaPkm, e) || hasMegaEvolution(e)
-      )) ||
-    (pokemonData.evolution != null &&
-      (isIn(MegaPkm, pokemonData.evolution) ||
-        hasMegaEvolution(pokemonData.evolution)))
-  )
+  const visited = new Set<Pkm>()
+  const visit = (name: Pkm): boolean => {
+    if (visited.has(name)) return false
+    visited.add(name)
+    const pokemonData = getPokemonData(name)
+    return (
+      pokemonData.evolutions.some((e) => isMegaPokemon(e) || visit(e)) ||
+      (pokemonData.evolution != null &&
+        (isMegaPokemon(pokemonData.evolution) || visit(pokemonData.evolution)))
+    )
+  }
+  return visit(pkm)
 }
 
 export const canMegaEvolve = (pokemon: Pokemon | IPokemonData) => {

@@ -434,7 +434,9 @@ function StageDetail({ stageInfo }: { stageInfo: StageInfo }) {
         <div className="portal-stage-details">
           <p>{t("wiki.stages.portal_description_1")}</p>
           <p>{t("wiki.stages.portal_description_2")}</p>
-          <p>{t("wiki.stages.portal_description_3")}</p>
+          {stageInfo.level === 20 && (
+            <p>{t("wiki.stages.atlas_description")}</p>
+          )}
         </div>
       )}
 

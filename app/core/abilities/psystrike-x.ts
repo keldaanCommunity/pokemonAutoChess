@@ -11,7 +11,7 @@ export class PsystrikeXStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit)
-    const damage = 4 * pokemon.atk
+    const damage = [4, 4, 4, 4, 8][pokemon.stars - 1] * pokemon.atk
 
     const { death } = target.handleSpecialDamage(
       damage,

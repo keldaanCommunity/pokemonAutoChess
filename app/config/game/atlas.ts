@@ -40,9 +40,9 @@ const nodes = {
     encounter: TownEncounters.MAROWAK,
     position: rotToXY(60, 17 * D)
   },
-  duskull: {
+  ludicolo: {
     type: "encounter",
-    encounter: TownEncounters.DUSKULL,
+    encounter: TownEncounters.LUDICOLO,
     position: rotToXY(120, 17 * D)
   },
   kecleon: {
@@ -93,9 +93,9 @@ const nodes = {
     encounter: TownEncounters.SPINDA,
     position: rotToXY(20, 27 * D)
   },
-  azurill: {
+  regirock: {
     type: "encounter",
-    encounter: TownEncounters.AZURILL,
+    encounter: TownEncounters.REGIROCK,
     position: rotToXY(40, 27 * D)
   },
   chansey: {
@@ -108,9 +108,14 @@ const nodes = {
     encounter: TownEncounters.ELECTIVIRE,
     position: rotToXY(100, 27 * D)
   },
-  ludicolo: {
+  /*ludicolo: {
     type: "encounter",
     encounter: TownEncounters.LUDICOLO,
+    position: rotToXY(140, 27 * D)
+  },*/
+  omanyte: {
+    type: "encounter",
+    encounter: TownEncounters.OMANYTE,
     position: rotToXY(140, 27 * D)
   },
   sableye: {
@@ -161,9 +166,9 @@ const nodes = {
     position: rotToXY(0, 45 * D)
   },
 
-  regirock: {
+  azurill: {
     type: "encounter",
-    encounter: TownEncounters.REGIROCK,
+    encounter: TownEncounters.AZURILL,
     position: rotToXY(30, 36 * D)
   },
   awakening: {
@@ -214,9 +219,9 @@ const nodes = {
     buff: "blue"
   },
 
-  omanyte: {
+  duskull: {
     type: "encounter",
-    encounter: TownEncounters.OMANYTE,
+    encounter: TownEncounters.DUSKULL,
     position: rotToXY(120, 36 * D)
   },
   atlas_item5: {
@@ -319,7 +324,7 @@ const connections = [
   { from: "wobbuffet", to: "makuhita" },
 
   { from: "lapras", to: "marowak" },
-  { from: "lapras", to: "duskull" },
+  { from: "lapras", to: "ludicolo" },
 
   { from: "croagunk", to: "kecleon" },
   { from: "croagunk", to: "meowth" },
@@ -328,13 +333,13 @@ const connections = [
   { from: "makuhita", to: "legendary1" },
   { from: "makuhita", to: "spinda" },
 
-  { from: "marowak", to: "azurill" },
+  { from: "marowak", to: "regirock" },
   { from: "marowak", to: "legendary2" },
   { from: "marowak", to: "chansey" },
 
-  { from: "duskull", to: "electivire" },
-  { from: "duskull", to: "legendary3" },
-  { from: "duskull", to: "ludicolo" },
+  { from: "ludicolo", to: "electivire" },
+  { from: "ludicolo", to: "legendary3" },
+  { from: "ludicolo", to: "omanyte" },
 
   { from: "kecleon", to: "sableye" },
   { from: "kecleon", to: "legendary4" },
@@ -348,9 +353,9 @@ const connections = [
   { from: "kingambit", to: "legendary6" },
   { from: "kingambit", to: "cinccino" },
 
-  { from: "spinda", to: "regirock" },
+  { from: "spinda", to: "azurill" },
   { from: "chansey", to: "electivire" },
-  { from: "ludicolo", to: "sableye" },
+  { from: "omanyte" /*"ludicolo"*/, to: "sableye" },
   { from: "xatu", to: "celebi" },
   { from: "munchlax", to: "kangaskhan" },
   { from: "cinccino", to: "chimecho" },
@@ -359,11 +364,11 @@ const connections = [
   { from: "spinda", to: "bidoof" },
   { from: "bidoof", to: "atlas_item1" },
 
-  { from: "spinda", to: "azurill" },
-  { from: "azurill", to: "regirock" },
-  { from: "regirock", to: "awakening" },
+  { from: "spinda", to: "regirock" },
+  { from: "regirock", to: "azurill" },
+  { from: "azurill", to: "awakening" },
 
-  { from: "azurill", to: "branch3" },
+  { from: "regirock", to: "branch3" },
   { from: "chansey", to: "branch3" },
   { from: "branch3", to: "atlas_item3" },
 
@@ -375,11 +380,11 @@ const connections = [
   { from: "looplet", to: "looplet_green_buff" },
   { from: "looplet", to: "looplet_blue_buff" },
 
-  { from: "electivire", to: "omanyte" },
-  { from: "ludicolo", to: "omanyte" },
-  { from: "omanyte", to: "atlas_item5" },
+  { from: "electivire", to: "duskull" },
+  { from: "omanyte", to: "duskull" },
+  { from: "duskull", to: "atlas_item5" },
 
-  { from: "ludicolo", to: "ampharos" },
+  { from: "omanyte", to: "ampharos" },
   { from: "sableye", to: "ampharos" },
   { from: "ampharos", to: "atlas_item6" },
 
