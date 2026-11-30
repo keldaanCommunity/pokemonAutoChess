@@ -140,7 +140,7 @@ export default abstract class PokemonState {
       }
 
       if (pokemon.effects.has(EffectEnum.CHARGE)) {
-        const tierFactor = [1, 1, 1, 2][pokemon.stars - 1] ?? 2
+        const tierFactor = [1, 1, 1, 2, 3][pokemon.stars - 1] ?? 3
         const chargeDamage =
           damage * tierFactor * pokemon.count.ult * (1 + pokemon.ap / 100)
         specialDamage += Math.ceil(chargeDamage)
@@ -537,7 +537,7 @@ export default abstract class PokemonState {
           const reflectCrit =
             pokemon.effects.has(EffectEnum.ABILITY_CRIT) &&
             chance(pokemon.critChance / 100, pokemon)
-          const reflectFactor = [0.5, 0.75, 1, 1.5][pokemon.stars - 1] ?? 1.5
+          const reflectFactor = [0.5, 0.75, 1, 1.5, 2][pokemon.stars - 1] ?? 2
           const reflectDamage = Math.round(
             reflectFactor *
               damage *
