@@ -3843,7 +3843,7 @@
 		"WURMPLE": "Wurmple evolves into Cascoon if POISON synergy is active, or into Silcoon instead.",
 		"BOMBIRDIER": "Drops a boulder every time it DASH or FLY_AWAY, replicating ability without triggering ON_CAST effects.",
 		"CHARIZARD": "Charizard has 2 Mega Evolutions, X or Y, chosen based on the dominant synergy between FIRE and FLYING.",
-		"MEWTWO": "Mewtwo has 2 Mega Evolutions, X or Y, chosen based on the dominant synergy between PSYCHIC and MONSTER."
+		"MEWTWO": "Mewtwo has 2 Mega Evolutions, X or Y, chosen based on the dominant synergy between MONSTER and PSYCHIC."
 	},
 	"stat": {
 		"ATK": "Attack",
