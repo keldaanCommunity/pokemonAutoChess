@@ -69,6 +69,17 @@ export function testAtlasNodeCondition(
 }
 
 type AtlasNodeEffect = (player: Player, room: GameRoom) => void
+
+function setPlayerLife(player: Player, room: GameRoom, life: number) {
+  player.life = life
+  if (room.state.gameMode !== GameMode.DOUBLE_UP) return
+
+  const partner = room.state.players.get(player.doubleUpPartnerId)
+  if (partner?.alive) {
+    partner.life = life
+  }
+}
+
 export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
   kecleon: (player) => {
     player.choices.push(
@@ -147,8 +158,8 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
     activateAtlasNode(randomEncounter, player, room)
   },
 
-  regirock: (player) => {
-    player.life = max(100)(player.life + 15)
+  regirock: (player, room) => {
+    setPlayerLife(player, room, max(100)(player.life + 15))
   },
 
   munchlax: (player) => {
@@ -165,17 +176,11 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
   },
 
   celebi: (player, room) => {
-    player.life =
+    const life =
       player.lifeByStage[room.state.stageLevel - 1] ??
       player.lifeByStage[0] ??
       100
-
-    if (room.state.gameMode === GameMode.DOUBLE_UP) {
-      const partner = room.state.players.get(player.doubleUpPartnerId)
-      if (partner?.alive) {
-        partner.life = player.life
-      }
-    }
+    setPlayerLife(player, room, life)
   },
 
   makuhita: (player) => {
