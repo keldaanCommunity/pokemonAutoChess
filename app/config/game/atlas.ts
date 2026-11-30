@@ -93,9 +93,9 @@ const nodes = {
     encounter: TownEncounters.SPINDA,
     position: rotToXY(20, 27 * D)
   },
-  azurill: {
+  regirock: {
     type: "encounter",
-    encounter: TownEncounters.AZURILL,
+    encounter: TownEncounters.REGIROCK,
     position: rotToXY(40, 27 * D)
   },
   chansey: {
@@ -166,9 +166,9 @@ const nodes = {
     position: rotToXY(0, 45 * D)
   },
 
-  regirock: {
+  azurill: {
     type: "encounter",
-    encounter: TownEncounters.REGIROCK,
+    encounter: TownEncounters.AZURILL,
     position: rotToXY(30, 36 * D)
   },
   awakening: {
@@ -333,7 +333,7 @@ const connections = [
   { from: "makuhita", to: "legendary1" },
   { from: "makuhita", to: "spinda" },
 
-  { from: "marowak", to: "azurill" },
+  { from: "marowak", to: "regirock" },
   { from: "marowak", to: "legendary2" },
   { from: "marowak", to: "chansey" },
 
@@ -353,7 +353,7 @@ const connections = [
   { from: "kingambit", to: "legendary6" },
   { from: "kingambit", to: "cinccino" },
 
-  { from: "spinda", to: "regirock" },
+  { from: "spinda", to: "azurill" },
   { from: "chansey", to: "electivire" },
   { from: "omanyte" /*"ludicolo"*/, to: "sableye" },
   { from: "xatu", to: "celebi" },
@@ -364,11 +364,11 @@ const connections = [
   { from: "spinda", to: "bidoof" },
   { from: "bidoof", to: "atlas_item1" },
 
-  { from: "spinda", to: "azurill" },
-  { from: "azurill", to: "regirock" },
-  { from: "regirock", to: "awakening" },
+  { from: "spinda", to: "regirock" },
+  { from: "regirock", to: "azurill" },
+  { from: "azurill", to: "awakening" },
 
-  { from: "azurill", to: "branch3" },
+  { from: "regirock", to: "branch3" },
   { from: "chansey", to: "branch3" },
   { from: "branch3", to: "atlas_item3" },
 
