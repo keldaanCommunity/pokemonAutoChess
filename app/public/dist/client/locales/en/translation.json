@@ -5803,7 +5803,7 @@
 			"MUNCHLAX": "Get 5 random dishes that you can use at any time",
 			"SABLEYE": "Pick 1 of 6 synergy gems",
 			"CELEBI": "Go back in time to restore the HP the player had at the start of the previous stage.",
-			"MAKUHITA": "Get a GOLD_DOJO_TICKET. Pokémon now only spend one stage at the dojo before coming back.",
+			"MAKUHITA": "Get a SILVER_DOJO_TICKET. Pokémon now spend one less stage at the dojo before coming back.",
 			"CROAGUNK": "Get 3 EXCHANGE_TICKET",
 			"AMPHAROS": "At the start of fights, your Pokémon gain 10 SHIELD per encounter activated in the atlas, including this one.",
 			"WIGGLYTUFF": "Complete this final mission to get 30 GOLD: be one of the last two remaining players alive",

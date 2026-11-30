@@ -172,7 +172,7 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
   },
 
   makuhita: (player) => {
-    player.items.push(Item.GOLD_DOJO_TICKET)
+    player.items.push(Item.SILVER_DOJO_TICKET)
   },
 
   croagunk: (player) => {
