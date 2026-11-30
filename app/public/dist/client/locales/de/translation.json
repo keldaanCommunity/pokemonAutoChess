@@ -4313,8 +4313,8 @@
 			"item_pool": "Gegenstandspool",
 			"town_encounters": "Stadtbegegnungen",
 			"portal_description_1": "Nimm ein Portal um in eine neue Region zu reisen. Jedes Portal hat Synergie-Symbole, die zufällig aus den dominanten Synergien aller Spieler genommen werden.",
-			"portal_description_2": "Der Atlas ist jetzt freigeschaltet und sechs Legendäre Pokémon werden enthüllt. Symbole beeinflussen sowohl die Region, in die du reist, als auch die Legendären Pokémon im Atlas.",
-			"portal_description_3": "Wenn du dich entscheidest, kein Portal zu nehmen, bleibst du in deiner aktuellen Region und die vorgeschlagenen Pokémon sind völlig zufällig.",
+			"portal_description_2": "Wenn du dich entscheidest, kein Portal zu nehmen, bleibst du in deiner aktuellen Region und die vorgeschlagenen Pokémon sind völlig zufällig.",
+			"atlas_description": "Der Atlas ist jetzt freigeschaltet und sechs Legendäre Pokémon werden enthüllt. Symbole beeinflussen sowohl die Region, in die du reist, als auch die Legendären Pokémon im Atlas.",
 			"additional_description": "Wähle eine zusätzliche Auswahl und eine Gegenstandskomponente aus 3 Vorschlägen. Zusätzliche Auswahlen sind 2-Stufen-Evolutionspokémon, die in allen Spielerläden gefunden werden können, nachdem sie ausgewählt wurden.",
 			"battle_description": "Reguläre Kampfstufe, in der du gegen andere Spieler oder Bots kämpfst.",
 			"atlas_open": "Öffnung des Atlas"
