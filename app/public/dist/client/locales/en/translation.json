@@ -3957,7 +3957,7 @@
 		"NORMAL": "NORMAL Pokémon and their ADJACENT allies gain SHIELD when combat starts, and can craft various scarves.{{additionalInfo}}",
 		"NORMAL_SCARVES": "\nScarves made: {{scarves}}",
 		"GRASS": "GRASS Pokémon heal and produce berries over time. {{overhealConversionPercent}}% of overheal is gained as max HP.",
-		"FIRE": "FIRE Pokémon have a chance to BURN their enemies ON_HIT, and gain ATK after every attack.",
+		"FIRE": "FIRE Pokémon have a chance to BURN their enemies ON_HIT, and gain ATK after every attack. They also have 50% BURN damage resistance.",
 		"WATER": "WATER Pokémon generate more PP and can be fished with a rod.",
 		"ELECTRIC": "ELECTRIC Pokémon basic attacks can trigger two additional attacks.{{additionalInfo}}",
 		"FIGHTING": "FIGHTING Pokémon block a flat amount of damage on every hit received. After {{knockbackHitCount}} hits blocked, throw the melee target away, destroying their SHIELD.",

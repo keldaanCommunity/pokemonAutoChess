@@ -1492,7 +1492,7 @@
 	"synergy_description": {
 		"NORMAL": "NORMAL Pokemons en hun aangrenzende bondgenoten krijgen SHIELD wanneer het gevecht begint{{additionalInfo}}",
 		"GRASS": "GRASS Pokémon genezen en produceren na verloop van tijd bessen. {{overhealConversionPercent}}% van de overtollige genezing wordt verkregen als maximale HP.",
-		"FIRE": "FIRE pokemons krijgen ATK na elke treffer en hebben de kans om hun vijanden 2 seconden te BURN",
+		"FIRE": "FIRE pokemons krijgen ATK na elke treffer en hebben de kans om hun vijanden 2 seconden te BURN. Ze hebben daarnaast 50% weerstand tegen schade door BURN.",
 		"WATER": "WATER pokemons genereren meer PP en kunnen met een hengel worden gevist",
 		"ELECTRIC": "De basisaanvallen van ELECTRIC pokemons kunnen twee extra aanvallen activeren{{additionalInfo}}",
 		"FIGHTING": "FIGHTING Pokémon blokkeren een vast bedrag aan schade bij elke ontvangen treffer. Na {{knockbackHitCount}} geblokkeerde treffers werpen ze het doelwit in melee weg en vernietigen ze diens SHIELD.",

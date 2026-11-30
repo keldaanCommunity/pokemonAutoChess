@@ -448,34 +448,38 @@ export default class Status extends Schema implements IStatus {
     if (this.burnDamageCooldown - dt <= 0) {
       const { maxHpDamagePercent, intervalSeconds } = StatusConfigs.BURN
       let burnDamage = pkm.maxHP * (maxHpDamagePercent / 100)
+      let burnDamageResistance = 0
       if (pkm.simulation.weather === Weather.DROUGHT) {
         burnDamage *= 1 + WeatherConfigs.DROUGHT.burnDamageBonusPercent / 100
         const nbHeatRocks = pkm.player
           ? count(pkm.player.items, Item.HEAT_ROCK)
           : 0
         if (nbHeatRocks > 0) {
-          burnDamage *= 1 - 0.2 * nbHeatRocks
+          burnDamageResistance += 0.2 * nbHeatRocks
         }
       } else if (pkm.simulation.weather === Weather.RAIN) {
-        burnDamage *= 1 - WeatherConfigs.RAIN.damageReductionPercent / 100
+        burnDamageResistance += WeatherConfigs.RAIN.damageReductionPercent / 100
       }
 
       if (pkm.items.has(Item.ASSAULT_VEST)) {
-        burnDamage *= 0.5
+        burnDamageResistance += 0.5
+      }
+      if (pkm.hasSynergy(Synergy.FIRE)) {
+        burnDamageResistance += 0.5
       }
 
       if (pkm.effects.has(EffectEnum.SWIFT_SWIM)) {
-        burnDamage *=
-          (100 - EffectConfigs.SWIFT_SWIM.statusReductionPercent) / 100
+        burnDamageResistance +=
+          EffectConfigs.SWIFT_SWIM.statusReductionPercent / 100
       } else if (pkm.effects.has(EffectEnum.HYDRATION)) {
-        burnDamage *=
-          (100 - EffectConfigs.HYDRATION.statusReductionPercent) / 100
+        burnDamageResistance +=
+          EffectConfigs.HYDRATION.statusReductionPercent / 100
       } else if (
         pkm.effects.has(EffectEnum.WATER_VEIL) ||
         pkm.effects.has(EffectEnum.SURGE_SURFER)
       ) {
-        burnDamage *=
-          (100 - EffectConfigs.WATER_VEIL.statusReductionPercent) / 100
+        burnDamageResistance +=
+          EffectConfigs.WATER_VEIL.statusReductionPercent / 100
       }
 
       if (
@@ -489,7 +493,7 @@ export default class Status extends Schema implements IStatus {
         pkm.addSpeed(10, pkm, 0, false)
       }
 
-      burnDamage = Math.round(burnDamage)
+      burnDamage = Math.round(burnDamage * (1 - max(1)(burnDamageResistance)))
       if (burnDamage > 0) {
         pkm.handleDamage({
           damage: burnDamage,

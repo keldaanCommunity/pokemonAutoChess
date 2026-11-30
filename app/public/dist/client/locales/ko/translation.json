@@ -3659,7 +3659,7 @@
 	"synergy_description": {
 		"NORMAL": "배틀이 시작하면 NORMAL 포켓몬과 ADJACENT 같은 편 모두가 SHIELD를 획득하며, 스카프를 이용해 도구를 만들 수 있습니다.{{additionalInfo}}",
 		"GRASS": "GRASS 포켓몬은 시간이 지남에 따라 HP를 회복하며 나무열매를 심습니다. HP가 가득 찼다면 회복량의 {{overhealConversionPercent}}%가 최대 HP를 증가시킵니다.",
-		"FIRE": "FIRE 포켓몬은 매 공격마다 상대를 BURN 상태로 만들 수 있으며, 공격이 명중할 때마다 ATK을 올립니다.",
+		"FIRE": "FIRE 포켓몬은 매 공격마다 상대를 BURN 상태로 만들 수 있으며, 공격이 명중할 때마다 ATK을 올립니다. 추가로 BURN 피해에 대해 50% 저항력을 가집니다.",
 		"WATER": "WATER 포켓몬은 더 많은 PP를 회복하며, 낚싯대로 낚아올릴 수 있습니다.",
 		"ELECTRIC": "ELECTRIC 포켓몬의 기본 공격은 2회의 추가 공격을 발동할 수 있습니다.{{additionalInfo}}",
 		"FIGHTING": "FIGHTING 포켓몬은 매 공격에 대해서 데미지를 일부 받아냅니다. 공격을 {{knockbackHitCount}}회 받아내면, 근접한 상대를 던져서 SHIELD를 파괴합니다.",

@@ -3308,7 +3308,7 @@
 	"synergy_description": {
 		"NORMAL": "I Pokèmon NORMAL e i loro alleati adiacenti ottengono SHIELD quando inizia il combattimento{{additionalInfo}}",
 		"GRASS": "I Pokèmon GRASS guariscono e producono bacche nel tempo. Il {{overhealConversionPercent}}% delle cure in eccesso viene ottenuto come HP massimi.",
-		"FIRE": "I Pokèmon FIRE guadagnano ATK dopo ogni colpo e hanno la possibilità di infliggere BURN ai loro nemici per 2 secondi",
+		"FIRE": "I Pokèmon FIRE guadagnano ATK dopo ogni colpo e hanno la possibilità di infliggere BURN ai loro nemici per 2 secondi. Hanno inoltre una resistenza del 50% ai danni da BURN.",
 		"WATER": "I Pokèmon WATER generano più PP e possono essere pescati con un amo",
 		"ELECTRIC": "Gli attacchi base dei Pokémon ELECTRIC possono attivare due attacchi aggiuntivi{{additionalInfo}}",
 		"FIGHTING": "I Pokèmon FIGHTING bloccano una quantità fissa di danni per ogni colpo ricevuto. Dopo {{knockbackHitCount}} colpi bloccati, scagliano via il bersaglio in mischia e ne distruggono lo SHIELD.",

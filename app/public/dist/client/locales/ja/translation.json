@@ -2457,7 +2457,7 @@
 	"synergy_description": {
 		"NORMAL": "戦闘開始時に通常のポケモンとその隣接する味方がシールドを獲得する{{additionalInfo}}",
 		"GRASS": "GRASSポケモンは時間の経過とともに回復し、ベリーを生産します。過剰回復の{{overhealConversionPercent}}%を最大HPとして獲得します。",
-		"FIRE": "火のポケモンはヒットするたびにATKが増加し、2秒間敵を燃やすチャンスがあります",
+		"FIRE": "火のポケモンはヒットするたびにATKが増加し、2秒間敵を燃やすチャンスがあります。さらに、BURNによるダメージを50%軽減します。",
 		"WATER": "WATER ポケモンは PP を多く生成し、釣り竿で釣ることができます",
 		"ELECTRIC": "電気ポケモンの基本攻撃は 2 つの追加攻撃を引き起こすことができます{{additionalInfo}}",
 		"FIGHTING": "FIGHTINGポケモンは、受けたヒットごとに一定量のダメージをブロックします。{{knockbackHitCount}}回ブロックすると、近接攻撃の対象を投げ飛ばしてSHIELDを破壊します。",

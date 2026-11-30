@@ -3648,7 +3648,7 @@
 		"NORMAL": "NORMAL Pokémonlar ve ADJACENT müttefikleri savaş başlayınca SHIELD kazanır, ayrıca çeşitli atkılar üretebilirler.{{additionalInfo}}",
 		"NORMAL_SCARVES": "\nÜretilen atkılar: {{scarves}}",
 		"GRASS": "GRASS Pokémonlar zamanla iyileşir ve meyve üretir. Fazla iyileşmenin %{{overhealConversionPercent}} kadarı maks HP olarak kazanılır.",
-		"FIRE": "FIRE Pokémonlar ON_HIT düşmanlarını belli bir ihtimalle BURN durumuna sokar ve her saldırıdan sonra ATK kazanır.",
+		"FIRE": "FIRE Pokémonlar ON_HIT düşmanlarını belli bir ihtimalle BURN durumuna sokar ve her saldırıdan sonra ATK kazanır. Ayrıca BURN hasarına karşı %50 dirençleri vardır.",
 		"WATER": "WATER Pokémonlar daha fazla PP üretir ve oltayla tutulabilir.",
 		"ELECTRIC": "ELECTRIC Pokémonların normal saldırıları iki ek saldırıyı tetikleyebilir.{{additionalInfo}}",
 		"FIGHTING": "FIGHTING Pokémonlar aldıkları her vuruşta sabit miktarda hasarı engeller. {{knockbackHitCount}} vuruş engelledikten sonra yakındaki hedefi fırlatır ve SHIELD değerini yok eder.",
