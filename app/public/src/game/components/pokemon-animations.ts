@@ -1,10 +1,11 @@
 ﻿import {
+  AnimationOriented,
   AnimationType,
   AttackSprite,
   HitSprite,
   type PokemonAnimationConfig
 } from "../../../../types/Animation"
-import { Pkm } from "../../../../types/enum/Pokemon"
+import { Pkm, PkmByIndex } from "../../../../types/enum/Pokemon"
 
 export const DEFAULT_POKEMON_ANIMATION_CONFIG: Required<PokemonAnimationConfig> =
   {
@@ -28,6 +29,14 @@ export const DEFAULT_POKEMON_ANIMATION_CONFIG: Required<PokemonAnimationConfig> 
     ],
     animationsOriented: {}
   } as const
+
+export function isAnimationOriented(action: AnimationType, index: string) {
+  const overrides = PokemonAnimations[PkmByIndex[index]]?.animationsOriented
+  if (AnimationOriented[action] === false) {
+    return overrides?.[action] === true
+  }
+  return overrides?.[action] !== false
+}
 
 export const PokemonAnimations: {
   [key in Pkm]: PokemonAnimationConfig
