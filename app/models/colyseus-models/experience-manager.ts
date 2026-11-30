@@ -1,5 +1,5 @@
 import { Schema, type } from "@colyseus/schema"
-import { ExpTable } from "../../config"
+import { DEFAULT_MAX_LEVEL, ExpTable } from "../../config"
 import type { IExperienceManager } from "../../types"
 import type { SpecialGameRule } from "../../types/enum/SpecialGameRule"
 
@@ -17,7 +17,7 @@ export default class ExperienceManager
     this.level = 2
     this.experience = 0
     this.expNeeded = ExpTable[2]
-    this.maxLevel = 9
+    this.maxLevel = DEFAULT_MAX_LEVEL
   }
 
   canLevelUp() {
@@ -33,7 +33,7 @@ export default class ExperienceManager
       this.level += 1
       this.expNeeded = ExpTable[this.level] ?? 255
     }
-    if (this.canLevelUp()) {
+    if (this.canStoreExp()) {
       this.experience += expToAdd
       expToAdd = 0
     } else {
@@ -48,6 +48,10 @@ export default class ExperienceManager
       this.experience + quantity >= ExpTable[this.level] &&
       this.level < this.maxLevel
     )
+  }
+
+  private canStoreExp() {
+    return this.canLevelUp() || this.level === DEFAULT_MAX_LEVEL
   }
 }
 
