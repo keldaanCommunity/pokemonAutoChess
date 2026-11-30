@@ -2484,7 +2484,7 @@
 		"KNOWLEDGE_IS_POWER": "Changes its Z-Crystal to a random type and casts the Z-Move of that type. The new Z-Crystal persists between fights and can be reset by benching the user. Gain 4 XP every time the Z-Crystal is changed.",
 		"TERA_BLAST": "Projects a Tera Shard in each of the 8 directions. Each shard has a type taken randomly from user's active synergies and traverse enemies and allies, dealing [40,80,120,200,300,SP] SPECIAL to enemies hit and giving permanently their associated synergy to allies hit.",
 		"TERA_SHIFT": "Permanently transforms into Stellar Form",
-		"TERA_STARSTORM": "A rain of [10,20,30,50,100] Tera Shards fall on random tiles of the board. Each shard has a type taken randomly from user's active synergies and deals [40,60,80,120,150,SP] SPECIAL to enemies hit and giving permanently their associated synergy to allies hit."
+		"TERA_STARSTORM": "A rain of [6,12,20,40,100] Tera Shards fall on random tiles of the board. Each shard has a type taken randomly from user's active synergies and deals [40,60,80,120,150,SP] SPECIAL to enemies hit and give their associated synergy to allies hit, with [10,LK]% chance to give it permanently."
 	},
 	"effect": {
 		"STAMINA": "Stamina",
@@ -3957,7 +3957,7 @@
 		"NORMAL": "NORMAL Pokémon and their ADJACENT allies gain SHIELD when combat starts, and can craft various scarves.{{additionalInfo}}",
 		"NORMAL_SCARVES": "\nScarves made: {{scarves}}",
 		"GRASS": "GRASS Pokémon heal and produce berries over time. {{overhealConversionPercent}}% of overheal is gained as max HP.",
-		"FIRE": "FIRE Pokémon have a chance to BURN their enemies ON_HIT, and gain ATK after every attack.",
+		"FIRE": "FIRE Pokémon have a chance to BURN their enemies ON_HIT, and gain ATK after every attack. They also have 50% BURN damage resistance.",
 		"WATER": "WATER Pokémon generate more PP and can be fished with a rod.",
 		"ELECTRIC": "ELECTRIC Pokémon basic attacks can trigger two additional attacks.{{additionalInfo}}",
 		"FIGHTING": "FIGHTING Pokémon block a flat amount of damage on every hit received. After {{knockbackHitCount}} hits blocked, throw the melee target away, destroying their SHIELD.",
@@ -5219,7 +5219,7 @@
 		"LUDICOLO": "Ludicolo celebrates the carnival and offers instruments to join in the festivities.",
 		"CHIMECHO": "Chimecho can convene an assembly with the SOOTHE_BELL",
 		"GROVYLE": "Grovyle stole the Time Gears ! The next two stages are skipped.",
-		"DUSKNOIR": "Dusknoir claims all the EMERA you earn over the next 5 stages.",
+		"DUSKNOIR": "Dusknoir claims all the EMERA you earn over the next 2 stages.",
 		"OMANYTE": "Omanyte dug up some old fossils",
 		"AMPHAROS": "Where has everyone gone? Ampharos gives you the Connection Orb to help you find your friends.",
 		"AZURILL": "Azurill's has a big brother to take care of him. When picking your starter, also get its evolution.",
@@ -5667,6 +5667,7 @@
 	"game_stats": {
 		"title": "Battle Stats",
 		"total_money_earned": "Total money earned during the game",
+		"total_interests_earned": "Total gold earned through interest during the game",
 		"total_player_damage_dealt": "Total damage dealt to other players",
 		"total_reroll_count": "Total count of shop rerolls",
 		"damage_dealt": "Damage dealt",
@@ -5794,7 +5795,7 @@
 			"ELECTIVIRE": "Pick 1 of 3 dubious tools",
 			"XATU": "Get a random reward from a TREASURE_BOX",
 			"KANGASKHAN": "Pick 1 of 3 craftable items",
-			"DUSKULL": "Gain 1 GOLD for each 10 GOLD you earned so far in this game",
+			"DUSKULL": "Gain 1 GOLD for each 5 GOLD you earned so far as interests in this game",
 			"MEOWTH": "Gain 10 GOLD",
 			"MAROWAK": "PvE fights are more difficult for you but bring extra rewards if you win",
 			"WOBBUFFET": "Get 2 RECYCLE_TICKET",
@@ -5803,7 +5804,7 @@
 			"MUNCHLAX": "Get 5 random dishes that you can use at any time",
 			"SABLEYE": "Pick 1 of 6 synergy gems",
 			"CELEBI": "Go back in time to restore the HP the player had at the start of the previous stage.",
-			"MAKUHITA": "Get a GOLD_DOJO_TICKET. Pokémon now only spend one stage at the dojo before coming back.",
+			"MAKUHITA": "Get a SILVER_DOJO_TICKET. Pokémon now spend one less stage at the dojo before coming back.",
 			"CROAGUNK": "Get 3 EXCHANGE_TICKET",
 			"AMPHAROS": "At the start of fights, your Pokémon gain 10 SHIELD per encounter activated in the atlas, including this one.",
 			"WIGGLYTUFF": "Complete this final mission to get 30 GOLD: be one of the last two remaining players alive",

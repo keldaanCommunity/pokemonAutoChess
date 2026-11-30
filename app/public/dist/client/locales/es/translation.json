@@ -3585,7 +3585,7 @@
 	"synergy_description": {
 		"NORMAL": "Los Pokémon NORMAL y sus aliados ADJACENT obtienen SHIELD cuando comienza el combate, y puedes armar varios pañuelos- {{additionalInfo}}",
 		"GRASS": "Los Pokémon GRASS curan y producen bayas con el tiempo. El {{overhealConversionPercent}}% del exceso de curación se obtiene como HP máximos.",
-		"FIRE": "Los Pokémon FIRE ganan ATK después de cada golpe y tienen la posibilidad de provocar BURN a sus enemigos durante 2 segundos.",
+		"FIRE": "Los Pokémon FIRE ganan ATK después de cada golpe y tienen la posibilidad de provocar BURN a sus enemigos durante 2 segundos. Además, tienen un 50% de resistencia al daño de BURN.",
 		"WATER": "Los Pokémon WATER generan más PP y se pueden pescar con una caña.",
 		"ELECTRIC": "Los ataques básicos de Pokémon ELECTRIC pueden desencadenar dos ataques adicionales{{additionalInfo}}",
 		"FIGHTING": "Los Pokémon FIGHTING bloquean una cantidad fija de daño con cada golpe recibido. Tras bloquear {{knockbackHitCount}} golpes, lanza al objetivo por los aires, destruyendo su SHIELD.",

@@ -1448,6 +1448,9 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
             Math.floor(player.money / 10)
           )
           income += player.interest
+          if (player.interest > 0) {
+            player.gameStats.totalInterestsEarned += player.interest
+          }
         }
         if (!isPVE) {
           income += max(5)(player.streak)
@@ -1951,7 +1954,12 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
           }
 
           if (this.state.stageLevel > STAGE_ATLAS_UNLOCKED && !isPVE) {
-            if (this.state.townEncounter !== TownEncounters.DUSKNOIR) {
+            if (
+              !(
+                this.state.townEncounter === TownEncounters.DUSKNOIR &&
+                this.state.stageLevel < 24
+              )
+            ) {
               player.atlasManager.emera += 1
             }
             if (player.atlasManager.unlockedNodes.has("grovyle")) {
