@@ -17,7 +17,7 @@ import {
   Transfer
 } from "../types"
 import { EvolutionType } from "../types/EvolutionRules"
-import { Rarity } from "../types/enum/Game"
+import { GameMode, Rarity } from "../types/enum/Game"
 import { Dishes } from "../types/enum/Item"
 import { Pkm, pkmsFromProposition } from "../types/enum/Pokemon"
 import { max } from "../utils/number"
@@ -169,6 +169,13 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
       player.lifeByStage[room.state.stageLevel - 1] ??
       player.lifeByStage[0] ??
       100
+
+    if (room.state.gameMode === GameMode.DOUBLE_UP) {
+      const partner = room.state.players.get(player.doubleUpPartnerId)
+      if (partner?.alive) {
+        partner.life = player.life
+      }
+    }
   },
 
   makuhita: (player) => {
