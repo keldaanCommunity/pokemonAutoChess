@@ -1716,11 +1716,11 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
 
     if (
       player.pokemonsTrainingInDojo.some(
-        (p) => p.returnStage === this.state.stageLevel
+        (p) => p.returnStage <= this.state.stageLevel
       )
     ) {
       const returningPokemons = player.pokemonsTrainingInDojo.filter(
-        (p) => p.returnStage === this.state.stageLevel
+        (p) => p.returnStage <= this.state.stageLevel
       )
       returningPokemons.forEach((p) => {
         const substitute = schemaValues(player.board).find(
