@@ -2,7 +2,7 @@ import { BOARD_HEIGHT, BOARD_WIDTH } from "../../config"
 import { AttackType } from "../../types/enum/Game"
 import { TeraShardsBySynergy } from "../../types/enum/Item"
 import { Synergy } from "../../types/enum/Synergy"
-import { pickRandomIn, randomBetween } from "../../utils/random"
+import { chance, pickRandomIn, randomBetween } from "../../utils/random"
 import type { Board } from "../board"
 import type { PokemonEntity } from "../pokemon-entity"
 import { DelayedCommand } from "../simulation-command"
@@ -16,7 +16,7 @@ export class TeraStarstormStrategy extends AbilityStrategy {
       pokemon.hasSynergyEffect(type)
     )
     const damage = [40, 60, 80, 120, 150][pokemon.stars - 1] ?? 150
-    const numberOfProjectiles = [10, 20, 30, 50, 100][pokemon.stars - 1] ?? 100
+    const numberOfProjectiles = [6, 12, 20, 40, 100][pokemon.stars - 1] ?? 100
 
     for (let i = 0; i < numberOfProjectiles; i++) {
       pokemon.commands.push(
@@ -37,7 +37,7 @@ export class TeraStarstormStrategy extends AbilityStrategy {
                   value.refToBoardPokemon.types.has(type) === false
                 ) {
                   value.types.add(type)
-                  if (!value.isGhostOpponent) {
+                  if (chance(1 / 10, pokemon) && !value.isGhostOpponent) {
                     value.refToBoardPokemon.types.add(type)
                   }
                   value.broadcastAbility({ skill: "TERASTALIZE" })
