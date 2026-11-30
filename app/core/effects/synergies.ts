@@ -360,16 +360,18 @@ export class FlyingProtectionEffect extends BeforeTakingDamageEffect {
     pokemon,
     attacker,
     board,
+    residualDamage,
     attackType
   }: BeforeTakingDamageEffectArgs) {
     // Flying protection
     if (
       this.flyingProtection > 0 &&
+      residualDamage > 0 &&
       pokemon.hp > 0 &&
       pokemon.canMove &&
       !pokemon.status.paralysis
     ) {
-      const pcHp = pokemon.hp / pokemon.maxHP
+      const hpRatioAfterDamage = (pokemon.hp - residualDamage) / pokemon.maxHP
       const shouldProcAt50 =
         pokemon.effects.has(EffectEnum.MAX_AIRSTREAM) ||
         pokemon.effects.has(EffectEnum.SKYDIVE)
@@ -380,10 +382,10 @@ export class FlyingProtectionEffect extends BeforeTakingDamageEffect {
         EffectConfigs.MAX_AIRSTREAM.firstHpThresholdPercent / 100
 
       if (
-        (this.flyingProtection === 1 && pcHp < lastHpThreshold) ||
+        (this.flyingProtection === 1 && hpRatioAfterDamage < lastHpThreshold) ||
         (shouldProcAt50 &&
           this.flyingProtection === 2 &&
-          pcHp < firstHpThreshold)
+          hpRatioAfterDamage < firstHpThreshold)
       ) {
         this.flyingProtection--
         pokemon.flyAway(board)
