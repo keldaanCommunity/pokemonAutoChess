@@ -36,6 +36,8 @@ export default class ExperienceManager
     if (this.canLevelUp()) {
       this.experience += expToAdd
       expToAdd = 0
+    } else {
+      this.experience = 0
     }
 
     return quantity - expToAdd // return xp actually gained
