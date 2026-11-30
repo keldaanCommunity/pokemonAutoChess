@@ -972,7 +972,7 @@ export default class BoardManager {
           pkm?.changeSkinColor(item)
         }
       }
-      if (item === Item.TERA_ORB || item === Item.STELLAR_MEMORY) {
+      if (item === Item.TERA_ORB) {
         if (removed) {
           pkm?.removeStellarEffect()
         } else {

@@ -112,7 +112,7 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
   },
 
   duskull: (player, room) => {
-    const moneyGained = Math.floor(player.gameStats.totalMoneyEarned / 10)
+    const moneyGained = Math.floor(player.gameStats.totalInterestsEarned / 5)
     player.addMoney(moneyGained, true, null)
     const client = room.clients.find((cli) => cli.auth.uid === player.id)
     client?.send(Transfer.PLAYER_INCOME, moneyGained)
@@ -172,7 +172,7 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
   },
 
   makuhita: (player) => {
-    player.items.push(Item.GOLD_DOJO_TICKET)
+    player.items.push(Item.SILVER_DOJO_TICKET)
   },
 
   croagunk: (player) => {

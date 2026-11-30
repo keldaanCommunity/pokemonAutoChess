@@ -578,7 +578,7 @@ export class DojoTicketOnItemDroppedEffect extends OnItemDroppedEffect {
       player.board.delete(pokemonLeaving.id)
       player.board.set(substitute.id, substitute)
       const trainingDuration = player.atlasManager.unlockedNodes.has("makuhita")
-        ? 1
+        ? 2
         : 3
       player.pokemonsTrainingInDojo.push({
         pokemon: pokemonLeaving,

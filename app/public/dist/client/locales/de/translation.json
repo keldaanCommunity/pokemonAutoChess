@@ -3279,7 +3279,7 @@
 	"synergy_description": {
 		"NORMAL": "NORMAL Pokémon und ihre ADJACENT Verbündeten erhalten SHIELD, wenn der Kampf beginnt und können verschiedene Schals basteln{{additionalInfo}}",
 		"GRASS": "GRASS Pokémon regenerieren HP und produzieren mit der Zeit Beeren. {{overhealConversionPercent}}% der Überheilung werden als maximale HP gewonnen.",
-		"FIRE": "FIRE Pokémon erhalten nach jedem Treffer ATK und haben die Chance, ihre Feinde 2 Sekunden lang zu BURN",
+		"FIRE": "FIRE Pokémon erhalten nach jedem Treffer ATK und haben die Chance, ihre Feinde 2 Sekunden lang zu BURN. Außerdem haben sie 50 % Widerstand gegen BURN-Schaden.",
 		"WATER": "WATER Pokémon generieren mehr PP und können mit einer Angel geangelt werden.",
 		"ELECTRIC": "Die Grundangriffe ELECTRIC Pokémons können zwei zusätzliche Angriffe auslösen{{additionalInfo}}",
 		"FIGHTING": "FIGHTING Pokémon blocken einen Teil des Schadens, bei jedem erlittenen Angriff. Nach {{knockbackHitCount}} geblockten Angriffen, wird das Ziel weggeworfen und sein SHIELD zerstört.",

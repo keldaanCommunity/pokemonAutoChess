@@ -9,7 +9,7 @@ const deploymentDefaults = {
   repo: "https://github.com/keldaanCommunity/pokemonAutoChess.git",
   path: "/home/deploy",
   "post-deploy":
-    "source ~/.nvm/nvm.sh && nvm install 26.13.1 && nvm use 26.13.1 && npm run build-prod"
+    "source ~/.nvm/nvm.sh && nvm install 26.13.1 && nvm use 26.13.1 && npm ci --include=dev && npm run assetpack && npm run build-prod"
   //"source ~/.nvm/nvm.sh && nvm install 26.13.1 && nvm use 26.13.1 && npm ci --include=dev && npm run assetpack && npm run build-prod"
 }
 
