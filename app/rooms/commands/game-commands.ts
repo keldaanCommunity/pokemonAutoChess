@@ -1142,6 +1142,8 @@ export class OnJoinCommand extends Command<GameRoom, { client: Client }> {
       //logger.debug("onJoin", client.auth.uid)
       if (!client.userData) client.userData = {}
       client.userData.spectatedPlayerId = client.auth.uid
+      // a reconnecting client comes back with its previous view, which is replaced here
+      this.room.views.get(client.sessionId)?.dispose()
       client.view = new StateView()
       const players = schemaValues(this.state.players)
       const connectedPlayer = players.find((p) => p.id === client.auth.uid)
@@ -1150,6 +1152,7 @@ export class OnJoinCommand extends Command<GameRoom, { client: Client }> {
           `${client.auth.displayName} (${client.sessionId}) joined game room ${this.room.roomId}`
         )*/
         client.view.add(connectedPlayer)
+        this.room.views.set(client.sessionId, client.view)
       } else {
         this.state.spectators.add(client.auth.uid)
       }
