@@ -78,6 +78,14 @@ export default class BattleManager {
     return this.player.id !== this.simulation?.bluePlayerId
   }
 
+  updateBodyAttachments() {
+    for (const pokemon of this.pokemonSprites.values()) {
+      if (pokemon.active && pokemon.sprite.scene) {
+        pokemon.updateBodyAttachments()
+      }
+    }
+  }
+
   buildPokemons() {
     this.simulation?.blueTeam.forEach((pkm, key) => {
       this.simulation?.id &&

@@ -1,5 +1,5 @@
 import { getPokemonData } from "../../../models/precomputed/precomputed-pokemon-data"
-import { AnimationOriented, AnimationType } from "../../../types/Animation"
+import { AnimationType } from "../../../types/Animation"
 import delays from "../../../types/delays.json"
 import {
   Orientation,
@@ -18,6 +18,7 @@ import atlas from "../assets/atlas.json"
 import durations from "../assets/pokemons/durations.json"
 import {
   DEFAULT_POKEMON_ANIMATION_CONFIG,
+  isAnimationOriented,
   PokemonAnimations
 } from "./components/pokemon-animations"
 import type PokemonSprite from "./components/pokemon-sprite"
@@ -36,15 +37,7 @@ export function getPokemonSpriteTint(
     : PokemonTint.NORMAL
 }
 
-export const isAnimationOriented = (action: AnimationType, index: string) => {
-  const defaultsOverrides =
-    PokemonAnimations[PkmByIndex[index]]?.animationsOriented
-  if (AnimationOriented[action] === false) {
-    return defaultsOverrides?.[action] === true
-  } else {
-    return defaultsOverrides?.[action] !== false
-  }
-}
+export { isAnimationOriented } from "./components/pokemon-animations"
 
 export default class AnimationManager {
   game: GameScene | DebugScene

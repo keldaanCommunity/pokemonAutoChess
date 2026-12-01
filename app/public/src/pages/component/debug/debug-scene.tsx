@@ -3,7 +3,7 @@ import MoveToPlugin from "phaser4-rex-plugins/plugins/moveto-plugin"
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react"
 import type { DungeonPMDO } from "../../../../../types/enum/Dungeon"
 import { Orientation } from "../../../../../types/enum/Game"
-import { Pkm } from "../../../../../types/enum/Pokemon"
+import { Pkm, PkmIndex } from "../../../../../types/enum/Pokemon"
 import { Weather } from "../../../../../types/enum/Weather"
 import { DebugScene } from "../../../game/scenes/debug-scene"
 import { preference } from "../../../preferences"
@@ -90,6 +90,8 @@ export default function DebugSceneContainer({
   const [loop, setLoop] = useState(false)
   const [elapsed, setElapsed] = useState<number | null>(null)
   const [seekTime, setSeekTime] = useState("")
+  const [showBattleUi, setShowBattleUi] = useState(false)
+  const [followBody, setFollowBody] = useState(false)
   const ready = loaded && readySprites === spriteRequest && !mapLoading
   const isAbility = animationType === "Ability"
   const previewDuration = loadedScene?.previewDuration ?? 2000
@@ -188,6 +190,10 @@ export default function DebugSceneContainer({
   }, [loadedScene, loop])
 
   useEffect(() => {
+    if (loadedScene) loadedScene.setBattleUiPreview(showBattleUi, followBody)
+  }, [loadedScene, showBattleUi, followBody])
+
+  useEffect(() => {
     if (!ready || !loadedScene || !isTimelinePreview) return
     loadedScene.replayPreview()
     setElapsed(0)
@@ -273,6 +279,27 @@ export default function DebugSceneContainer({
   return (
     <div className="sprite-viewer-preview">
       <div className="sprite-viewer-playback my-box">
+        <Checkbox
+          id="preview-battle-ui"
+          checked={showBattleUi}
+          onToggle={setShowBattleUi}
+          label="Show HP, mana and items"
+          isDark
+        />
+        <Checkbox
+          id="preview-follow-body"
+          checked={followBody}
+          onToggle={setFollowBody}
+          label="Status effects follow body offset"
+          isDark
+        />
+        {followBody &&
+          ready &&
+          !loadedScene?.cache.json.get(`pokemon-atlas-${PkmIndex[pkm]}`)?.o && (
+            <span role="status">
+              No body offsets available for this Pokemon.
+            </span>
+          )}
         <button
           type="button"
           id="preview-replay"

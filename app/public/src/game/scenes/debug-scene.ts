@@ -1,3 +1,4 @@
+import { SetSchema } from "@colyseus/schema"
 import Phaser from "phaser"
 import pkg from "../../../../../package.json"
 import {
@@ -21,6 +22,7 @@ import {
 import { Ability } from "../../../../types/enum/Ability"
 import type { DungeonPMDO } from "../../../../types/enum/Dungeon"
 import { Orientation, Stat } from "../../../../types/enum/Game"
+import { Item } from "../../../../types/enum/Item"
 import { Pkm, PkmByIndex } from "../../../../types/enum/Pokemon"
 import { Status } from "../../../../types/enum/Status"
 import { Weather } from "../../../../types/enum/Weather"
@@ -84,6 +86,8 @@ export class DebugScene extends Phaser.Scene {
   private previewStatus: PreviewStatus = ""
   private frameDelta = 0
   private hasSeekBaseline = false
+  private showBattleUi = false
+  private followBody = false
   private attackEffect?: {
     sprite: Phaser.GameObjects.Sprite
     animation: AttackSprite
@@ -149,6 +153,7 @@ export class DebugScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
+    this.pokemonSprite?.updateBodyAttachments(this.followBody)
     if (this.previewElapsed === null || !this.pokemonSprite) return
 
     const elapsed = Math.min(this.previewElapsed + delta, this.previewDuration)
@@ -159,6 +164,30 @@ export class DebugScene extends Phaser.Scene {
     }
 
     this.previewElapsed = elapsed
+  }
+
+  setBattleUiPreview(show: boolean, followBody: boolean) {
+    this.showBattleUi = show
+    this.followBody = followBody
+    const pokemon = this.pokemonSprite
+    if (!pokemon) return
+    let createdLifeBar = false
+    if (show && !pokemon.lifebar) {
+      pokemon.addLifeBar({ scene: this })
+      createdLifeBar = true
+      pokemon.itemsContainer.render(
+        new SetSchema<Item>([Item.CHARCOAL, Item.SCOPE_LENS, Item.ORAN_BERRY])
+      )
+      for (const item of pokemon.itemsContainer.list) item.disableInteractive()
+    }
+    if (createdLifeBar && pokemon.lifebar) {
+      pokemon.lifebar.hp = pokemon.lifebar.maxHp * 0.7
+      pokemon.lifebar.pp = (pokemon.lifebar.maxPP ?? 0) * 0.5
+      pokemon.lifebar.draw()
+    }
+    pokemon.lifebar?.setVisible(show)
+    pokemon.itemsContainer.setVisible(show)
+    pokemon.updateBodyAttachments(this.followBody)
   }
 
   get previewDuration() {
@@ -232,6 +261,7 @@ export class DebugScene extends Phaser.Scene {
           shadow?.anims.restart(false, true)
         }
         this.replayPreview()
+        this.pokemonSprite.updateBodyAttachments(this.followBody)
         this.hasSeekBaseline = true
         currentFrame = 0
       }
@@ -287,6 +317,7 @@ export class DebugScene extends Phaser.Scene {
     this.pokemonSprite.orientation = orientation
     this.pokemonSprite.pokemon.positionX = caster.x
     this.pokemonSprite.pokemon.positionY = caster.y
+    this.setBattleUiPreview(this.showBattleUi, this.followBody)
 
     this.pokemonSprite.sprite.setTint(
       getRegionTint(this.mapName, preference("colorblindMode"))

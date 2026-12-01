@@ -26,12 +26,14 @@ import {
 } from "../../../../types"
 import {
   type AbilityAnimationArgs,
+  AnimationType,
   AttackSprite,
   AttackSpriteScale
 } from "../../../../types/Animation"
 import { Ability } from "../../../../types/enum/Ability"
 import {
   Orientation,
+  OrientationFlip,
   PokemonActionState,
   PokemonTint,
   Stat,
@@ -55,6 +57,10 @@ import {
 } from "../../pages/utils/utils"
 import { preference } from "../../preferences"
 import { getPokemonSpriteTint } from "../animation-manager"
+import {
+  bodyReferenceDirection,
+  getSpriteBodyOffsetDisplacement
+} from "../body-offset-displacement"
 import { DEPTH } from "../depths"
 import { isReplayRoom } from "../replay-room-id"
 import type { DebugScene } from "../scenes/debug-scene"
@@ -72,11 +78,15 @@ import ItemsContainer from "./items-container"
 import Lifebar from "./life-bar"
 import {
   DEFAULT_POKEMON_ANIMATION_CONFIG,
+  isAnimationOriented,
   PokemonAnimations
 } from "./pokemon-animations"
 
 const spriteCountPerPokemon = new Map<string, number>()
 const STELLAR_PARTICLE_TEXTURE = "stellar-star-particle"
+const animationTypes = new Map<string, AnimationType>(
+  Object.values(AnimationType).map((type) => [type, type])
+)
 
 export function resetSpriteCounts() {
   spriteCountPerPokemon.clear()
@@ -156,6 +166,7 @@ export default class PokemonSprite extends DraggableObject {
   troopers?: PokemonSprite[]
   isTeleporting: boolean = false
   emoteBubble: EmoteBubble | null
+  private readonly bodyContainer: GameObjects.Container
 
   constructor(
     scene: GameScene | DebugScene,
@@ -252,6 +263,8 @@ export default class PokemonSprite extends DraggableObject {
       this.add(this.shadow)
     }
     this.add(this.sprite)
+    this.bodyContainer = new GameObjects.Container(scene)
+    this.add(this.bodyContainer)
 
     if (isEntity(pokemon)) {
       this.addStatusEffectsSprites(pokemon)
@@ -313,6 +326,31 @@ export default class PokemonSprite extends DraggableObject {
       }
       this.emit("loaded")
     })
+  }
+
+  private addBodyAttachment(object: GameObjects.GameObject) {
+    this.bodyContainer.add(object)
+    this.bringToTop(this.bodyContainer)
+  }
+
+  updateBodyAttachments(follow = true) {
+    const fallbackDirection = this.flip
+      ? OrientationFlip[this.orientation]
+      : this.orientation
+    const frameName = this.sprite.frame.name
+    const action =
+      typeof frameName === "string"
+        ? animationTypes.get(frameName.split("/")[1])
+        : undefined
+    const direction = bodyReferenceDirection(
+      frameName,
+      fallbackDirection,
+      action !== undefined && isAnimationOriented(action, this.pokemon.index)
+    )
+    const displacement = follow
+      ? getSpriteBodyOffsetDisplacement(this.scene, this.sprite, direction)
+      : { x: 0, y: 0 }
+    this.bodyContainer.setPosition(displacement.x, displacement.y)
   }
 
   get positionX(): number {
@@ -1114,13 +1152,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -30, "status", "WOUND/000.png")
         .setScale(2)
       this.wound.anims.play("WOUND")
-      this.add(this.wound)
+      this.addBodyAttachment(this.wound)
     }
   }
 
   removeWound() {
     if (this.wound) {
-      this.remove(this.wound, true)
+      this.bodyContainer.remove(this.wound, true)
       this.wound = undefined
     }
   }
@@ -1131,13 +1169,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -30, "status", "BURN/000.png")
         .setScale(2)
       this.burn.anims.play("BURN")
-      this.add(this.burn)
+      this.addBodyAttachment(this.burn)
     }
   }
 
   removeBurn() {
     if (this.burn) {
-      this.remove(this.burn, true)
+      this.bodyContainer.remove(this.burn, true)
       this.burn = undefined
     }
   }
@@ -1148,13 +1186,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -30, "status", "SLEEP/000.png")
         .setScale(2)
       this.sleep.anims.play("SLEEP")
-      this.add(this.sleep)
+      this.addBodyAttachment(this.sleep)
     }
   }
 
   removeSleep() {
     if (this.sleep) {
-      this.remove(this.sleep, true)
+      this.bodyContainer.remove(this.sleep, true)
       this.sleep = undefined
     }
   }
@@ -1165,13 +1203,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -30, "status", "SILENCE/000.png")
         .setScale(2)
       this.silence.anims.play("SILENCE")
-      this.add(this.silence)
+      this.addBodyAttachment(this.silence)
     }
   }
 
   removeSilence() {
     if (this.silence) {
-      this.remove(this.silence, true)
+      this.bodyContainer.remove(this.silence, true)
       this.silence = undefined
     }
   }
@@ -1182,13 +1220,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -10, "status", "FATIGUE/000.png")
         .setScale(2)
       this.fatigue.anims.play("FATIGUE")
-      this.add(this.fatigue)
+      this.addBodyAttachment(this.fatigue)
     }
   }
 
   removeFatigue() {
     if (this.fatigue) {
-      this.remove(this.fatigue, true)
+      this.bodyContainer.remove(this.fatigue, true)
       this.fatigue = undefined
     }
   }
@@ -1199,13 +1237,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, 0, "status", "FREEZE/000.png")
         .setScale(2)
       this.freeze.anims.play("FREEZE")
-      this.add(this.freeze)
+      this.addBodyAttachment(this.freeze)
     }
   }
 
   removeFreeze() {
     if (this.freeze) {
-      this.remove(this.freeze, true)
+      this.bodyContainer.remove(this.freeze, true)
       this.freeze = undefined
     }
   }
@@ -1216,13 +1254,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -30, "status", "CONFUSION/000.png")
         .setScale(2)
       this.confusion.anims.play("CONFUSION")
-      this.add(this.confusion)
+      this.addBodyAttachment(this.confusion)
     }
   }
 
   removeConfusion() {
     if (this.confusion) {
-      this.remove(this.confusion, true)
+      this.bodyContainer.remove(this.confusion, true)
       this.confusion = undefined
     }
   }
@@ -1233,13 +1271,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -30, "status", "PARALYSIS/000.png")
         .setScale(2)
       this.paralysis.anims.play("PARALYSIS")
-      this.add(this.paralysis)
+      this.addBodyAttachment(this.paralysis)
     }
   }
 
   removeParalysis() {
     if (this.paralysis) {
-      this.remove(this.paralysis, true)
+      this.bodyContainer.remove(this.paralysis, true)
       this.paralysis = undefined
     }
   }
@@ -1250,13 +1288,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -50, "status", "POKERUS/000.png")
         .setScale(2)
       this.pokerus.anims.play("POKERUS")
-      this.add(this.pokerus)
+      this.addBodyAttachment(this.pokerus)
     }
   }
 
   removePokerus() {
     if (this.pokerus) {
-      this.remove(this.pokerus, true)
+      this.bodyContainer.remove(this.pokerus, true)
       this.pokerus = undefined
     }
   }
@@ -1268,7 +1306,7 @@ export default class PokemonSprite extends DraggableObject {
         .setScale(2)
       this.possessed.anims.play("POSSESSED")
       this.sprite.setTint(0xff50ff)
-      this.add(this.possessed)
+      this.addBodyAttachment(this.possessed)
       //this.bringToTop(this.sprite)
     }
   }
@@ -1276,7 +1314,7 @@ export default class PokemonSprite extends DraggableObject {
   removePossessed() {
     if (this.possessed) {
       this.sprite.clearTint()
-      this.remove(this.possessed, true)
+      this.bodyContainer.remove(this.possessed, true)
       this.possessed = undefined
     }
   }
@@ -1287,13 +1325,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -30, "status", "LOCKED/000.png")
         .setScale(2)
       this.locked.anims.play("LOCKED")
-      this.add(this.locked)
+      this.addBodyAttachment(this.locked)
     }
   }
 
   removeLocked() {
     if (this.locked) {
-      this.remove(this.locked, true)
+      this.bodyContainer.remove(this.locked, true)
       this.locked = undefined
     }
   }
@@ -1304,13 +1342,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -30, "status", "BLINDED/000.png")
         .setScale(3)
       this.blinded.anims.play("BLINDED")
-      this.add(this.blinded)
+      this.addBodyAttachment(this.blinded)
     }
   }
 
   removeBlinded() {
     if (this.blinded) {
-      this.remove(this.blinded, true)
+      this.bodyContainer.remove(this.blinded, true)
       this.blinded = undefined
     }
   }
@@ -1321,13 +1359,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -40, "status", "ARMOR_BREAK/000.png")
         .setScale(2)
       this.armorReduction.anims.play("ARMOR_BREAK")
-      this.add(this.armorReduction)
+      this.addBodyAttachment(this.armorReduction)
     }
   }
 
   removeArmorReduction() {
     if (this.armorReduction) {
-      this.remove(this.armorReduction, true)
+      this.bodyContainer.remove(this.armorReduction, true)
       this.armorReduction = undefined
     }
   }
@@ -1338,13 +1376,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -40, "status", "CHARM/000.png")
         .setScale(2)
       this.charm.anims.play("CHARM")
-      this.add(this.charm)
+      this.addBodyAttachment(this.charm)
     }
   }
 
   removeCharm() {
     if (this.charm) {
-      this.remove(this.charm, true)
+      this.bodyContainer.remove(this.charm, true)
       this.charm = undefined
     }
   }
@@ -1355,13 +1393,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -40, "status", "FLINCH/000.png")
         .setScale(2)
       this.flinch.anims.play("FLINCH")
-      this.add(this.flinch)
+      this.addBodyAttachment(this.flinch)
     }
   }
 
   removeFlinch() {
     if (this.flinch) {
-      this.remove(this.flinch, true)
+      this.bodyContainer.remove(this.flinch, true)
       this.flinch = undefined
     }
   }
@@ -1372,13 +1410,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -65, "status", "CURSE/000.png")
         .setScale(1.5)
       this.curse.anims.play("CURSE")
-      this.add(this.curse)
+      this.addBodyAttachment(this.curse)
     }
   }
 
   removeCurse() {
     if (this.curse) {
-      this.remove(this.curse, true)
+      this.bodyContainer.remove(this.curse, true)
       this.curse = undefined
     }
   }
@@ -1389,7 +1427,7 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, 15, "abilities", "CURSE_OF_VULNERABILITY/000.png")
         .setScale(1)
       this.curseVulnerability.anims.play("CURSE_OF_VULNERABILITY")
-      this.add(this.curseVulnerability)
+      this.addBodyAttachment(this.curseVulnerability)
     }
   }
 
@@ -1399,7 +1437,7 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(-30, -15, "abilities", "CURSE_OF_WEAKNESS/000.png")
         .setScale(1)
       this.curseWeakness.anims.play("CURSE_OF_WEAKNESS")
-      this.add(this.curseWeakness)
+      this.addBodyAttachment(this.curseWeakness)
     }
   }
 
@@ -1409,7 +1447,7 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(30, -15, "abilities", "CURSE_OF_TORMENT/000.png")
         .setScale(1)
       this.curseTorment.anims.play("CURSE_OF_TORMENT")
-      this.add(this.curseTorment)
+      this.addBodyAttachment(this.curseTorment)
     }
   }
 
@@ -1419,7 +1457,7 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -45, "abilities", "CURSE_OF_FATE/000.png")
         .setScale(1)
       this.curseFate.anims.play("CURSE_OF_FATE")
-      this.add(this.curseFate)
+      this.addBodyAttachment(this.curseFate)
     }
   }
 
@@ -1430,7 +1468,7 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -30, "status", `${poisonTexture}/000.png`)
         .setScale(2)
       this.poison.anims.play(poisonTexture)
-      this.add(this.poison)
+      this.addBodyAttachment(this.poison)
     } else if (this.poison.anims.currentAnim?.key !== poisonTexture) {
       this.poison.setTexture("status", `${poisonTexture}/000.png`)
       this.poison.anims.play(poisonTexture)
@@ -1439,7 +1477,7 @@ export default class PokemonSprite extends DraggableObject {
 
   removePoison() {
     if (this.poison) {
-      this.remove(this.poison, true)
+      this.bodyContainer.remove(this.poison, true)
       this.poison = undefined
     }
   }
@@ -1450,13 +1488,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -30, "status", "PROTECT/000.png")
         .setScale(2)
       this.protect.anims.play("PROTECT")
-      this.add(this.protect)
+      this.addBodyAttachment(this.protect)
     }
   }
 
   removeProtect() {
     if (this.protect) {
-      this.remove(this.protect, true)
+      this.bodyContainer.remove(this.protect, true)
       this.protect = undefined
     }
   }
@@ -1498,13 +1536,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -45, "status", "RESURRECTION/000.png")
         .setScale(2)
       this.resurrection.anims.play("RESURRECTION")
-      this.add(this.resurrection)
+      this.addBodyAttachment(this.resurrection)
     }
   }
 
   removeResurrection() {
     if (this.resurrection) {
-      this.remove(this.resurrection, true)
+      this.bodyContainer.remove(this.resurrection, true)
       this.resurrection = undefined
     }
   }
@@ -1515,13 +1553,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -40, "status", "SAFEGUARD/000.png")
         .setScale(2)
       this.safeguard.anims.play("SAFEGUARD")
-      this.add(this.safeguard)
+      this.addBodyAttachment(this.safeguard)
     }
   }
 
   removeSafeguard() {
     if (this.safeguard) {
-      this.remove(this.safeguard, true)
+      this.bodyContainer.remove(this.safeguard, true)
       this.safeguard = undefined
     }
   }
@@ -1533,13 +1571,13 @@ export default class PokemonSprite extends DraggableObject {
         .setScale(2)
         .setTint(colorVariation)
       this.reflectShield.anims.play(Ability.REFLECT)
-      this.add(this.reflectShield)
+      this.addBodyAttachment(this.reflectShield)
     }
   }
 
   removeReflectShieldAnim() {
     if (this.reflectShield) {
-      this.remove(this.reflectShield, true)
+      this.bodyContainer.remove(this.reflectShield, true)
       this.reflectShield = undefined
     }
   }

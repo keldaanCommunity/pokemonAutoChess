@@ -200,6 +200,7 @@ export default class GameScene extends Scene {
 
   update(time: number, delta: number) {
     super.update(time, delta)
+    this.battle?.updateBodyAttachments()
     if (this.lastPokemonDetail) {
       this.lastPokemonDetail.updateTooltipPosition()
     }
