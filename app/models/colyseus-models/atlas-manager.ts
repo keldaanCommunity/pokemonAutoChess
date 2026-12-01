@@ -27,7 +27,11 @@ export default class AtlasManager extends Schema implements IAtlasManager {
   }
 
   canUnlockNode(nodeId: AtlasNodeId, player: Player): boolean {
-    return this.emera > 0 && this.isConnectedAndUnlockable(nodeId, player)
+    return (
+      player.life > 0 &&
+      this.emera > 0 &&
+      this.isConnectedAndUnlockable(nodeId, player)
+    )
   }
 
   isConnectedAndUnlockable(nodeId: AtlasNodeId, player: Player): boolean {
