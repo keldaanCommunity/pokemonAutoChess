@@ -150,6 +150,13 @@ export default class GameRoom extends Room<{ state: GameState }> {
   additionalEpicPool: Array<Pkm>
   miniGame: MiniGame
   private pendingGivingInProgress = new Set<string>()
+  private readonly onRoomDeleted = (roomId: string) => {
+    // IMPORTANT: arrow function so that passing it to presence.subscribe does not lose the context
+    if (this.roomId === roomId) {
+      this.disconnect(CloseCodes.ROOM_DELETED)
+    }
+  }
+
   constructor() {
     super()
     this.dispatcher = new Dispatcher(this)
@@ -196,7 +203,6 @@ export default class GameRoom extends Room<{ state: GameState }> {
   }) {
     logger.info("Create Game ", this.roomId)
 
-    this.onRoomDeleted = this.onRoomDeleted.bind(this)
     this.presence.subscribe("room-deleted", this.onRoomDeleted)
 
     if (gameMode === GameMode.RANKED) {
@@ -1846,11 +1852,5 @@ export default class GameRoom extends Room<{ state: GameState }> {
     const cooldown = computeTradeCooldown(pokemonA, pokemonB)
     playerA.tradeCooldown = cooldown
     playerB.tradeCooldown = cooldown
-  }
-
-  onRoomDeleted(roomId) {
-    if (this.roomId === roomId) {
-      this.disconnect(CloseCodes.ROOM_DELETED)
-    }
   }
 }
