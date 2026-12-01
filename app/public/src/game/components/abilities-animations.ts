@@ -49,6 +49,8 @@ import {
   auroraVeilAnimation,
   behemothBladeAnimation,
   blizzardAnimation,
+  blueFlareAnimation,
+  blueFlareHitAnimation,
   boomburstAnimation,
   bugBuzzAnimation,
   bulldozeAnimation,
@@ -64,6 +66,7 @@ import {
   dynamaxCannonChargeAnimation,
   dynamicPunchAnimation,
   electricSurgeAnimation,
+  eruptionAnimation,
   fairyLockAnimation,
   fairyWindAnimation,
   featherAnimation,
@@ -71,6 +74,8 @@ import {
   fieryDanceAnimation,
   fieryDanceHitAnimation,
   fishiousRendAnimation,
+  flowerTrickAnimation,
+  flowerTrickExplosionAnimation,
   forecastAnimation,
   foulPlayAnimation,
   futureSightCastAnimation,
@@ -928,10 +933,8 @@ export const AbilitiesAnimations: {
   }),
   [Ability.RAPID_SPIN]: onTarget({ scale: 1.5 }),
   [Ability.COTTON_GUARD]: onCaster({ ability: Ability.COTTON_SPORE, scale: 3 }),
-  ["FLOWER_TRICK_EXPLOSION"]: onCaster({ ability: "PUFF_PINK", scale: 3 }),
-  [Ability.FLOWER_TRICK]: onSprite(({ targetSprite }) =>
-    targetSprite?.addFlowerTrick()
-  ),
+  ["FLOWER_TRICK_EXPLOSION"]: flowerTrickExplosionAnimation,
+  [Ability.FLOWER_TRICK]: flowerTrickAnimation,
   [Ability.ENTRAINMENT]: onSprite(({ targetSprite }) =>
     targetSprite?.emoteAnimation()
   ),
@@ -1155,7 +1158,8 @@ export const AbilitiesAnimations: {
     ease: "Power2",
     tweenProps: { yoyo: true }
   }),
-  [Ability.BLUE_FLARE]: projectile({ scale: 3 }),
+  [Ability.BLUE_FLARE]: blueFlareAnimation,
+  ["BLUE_FLARE_HIT"]: blueFlareHitAnimation,
   [Ability.GLACIATE]: projectile({ scale: 3, duration: 1000 }),
   [Ability.WHEEL_OF_FIRE]: projectile({
     ease: "Power2",
@@ -1384,10 +1388,7 @@ export const AbilitiesAnimations: {
     duration: 800,
     scale: 1
   }),
-  [Ability.ERUPTION]: projectile({
-    startCoords: "target",
-    startPositionOffset: [72, 72]
-  }),
+  [Ability.ERUPTION]: eruptionAnimation,
 
   [Ability.THOUSAND_ARROWS]: (args) =>
     projectile({

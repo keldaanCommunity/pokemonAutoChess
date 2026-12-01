@@ -47,6 +47,13 @@ import {
   displayAbility,
   displayHit
 } from "../components/abilities-animations"
+import { AQUA_RING_DURATION } from "../components/animations/aqua-ring"
+import {
+  ERUPTION_SHOT_DURATION,
+  ERUPTION_SHOT_INTERVAL,
+  eruptionCastDuration
+} from "../components/animations/eruption"
+import { FLOWER_TRICK_EXPLOSION_DURATION } from "../components/animations/flower-trick"
 import { FUTURE_SIGHT_TIMING } from "../components/animations/future-sight-cast"
 import { GEOMANCY_DURATION } from "../components/animations/geomancy"
 import { MIST_BALL_RETURN_IMPACT_DURATION } from "../components/animations/mist-ball"
@@ -211,7 +218,25 @@ export class DebugScene extends Phaser.Scene {
 
     const ability =
       this.abilityPreview?.ability ?? this.pokemonSprite?.pokemon.skill
+    if (ability === Ability.AQUA_RING) return AQUA_RING_DURATION + 2600
+    if (ability === Ability.FLOWER_TRICK)
+      return (
+        AbilityConfigs[Ability.FLOWER_TRICK].explosionDelay +
+        FLOWER_TRICK_EXPLOSION_DURATION +
+        100
+      )
     if (ability === Ability.FUTURE_SIGHT) return FUTURE_SIGHT_TIMING.replay
+    if (ability === Ability.ERUPTION) {
+      const shots =
+        [20, 30, 45, 60][(this.pokemonSprite?.pokemon.stars ?? 1) - 1] ?? 60
+      const lastShotDelay = (shots - 1) * ERUPTION_SHOT_INTERVAL
+      return (
+        Math.max(
+          eruptionCastDuration(lastShotDelay),
+          lastShotDelay + ERUPTION_SHOT_DURATION
+        ) + 100
+      )
+    }
     if (ability === Ability.GEOMANCY) return GEOMANCY_DURATION + 100
     if (ability === Ability.MIST_BALL || ability === Ability.LUSTER_PURGE)
       return (
@@ -986,7 +1011,30 @@ export class DebugScene extends Phaser.Scene {
               }
             : (this.abilityPreview?.data ?? {})
       }
-      if (args.ability === Ability.HYPER_BEAM) {
+      if (args.ability === Ability.ERUPTION) {
+        const shots = [20, 30, 45, 60][caster.pokemon.stars - 1] ?? 60
+        displayAbility({
+          ...args,
+          targetX: -1,
+          targetY: -1,
+          data: {
+            ...args.data,
+            lastShotDelay: (shots - 1) * ERUPTION_SHOT_INTERVAL
+          }
+        })
+        const hasTarget = isPreviewCell({ x: args.targetX, y: args.targetY })
+        for (let i = 0; i < shots; i++) {
+          const aimAtTarget = hasTarget && i % 7 === 0
+          displayAbility({
+            ...args,
+            targetX: aimAtTarget ? args.targetX : (i * 5 + 2) % BOARD_WIDTH,
+            targetY: aimAtTarget
+              ? args.targetY
+              : (i * 3 + 1 + Math.floor(i / BOARD_WIDTH)) % BOARD_HEIGHT,
+            delay: i * ERUPTION_SHOT_INTERVAL
+          })
+        }
+      } else if (args.ability === Ability.HYPER_BEAM) {
         displayAbility({ ...args, ability: "HYPER_BEAM_CHARGE" })
         displayAbility({
           ...args,
@@ -1005,6 +1053,37 @@ export class DebugScene extends Phaser.Scene {
         displayAbility({ ...args, data: {} })
       } else {
         displayAbility(args)
+      }
+      if (args.ability === Ability.FLOWER_TRICK) {
+        const target = { x: args.targetX, y: args.targetY }
+        const cells = Array.isArray(args.data.targets)
+          ? args.data.targets
+          : [target]
+        if (isPreviewCell(target)) {
+          const enemies = cells
+            .filter(isPreviewCell)
+            .filter(
+              (cell) =>
+                Math.abs(cell.x - target.x) <= 1 &&
+                Math.abs(cell.y - target.y) <= 1 &&
+                (cell.x !== args.positionX || cell.y !== args.positionY)
+            )
+            .filter(
+              (cell, index, list) =>
+                list.findIndex(
+                  (other) => other.x === cell.x && other.y === cell.y
+                ) === index
+            )
+          if (enemies.length > 0) {
+            displayAbility({
+              ...args,
+              ability: "FLOWER_TRICK_EXPLOSION",
+              positionX: target.x,
+              positionY: target.y,
+              delay: AbilityConfigs[Ability.FLOWER_TRICK].explosionDelay
+            })
+          }
+        }
       }
       if (
         args.ability === Ability.MIST_BALL ||
@@ -1053,6 +1132,13 @@ export class DebugScene extends Phaser.Scene {
           ...args,
           ability: "FIERY_DANCE_HIT",
           delay: timing.chargeDuration + timing.flightDuration
+        })
+      }
+      if (args.ability === Ability.BLUE_FLARE) {
+        displayAbility({
+          ...args,
+          ability: "BLUE_FLARE_HIT",
+          delay: AbilityConfigs[Ability.BLUE_FLARE].impactDelay
         })
       }
       if (args.ability === Ability.FUTURE_SIGHT) {

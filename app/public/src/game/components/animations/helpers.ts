@@ -60,6 +60,67 @@ export function isBoardCellObject(
   )
 }
 
+/** Draws a pixel-stepped cloud; phase animates its shape, not its position. */
+export function drawSmokeCloud(
+  graphics: GameObjects.Graphics,
+  x: number,
+  y: number,
+  radiusX: number,
+  radiusY: number,
+  color: number,
+  alpha: number,
+  phase: number
+) {
+  const points: Phaser.Math.Vector2[] = []
+  for (let index = 0; index <= 32; index++) {
+    const angle = ((index % 32) / 32) * Math.PI * 2
+    const irregularity =
+      1 +
+      Math.sin(angle * 3 + phase) * 0.08 +
+      Math.sin(angle * 5 - phase * 0.7) * 0.1 +
+      Math.cos(angle * 7 + phase * 0.4) * 0.04
+    const px =
+      x + (Math.round(Math.cos(angle) * irregularity * 12) / 12) * radiusX
+    const py =
+      y + (Math.round(Math.sin(angle) * irregularity * 9) / 9) * radiusY
+    if (points.length > 0) {
+      points.push(new Phaser.Math.Vector2(px, points[points.length - 1].y))
+    }
+    points.push(new Phaser.Math.Vector2(px, py))
+  }
+  graphics.fillStyle(color, alpha)
+  graphics.fillPoints(points, true)
+
+  const shadow = Phaser.Display.Color.GetColor(
+    Math.floor(((color >> 16) & 0xff) * 0.7),
+    Math.floor(((color >> 8) & 0xff) * 0.7),
+    Math.floor((color & 0xff) * 0.7)
+  )
+  graphics.fillStyle(shadow, alpha * 0.55)
+  for (const [dx, dy] of [
+    [-0.48, 0.22],
+    [0.12, 0.35],
+    [0.38, -0.18]
+  ]) {
+    const px = x + dx * radiusX
+    const py = y + dy * radiusY
+    graphics.fillRect(px, py, radiusX * 0.28, radiusY * 0.12)
+    graphics.fillRect(
+      px + radiusX * 0.08,
+      py + radiusY * 0.12,
+      radiusX * 0.3,
+      radiusY * 0.1
+    )
+  }
+  graphics.fillStyle(0xffffff, alpha * 0.12)
+  graphics.fillRect(
+    x - radiusX * 0.33,
+    y - radiusY * 0.36,
+    radiusX * 0.24,
+    radiusY * 0.1
+  )
+}
+
 export function drawFourPointStar(
   graphics: GameObjects.Graphics,
   x: number,
@@ -86,6 +147,22 @@ export function drawFourPointStar(
   )
 }
 
+/** Draws a translucent water bubble centered at the given position. */
+export function drawWaterBubble(
+  graphics: GameObjects.Graphics,
+  x: number,
+  y: number,
+  radius: number,
+  alpha: number
+) {
+  graphics.fillStyle(0x68dff3, 0.23 * alpha)
+  graphics.fillCircle(x, y, radius)
+  graphics.lineStyle(1.2, 0xbaf8ff, 0.78 * alpha)
+  graphics.strokeCircle(x, y, radius)
+  graphics.fillStyle(0xf0ffff, 0.85 * alpha)
+  graphics.fillCircle(x - radius * 0.28, y - radius * 0.3, radius * 0.22)
+}
+
 /** Interpolates packed RGB colors, rounding each channel to the nearest integer. */
 export function interpolateColor(from: number, to: number, t: number) {
   const a = Phaser.Display.Color.IntegerToColor(from)
@@ -95,6 +172,28 @@ export function interpolateColor(from: number, to: number, t: number) {
     Math.round(Phaser.Math.Linear(a.green, b.green, t)),
     Math.round(Phaser.Math.Linear(a.blue, b.blue, t))
   )
+}
+
+/** Evaluates a quadratic Bézier curve at progress t. */
+export function getQuadraticBezierPoint(
+  curve: {
+    start: { x: number; y: number }
+    control: { x: number; y: number }
+    end: { x: number; y: number }
+  },
+  t: number
+) {
+  const inverse = 1 - t
+  return {
+    x:
+      inverse ** 2 * curve.start.x +
+      2 * inverse * t * curve.control.x +
+      t ** 2 * curve.end.x,
+    y:
+      inverse ** 2 * curve.start.y +
+      2 * inverse * t * curve.control.y +
+      t ** 2 * curve.end.y
+  }
 }
 
 /** World-space anchors along the sprite origin's vertical axis within its trimmed frame. */
@@ -375,6 +474,13 @@ export function drawGoldCoin(graphics: GameObjects.Graphics) {
   graphics.strokeEllipse(0, 0, 10, 14)
   graphics.lineStyle(1, 0xf18a12, 0.9)
   graphics.strokeEllipse(0, 0, 5, 9)
+}
+
+/** Draws a Flower Trick petal at the graphics object's local origin. */
+export function drawFlowerPetal(graphics: GameObjects.Graphics, color: number) {
+  graphics.fillStyle(color)
+  graphics.fillEllipse(0, 0, 6, 11)
+  graphics.fillStyle(0xffeff2, 0.65).fillEllipse(-1, -1.5, 2, 5)
 }
 
 export type TweenAnimationMakerOptions = {
