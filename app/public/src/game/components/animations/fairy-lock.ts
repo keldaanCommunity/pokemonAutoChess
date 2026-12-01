@@ -2,11 +2,14 @@ import Phaser from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { isBoardCell } from "./helpers"
+import {
+  getQuadraticBezierPoint,
+  isBoardCell,
+  isBoardCellObject
+} from "./helpers"
 
 type Point = { x: number; y: number }
 type ChainLink = Point & { angle: number }
-type TargetCell = { x: number; y: number }
 type ImpactPath = {
   start: Point
   control: Point
@@ -16,15 +19,7 @@ type ImpactPath = {
   travelDuration: number
 }
 type ImpactCurve = Pick<ImpactPath, "start" | "control" | "end">
-
 const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
-
-function isTargetCell(value: unknown): value is TargetCell {
-  if (!value || typeof value !== "object" || !("x" in value) || !("y" in value))
-    return false
-  const { x, y } = value
-  return typeof x === "number" && typeof y === "number" && isBoardCell(x, y)
-}
 
 function makeChainLinks(caster: Point, target: Point): ChainLink[] {
   const casterLoop = { x: caster.x, y: caster.y + 7 }
@@ -197,23 +192,9 @@ function drawSecondaryImpact(
   }
 }
 
-function getImpactPathPoint(path: ImpactCurve, t: number): Point {
-  const inverse = 1 - t
-  return {
-    x:
-      inverse ** 2 * path.start.x +
-      2 * inverse * t * path.control.x +
-      t ** 2 * path.end.x,
-    y:
-      inverse ** 2 * path.start.y +
-      2 * inverse * t * path.control.y +
-      t ** 2 * path.end.y
-  }
-}
-
 function makeImpactChainLinks(path: ImpactCurve): ChainLink[] {
   const points = Array.from({ length: 17 }, (_, i) =>
-    getImpactPathPoint(path, i / 16)
+    getQuadraticBezierPoint(path, i / 16)
   )
   const distances = [0]
   for (let i = 1; i < points.length; i++) {
@@ -282,7 +263,7 @@ function drawImpactTravel(
     drawSecondaryChainLink(graphics, path.chainLinks[i], i, alpha * 0.72)
   }
 
-  const head = getImpactPathPoint(path, easedProgress)
+  const head = getQuadraticBezierPoint(path, easedProgress)
   graphics.fillStyle(0xe848bd, alpha * 0.42)
   graphics.fillCircle(head.x, head.y, 6)
   graphics.fillStyle(0xffe6fb, alpha * 0.8)
@@ -373,7 +354,7 @@ export const fairyLockAnimation: AbilityAnimation = ({
   const target = { x: targetScreenX, y: targetScreenY + 7 }
   const adjacentTargets: Point[] = Array.isArray(data.targets)
     ? data.targets
-        .filter(isTargetCell)
+        .filter(isBoardCellObject)
         .filter(({ x, y }) => x !== targetX || y !== targetY)
         .map(({ x, y }) => {
           const [screenX, screenY] = transformEntityCoordinates(x, y, flip)

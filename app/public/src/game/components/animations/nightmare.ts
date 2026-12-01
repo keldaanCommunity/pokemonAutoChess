@@ -3,7 +3,11 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import type PokemonSprite from "../pokemon-sprite"
-import { getImpactCells, getShadowWorldCenter } from "./helpers"
+import {
+  getImpactCells,
+  getQuadraticBezierPoint,
+  getShadowWorldCenter
+} from "./helpers"
 
 type Point = { x: number; y: number }
 type PhantomFlight = {
@@ -195,20 +199,6 @@ function drawAura(
   }
 }
 
-function getFlightPoint(flight: PhantomFlight, progress: number) {
-  const inverse = 1 - progress
-  return {
-    x:
-      inverse * inverse * flight.start.x +
-      2 * inverse * progress * flight.control.x +
-      progress * progress * flight.end.x,
-    y:
-      inverse * inverse * flight.start.y +
-      2 * inverse * progress * flight.control.y +
-      progress * progress * flight.end.y
-  }
-}
-
 function getShadowCenter(
   sprite: PokemonSprite | undefined,
   fallback: Point
@@ -330,9 +320,15 @@ export const nightmareAnimation: AbilityAnimation = ({
         const progress = clamp((elapsed - flight.launch) / flight.duration)
         if (progress <= 0 || progress >= 1) return
 
-        const point = getFlightPoint(flight, progress)
-        const ahead = getFlightPoint(flight, Math.max(0, progress - 0.025))
-        const behind = getFlightPoint(flight, Math.max(0, progress - 0.075))
+        const point = getQuadraticBezierPoint(flight, progress)
+        const ahead = getQuadraticBezierPoint(
+          flight,
+          Math.max(0, progress - 0.025)
+        )
+        const behind = getQuadraticBezierPoint(
+          flight,
+          Math.max(0, progress - 0.075)
+        )
         const angle = Math.atan2(point.y - ahead.y, point.x - ahead.x)
         const fade = Math.min(1, progress * 8, (1 - progress) * 5)
         const scale = 1.45 + (index % PHANTOMS_PER_TARGET) * 0.1

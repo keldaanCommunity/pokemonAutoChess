@@ -174,6 +174,28 @@ export function interpolateColor(from: number, to: number, t: number) {
   )
 }
 
+/** Evaluates a quadratic Bézier curve at progress t. */
+export function getQuadraticBezierPoint(
+  curve: {
+    start: { x: number; y: number }
+    control: { x: number; y: number }
+    end: { x: number; y: number }
+  },
+  t: number
+) {
+  const inverse = 1 - t
+  return {
+    x:
+      inverse ** 2 * curve.start.x +
+      2 * inverse * t * curve.control.x +
+      t ** 2 * curve.end.x,
+    y:
+      inverse ** 2 * curve.start.y +
+      2 * inverse * t * curve.control.y +
+      t ** 2 * curve.end.y
+  }
+}
+
 /** World-space anchors along the sprite origin's vertical axis within its trimmed frame. */
 export function getSpriteVerticalAnchors(
   sprite: GameObjects.Sprite | undefined
