@@ -90,7 +90,7 @@ export class CorkscrewCrashStrategy extends AbilityStrategy {
     // Use the room clock so the landing can clear skydiving even if combat ends.
     let finalX = BOARD_WIDTH / 2,
       finalY = BOARD_HEIGHT / 2
-    pokemon.simulation.room.clock.setTimeout(() => {      
+    pokemon.simulation.room.clock.setTimeout(() => {
       const highestHpEnemy = [...enemies].reduce((prev, curr) =>
         prev.hp > curr.hp ? prev : curr
       )

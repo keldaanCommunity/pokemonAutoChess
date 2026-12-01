@@ -8,7 +8,8 @@ const tidalWave = EffectConfigs.TIDAL_WAVE
 export const AbilityConfigs = {
   [Ability.BLUE_FLARE]: {
     impactDelay: 250
-  },  [Ability.FLOWER_TRICK]: {
+  },
+  [Ability.FLOWER_TRICK]: {
     explosionDelay: 3000
   },
   [Ability.MIST_BALL]: {

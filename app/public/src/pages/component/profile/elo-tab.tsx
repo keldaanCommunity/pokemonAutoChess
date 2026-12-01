@@ -93,15 +93,15 @@ export function EloTab() {
         })}
       </p>
       <p style={{ whiteSpace: "pre-line" }}>
-        {ELO_DECAY_ENABLED === false ?
-        t("profile.elo_tab.elo_decay_disabled")
-        : isDecaying
-          ? t("profile.elo_tab.elo_decay_active")
-          : t("profile.elo_tab.elo_decay_inactive", {
-              time: new Date(
-                Date.now() + (eloDecayTime ?? 0)
-              ).toLocaleDateString()
-            })}
+        {ELO_DECAY_ENABLED === false
+          ? t("profile.elo_tab.elo_decay_disabled")
+          : isDecaying
+            ? t("profile.elo_tab.elo_decay_active")
+            : t("profile.elo_tab.elo_decay_inactive", {
+                time: new Date(
+                  Date.now() + (eloDecayTime ?? 0)
+                ).toLocaleDateString()
+              })}
       </p>
     </div>
   ) : null
