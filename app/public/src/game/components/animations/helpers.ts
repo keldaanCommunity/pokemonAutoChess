@@ -454,6 +454,13 @@ export function drawGoldCoin(graphics: GameObjects.Graphics) {
   graphics.strokeEllipse(0, 0, 5, 9)
 }
 
+/** Draws a Flower Trick petal at the graphics object's local origin. */
+export function drawFlowerPetal(graphics: GameObjects.Graphics, color: number) {
+  graphics.fillStyle(color)
+  graphics.fillEllipse(0, 0, 6, 11)
+  graphics.fillStyle(0xffeff2, 0.65).fillEllipse(-1, -1.5, 2, 5)
+}
+
 export type TweenAnimationMakerOptions = {
   duration?: number
   ease?: string | ((v: number) => number)

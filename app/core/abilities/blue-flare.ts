@@ -22,16 +22,24 @@ export class BlueFlareStrategy extends AbilityStrategy {
 
     pokemon.commands.push(
       new DelayedCommand(() => {
+        const targetX = target.positionX
+        const targetY = target.positionY
+        const cells = board.getAdjacentCells(targetX, targetY, true)
+        const targets = cells
+          .filter(
+            (cell) =>
+              cell.value &&
+              cell.value.team !== pokemon.team &&
+              (cell.x !== targetX || cell.y !== targetY)
+          )
+          .map(({ x, y }) => ({ x, y }))
+
         pokemon.broadcastAbility({
           skill: "BLUE_FLARE_HIT",
-          targetX: target.positionX,
-          targetY: target.positionY
+          targetX,
+          targetY,
+          data: { targets }
         })
-        const cells = board.getAdjacentCells(
-          target.positionX,
-          target.positionY,
-          true
-        )
         cells.forEach((cell) => {
           if (cell.value && cell.value.team !== pokemon.team) {
             cell.value.handleSpecialDamage(

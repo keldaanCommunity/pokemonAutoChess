@@ -4,7 +4,13 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { Ability } from "../../../../../types/enum/Ability"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { drawFourPointStar, isBoardCell, onSprite } from "./helpers"
+import {
+  drawFlowerPetal,
+  drawFourPointStar,
+  drawSmokeCloud,
+  isBoardCell,
+  onSprite
+} from "./helpers"
 
 const FLIGHT = 320
 export const FLOWER_TRICK_EXPLOSION_DURATION = 650
@@ -24,6 +30,16 @@ function drawFlowerBud(graphics: GameObjects.Graphics) {
   graphics.fillEllipse(6, -9, 9, 8)
   graphics.fillStyle(0xffbddb)
   graphics.fillEllipse(-2, -13, 5, 3)
+  graphics.lineStyle(2, 0x100b12).strokeEllipse(0, 3, 21, 24)
+  graphics
+    .lineStyle(1.5, 0x100b12)
+    .strokeTriangle(-8, -4, -2, 10, 0, -6)
+    .strokeTriangle(1, -6, 4, 9, 8, -4)
+  graphics
+    .lineStyle(1.5, 0x100b12)
+    .strokeEllipse(-6, -9, 9, 8)
+    .strokeEllipse(0, -12, 9, 9)
+    .strokeEllipse(6, -9, 9, 8)
 }
 
 export const flowerTrickAnimation: AbilityAnimation = onSprite(
@@ -124,19 +140,46 @@ export const flowerTrickExplosionAnimation: AbilityAnimation = ({
   const [x, y] = transformEntityCoordinates(positionX, positionY, flip)
   const effect = scene.add
     .container(x, y - 18)
+    .setScale(3)
     .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
   scene.abilitiesVfxGroup?.add(effect)
 
-  const smoke = Array.from({ length: 5 }, (_, i) => {
-    const cloud = scene.add.graphics().setAlpha(0)
-    cloud.fillStyle(i % 2 ? 0x7ab46b : 0xa2d987, 0.42)
-    cloud.fillCircle(-5, 2, 9)
-    cloud.fillCircle(3, -4, 11)
-    cloud.fillCircle(10, 2, 8)
-    effect.add(cloud)
-    const angle = (i * Math.PI * 2) / 5 + 0.25
-    return { cloud, dx: Math.cos(angle) * 30, dy: Math.sin(angle) * 20 }
+  const smoke = [
+    { x: -1, y: -1, delay: 32, scale: 0.95, bend: 3, phase: 0.3 },
+    { x: 0, y: -1, delay: 14, scale: 1.04, bend: -2, phase: 1.8 },
+    { x: 1, y: -1, delay: 45, scale: 0.88, bend: 4, phase: 3.1 },
+    { x: -1, y: 0, delay: 21, scale: 1.08, bend: -4, phase: 4.7 },
+    { x: 1, y: 0, delay: 0, scale: 0.92, bend: 2, phase: 2.4 },
+    { x: -1, y: 1, delay: 5, scale: 1.02, bend: 4, phase: 5.2 },
+    { x: 0, y: 1, delay: 18, scale: 1.12, bend: -3, phase: 0.9 },
+    { x: 1, y: 1, delay: 38, scale: 0.96, bend: -4, phase: 3.8 }
+  ].flatMap((puff) => {
+    const cellX = positionX + puff.x
+    const cellY = positionY + puff.y
+    if (!isBoardCell(cellX, cellY)) return []
+    const [cellCenterX, cellCenterY] = transformEntityCoordinates(
+      cellX,
+      cellY,
+      flip
+    )
+    const dx = (cellCenterX - x) / 3
+    const dy = (cellCenterY - y + 18) / 3
+    const distance = Math.hypot(dx, dy)
+    return [
+      {
+        color: (puff.x + puff.y) % 2 === 0 ? 0xa2d987 : 0x7ab46b,
+        dx,
+        dy,
+        bendX: (-dy / distance) * puff.bend,
+        bendY: (dx / distance) * puff.bend,
+        delay: puff.delay,
+        scale: puff.scale,
+        phase: puff.phase
+      }
+    ]
   })
+  const smokeLayer = scene.add.graphics()
+  effect.add(smokeLayer)
 
   const burst = scene.add.graphics().setAlpha(0)
   burst.fillStyle(0xc9f45d, 0.4).fillCircle(0, 0, 26)
@@ -156,14 +199,12 @@ export const flowerTrickExplosionAnimation: AbilityAnimation = ({
   burst.fillStyle(0xfff8b6, 0.95).fillCircle(0, 0, 15)
   effect.add(burst)
 
-  const petals = Array.from({ length: 8 }, (_, i) => {
+  const petals = Array.from({ length: 12 }, (_, i) => {
     const petal = scene.add.graphics().setAlpha(0)
-    petal.fillStyle(i % 2 ? 0xff91c7 : 0xffd0e3)
-    petal.fillEllipse(0, 0, 7, 13)
-    petal.fillStyle(0xffeff2, 0.65).fillEllipse(-1, -2, 2, 6)
+    drawFlowerPetal(petal, i % 2 ? 0xff91c7 : 0xffd0e3)
     effect.add(petal)
-    const angle = (i * Math.PI * 2) / 8 + 0.18
-    const distance = 31 + (i % 3) * 7
+    const angle = (i * Math.PI * 2) / 12 + 0.18 + Math.sin(i * 1.9) * 0.05
+    const distance = 31 + (i % 3) * 7 + Math.sin(i * 2.4) * 1.5
     return {
       petal,
       dx: Math.cos(angle) * distance,
@@ -183,17 +224,33 @@ export const flowerTrickExplosionAnimation: AbilityAnimation = ({
       burst.setScale(0.55 + flash * 0.6).setAlpha((1 - flash) ** 1.5)
       const progress = Clamp(time / FLOWER_TRICK_EXPLOSION_DURATION, 0, 1)
       const spread = 1 - (1 - progress) ** 2
-      for (const { cloud, dx, dy } of smoke) {
-        cloud
-          .setPosition(dx * spread, dy * spread - progress * 10)
-          .setScale(0.5 + spread * 0.7)
-          .setAlpha(Math.sin(Math.PI * progress) * 0.8)
+      smokeLayer.clear()
+      for (const puff of smoke) {
+        const puffTime = time - puff.delay
+        if (puffTime < 0) continue
+        const puffProgress = Clamp(
+          puffTime / (FLOWER_TRICK_EXPLOSION_DURATION - puff.delay),
+          0,
+          1
+        )
+        const puffSpread = 1 - (1 - puffProgress) ** 2
+        const curve = Math.sin(Math.PI * puffProgress)
+        drawSmokeCloud(
+          smokeLayer,
+          puff.dx * puffSpread + puff.bendX * curve,
+          puff.dy * puffSpread + puff.bendY * curve,
+          13 * (0.5 + puffSpread * 0.7) * puff.scale,
+          11.5 * (0.5 + puffSpread * 0.7) * puff.scale,
+          puff.color,
+          Math.sin(Math.PI * puffProgress) * 0.8 * 0.42,
+          puff.phase + puffTime * 0.008
+        )
       }
       for (const [i, { petal, dx, dy }] of petals.entries()) {
         petal
           .setPosition(dx * spread, dy * spread + progress * progress * 12)
           .setRotation(i * 0.8 + progress * (i % 2 ? 3 : -3))
-          .setScale(0.75 + (i % 3) * 0.1)
+          .setScale(0.78 + (i % 4) * 0.06)
           .setAlpha(1 - Clamp((progress - 0.55) / 0.45, 0, 1))
       }
     },

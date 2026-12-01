@@ -1029,7 +1029,7 @@ export class DebugScene extends Phaser.Scene {
           ? args.data.targets
           : [target]
         if (isPreviewCell(target)) {
-          cells
+          const enemies = cells
             .filter(isPreviewCell)
             .filter(
               (cell) =>
@@ -1043,15 +1043,15 @@ export class DebugScene extends Phaser.Scene {
                   (other) => other.x === cell.x && other.y === cell.y
                 ) === index
             )
-            .forEach((cell) => {
-              displayAbility({
-                ...args,
-                ability: "FLOWER_TRICK_EXPLOSION",
-                positionX: cell.x,
-                positionY: cell.y,
-                delay: AbilityConfigs[Ability.FLOWER_TRICK].explosionDelay
-              })
+          if (enemies.length > 0) {
+            displayAbility({
+              ...args,
+              ability: "FLOWER_TRICK_EXPLOSION",
+              positionX: target.x,
+              positionY: target.y,
+              delay: AbilityConfigs[Ability.FLOWER_TRICK].explosionDelay
             })
+          }
         }
       }
       if (
