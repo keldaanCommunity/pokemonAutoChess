@@ -56,6 +56,7 @@ export function Atlas({ origin = "game" }: { origin?: "game" | "wiki" }) {
   )
   const atlasVisible = useAppSelector((state) => state.game.atlasVisible)
   const atlasManager = useAppSelector((state) => state.game.atlasManager)
+  const connectedPlayer = useAppSelector(selectConnectedPlayer)
 
   const unlockedNodes =
     origin === "game" && atlasManager
@@ -95,7 +96,9 @@ export function Atlas({ origin = "game" }: { origin?: "game" | "wiki" }) {
   const handleNodeClick = (nodeId: AtlasNodeId) => {
     if (
       origin === "game" &&
-      (isReplayRoom(rooms.game) || getGameScene()?.spectate)
+      (isReplayRoom(rooms.game) ||
+        getGameScene()?.spectate ||
+        (connectedPlayer != null && connectedPlayer.life <= 0))
     )
       return
     if (unlockedNodes.has(nodeId)) {
