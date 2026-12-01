@@ -743,16 +743,16 @@ const cookDish = ({
 const cookWhenStageStartsEffect = new OnStageStartEffect(
   ({ pokemon, player, room }) => {
     if (!pokemon) return
-    room.clock.setTimeout(
-      () =>
+    room.clock.setTimeout(() => {
+      if (pokemon.items.has(Item.CHEF_HAT)) {
         cookDish({
           pokemon,
           player,
           room,
           cookDuration: GOURMET_COOK_DEFAULT_DURATION
-        }),
-      2000
-    )
+        })
+      }
+    }, 2000)
   }
 )
 
