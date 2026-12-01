@@ -1,5 +1,5 @@
 import { Dispatcher } from "@colyseus/command"
-import type { MapSchema } from "@colyseus/schema"
+import type { MapSchema, StateView } from "@colyseus/schema"
 import { type Client, CloseCode, Room } from "colyseus"
 import { getAuth } from "firebase-admin/auth"
 import {
@@ -149,6 +149,7 @@ export default class GameRoom extends Room<{ state: GameState }> {
   additionalRarePool: Array<Pkm>
   additionalEpicPool: Array<Pkm>
   miniGame: MiniGame
+  views = new Map<string, StateView>() // views bound to the state, by sessionId
   private pendingGivingInProgress = new Set<string>()
   private readonly onRoomDeleted = (roomId: string) => {
     // IMPORTANT: arrow function so that passing it to presence.subscribe does not lose the context
@@ -978,6 +979,10 @@ export default class GameRoom extends Room<{ state: GameState }> {
   async onDispose() {
     logger.info("Dispose Game ", this.roomId)
     this.presence.unsubscribe("room-deleted", this.onRoomDeleted)
+    // @colyseus/schema 5 keeps the state root of every bound view strongly referenced
+    // until the view is disposed or collected, and a view that is still reachable from
+    // the state (simulation -> room -> encoder) is never collected: the whole room leaks
+    this.views.forEach((view) => view.dispose())
     const players = schemaValues(this.state.players)
     players.forEach((player) => {
       clearPendingGamesOnRoomDispose(this.presence, player.id, this.roomId)
