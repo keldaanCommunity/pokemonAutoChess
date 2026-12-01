@@ -15,6 +15,13 @@ import {
 const FLIGHT = 320
 export const FLOWER_TRICK_EXPLOSION_DURATION = 650
 const { Clamp, Linear } = Phaser.Math
+const CRACKLE_POINTS = [
+  [-4, -3],
+  [-1, 0],
+  [-3, 3],
+  [1, 1],
+  [4, 4]
+] as const
 
 function drawFlowerBud(graphics: GameObjects.Graphics) {
   graphics.fillStyle(0x102e1d)
@@ -40,6 +47,30 @@ function drawFlowerBud(graphics: GameObjects.Graphics) {
     .strokeEllipse(-6, -9, 9, 8)
     .strokeEllipse(0, -12, 9, 9)
     .strokeEllipse(6, -9, 9, 8)
+}
+
+function drawCrackle(
+  graphics: GameObjects.Graphics,
+  x: number,
+  y: number,
+  rotation: number,
+  scale: number,
+  alpha: number
+) {
+  const cos = Math.cos(rotation)
+  const sin = Math.sin(rotation)
+  const drawStroke = (width: number, color: number, opacity: number) => {
+    graphics.lineStyle(width, color, opacity).beginPath()
+    CRACKLE_POINTS.forEach(([px, py], index) => {
+      const pointX = x + (px * cos - py * sin) * scale
+      const pointY = y + (px * sin + py * cos) * scale
+      if (index === 0) graphics.moveTo(pointX, pointY)
+      else graphics.lineTo(pointX, pointY)
+    })
+    graphics.strokePath()
+  }
+  drawStroke(2.4, 0xffa52c, alpha * 0.85)
+  drawStroke(1, 0xfff5bb, alpha)
 }
 
 export const flowerTrickAnimation: AbilityAnimation = onSprite(
@@ -79,9 +110,10 @@ export const flowerTrickAnimation: AbilityAnimation = onSprite(
     drawFourPointStar(launch, 0, 0, 24, 0xe9ffab, 0.65)
     drawFourPointStar(launch, 0, 0, 18, 0xffffff, 0.95)
     const glints = scene.add.graphics()
+    const crackles = scene.add.graphics()
     const bud = scene.add.graphics().setAlpha(0)
     drawFlowerBud(bud)
-    effect.add([glints, bud, launch])
+    effect.add([glints, bud, crackles, launch])
 
     const duration = AbilityConfigs[Ability.FLOWER_TRICK].explosionDelay
     const tween = scene.tweens.addCounter({
@@ -99,20 +131,30 @@ export const flowerTrickAnimation: AbilityAnimation = onSprite(
         const travel = Clamp(time / FLIGHT, 0, 1)
         const endX = targetSprite.x
         const endY = targetSprite.y - 35
-        const x = Linear(startX, endX, travel)
+        const fuseProgress = Clamp((time - FLIGHT) / (duration - FLIGHT), 0, 1)
+        const orbitProgress = Clamp((time - FLIGHT) / 180, 0, 1)
+        const orbitAngle = ((time - FLIGHT) / 1300) * Math.PI * 2 - Math.PI / 2
+        const x =
+          Linear(startX, endX, travel) +
+          Math.cos(orbitAngle) * 22 * orbitProgress
         const y =
           Linear(startY - 20, endY, travel) -
           Math.sin(travel * Math.PI) * 24 +
-          (travel === 1 ? Math.sin(time / 300) * 2 : 0)
+          Math.sin(orbitAngle) * 13 * orbitProgress
         bud
           .setPosition(x, y)
           .setScale(travel < 1 ? 1.08 : 0.96 + Math.sin(time / 300) * 0.048)
-          .setRotation(travel < 1 ? Math.sin(travel * Math.PI) * 0.35 : 0)
+          .setRotation(
+            travel < 1
+              ? Math.sin(travel * Math.PI) * 0.35
+              : Math.sin(orbitAngle) * 0.25
+          )
           .setAlpha(
             Clamp(time / 60, 0, 1) * Clamp((duration - time) / 100, 0, 1)
           )
 
         glints.clear()
+        crackles.clear()
         const launchProgress = Clamp(time / 200, 0, 1)
         launch
           .setScale(0.8 + launchProgress * 0.2)
@@ -121,6 +163,23 @@ export const flowerTrickAnimation: AbilityAnimation = onSprite(
           const pulse = 0.35 + (0.35 * (1 + Math.sin(time / 260))) / 2
           drawFourPointStar(glints, x + 17, y - 10, 4, 0xe9ffad, pulse)
           drawFourPointStar(glints, x - 15, y + 6, 3, 0xffc7e4, pulse)
+          const cracklePeriod = Linear(480, 240, fuseProgress)
+          const fuseElapsed = time - FLIGHT
+          for (let i = 0; i < 3; i++) {
+            const phase =
+              (fuseElapsed + (i * cracklePeriod) / 3) % cracklePeriod
+            const alpha = 1 - Clamp(phase / 75, 0, 1)
+            if (alpha <= 0) continue
+            const angle = orbitAngle + (i * Math.PI * 2) / 3
+            drawCrackle(
+              crackles,
+              x + Math.cos(angle) * 12,
+              y + Math.sin(angle) * 8,
+              angle + Math.PI / 2,
+              0.75 + alpha * 0.25,
+              alpha
+            )
+          }
         }
       },
       onComplete: () => effect.destroy()
