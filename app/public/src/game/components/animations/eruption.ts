@@ -2,7 +2,7 @@ import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { drawSmokeCloud, isBoardCell } from "./helpers"
+import { addAbilitySprite, drawSmokeCloud, isBoardCell } from "./helpers"
 
 export const ERUPTION_SHOT_INTERVAL = 100
 export const ERUPTION_SHOT_DURATION = 600
@@ -45,48 +45,6 @@ function drawScoria(
   graphics.fillCircle(x - size * 0.45, y - size * 0.45, size * 0.12)
 }
 
-function drawColumn(
-  graphics: GameObjects.Graphics,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  time: number,
-  color: number,
-  alpha: number
-) {
-  const points: Phaser.Math.Vector2[] = []
-  for (const side of [-1, 1]) {
-    for (let i = 0; i <= 12; i++) {
-      const t = side === -1 ? i / 12 : 1 - i / 12
-      const taper = 1 - t * 0.55
-      const ripple =
-        0.82 +
-        Math.sin(t * 15 - time / 115 + side) * 0.1 +
-        Math.sin(t * 27 - time / 175) * 0.08
-      const sway = Math.sin(t * 8 - time / 170) * 0.15 * t
-      points.push(
-        new Phaser.Math.Vector2(
-          x + width * (side * taper * ripple + sway),
-          y - height * t
-        )
-      )
-    }
-    if (side === -1) {
-      const drift = Math.sin(time / 160) * width * 0.12
-      points.push(
-        new Phaser.Math.Vector2(x - width * 0.32 + drift, y - height * 1.08),
-        new Phaser.Math.Vector2(x - width * 0.2, y - height * 0.91),
-        new Phaser.Math.Vector2(x + drift, y - height * 1.18),
-        new Phaser.Math.Vector2(x + width * 0.2, y - height * 0.9),
-        new Phaser.Math.Vector2(x + width * 0.35 + drift, y - height * 1.07)
-      )
-    }
-  }
-  graphics.fillStyle(color, alpha)
-  graphics.fillPoints(points, true)
-}
-
 function castEruption(args: Parameters<AbilityAnimation>[0]) {
   const { scene, positionX, positionY, flip, data, delay = 0 } = args
   if (!isBoardCell(positionX, positionY)) return
@@ -99,9 +57,24 @@ function castEruption(args: Parameters<AbilityAnimation>[0]) {
       ? eruptionCastDuration(lastShotDelay)
       : CAST_DURATION
   const [x, y] = transformEntityCoordinates(positionX, positionY, flip)
+  const flame = addAbilitySprite(
+    scene,
+    "DRAGON_BREATH",
+    0,
+    [x, y + COLUMN_BASE_OFFSET],
+    {
+      origin: [0.5, 1],
+      scale: 2.2,
+      apScaling: false,
+      depth: DEPTH.ABILITY_BELOW_POKEMON,
+      alpha: 0,
+      destroyOnComplete: false
+    }
+  )
+  if (!flame) return
+  flame.anims.stop()
   const column = scene.add.graphics().setDepth(DEPTH.ABILITY_BELOW_POKEMON)
   const smoke = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  scene.abilitiesVfxGroup?.add(column)
 
   const puffs = Array.from({ length: 9 }, (_, i) => ({
     side: i % 2 === 0 ? -1 : 1,
@@ -125,32 +98,17 @@ function castEruption(args: Parameters<AbilityAnimation>[0]) {
     duration,
     delay: Math.max(0, delay),
     onUpdate: (counter) => {
-      if (!column.active || !smoke.active) return
+      if (!flame.active || !column.active || !smoke.active) return
       const time = counter.getValue() ?? 0
-      const rise = Clamp(time / 210, 0, 1)
       const fade = Clamp((duration - time) / CAST_FADE_DURATION, 0, 1)
+      const frame =
+        time < 250
+          ? Math.floor(time / 50)
+          : [4, 5, 6, 7, 6, 5][Math.floor((time - 250) / 90) % 6]
+      flame.setFrame(`DRAGON_BREATH/${String(frame).padStart(3, "0")}.png`)
+      flame.setAlpha(fade)
       column.clear()
       smoke.clear()
-      drawColumn(
-        column,
-        x,
-        y + COLUMN_BASE_OFFSET,
-        36,
-        155 * rise,
-        time,
-        0xba290b,
-        fade
-      )
-      drawColumn(column, x, y + 9, 27, 145 * rise, time + 60, 0xff790e, fade)
-      drawColumn(column, x, y + 8, 15, 127 * rise, time + 120, 0xffd439, fade)
-
-      for (let i = 0; i < 7; i++) {
-        const flow = ((time / 800 + i / 7) % 1) * rise
-        const flowX = x + Math.sin(i * 2.4 + time / 240) * (8 + (i % 3))
-        const flowAlpha = Math.sin(Math.PI * flow) * fade
-        column.fillStyle(i % 2 === 0 ? 0xffef80 : 0xffa01b, flowAlpha * 0.8)
-        column.fillEllipse(flowX, y + 5 - flow * 125, 3 + (i % 3), 10 + (i % 4))
-      }
 
       for (const [i, chunk] of ejecta.entries()) {
         const age = time - chunk.start
@@ -189,10 +147,11 @@ function castEruption(args: Parameters<AbilityAnimation>[0]) {
         )
       }
     },
-    onComplete: () => column.destroy()
+    onComplete: () => flame.destroy()
   })
-  column.once(Phaser.GameObjects.Events.DESTROY, () => {
+  flame.once(Phaser.GameObjects.Events.DESTROY, () => {
     tween.stop()
+    column.destroy()
     smoke.destroy()
   })
 }
