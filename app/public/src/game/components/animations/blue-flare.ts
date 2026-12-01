@@ -1,4 +1,5 @@
 import Phaser, { type GameObjects } from "phaser"
+import { CELL_HEIGHT, CELL_WIDTH } from "../../../../../config"
 import { AbilityConfigs } from "../../../../../config/game/abilities"
 import type {
   AbilityAnimation,
@@ -9,6 +10,7 @@ import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   drawSmokeCloud,
+  getBoardBounds,
   getImpactCells,
   getShadowLocalCenter,
   isBoardCell
@@ -18,49 +20,53 @@ const IMPACT_DELAY = AbilityConfigs[Ability.BLUE_FLARE].impactDelay
 const STREAM_DURATION = 470
 const BURST_DURATION = 620
 const { Clamp } = Phaser.Math
+const FLAMES_PER_ORBIT = 8
+const VORTEX_RADIUS_SCALE = 0.82
+const VORTEX_TURNS = 0.6
+const SMOKE_DURATION = 460
+const SPARKS_PER_TARGET = 6
+const SPARK_DURATION = 220
+const SPARK_INTERVAL =
+  (BURST_DURATION - SPARK_DURATION) / (SPARKS_PER_TARGET - 1)
+const SPARK_DIRECTIONS = [-0.96, -0.68, -0.37, -0.12, 0.2, 0.54, 0.91]
 
-function drawImpactFlame(
-  g: GameObjects.Graphics,
+function drawBlueFlame(
+  graphics: GameObjects.Graphics,
   x: number,
   y: number,
-  width: number,
-  height: number,
-  color: number,
-  alpha: number,
-  direction = -Math.PI / 2
+  size: number,
+  rotation: number,
+  alpha: number
 ) {
-  const outline = [
-    [-0.48, 0],
-    [-0.63, -0.18],
-    [-0.52, -0.38],
-    [-0.63, -0.63],
-    [-0.32, -0.48],
-    [-0.38, -0.92],
-    [-0.13, -0.73],
-    [0.02, -1.18],
-    [0.14, -0.72],
-    [0.4, -0.94],
-    [0.33, -0.49],
-    [0.6, -0.64],
-    [0.51, -0.31],
-    [0.59, -0.16],
-    [0.42, 0]
+  const shape = [
+    [0, -1.75],
+    [0.18, -0.78],
+    [0.72, -1.1],
+    [0.55, -0.32],
+    [0.78, 0.08],
+    [0.42, 0.62],
+    [-0.12, 0.56],
+    [-0.65, 0.18],
+    [-0.55, -0.4],
+    [-0.28, -0.22]
   ]
-  const rotation = direction + Math.PI / 2
   const cos = Math.cos(rotation)
   const sin = Math.sin(rotation)
-  g.fillStyle(color, alpha)
-  g.fillPoints(
-    outline.map(([px, py]) => {
-      const localX = px * width
-      const localY = 8 + py * height
-      return new Phaser.Math.Vector2(
-        x + localX * cos - localY * sin,
-        y + localX * sin + localY * cos
-      )
-    }),
-    true
-  )
+  const points = (scale: number) =>
+    shape.map(
+      ([px, py]) =>
+        new Phaser.Math.Vector2(
+          x + (px * cos - py * sin) * size * scale,
+          y + (px * sin + py * cos) * size * scale
+        )
+    )
+
+  graphics.fillStyle(0x0750d8, alpha * 0.85)
+  graphics.fillPoints(points(1), true)
+  graphics.fillStyle(0x16bfff, alpha)
+  graphics.fillPoints(points(0.68), true)
+  graphics.fillStyle(0xc9ffff, alpha * 0.92)
+  graphics.fillPoints(points(0.3), true)
 }
 
 function addEffect(
@@ -69,11 +75,30 @@ function addEffect(
   y: number,
   depth: number,
   duration: number,
-  draw: (graphics: GameObjects.Graphics, time: number) => void
+  draw: (graphics: GameObjects.Graphics, time: number) => void,
+  clipToBoard = false
 ) {
   const { scene, delay = 0 } = args
   const graphics = scene.add.graphics({ x, y }).setDepth(depth)
   scene.abilitiesVfxGroup?.add(graphics)
+  let maskShape: GameObjects.Graphics | undefined
+  if (clipToBoard) {
+    const bounds = getBoardBounds(args.flip)
+    maskShape = scene.add.graphics().setVisible(false)
+    maskShape.fillStyle(0xffffff)
+    maskShape.fillRect(bounds.x, bounds.y, bounds.width, bounds.height)
+    const canvasMask =
+      scene.renderer.type === Phaser.CANVAS
+        ? maskShape.createGeometryMask()
+        : null
+    if (canvasMask) {
+      graphics.setMask(canvasMask)
+    } else {
+      graphics.enableFilters()
+      graphics.filters?.external.addMask(maskShape, false, scene.cameras.main)
+    }
+    scene.abilitiesVfxGroup?.add(maskShape)
+  }
   const tween = scene.tweens.addCounter({
     from: 0,
     to: duration,
@@ -84,7 +109,10 @@ function addEffect(
       graphics.clear()
       draw(graphics, counter.getValue() ?? 0)
     },
-    onComplete: () => graphics.destroy()
+    onComplete: () => {
+      graphics.destroy()
+      maskShape?.destroy()
+    }
   })
   graphics.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
 }
@@ -168,6 +196,7 @@ export const blueFlareAnimation: AbilityAnimation = (args) => {
     const rise = Clamp(time / 35, 0, 1)
     const alpha = rise * fade
 
+    const ringStrokes: { points: Phaser.Math.Vector2[]; reveal: number }[] = []
     for (const ring of [
       { position: 0.4, radius: 25 },
       { position: 0.75, radius: 27 }
@@ -178,10 +207,18 @@ export const blueFlareAnimation: AbilityAnimation = (args) => {
       const centerX = Math.cos(angle) * along
       const centerY = Math.sin(angle) * along
       const radius = ring.radius * (0.65 + 0.35 * reveal)
-      g.lineStyle(7, 0x167aff, alpha * reveal * 0.18)
-      g.strokeCircle(centerX, centerY, radius)
-      g.lineStyle(2.5, 0x27dbff, alpha * reveal * 0.85)
-      g.strokeCircle(centerX, centerY, radius)
+      const beamCos = Math.cos(angle)
+      const beamSin = Math.sin(angle)
+      const ringPoints = Array.from({ length: 32 }, (_, index) => {
+        const ellipseAngle = (index / 32) * Math.PI * 2
+        const alongAxis = Math.cos(ellipseAngle) * radius * 0.45
+        const acrossAxis = Math.sin(ellipseAngle) * radius
+        return new Phaser.Math.Vector2(
+          centerX + beamCos * alongAxis - beamSin * acrossAxis,
+          centerY + beamSin * alongAxis + beamCos * acrossAxis
+        )
+      })
+      ringStrokes.push({ points: ringPoints, reveal })
     }
 
     g.fillStyle(0x1d7fff, alpha * 0.24)
@@ -223,6 +260,13 @@ export const blueFlareAnimation: AbilityAnimation = (args) => {
       g.fillPoints(points, true)
     }
 
+    for (const ring of ringStrokes) {
+      g.lineStyle(7, 0x167aff, alpha * ring.reveal * 0.18)
+      g.strokePoints(ring.points, true)
+      g.lineStyle(2.5, 0x27dbff, alpha * ring.reveal * 0.85)
+      g.strokePoints(ring.points, true)
+    }
+
     for (let i = 0; i < 5; i++) {
       const head = ((time * 0.8 + i * 47) % (distance + 50)) - 10
       const start = Math.max(0, head - 35 - (i % 2) * 12)
@@ -254,19 +298,33 @@ export const blueFlareHitAnimation: AbilityAnimation = (args) => {
       )
       return { x: cellX - x, y: cellY - y }
     })
-  const impactDistance = Math.max(
-    1,
-    ...impactCells.map((cell) => Math.hypot(cell.x, cell.y))
-  )
-  const puffs = [
-    { x: 0, y: -52, size: 30 },
-    { x: 0, y: 52, size: 30 },
-    { x: -62, y: 0, size: 28 },
-    { x: 62, y: 0, size: 28 },
-    { x: -47, y: -34, size: 32 },
-    { x: 47, y: -34, size: 32 },
-    { x: -47, y: 34, size: 32 },
-    { x: 47, y: 34, size: 32 }
+  const impactPoints = [{ x: 0, y: 0 }, ...impactCells]
+  const minX = Math.min(0, ...impactCells.map((cell) => cell.x))
+  const maxX = Math.max(0, ...impactCells.map((cell) => cell.x))
+  const minY = Math.min(0, ...impactCells.map((cell) => cell.y))
+  const maxY = Math.max(0, ...impactCells.map((cell) => cell.y))
+  const centerX = (minX + maxX) / 2
+  const centerY = (minY + maxY) / 2
+  const radiusX = ((maxX - minX) / 2 + CELL_WIDTH * 0.65) * VORTEX_RADIUS_SCALE
+  const radiusY = ((maxY - minY) / 2 + CELL_HEIGHT * 0.65) * VORTEX_RADIUS_SCALE
+  const orbits = [
+    { centerX, centerY, radiusX, radiusY, speed: 1, phase: 0 },
+    {
+      centerX,
+      centerY,
+      radiusX: radiusX * 0.62,
+      radiusY: radiusY * 0.62,
+      speed: 0.88,
+      phase: Math.PI / 10
+    },
+    {
+      centerX: 0,
+      centerY: 0,
+      radiusX: CELL_WIDTH * 0.24 * VORTEX_RADIUS_SCALE,
+      radiusY: CELL_HEIGHT * 0.24 * VORTEX_RADIUS_SCALE,
+      speed: 0.76,
+      phase: Math.PI / 5
+    }
   ]
 
   addEffect(
@@ -276,135 +334,157 @@ export const blueFlareHitAnimation: AbilityAnimation = (args) => {
     DEPTH.HIT_FX_ABOVE_POKEMON,
     BURST_DURATION,
     (g, time) => {
-      const growth =
-        0.35 + 0.65 * Phaser.Math.Easing.Quadratic.Out(Clamp(time / 170, 0, 1))
-      const fade = Clamp((BURST_DURATION - time) / 320, 0, 1)
-      const alpha = Clamp(time / 35, 0, 1) * fade
-      const lift = time * 0.012
-      for (const [index, puff] of puffs.entries()) {
-        drawSmokeCloud(
-          g,
-          puff.x * growth,
-          puff.y * growth - lift,
-          puff.size * growth,
-          puff.size * 0.78 * growth,
-          index % 2 ? 0x0878ff : 0x0750d8,
-          alpha * 0.57,
-          index * 1.7 + time * 0.008
-        )
+      const progress = Clamp(time / 180, 0, 1)
+      const expansion = 0.35 + 0.65 * Phaser.Math.Easing.Quadratic.Out(progress)
+      const alpha =
+        Clamp(time / 40, 0, 1) * Clamp((BURST_DURATION - time) / 180, 0, 1)
+
+      const flash = Clamp((115 - time) / 85, 0, 1) * alpha
+      g.fillStyle(0x21cfff, flash * 0.55)
+      g.fillCircle(0, -18, 18 * (0.6 + progress * 0.4))
+      g.fillStyle(0xc9ffff, flash)
+      g.fillCircle(0, -18, 7 * (0.6 + progress * 0.4))
+
+      for (const [orbitIndex, orbit] of orbits.entries()) {
+        for (let i = 0; i < FLAMES_PER_ORBIT; i++) {
+          const index = orbitIndex * FLAMES_PER_ORBIT + i
+          const speedVariation = (((i * 3 + orbitIndex) % 7) - 3) * 0.012
+          const turns = VORTEX_TURNS * orbit.speed + speedVariation
+          const angle =
+            orbit.phase +
+            (i / FLAMES_PER_ORBIT) * Math.PI * 2 +
+            (time / BURST_DURATION) * Math.PI * 2 * turns
+          const wobble = Math.sin(time / 75 + index * 1.9) * 3
+          const orbitScale = 0.94 + Math.sin(time / 90 + index * 2.3) * 0.06
+          const px =
+            orbit.centerX +
+            Math.cos(angle) * (orbit.radiusX * expansion * orbitScale + wobble)
+          const py =
+            orbit.centerY -
+            12 -
+            progress * (8 + (index % 4) * 2) +
+            Math.sin(angle) * (orbit.radiusY * expansion * orbitScale + wobble)
+          const size = (10 + (index % 4) * 1.6) * (orbitIndex === 2 ? 0.72 : 1)
+          const flameTilt = Math.sin(angle) * 0.42 - 0.18
+          const trail = size * 0.9
+
+          g.lineStyle(1.5, 0x168cff, alpha * 0.3)
+          g.lineBetween(
+            px + Math.sin(angle) * trail,
+            py - Math.cos(angle) * trail,
+            px,
+            py
+          )
+          drawBlueFlame(g, px, py, size, flameTilt, alpha)
+        }
       }
 
-      for (const [index, puff] of puffs.slice(0, 4).entries()) {
-        drawSmokeCloud(
-          g,
-          puff.x * growth * 0.65,
-          puff.y * growth * 0.65 - lift,
-          puff.size * growth * 0.68,
-          puff.size * growth * 0.5,
-          index % 2 ? 0x3fe6ff : 0x00b9ff,
-          alpha * 0.6,
-          index * 1.3 + time * 0.01
-        )
-      }
+      const impactAlpha =
+        Clamp(time / 12, 0, 1) * Clamp((125 - time) / 55, 0, 1)
+      const impactProgress = Clamp(time / 50, 0, 1)
+      for (const [impactIndex, point] of impactPoints.entries()) {
+        const px = point.x
+        const py = point.y - 18
+        const isPrimaryTarget = impactIndex === 0
+        const radius = 4 + impactProgress * 3
 
-      const flash = Clamp((200 - time) / 150, 0, 1) * alpha
+        if (!isPrimaryTarget) {
+          g.fillStyle(0x1caeff, impactAlpha * 0.28)
+          g.fillCircle(px, py, radius)
+          g.lineStyle(1.25, 0x9eefff, impactAlpha * 0.9)
+          g.strokeCircle(px, py, radius + 1)
+          g.fillStyle(0xe5ffff, impactAlpha * 0.92)
+          g.fillCircle(px, py, 1.5)
+        }
+
+        for (let spark = 0; spark < SPARKS_PER_TARGET; spark++) {
+          const sparkAge = time - spark * SPARK_INTERVAL
+          if (sparkAge < 0 || sparkAge > SPARK_DURATION) continue
+
+          const sparkAlpha =
+            Clamp(sparkAge / 12, 0, 1) *
+            Clamp((SPARK_DURATION - sparkAge) / 65, 0, 1)
+          const sparkProgress = Clamp(sparkAge / SPARK_DURATION, 0, 1)
+          const sparkTravel = Phaser.Math.Easing.Quadratic.Out(sparkProgress)
+          const directionIndex =
+            (spark * 3 + impactIndex * 2) % SPARK_DIRECTIONS.length
+          const angle =
+            -Math.PI / 2 +
+            SPARK_DIRECTIONS[directionIndex] +
+            ((impactIndex % 3) - 1) * 0.08
+          const startRadius = isPrimaryTarget ? 3 : radius * 0.35
+          const travelDistance = 24 + ((spark * 7 + impactIndex * 3) % 4) * 8
+          const wobble =
+            Math.sin(time / 32 + spark * 1.8 + impactIndex) * 2 * sparkTravel
+          const sparkX =
+            px +
+            Math.cos(angle) * (startRadius + travelDistance * sparkTravel) +
+            wobble
+          const sparkY =
+            py +
+            Math.sin(angle) * (startRadius + travelDistance * sparkTravel) -
+            sparkTravel * (3 + ((spark + impactIndex) % 3) * 2)
+          const size = 7 + ((spark * 2 + impactIndex) % 4) * 1.1
+          const alpha = sparkAlpha * (0.72 + ((spark + impactIndex) % 3) * 0.09)
+
+          drawBlueFlame(g, sparkX, sparkY, size, angle + Math.PI / 2, alpha)
+        }
+      }
+      const smokeAlpha = Clamp((SMOKE_DURATION - time) / 150, 0, 1)
+      const smokeRise = time * 0.035
+      const smokeExpansion = 0.8 + 0.2 * Clamp(time / 120, 0, 1)
+      g.fillStyle(0x173b6b, smokeAlpha * 0.4)
+      g.fillEllipse(
+        -38,
+        -22 - smokeRise,
+        60 * smokeExpansion,
+        44 * smokeExpansion
+      )
+      g.fillStyle(0x356a9d, smokeAlpha * 0.34)
+      g.fillEllipse(
+        38,
+        -28 - smokeRise,
+        60 * smokeExpansion,
+        44 * smokeExpansion
+      )
+      g.fillStyle(0x77b8cf, smokeAlpha * 0.26)
+      g.fillEllipse(
+        0,
+        -40 - smokeRise,
+        48 * smokeExpansion,
+        36 * smokeExpansion
+      )
+      drawSmokeCloud(
+        g,
+        -38,
+        -22 - smokeRise,
+        30 * smokeExpansion,
+        22 * smokeExpansion,
+        0x173b6b,
+        smokeAlpha * 0.42,
+        time * 0.012
+      )
+      drawSmokeCloud(
+        g,
+        38,
+        -28 - smokeRise,
+        30 * smokeExpansion,
+        22 * smokeExpansion,
+        0x356a9d,
+        smokeAlpha * 0.38,
+        1.4 + time * 0.01
+      )
       drawSmokeCloud(
         g,
         0,
-        -lift,
-        31 * growth,
-        26 * growth,
-        0xbaffff,
-        flash,
-        time * 0.01
+        -40 - smokeRise,
+        24 * smokeExpansion,
+        18 * smokeExpansion,
+        0x77b8cf,
+        smokeAlpha * 0.3,
+        2.8 + time * 0.009
       )
-
-      const flameAlpha = alpha * Clamp((430 - time) / 200, 0, 1)
-      const burstGrowth = Phaser.Math.Easing.Quadratic.Out(
-        Clamp(time / 130, 0, 1)
-      )
-      const burstAlpha = alpha * Clamp((360 - time) / 190, 0, 1)
-      const spokeLengths = [62, 72, 82, 62, 62, 72, 82, 62]
-      for (let index = 0; index < 8; index++) {
-        const direction = -Math.PI / 2 + (index * Math.PI) / 4
-        const length = spokeLengths[index] * burstGrowth
-        const width = (16 + (index % 2) * 4) * burstGrowth
-        drawImpactFlame(
-          g,
-          0,
-          0,
-          width,
-          length,
-          index % 2 ? 0x16cfff : 0x0873ff,
-          burstAlpha * 0.62,
-          direction
-        )
-      }
-      for (const direction of [-Math.PI / 2, Math.PI / 2]) {
-        drawImpactFlame(
-          g,
-          0,
-          0,
-          66 * growth,
-          65 * growth,
-          0x0873ff,
-          flameAlpha * 0.9,
-          direction
-        )
-        drawImpactFlame(
-          g,
-          0,
-          0,
-          48 * growth,
-          49 * growth,
-          0x16cfff,
-          flameAlpha * 0.9,
-          direction
-        )
-        drawImpactFlame(
-          g,
-          0,
-          0,
-          29 * growth,
-          34 * growth,
-          0xc3ffff,
-          flameAlpha * 0.85,
-          direction
-        )
-      }
-
-      for (let i = 0; i < 20; i++) {
-        const age = time - 70 - (i % 4) * 18
-        if (age < 0) continue
-        const angle = -Math.PI / 2 + (i / 20) * Math.PI * 2
-        const distance = 16 + age * (0.18 + (i % 3) * 0.04)
-        const px = Math.cos(angle) * distance
-        const py = Math.sin(angle) * distance * 0.7
-        const size = 3 + (i % 3)
-        const emberAlpha = alpha * Clamp((470 - age) / 180, 0, 1)
-        const tailX = Math.cos(angle) * size
-        const tailY = Math.sin(angle) * size
-        g.fillStyle(0x087aff, emberAlpha * 0.8)
-        g.fillCircle(px - tailX * 0.6, py - tailY * 0.6, size * 0.7)
-        g.fillCircle(px, py, size)
-        g.fillStyle(0x38ddff, emberAlpha)
-        g.fillCircle(px, py, size * 0.65)
-        g.fillStyle(0xd9ffff, emberAlpha)
-        g.fillCircle(px + tailX * 0.25, py + tailY * 0.25, size * 0.3)
-      }
-
-      for (const cell of impactCells) {
-        const progress = Math.hypot(cell.x, cell.y) / impactDistance
-        const arrival = 60 + progress * 100
-        const flashAge = time - arrival
-        const flashAlpha =
-          Clamp(flashAge / 8, 0, 1) * Clamp((50 - flashAge) / 18, 0, 1)
-        if (flashAlpha <= 0) continue
-        g.fillStyle(0x21cfff, flashAlpha * 0.8)
-        g.fillCircle(cell.x, cell.y - 18, 5)
-        g.fillStyle(0xd9ffff, flashAlpha)
-        g.fillCircle(cell.x, cell.y - 18, 2)
-      }
-    }
+    },
+    false
   )
 }
