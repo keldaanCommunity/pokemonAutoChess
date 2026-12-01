@@ -3,6 +3,7 @@ import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { AutoSizer } from "react-virtualized-auto-sizer"
 import { List, useDynamicRowHeight } from "react-window"
+import { InimitableAbilities } from "../../../../../config/game/abilities"
 import { PRECOMPUTED_POKEMONS_PER_ABILITY } from "../../../../../models/precomputed/precomputed-ability"
 import { getPokemonData } from "../../../../../models/precomputed/precomputed-pokemon-data"
 import { Ability } from "../../../../../types/enum/Ability"
@@ -13,8 +14,11 @@ import {
   TMsSilver
 } from "../../../../../types/enum/Item"
 import { PkmFamily, PkmIndex } from "../../../../../types/enum/Pokemon"
+import { ZMoves } from "../../../../../types/enum/ZMoves"
+import { isIn } from "../../../../../utils/array"
 import { getPortraitSrc } from "../../../../../utils/avatar"
 import { ItemDetailTooltip } from "../../../game/components/item-detail"
+import { getDescriptionConfig } from "../../utils/description-config"
 import { addIconsToDescription } from "../../utils/descriptions"
 import jsxTextContent, { cc } from "../../utils/jsx"
 import { GamePokemonDetailTooltip } from "../game/game-pokemon-detail"
@@ -64,18 +68,27 @@ export default function WikiAbility() {
   )
 
   const filteredAbilities = (Object.keys(Ability) as Ability[])
-    .filter(
-      (a) =>
-        a !== Ability.DEFAULT &&
-        (!searchQuery.trim() ||
-          jsxTextContent(
-            addIconsToDescription(
-              `${t(`ability.${a}`)} ${t(`ability_description.${a}`)}`
-            )
-          )
-            .toLowerCase()
-            .includes(searchQuery.trim().toLowerCase()))
-    )
+    .filter((a) => {
+      if (a === Ability.DEFAULT) return false
+      const trimmedQuery = searchQuery.trim()
+      if (!trimmedQuery) return true
+
+      const searchableText = jsxTextContent(
+        addIconsToDescription(
+          `${t(`ability.${a}`)} ${t(`ability_description.${a}`)}`,
+          { config: getDescriptionConfig(`ability_description.${a}`) }
+        )
+      ).toLowerCase()
+
+      // Split query by word separators (spaces, punctuation, etc.)
+      const tokens = trimmedQuery
+        .toLowerCase()
+        .split(/\W+/)
+        .filter((token) => token.length > 0)
+
+      // All tokens must match (AND logic)
+      return tokens.every((token) => searchableText.includes(token))
+    })
     .sort((a, b) => t(`ability.${a}`).localeCompare(t(`ability.${b}`)))
 
   const dynamicRowHeight = useDynamicRowHeight({
@@ -161,14 +174,43 @@ function AbilityRow({
           <div
             key={ability}
             className="my-box"
-            style={{ display: "flex", flexDirection: "column", gap: 5 }}
+            style={{ display: "flex", flexDirection: "column", gap: "0.25em" }}
           >
-            <div>
-              <h2>{t(`ability.${ability}`)}</h2>
-              <p>
-                {addIconsToDescription(t(`ability_description.${ability}`))}
-              </p>
-            </div>
+            <h2>{t(`ability.${ability}`)}</h2>
+            {(isIn(ZMoves, ability) || isIn(InimitableAbilities, ability)) && (
+              <div
+                style={{
+                  fontSize: "1rem",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.5em"
+                }}
+              >
+                {isIn(ZMoves, ability) && (
+                  <span
+                    className="description-icon"
+                    title={t(`wiki.abilities.zmove_description`)}
+                  >
+                    <img
+                      src={`assets/item/Z_RING.png`}
+                      width={40}
+                      height={40}
+                    />
+                    <span className="item-label">
+                      {t(`wiki.abilities.zmove`)}
+                    </span>
+                  </span>
+                )}
+                {InimitableAbilities.includes(ability) && (
+                  <span>{addIconsToDescription("INIMITABLE")}</span>
+                )}
+              </div>
+            )}
+            <p>
+              {addIconsToDescription(t(`ability_description.${ability}`), {
+                config: getDescriptionConfig(`ability_description.${ability}`)
+              })}
+            </p>
             <div>
               <ul>
                 {(pokemonsPerAbility[ability] ?? []).map((p) => (
@@ -191,7 +233,7 @@ function AbilityRow({
                     data-tooltip-content={tmPerAbility[ability]}
                   >
                     <img
-                      src={`assets/item/${TMsBronze.includes(tmPerAbility[ability]!) ? "TM_BRONZE" : TMsSilver.includes(tmPerAbility[ability]!) ? "TM" : "TM_GOLD"}.png`}
+                      src={`assets/item/${isIn(TMsBronze, tmPerAbility[ability]) ? "TM_BRONZE" : isIn(TMsSilver, tmPerAbility[ability]) ? "TM" : "TM_GOLD"}.png`}
                       className="item"
                     />
                   </li>

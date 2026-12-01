@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import {
   CRON_ELO_DECAY_DELAY,
+  ELO_DECAY_ENABLED,
   ELO_DECAY_LOST_PER_DAY,
   ELO_DECAY_NB_GAMES_REQUIRED,
   EloRankThreshold
@@ -49,7 +50,6 @@ export function EloTab() {
       const data: IGameRecord[] = await response.json()
       if (user?.uid !== uid) return // ignore response if uid changed in the meantime
 
-      console.log("Loaded game history page", page, data)
       setGameHistory(data)
     } catch (error) {
       console.error("Failed to load history:", error)
@@ -93,7 +93,9 @@ export function EloTab() {
         })}
       </p>
       <p style={{ whiteSpace: "pre-line" }}>
-        {isDecaying
+        {ELO_DECAY_ENABLED === false ?
+        t("profile.elo_tab.elo_decay_disabled")
+        : isDecaying
           ? t("profile.elo_tab.elo_decay_active")
           : t("profile.elo_tab.elo_decay_inactive", {
               time: new Date(

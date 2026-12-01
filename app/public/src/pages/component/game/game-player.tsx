@@ -1,6 +1,6 @@
 import { CircularProgressbarWithChildren } from "react-circular-progressbar"
+import ReactDOM from "react-dom"
 import { Tooltip } from "react-tooltip"
-
 import type { IPlayer } from "../../../../../types"
 import { getAvatarSrc } from "../../../../../utils/avatar"
 import { DEPTH } from "../../../game/depths"
@@ -15,6 +15,7 @@ export default function GamePlayer(props: {
   player: IPlayer
   click: (id: string) => void
   index: number
+  teamColor?: string
 }) {
   const spectatedPlayerId = useAppSelector(
     (state) => state.game.playerIdSpectated
@@ -43,18 +44,24 @@ export default function GamePlayer(props: {
         onClick={playerClick}
         data-tooltip-id={"detail-" + props.player.id}
       >
-        <CircularProgressbarWithChildren value={props.player.life} />
+        <CircularProgressbarWithChildren
+          value={props.player.life}
+          styles={{ path: { stroke: props.teamColor } }}
+        />
         <div className="my-container life-text">{props.player.life}</div>
       </div>
-      <Tooltip
-        id={"detail-" + props.player.id}
-        className="custom-theme-tooltip"
-        place="left"
-        data-tooltip-offset={{ left: 30, bottom: props.index === 0 ? 50 : 0 }}
-        style={{ zIndex: DEPTH.TOOLTIP }}
-      >
-        <GamePlayerDetail player={props.player} />
-      </Tooltip>
+      {ReactDOM.createPortal(
+        <Tooltip
+          id={"detail-" + props.player.id}
+          className="custom-theme-tooltip"
+          place="left"
+          data-tooltip-offset={{ left: 30, bottom: props.index === 0 ? 50 : 0 }}
+          style={{ zIndex: DEPTH.TOOLTIP }}
+        >
+          <GamePlayerDetail player={props.player} />
+        </Tooltip>,
+        document.body
+      )}
     </div>
   )
 }
