@@ -118,21 +118,21 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.DeepBreath,
     emote: AnimationType.Pose,
-    attackSprite: AttackSprite.WATER_RANGE,
+    attackSprite: AttackSprite.SQUIRTLE_RANGE,
     hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.WARTORTLE]: {
     attack: AnimationType.Ricochet,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
-    attackSprite: AttackSprite.WATER_RANGE,
+    attackSprite: AttackSprite.SQUIRTLE_RANGE,
     hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.BLASTOISE]: {
     attack: AnimationType.Ricochet,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
-    attackSprite: AttackSprite.WATER_RANGE,
+    attackSprite: AttackSprite.SQUIRTLE_RANGE,
     hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.GEODUDE]: {
@@ -160,21 +160,21 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Swing,
     emote: AnimationType.Appeal,
-    attackSprite: AttackSprite.WATER_RANGE,
+    attackSprite: AttackSprite.MARILL_RANGE,
     hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.MARILL]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Withdraw,
     emote: AnimationType.Shoot,
-    attackSprite: AttackSprite.WATER_RANGE,
+    attackSprite: AttackSprite.MARILL_RANGE,
     hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.AZUMARILL]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Twirl,
     emote: AnimationType.Shoot,
-    attackSprite: AttackSprite.WATER_RANGE,
+    attackSprite: AttackSprite.MARILL_RANGE,
     hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.ZUBAT]: {
@@ -203,21 +203,21 @@ export const PokemonAnimations: {
     attack: AnimationType.Emit,
     ability: AnimationType.Attack,
     emote: AnimationType.Shoot,
-    attackSprite: AttackSprite.ELECTRIC_RANGE,
+    attackSprite: AttackSprite.MAREEP_RANGE,
     hitSprite: HitSprite.ELECTRIC_HIT
   },
   [Pkm.FLAFFY]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Charge,
     emote: AnimationType.Pose,
-    attackSprite: AttackSprite.ELECTRIC_RANGE,
+    attackSprite: AttackSprite.MAREEP_RANGE,
     hitSprite: HitSprite.ELECTRIC_HIT
   },
   [Pkm.AMPHAROS]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Charge,
     emote: AnimationType.Shoot,
-    attackSprite: AttackSprite.ELECTRIC_RANGE,
+    attackSprite: AttackSprite.MAREEP_RANGE,
     hitSprite: HitSprite.ELECTRIC_HIT
   },
   [Pkm.CLEFFA]: {
