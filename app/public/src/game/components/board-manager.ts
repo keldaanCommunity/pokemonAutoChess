@@ -304,10 +304,7 @@ export default class BoardManager {
       this.addSmeargle(this.specialGameRule)
     }
 
-    if (this.gameMode !== GameMode.DOUBLE_UP) {
-      // we take the npc space for the trading platform in double up
-      this.updateNpcs()
-    }
+    this.updateNpcs()
 
     if (this.state.stageLevel in PVEStages && this.mode === BoardMode.PICK) {
       this.addPvePokemons(PVEStages[this.state.stageLevel], !phaseJustChanged)
@@ -798,7 +795,8 @@ export default class BoardManager {
 
   updateNpcs() {
     this.removeNPCs()
-    if (this.mode !== BoardMode.TOWN) {
+    if (this.mode !== BoardMode.TOWN && this.gameMode !== GameMode.DOUBLE_UP) {
+      // we take the npc space for the trading platform in double up
       this.player.atlasManager.unlockedNodes.forEach((nodeId) => {
         const node = AtlasTree.nodes[nodeId]
         if (node.type === "encounter") {
