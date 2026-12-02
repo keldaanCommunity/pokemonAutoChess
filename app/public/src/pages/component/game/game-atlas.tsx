@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react"
+import { STAGE_ATLAS_UNLOCKED } from "../../../../../config/game/atlas"
 import { DEPTH } from "../../../game/depths"
 import {
   selectConnectedPlayer,
@@ -20,6 +21,9 @@ function updateAtlasPosition() {
 
 export default function GameAtlas() {
   const atlasVisible = useAppSelector((state) => state.game.atlasVisible)
+  const atlasUnlocked = useAppSelector(
+    (state) => state.game.stageLevel >= STAGE_ATLAS_UNLOCKED
+  )
   const orbAvailable = useAppSelector(selectConnectionOrbAvailable)
   // alive, not life: game.tsx hides the orb when alive is false, so close with it
   const alive = useAppSelector((state) => selectConnectedPlayer(state)?.alive)
@@ -51,6 +55,8 @@ export default function GameAtlas() {
     handleResize()
     return () => window.removeEventListener("resize", handleResize)
   }, []) // Empty array ensures that effect is only run on mount
+
+  if (!atlasUnlocked) return null
 
   return (
     <div
