@@ -76,13 +76,18 @@ export function testAtlasNodeCondition(
 
 type AtlasNodeEffect = (player: Player, room: GameRoom) => void
 
-function setPlayerLife(player: Player, room: GameRoom, life: number) {
-  player.life = life
+function setPlayerLife(
+  player: Player,
+  room: GameRoom,
+  newLife: number,
+  preserveHigherHp = false
+) {
+  player.life = preserveHigherHp ? Math.max(player.life, newLife) : newLife
   if (room.state.gameMode !== GameMode.DOUBLE_UP) return
 
   const partner = room.state.players.get(player.doubleUpPartnerId)
   if (partner?.alive) {
-    partner.life = life
+    partner.life = preserveHigherHp ? Math.max(partner.life, newLife) : newLife
   }
 }
 
@@ -165,7 +170,7 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
   },
 
   regirock: (player, room) => {
-    setPlayerLife(player, room, max(100)(player.life + 15))
+    setPlayerLife(player, room, max(100)(player.life + 15), true)
   },
 
   munchlax: (player) => {
