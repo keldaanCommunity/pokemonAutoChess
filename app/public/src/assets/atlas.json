@@ -1,5 +1,5 @@
 {
-  "version": "7.0.0-beta.2026-11-30.0",
+  "version": "7.0.0-beta.2026-12-02.2",
   "packs": {
     "abilities": {
       "name": "abilities",
@@ -1512,7 +1512,7 @@
           "frames": 7
         },
         "WATER/hit": {
-          "frames": 4
+          "frames": 3
         },
         "WATER/melee": {
           "frames": 8

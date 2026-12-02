@@ -737,6 +737,7 @@ class GameContainer {
     y: number
     index: string
     amount: number
+    attackerOrientation?: Orientation
   }) {
     if (document.hidden) return // do not display heal when the tab is not focused
     if (preference("showDamageNumbers")) {

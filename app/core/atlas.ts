@@ -1,5 +1,9 @@
 ﻿import { SetSchema } from "@colyseus/schema"
-import { type AtlasNodeId, AtlasTree } from "../config/game/atlas"
+import {
+  type AtlasNodeId,
+  AtlasTree,
+  SPOINK_REROLLS_PER_EMERA
+} from "../config/game/atlas"
 import { getTreasureBoxReward } from "../config/game/town-encounters"
 import type Player from "../models/colyseus-models/player"
 import { PlayerChoice } from "../models/colyseus-models/player-choice"
@@ -250,7 +254,9 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
   },
 
   spoink: (player) => {
-    const freeEmera = Math.floor(player.gameStats.rerollCount / 80)
+    const freeEmera = Math.floor(
+      player.gameStats.rerollCount / SPOINK_REROLLS_PER_EMERA
+    )
     player.atlasManager.emera += freeEmera
   },
 

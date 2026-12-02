@@ -1,3 +1,4 @@
+import { Ability } from "../../types/enum/Ability"
 import { AttackType } from "../../types/enum/Game"
 import { calcAngleDegrees } from "../../utils/number"
 import type { Board } from "../board"
@@ -22,6 +23,7 @@ export class SurfStrategy extends AbilityStrategy {
 
     if (farthestCoordinate) {
       pokemon.broadcastAbility({
+        skill: Ability.SURF,
         targetX: farthestCoordinate.x,
         targetY: farthestCoordinate.y
       })

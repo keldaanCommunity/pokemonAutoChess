@@ -57,8 +57,7 @@ export function getCachedPortrait(
   return getPortraitSrc(index, pokemonCustom.shiny, pokemonCustom.emotion)
 }
 
-// drop every cached portrait base64; fired by the source game's destroy event. also called on game entry
-// because an abnormal exit (ROOM_DELETED / USER_BANNED) navigates away without destroying the game
+// drop every cached portrait base64; fired by the source game's destroy event, and on game entry
 export function clearPortraitBase64Cache() {
   portraitBase64Cache.clear()
   cacheSourceGame = null

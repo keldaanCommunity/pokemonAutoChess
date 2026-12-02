@@ -495,14 +495,28 @@ export default class BattleManager {
             pkm.targetX !== null &&
             pkm.targetY !== null
           ) {
-            const { delayBeforeShoot, travelTime } = getAttackTimings(pokemon)
+            let targetPokemon: PokemonSprite | undefined
+            for (const candidate of this.pokemonSprites.values()) {
+              if (
+                candidate.id !== pkm.id &&
+                candidate.positionX === pokemon.targetX &&
+                candidate.positionY === pokemon.targetY
+              ) {
+                targetPokemon = candidate
+                break
+              }
+            }
+            const { delayBeforeShoot, travelTime, attackDuration } =
+              getAttackTimings(pokemon)
             pkm.attackAnimation(
               pokemon.targetX,
               pokemon.targetY,
               delayBeforeShoot,
               travelTime,
+              attackDuration,
               undefined,
-              this.attackProjectiles
+              this.attackProjectiles,
+              targetPokemon
             )
           }
         }
@@ -1217,7 +1231,8 @@ export default class BattleManager {
     amount,
     type,
     index,
-    id
+    id,
+    attackerOrientation
   }: {
     x: number
     y: number
@@ -1225,6 +1240,7 @@ export default class BattleManager {
     type: AttackType
     index: string
     id: string
+    attackerOrientation?: Orientation
   }) {
     if (this.simulation?.id === id) {
       const coordinates = transformEntityCoordinates(x, y, this.flip)
@@ -1239,13 +1255,21 @@ export default class BattleManager {
       const textureKey = isEffectIcon ? `effect-${index}` : `portrait-${index}`
 
       this.displayTween(color, coordinates, textureKey, amount, isEffectIcon)
+      let hitPosition = { x: coordinates[0], y: coordinates[1] }
+      for (const pokemonSprite of this.pokemonSprites.values()) {
+        if (pokemonSprite.positionX === x && pokemonSprite.positionY === y) {
+          hitPosition = pokemonSprite.getBodyWorldCenter()
+          break
+        }
+      }
       displayHit(
         this.scene,
         PokemonAnimations[PkmByIndex[index]]?.hitSprite ??
           DEFAULT_POKEMON_ANIMATION_CONFIG.hitSprite,
-        coordinates[0],
-        coordinates[1],
-        this.flip
+        hitPosition.x,
+        hitPosition.y,
+        this.flip,
+        attackerOrientation
       )
     }
   }

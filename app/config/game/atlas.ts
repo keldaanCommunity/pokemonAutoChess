@@ -3,6 +3,7 @@ import { Item } from "../../types/enum/Item"
 import { TownEncounters } from "../../types/enum/TownEncounter"
 
 export const STAGE_ATLAS_UNLOCKED = 20
+export const SPOINK_REROLLS_PER_EMERA = 80
 
 const D = 19 // distance factor
 

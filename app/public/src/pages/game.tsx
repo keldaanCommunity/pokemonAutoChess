@@ -449,12 +449,19 @@ export default function Game() {
       videoBg.style.display = "none"
     }
 
+    const gameElement = container.current
+
     return () => {
       if (videoBg) {
         videoBg.play()
         videoBg.style.display = "block"
       }
       window.removeEventListener("popstate", confirmLeaveOnURLChange)
+      if (!gameElement?.isConnected) {
+        // a real unmount; StrictMode's dev remount keeps the element
+        getGameScene()?.music?.destroy()
+        gameContainer?.game?.destroy(true)
+      }
     }
   }, [])
 
@@ -485,8 +492,7 @@ export default function Game() {
   }, [])
 
   useEffect(() => {
-    // clear on entry: abnormal exits (ROOM_DELETED / USER_BANNED) navigate away without destroying the
-    // game, so the cache's destroy listener never fired for them
+    // clear on entry too, in case the last game's destroy never ran
     clearPortraitBase64Cache()
     const connect = () => {
       logger.debug("connecting to game")

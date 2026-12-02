@@ -4,8 +4,10 @@ import type MoveTo from "phaser4-rex-plugins/plugins/moveto"
 import type MoveToPlugin from "phaser4-rex-plugins/plugins/moveto-plugin"
 import pkg from "../../../../../package.json"
 import {
+  CELL_HEIGHT,
   CELL_VISUAL_HEIGHT,
   CELL_VISUAL_WIDTH,
+  CELL_WIDTH,
   getRegionTint,
   ItemStats
 } from "../../../../config"
@@ -62,6 +64,7 @@ import {
   getSpriteBodyOffsetDisplacement
 } from "../body-offset-displacement"
 import { DEPTH } from "../depths"
+import { getMeleeContactGap, getMeleeLungeOffset } from "../melee-lunge"
 import { isReplayRoom } from "../replay-room-id"
 import type { DebugScene } from "../scenes/debug-scene"
 import type GameScene from "../scenes/game-scene"
@@ -71,6 +74,7 @@ import {
   displayBoost
 } from "./abilities-animations"
 import { drawFourPointStar } from "./animations/helpers"
+import { createAutoAttackProjectile } from "./auto-attack-projectiles"
 import DraggableObject from "./draggable-object"
 import { EmoteBubble } from "./emote-bubble"
 import type { GameDialog } from "./game-dialog"
@@ -84,6 +88,8 @@ import {
 
 const spriteCountPerPokemon = new Map<string, number>()
 const STELLAR_PARTICLE_TEXTURE = "stellar-star-particle"
+const POKEMON_SHADOW_Y_OFFSET = 5
+const MELEE_LUNGE_IMPACT_HOLD = 40
 const animationTypes = new Map<string, AnimationType>(
   Object.values(AnimationType).map((type) => [type, type])
 )
@@ -246,7 +252,12 @@ export default class PokemonSprite extends DraggableObject {
 
     const hasShadow = PokemonAnimations[pokemon.name]?.noShadow !== true
     if (hasShadow) {
-      this.shadow = new GameObjects.Sprite(scene, 0, 5, textureIndex)
+      this.shadow = new GameObjects.Sprite(
+        scene,
+        0,
+        POKEMON_SHADOW_Y_OFFSET,
+        textureIndex
+      )
       this.shadow
         .setVisible(false)
         .setScale(2, 2)
@@ -359,6 +370,10 @@ export default class PokemonSprite extends DraggableObject {
 
   get positionY(): number {
     return this.pokemon.positionY
+  }
+
+  getBodyWorldCenter() {
+    return this.bodyContainer.getWorldTransformMatrix().transformPoint(0, 0)
   }
 
   lazyLoadAnimations(scene: GameScene | DebugScene): Promise<void> {
@@ -544,11 +559,44 @@ export default class PokemonSprite extends DraggableObject {
     targetY: number,
     delayBeforeShoot: number,
     travelTime: number,
+    attackDuration: number,
     onComplete?: () => void,
-    projectiles?: GameObjects.Group
+    projectiles?: GameObjects.Group,
+    targetPokemon?: PokemonSprite
   ) {
     const scene = this.scene
     const isRange = this.attackSprite.endsWith("/range")
+    if (!isRange) {
+      const targetIsLungingBack =
+        targetPokemon?.action === PokemonActionState.ATTACK &&
+        !targetPokemon.attackSprite.endsWith("/range") &&
+        targetPokemon.targetX === this.positionX &&
+        targetPokemon.targetY === this.positionY
+      const minimumTargetGap = targetPokemon
+        ? getMeleeContactGap(
+            { x: this.x, y: this.y },
+            { x: targetPokemon.x, y: targetPokemon.y },
+            {
+              width: this.sprite.displayWidth,
+              height: this.sprite.displayHeight
+            },
+            {
+              width: targetPokemon.sprite.displayWidth,
+              height: targetPokemon.sprite.displayHeight
+            }
+          )
+        : 0
+      this.playMeleeLunge(
+        targetX,
+        targetY,
+        delayBeforeShoot,
+        attackDuration,
+        minimumTargetGap,
+        targetIsLungingBack
+      )
+      onComplete?.()
+      return
+    }
     const startX = isRange ? this.positionX : targetX
     const startY = isRange ? this.positionY : targetY
     const LATENCY_COMPENSATION = 20
@@ -563,6 +611,54 @@ export default class PokemonSprite extends DraggableObject {
         attackSprite = AttackSprite.DRAGON_RANGE
         scale = [1.5, 1.5]
         tint = 0x80ff60
+      }
+
+      const coordinatesTarget = transformEntityCoordinates(
+        targetX,
+        targetY,
+        this.flip
+      )
+      const bodyCenter = isRange ? this.getBodyWorldCenter() : undefined
+      const customProjectile =
+        bodyCenter &&
+        createAutoAttackProjectile(
+          scene,
+          attackSprite,
+          bodyCenter.x,
+          bodyCenter.y,
+          coordinatesTarget[0],
+          coordinatesTarget[1]
+        )
+
+      if (customProjectile) {
+        projectiles?.add(customProjectile)
+        const projectileDuration = min(250)(travelTime)
+        let completionTimer: Phaser.Time.TimerEvent | undefined
+        scene.tweens.add({
+          targets: customProjectile,
+          x: coordinatesTarget[0] + randomBetween(-5, 5),
+          y: coordinatesTarget[1] + randomBetween(-5, 5),
+          ease: "Linear",
+          duration: projectileDuration,
+          delay: delayBeforeShoot - LATENCY_COMPENSATION,
+          onComplete: () => {
+            customProjectile.emit("impact")
+            completionTimer = scene.time.delayedCall(1000 / 60, () => {
+              if (!customProjectile.active) return
+              customProjectile.destroy()
+              onComplete?.()
+            })
+          },
+          onStop: () => {
+            completionTimer?.remove()
+            customProjectile.destroy()
+          },
+          onStart: () => {
+            customProjectile.setVisible(true)
+            customProjectile.emit("launch")
+          }
+        })
+        return
       }
 
       const projectile = scene.add.sprite(
@@ -656,6 +752,77 @@ export default class PokemonSprite extends DraggableObject {
           }
         })
       }
+    }
+  }
+
+  playMeleeLunge(
+    targetX: number,
+    targetY: number,
+    hitTime: number,
+    attackDuration: number,
+    minimumTargetGap = 0,
+    targetIsLungingBack = false
+  ) {
+    const visuals: {
+      target: GameObjects.Sprite
+      x: number
+      y: number
+    }[] = [{ target: this.sprite, x: 0, y: 0 }]
+    if (this.shadow) {
+      visuals.push({
+        target: this.shadow,
+        x: 0,
+        y: POKEMON_SHADOW_Y_OFFSET
+      })
+    }
+    for (const { target, x, y } of visuals) {
+      this.scene.tweens.killTweensOf(target)
+      target.setPosition(x, y)
+    }
+
+    const [targetScreenX, targetScreenY] = transformEntityCoordinates(
+      targetX,
+      targetY,
+      this.flip
+    )
+    const lunge = getMeleeLungeOffset(
+      { x: this.x, y: this.y },
+      { x: targetScreenX, y: targetScreenY },
+      Math.hypot(CELL_WIDTH / 2, CELL_HEIGHT / 2),
+      minimumTargetGap,
+      targetIsLungingBack
+    )
+    if (lunge.x === 0 && lunge.y === 0) return
+
+    const recoveryDuration = Math.max(1, attackDuration - hitTime)
+    const impactHoldDuration = Math.min(
+      MELEE_LUNGE_IMPACT_HOLD,
+      recoveryDuration / 2
+    )
+    for (const { target, x, y } of visuals) {
+      this.scene.tweens.chain({
+        targets: target,
+        tweens: [
+          {
+            x: x + lunge.x,
+            y: y + lunge.y,
+            duration: Math.max(1, hitTime),
+            ease: "Sine.easeOut"
+          },
+          {
+            x: x + lunge.x,
+            y: y + lunge.y,
+            duration: impactHoldDuration,
+            ease: "Linear"
+          },
+          {
+            x,
+            y,
+            duration: Math.max(1, recoveryDuration - impactHoldDuration),
+            ease: "Sine.easeIn"
+          }
+        ]
+      })
     }
   }
 

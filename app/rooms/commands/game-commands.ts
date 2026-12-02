@@ -22,7 +22,10 @@ import {
   TREASURE_BOX_LIFE_THRESHOLD,
   UNOWN_ENCOUNTER_CHANCE
 } from "../../config"
-import { STAGE_ATLAS_UNLOCKED } from "../../config/game/atlas"
+import {
+  SPOINK_REROLLS_PER_EMERA,
+  STAGE_ATLAS_UNLOCKED
+} from "../../config/game/atlas"
 import { EffectConfigs } from "../../config/game/effects"
 import { AbilityStrategies } from "../../core/abilities/abilities"
 import { castAbility } from "../../core/abilities/cast"
@@ -1066,7 +1069,7 @@ export class OnShopRerollCommand extends Command<GameRoom, string> {
       }
       this.state.shop.assignShop(player, true, this.state)
       if (
-        player.gameStats.rerollCount % 100 === 0 &&
+        player.gameStats.rerollCount % SPOINK_REROLLS_PER_EMERA === 0 &&
         player.atlasManager.unlockedNodes.has("spoink")
       ) {
         player.atlasManager.emera += 1

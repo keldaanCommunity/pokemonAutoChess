@@ -501,7 +501,8 @@ export function displayHit(
   hitSpriteTypes: HitSprite | HitSprite[],
   x: number,
   y: number,
-  _flip: boolean
+  flip: boolean,
+  attackerOrientation?: Orientation
 ) {
   const hitSpriteType = Array.isArray(hitSpriteTypes)
     ? pickRandomIn(hitSpriteTypes)
@@ -521,9 +522,17 @@ export function displayHit(
     return null
   }
 
+  let attackerOffsetX = 0
+  let attackerOffsetY = 0
+  if (attackerOrientation) {
+    const [directionX, directionY] = OrientationVector[attackerOrientation]
+    const biasDistance = (Math.random() * 6) / Math.hypot(directionX, directionY)
+    attackerOffsetX = -directionX * biasDistance
+    attackerOffsetY = (flip ? -directionY : directionY) * biasDistance
+  }
   const hitSprite = scene.add.sprite(
-    x + (Math.random() - 0.5) * 30,
-    y + (Math.random() - 0.5) * 30,
+    x + attackerOffsetX + (Math.random() - 0.5) * 30,
+    y + attackerOffsetY + (Math.random() - 0.5) * 30,
     "attacks",
     `${hitSpriteType}/000.png`
   )
