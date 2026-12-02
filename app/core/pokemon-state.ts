@@ -788,7 +788,8 @@ export default abstract class PokemonState {
             amount: Math.round(takenDamage),
             x: pokemon.positionX,
             y: pokemon.positionY,
-            id: pokemon.simulation.id
+            id: pokemon.simulation.id,
+            ...(attacker ? { attackerOrientation: attacker.orientation } : {})
           })
         }
       }
