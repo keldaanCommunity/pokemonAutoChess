@@ -15,7 +15,7 @@ for (const pkm of Object.values(Pkm)) {
 
   if (
     (pokemon.range === 1 && attackSprite.endsWith("/range")) ||
-    (pokemon.range > 2 && attackSprite.endsWith("/melee"))
+    (pokemon.range > 1 && attackSprite.endsWith("/melee"))
   ) {
     mismatches.push(`${pkm}: range ${pokemon.range} uses ${attackSprite}`)
   }
