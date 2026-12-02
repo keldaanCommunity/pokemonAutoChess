@@ -1613,7 +1613,7 @@ export const PassiveEffects: Partial<
           [Item.TINY_MUSHROOM]: 10,
           [Item.BIG_MUSHROOM]: 20,
           [Item.BALM_MUSHROOM]: 50,
-          [Item.NANAB_BERRY]: 50
+          [Item.NANAB_BERRY]: 20
         }
         if (pokemon.canEat) {
           pokemon.addMaxHP(hpGainedByDish[item])
