@@ -37,24 +37,20 @@ export class MagneticAbsorptionStrategy extends AbilityStrategy {
         )
         return distanceA - distanceB
       })
-    if (
-      emptyCellsAround.length > 0 &&
+    const destination = emptyCellsAround[0]
+    const shouldPull =
+      destination !== undefined &&
       distanceM(
         pokemon.positionX,
         pokemon.positionY,
         target.positionX,
         target.positionY
       ) > 1
-    ) {
-      const destination = emptyCellsAround[0]
+    if (shouldPull) {
       target.moveTo(destination.x, destination.y, board, true)
-      target.handleSpecialDamage(
-        damage,
-        board,
-        AttackType.SPECIAL,
-        pokemon,
-        crit
-      )
+    }
+    target.handleSpecialDamage(damage, board, AttackType.SPECIAL, pokemon, crit)
+    if (shouldPull) {
       target.cooldown = min(600)(target.cooldown)
     }
 
