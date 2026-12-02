@@ -350,7 +350,7 @@ export const AttackSpriteScale: {
   "FIGHTING/range": [2, 2],
   "FIGHTING/hit": [0.63, 0.63],
   "FIRE/melee": [1.5, 1.5],
-  "FIRE/range": [2, 2],
+  "FIRE/range": [1, 1],
   "FIRE/hit": [0.94, 0.94],
   "FLORA/range": [1.5, 1.5],
   "FLYING/melee": [1, 1],
