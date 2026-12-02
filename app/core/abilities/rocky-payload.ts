@@ -1,3 +1,4 @@
+import { Ability } from "../../types/enum/Ability"
 import { EffectEnum } from "../../types/enum/Effect"
 import { AttackType } from "../../types/enum/Game"
 import { distanceE } from "../../utils/distance"
@@ -87,6 +88,7 @@ export function rockyPayloadEffect({
       (duration * toBombDistance) / (toBombDistance + fromBombDistance)
     )
     pokemon.broadcastAbility({
+      skill: Ability.ROCKY_PAYLOAD,
       targetX: nearestEnemyInThePath.positionX,
       targetY: nearestEnemyInThePath.positionY,
       delay: dropDelay + 50
