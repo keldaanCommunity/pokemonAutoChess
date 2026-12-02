@@ -9,11 +9,7 @@ test("melee lunge covers 80% of the adjacent target gap", () => {
 })
 
 test("melee lunge follows diagonal screen-space target positions", () => {
-  const offset = getMeleeLungeOffset(
-    { x: 0, y: 0 },
-    { x: 96, y: -96 },
-    68
-  )
+  const offset = getMeleeLungeOffset({ x: 0, y: 0 }, { x: 96, y: -96 }, 68)
   assert.ok(Math.abs(offset.x - 38.4) < 1e-10)
   assert.ok(Math.abs(offset.y + 38.4) < 1e-10)
 })
@@ -36,18 +32,14 @@ test("melee contact gap follows both sprites' projected dimensions", () => {
         { x: 96, y: -96 },
         { width: 64, height: 64 },
         { width: 64, height: 64 }
-      ) - 64 * Math.SQRT2
+      ) -
+        64 * Math.SQRT2
     ) < 1e-10
   )
 })
 
 test("melee lunge stops at the target silhouette", () => {
-  const offset = getMeleeLungeOffset(
-    { x: 0, y: 0 },
-    { x: 96, y: 0 },
-    68,
-    64
-  )
+  const offset = getMeleeLungeOffset({ x: 0, y: 0 }, { x: 96, y: 0 }, 68, 64)
   assert.equal(offset.x, 32)
 })
 
@@ -71,8 +63,8 @@ test("melee lunge is capped for distant targets and ignores overlapping cells", 
   )
   assert.ok(Math.abs(distantOffset.x - 38.4) < 1e-10)
   assert.equal(distantOffset.y, 0)
-  assert.deepEqual(
-    getMeleeLungeOffset({ x: 0, y: 0 }, { x: 0, y: 0 }, 48),
-    { x: 0, y: 0 }
-  )
+  assert.deepEqual(getMeleeLungeOffset({ x: 0, y: 0 }, { x: 0, y: 0 }, 48), {
+    x: 0,
+    y: 0
+  })
 })

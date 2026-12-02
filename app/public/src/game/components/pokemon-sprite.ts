@@ -74,7 +74,10 @@ import {
   displayBoost
 } from "./abilities-animations"
 import { drawFourPointStar } from "./animations/helpers"
-import { createAutoAttackProjectile } from "./auto-attack-projectiles"
+import {
+  createAutoAttackProjectile,
+  getAutoAttackProjectileRotation
+} from "./auto-attack-projectiles"
 import DraggableObject from "./draggable-object"
 import { EmoteBubble } from "./emote-bubble"
 import type { GameDialog } from "./game-dialog"
@@ -661,9 +664,11 @@ export default class PokemonSprite extends DraggableObject {
         return
       }
 
+      const projectileStartX = coordinates[0]
+      const projectileStartY = coordinates[1] - 10
       const projectile = scene.add.sprite(
-        coordinates[0],
-        coordinates[1] - 10,
+        projectileStartX,
+        projectileStartY,
         "attacks",
         `${attackSprite}/000.png`
       )
@@ -674,6 +679,17 @@ export default class PokemonSprite extends DraggableObject {
         .setTint(tint)
         .setDepth(DEPTH.PROJECTILE)
         .setVisible(false)
+
+      const projectileRotation = getAutoAttackProjectileRotation(
+        attackSprite,
+        projectileStartX,
+        projectileStartY,
+        coordinatesTarget[0],
+        coordinatesTarget[1]
+      )
+      if (projectileRotation !== undefined) {
+        projectile.setRotation(projectileRotation)
+      }
 
       if (!isRange) {
         projectile.anims.play({
@@ -691,8 +707,11 @@ export default class PokemonSprite extends DraggableObject {
         if (!projectileAnimation) {
           throw new Error(`Missing attack animation: ${attackSprite}`)
         }
-        const projectileFrameRate =
-          projectileAnimation.getTotalFrames() / (projectileDuration / 1000)
+        const loopsAnimationUntilArrival =
+          attackSprite === AttackSprite.FIRE_RANGE
+        const projectileFrameRate = loopsAnimationUntilArrival
+          ? projectileAnimation.frameRate
+          : projectileAnimation.getTotalFrames() / (projectileDuration / 1000)
         const coordinatesTarget = transformEntityCoordinates(
           targetX,
           targetY,
@@ -736,6 +755,10 @@ export default class PokemonSprite extends DraggableObject {
           delay: delayBeforeShoot - LATENCY_COMPENSATION,
           onComplete: () => {
             projectileArrived = true
+            if (loopsAnimationUntilArrival) {
+              projectile.anims.stop()
+              animationCompleted = true
+            }
             completeIfReady()
           },
           onStop: () => {
@@ -747,7 +770,7 @@ export default class PokemonSprite extends DraggableObject {
             projectile.anims.play({
               key: attackSprite,
               frameRate: projectileFrameRate,
-              repeat: 0
+              repeat: loopsAnimationUntilArrival ? -1 : 0
             })
           }
         })

@@ -526,7 +526,8 @@ export function displayHit(
   let attackerOffsetY = 0
   if (attackerOrientation) {
     const [directionX, directionY] = OrientationVector[attackerOrientation]
-    const biasDistance = (Math.random() * 6) / Math.hypot(directionX, directionY)
+    const biasDistance =
+      (Math.random() * 6) / Math.hypot(directionX, directionY)
     attackerOffsetX = -directionX * biasDistance
     attackerOffsetY = (flip ? -directionY : directionY) * biasDistance
   }

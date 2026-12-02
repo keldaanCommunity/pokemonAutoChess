@@ -57,7 +57,10 @@ import { FUTURE_SIGHT_TIMING } from "../components/animations/future-sight-cast"
 import { GEOMANCY_DURATION } from "../components/animations/geomancy"
 import { MIST_BALL_RETURN_IMPACT_DURATION } from "../components/animations/mist-ball"
 import { STORED_POWER_TIMING } from "../components/animations/stored-power"
-import { createAutoAttackProjectile } from "../components/auto-attack-projectiles"
+import {
+  createAutoAttackProjectile,
+  getAutoAttackProjectileRotation
+} from "../components/auto-attack-projectiles"
 import LoadingManager from "../components/loading-manager"
 import {
   DEFAULT_POKEMON_ANIMATION_CONFIG,
@@ -860,12 +863,7 @@ export class DebugScene extends Phaser.Scene {
     const targetX = sprite.targetX ?? target.pokemon.positionX
     const targetY = sprite.targetY ?? target.pokemon.positionY
     if (!sprite.attackSprite.endsWith("/range")) {
-      sprite.playMeleeLunge(
-        targetX,
-        targetY,
-        delayBeforeShoot,
-        attackDuration
-      )
+      sprite.playMeleeLunge(targetX, targetY, delayBeforeShoot, attackDuration)
       this.time.delayedCall(Math.max(0, delayBeforeShoot - 20), () =>
         this.displayDamageTick(sprite)
       )
@@ -904,7 +902,9 @@ export class DebugScene extends Phaser.Scene {
         throw new Error(`Missing attack animation: ${attackSprite}`)
       }
       animationFrameRate =
-        animation.getTotalFrames() / (visualTravelTime / 1000)
+        attackSprite === AttackSprite.FIRE_RANGE
+          ? animation.frameRate
+          : animation.getTotalFrames() / (visualTravelTime / 1000)
     }
     const [boardStartX, boardStartY] = transformEntityCoordinates(
       ranged ? sprite.positionX : targetX,
@@ -922,6 +922,18 @@ export class DebugScene extends Phaser.Scene {
         .setTint(tint)
         .setDepth(DEPTH.PROJECTILE)
         .setVisible(false)
+    if (!customProjectile) {
+      const projectileRotation = getAutoAttackProjectileRotation(
+        attackSprite,
+        startX,
+        startY,
+        endX,
+        endY
+      )
+      if (projectileRotation !== undefined) {
+        effect.setRotation(projectileRotation)
+      }
+    }
     this.abilitiesVfxGroup?.add(effect)
     if (!ranged && "anims" in effect) {
       effect.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () =>
@@ -958,7 +970,7 @@ export class DebugScene extends Phaser.Scene {
             ? {
                 key: effect.animation,
                 frameRate: effect.animationFrameRate,
-                repeat: 0
+                repeat: effect.animation === AttackSprite.FIRE_RANGE ? -1 : 0
               }
             : effect.animation
         )
@@ -978,6 +990,12 @@ export class DebugScene extends Phaser.Scene {
     }
     if (progress >= 1 && !effect.hit) {
       effect.hit = true
+      if (
+        effect.animation === AttackSprite.FIRE_RANGE &&
+        "anims" in effect.sprite
+      ) {
+        effect.sprite.anims.stop()
+      }
     }
     if (
       effect.ranged &&
@@ -1080,8 +1098,8 @@ export class DebugScene extends Phaser.Scene {
         DEFAULT_POKEMON_ANIMATION_CONFIG.hitSprite,
       hitPosition.x,
       hitPosition.y,
-        target.flip,
-        caster.orientation
+      target.flip,
+      caster.orientation
     )
     this.damageTick = { popup, hit }
   }

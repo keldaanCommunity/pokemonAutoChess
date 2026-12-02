@@ -1,5 +1,5 @@
 {
-  "version": "7.0.0-beta.2026-12-02.2",
+  "version": "7.0.0-beta.2026-12-02.8",
   "packs": {
     "abilities": {
       "name": "abilities",
@@ -1375,13 +1375,14 @@
           "frames": 57
         },
         "FIRE/hit": {
-          "frames": 4
+          "frames": 12,
+          "fps": 30
         },
         "FIRE/melee": {
           "frames": 8
         },
         "FIRE/range": {
-          "frames": 31,
+          "frames": 4,
           "fps": 30,
           "repeat": 5
         },
