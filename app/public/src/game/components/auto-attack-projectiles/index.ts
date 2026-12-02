@@ -18,6 +18,19 @@ const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
   [AttackSprite.SQUIRTLE_RANGE]: drawSquirtleFamilyProjectile
 }
 
+export function getAutoAttackProjectileRotation(
+  attackSprite: AttackSprite,
+  startX: number,
+  startY: number,
+  targetX: number,
+  targetY: number
+): number | undefined {
+  if (attackSprite !== AttackSprite.FIRE_RANGE) return
+
+  // The flame trail points up when its rotation is zero, opposite its travel direction.
+  return Math.atan2(targetY - startY, targetX - startX) - Math.PI / 2
+}
+
 export function createAutoAttackProjectile(
   scene: Phaser.Scene,
   attackSprite: AttackSprite,
