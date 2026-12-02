@@ -165,7 +165,7 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
   },
 
   regirock: (player, room) => {
-    setPlayerLife(player, room, max(100)(player.life + 15))
+    setPlayerLife(player, room, player.life + 15)
   },
 
   munchlax: (player) => {
