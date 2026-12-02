@@ -7,7 +7,7 @@ export const ARMOR_FACTOR = 0.05
 export const DEFAULT_SPEED = 50
 export const DEFAULT_CRIT_CHANCE = 10
 export const DEFAULT_CRIT_POWER = 2
-export const BASE_PROJECTILE_SPEED = 3
+export const BASE_PROJECTILE_SPEED = 4 // below that, can reattack before previous projectile reaches target, see https://discord.com/channels/737230355039387749/1577789427948724285
 
 export const WeatherThreshold: { [weather in Weather]: number } = {
   [Weather.MISTY]: 8,
