@@ -10,7 +10,12 @@ import {
 } from "../../models/colyseus-models/pokemon"
 import PokemonFactory from "../../models/pokemon-factory"
 import { getPokemonData } from "../../models/precomputed/precomputed-pokemon-data"
-import { FossilStones, RemovableItems, Transfer } from "../../types"
+import {
+  DishesGoingToInventory,
+  FossilStones,
+  RemovableItems,
+  Transfer
+} from "../../types"
 import { EvolutionType } from "../../types/EvolutionRules"
 import { Ability } from "../../types/enum/Ability"
 import { EffectEnum } from "../../types/enum/Effect"
@@ -1596,6 +1601,26 @@ export const PassiveEffects: Partial<
       if (Berries.includes(item)) {
         pokemon.addMaxHP(SpecialBerries.includes(item) ? 45 : 15)
         removeFromArray(player.items, item)
+        return false
+      } else if (isIn(DishesGoingToInventory, item)) {
+        const hpGainedByDish: Record<
+          (typeof DishesGoingToInventory)[number],
+          number
+        > = {
+          [Item.TART_APPLE]: 15,
+          [Item.SWEET_APPLE]: 15,
+          [Item.SIRUPY_APPLE]: 15,
+          [Item.TINY_MUSHROOM]: 10,
+          [Item.BIG_MUSHROOM]: 20,
+          [Item.BALM_MUSHROOM]: 50,
+          [Item.NANAB_BERRY]: 50
+        }
+        if (pokemon.canEat) {
+          pokemon.addMaxHP(hpGainedByDish[item])
+          pokemon.dishes.add(item)
+          pokemon.action = PokemonActionState.EAT
+          removeFromArray(player.items, item)
+        }
         return false
       } else if (ConsumableItems.includes(item)) {
         pokemon.addMaxHP(30)
