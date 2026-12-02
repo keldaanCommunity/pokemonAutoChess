@@ -643,7 +643,9 @@ export default class PokemonSprite extends DraggableObject {
           bodyCenter.x,
           bodyCenter.y,
           projectileTargetX,
-          projectileTargetY
+          projectileTargetY,
+          coordinatesTarget[0],
+          coordinatesTarget[1]
         )
         let completionTimer: Phaser.Time.TimerEvent | undefined
         scene.tweens.add({
@@ -736,7 +738,9 @@ export default class PokemonSprite extends DraggableObject {
           projectileStartX,
           projectileStartY,
           projectileTargetX,
-          projectileTargetY
+          projectileTargetY,
+          coordinatesTarget[0],
+          coordinatesTarget[1]
         )
         const completeIfReady = () => {
           if (!projectileArrived || !animationCompleted || completionTimer) {

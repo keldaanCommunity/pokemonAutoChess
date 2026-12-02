@@ -27,6 +27,17 @@ test("projectile arc bends slightly upward in either horizontal direction", () =
   })
 })
 
+test("impact jitter does not flip the arc side on vertical shots", () => {
+  const leftJitter = createAutoAttackProjectileCurve(0, 0, -5, -100, 0, -100)
+  const rightJitter = createAutoAttackProjectileCurve(0, 0, 5, -100, 0, -100)
+  const leftOffset = leftJitter.x[1] - (leftJitter.x[0] + leftJitter.x[2]) / 2
+  const rightOffset =
+    rightJitter.x[1] - (rightJitter.x[0] + rightJitter.x[2]) / 2
+
+  assert.ok(leftOffset > 0)
+  assert.ok(rightOffset > 0)
+})
+
 test("projectile arc keeps the same relative height at short and long distances", () => {
   const oneCellCurve = createAutoAttackProjectileCurve(0, 0, 96, 0)
   const distantCurve = createAutoAttackProjectileCurve(0, 0, 1000, 0)
