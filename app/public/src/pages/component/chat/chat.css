@@ -146,11 +146,11 @@
   box-shadow: 2px 2px #00000060;
 }
 
-.chat-emote-menu li img.locked {
+.chat-emote-menu li .locked img {
   filter: grayscale(1) contrast(0.5);
 }
 
-.chat-emote-menu li img:not(.locked) {
+.chat-emote-menu li img:not(.locked img) {
   cursor: var(--cursor-hover);
 }
 
