@@ -811,11 +811,13 @@ const cancelCookWhenHatUnequippedEffect = new OnItemUnequippedEffect(
         if (isIn(DishesGoingToInventory, dish) && player.items.includes(dish)) {
           removeFromArray(player.items, dish)
         } else {
-          const pokemonsEating = schemaValues(player.board).filter((pkm) =>
-            pkm.dishes.has(dish)
+          const pokemonsEating = schemaValues(player.board).filter(
+            (pkm) => pkm.dishes.has(dish) || pkm.items.has(dish)
           )
-          for (const pkm of pokemonsEating) {
+          if (pokemonsEating.length > 0) {
+            const pkm = pokemonsEating[0]
             pkm.dishes.delete(dish)
+            pkm.items.delete(dish)
             pkm.action =
               pkm.dishes.size > 0
                 ? PokemonActionState.EAT
