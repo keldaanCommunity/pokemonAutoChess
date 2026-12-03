@@ -31,6 +31,7 @@ export default function AfterGame() {
   const [toLobby, setToLobby] = useState<boolean>(false)
   const [toAuth, setToAuth] = useState<boolean>(false)
   const endMusic = useRef<HTMLAudioElement | null>(null)
+  const endMusicTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     const reconnect = async () => {
@@ -97,9 +98,12 @@ export default function AfterGame() {
               : DungeonMusic.IN_THE_HANDS_OF_FATE
           endMusic.current = new Audio(`assets/musics/ogg/${music}.ogg`)
           endMusic.current.volume = preference("musicVolume") / 300
-          jingle?.addEventListener("ended", () =>
-            setTimeout(() => endMusic.current?.play(), 1000)
-          )
+          jingle?.addEventListener("ended", () => {
+            endMusicTimeout.current = setTimeout(
+              () => endMusic.current?.play(),
+              1000
+            )
+          })
         }
       })
       $state.listen("eligibleToELO", (value, previousValue) => {
@@ -118,9 +122,18 @@ export default function AfterGame() {
     }
 
     return () => {
-      endMusic.current?.pause()
+      if (endMusicTimeout.current) {
+        clearTimeout(endMusicTimeout.current)
+        endMusicTimeout.current = null
+      }
+      if (endMusic.current) {
+        endMusic.current.pause()
+        endMusic.current.src = ""
+        endMusic.current.load()
+        endMusic.current = null
+      }
     }
-  })
+  }, [])
 
   if (toLobby) {
     return <Navigate to="/lobby" />
