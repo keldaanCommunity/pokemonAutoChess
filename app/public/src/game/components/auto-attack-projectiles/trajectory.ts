@@ -71,3 +71,27 @@ export function getAutoAttackProjectilePosition(
       curve.y[2] * targetWeight
   }
 }
+
+export function getAutoAttackProjectileTangentAngle(
+  curve: AutoAttackProjectileCurve,
+  progress: number
+) {
+  const t = Math.max(0, Math.min(1, progress))
+  const inverseT = 1 - t
+  const tangentX =
+    2 * inverseT * (curve.x[1] - curve.x[0]) + 2 * t * (curve.x[2] - curve.x[1])
+  const tangentY =
+    2 * inverseT * (curve.y[1] - curve.y[0]) + 2 * t * (curve.y[2] - curve.y[1])
+
+  return Math.atan2(tangentY, tangentX)
+}
+
+export function getAutoAttackProjectileRotationRange(
+  curve: AutoAttackProjectileCurve
+) {
+  const start = getAutoAttackProjectileTangentAngle(curve, 0)
+  const end = getAutoAttackProjectileTangentAngle(curve, 1)
+  const delta = Math.atan2(Math.sin(end - start), Math.cos(end - start))
+
+  return { start, end: start + delta }
+}

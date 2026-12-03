@@ -1,105 +1,66 @@
+import type Phaser from "phaser"
 import type { GameObjects } from "phaser"
-import Phaser from "phaser"
 
 export function drawMareepFamilyProjectile(
   projectile: GameObjects.Graphics,
   container: GameObjects.Container,
   scene: Phaser.Scene
 ) {
-  const getWoolShapePoints = (coordinates: [number, number][]) => {
-    const [start, ...points] = coordinates
-    return new Phaser.Curves.Path(start[0], start[1])
-      .splineTo(points.map(([x, y]) => new Phaser.Math.Vector2(x, y)))
-      .closePath()
-      .getPoints(8)
-  }
-  const insetWoolShape = (
-    points: Phaser.Math.Vector2[],
-    scaleX: number,
-    scaleY: number,
-    centerX: number
-  ) =>
-    points.map(
-      ({ x, y }) =>
-        new Phaser.Math.Vector2(centerX + (x - centerX) * scaleX, y * scaleY)
-    )
-
-  const woolTail = scene.add.container(-13, 0)
+  const electricTail = scene.add.container(-13, 0)
   const tail = scene.add.graphics()
-  const tailPoints = getWoolShapePoints([
-    [2, -2.5],
-    [0, -5],
-    [-4, -6],
-    [-8, -5],
-    [-12, -5.5],
-    [-17, -3],
-    [-21, 0],
-    [-17, 3],
-    [-12, 5.5],
-    [-8, 5],
-    [-4, 6],
-    [0, 5],
-    [2, 2.5]
-  ])
-  tail.fillStyle(0x111111, 1)
-  tail.fillPoints(tailPoints, true)
-  tail.fillStyle(0xd9a951, 1)
-  tail.fillPoints(insetWoolShape(tailPoints, 0.92, 0.76, -7), true)
-  tail.fillStyle(0xffefd1, 1)
-  tail.fillPoints(insetWoolShape(tailPoints, 0.84, 0.58, -7), true)
-  woolTail.add(tail)
-  container.add(woolTail)
+  const drawElectricArc = () => {
+    tail.beginPath()
+    tail.moveTo(11, 0)
+    tail.lineTo(6, -2)
+    tail.lineTo(3, 1)
+    tail.lineTo(-2, -4)
+    tail.lineTo(-7, 1)
+    tail.lineTo(-12, -1)
+    tail.lineTo(-18, 4)
+    tail.strokePath()
+  }
+  tail.lineStyle(3.4, 0x9c5e1c, 0.9)
+  drawElectricArc()
+  tail.lineStyle(2.1, 0xffb833, 1)
+  drawElectricArc()
+  tail.lineStyle(0.9, 0xfff5c2, 0.95)
+  drawElectricArc()
 
-  const woolBall = scene.add.container(-2, 0)
-  const wool = scene.add.graphics()
-  const woolPoints = getWoolShapePoints([
-    [-13, 0],
-    [-12, -4],
-    [-9, -7],
-    [-6, -8],
-    [-4, -11],
-    [0, -10],
-    [2, -8],
-    [5, -7],
-    [7, -4],
-    [7, 0],
-    [5, 4],
-    [2, 7],
-    [-2, 8],
-    [-6, 7],
-    [-9, 5],
-    [-12, 3]
-  ])
-  wool.fillStyle(0x111111, 1)
-  wool.fillPoints(woolPoints, true)
-  wool.fillStyle(0xd9a951, 1)
-  wool.fillPoints(insetWoolShape(woolPoints, 0.92, 0.86, -3), true)
-  wool.fillStyle(0xffefd1, 1)
-  wool.fillPoints(insetWoolShape(woolPoints, 0.84, 0.72, -3), true)
-  wool.fillStyle(0xffffff, 0.75)
-  wool.fillCircle(-5, -5, 2)
-  wool.fillCircle(0, -7, 1.5)
-  woolBall.add(wool)
+  tail.lineStyle(1.4, 0xffe27a, 0.95)
+  tail.beginPath()
+  tail.moveTo(2, -6)
+  tail.lineTo(-2, -10)
+  tail.lineTo(-1, -6)
+  tail.strokePath()
+  tail.beginPath()
+  tail.moveTo(-8, 6)
+  tail.lineTo(-13, 10)
+  tail.lineTo(-11, 6)
+  tail.strokePath()
+  electricTail.add(tail)
+  container.add(electricTail)
+
+  const lightOrb = scene.add.container(-2, 0)
 
   const glow = scene.add.graphics().setPosition(7, 0).setAlpha(0.35)
   glow.fillStyle(0xffc948, 0.8)
   glow.fillCircle(0, 0, 10)
-  woolBall.add(glow)
+  lightOrb.add(glow)
 
   const bulb = scene.add.graphics().setPosition(7, 0)
   bulb.fillStyle(0x111111, 1)
   bulb.fillCircle(0, 0, 8.5)
-  bulb.fillStyle(0x9c5e1c, 0.95)
+  bulb.fillStyle(0xa64636, 0.95)
   bulb.fillCircle(0, 0, 7.5)
   bulb.fillStyle(0xffbd36, 1)
   bulb.fillCircle(0, 0, 6.5)
   bulb.fillStyle(0xffffff, 0.95)
   bulb.fillCircle(-2, -3, 1.8)
-  woolBall.add(bulb)
-  container.add(woolBall)
+  lightOrb.add(bulb)
+  container.add(lightOrb)
 
-  const woolTween = scene.tweens.add({
-    targets: woolBall,
+  const lightOrbTween = scene.tweens.add({
+    targets: lightOrb,
     y: -1.5,
     rotation: -0.05,
     duration: 300,
@@ -108,10 +69,10 @@ export function drawMareepFamilyProjectile(
     yoyo: true,
     paused: true
   })
-  const woolTailTween = scene.tweens.add({
-    targets: woolTail,
-    y: -1.2,
-    rotation: -0.07,
+  const electricTailTween = scene.tweens.add({
+    targets: electricTail,
+    y: -0.8,
+    rotation: -0.025,
     duration: 380,
     ease: "Sine.easeInOut",
     repeat: -1,
@@ -129,7 +90,7 @@ export function drawMareepFamilyProjectile(
     paused: true
   })
 
-  const animationTweens = [woolTween, woolTailTween, glowTween]
+  const animationTweens = [lightOrbTween, electricTailTween, glowTween]
   const stopAnimation = () => animationTweens.forEach((tween) => tween.stop())
   container.once("launch", () =>
     animationTweens.forEach((tween) => tween.play())
