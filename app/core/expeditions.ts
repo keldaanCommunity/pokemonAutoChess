@@ -1,10 +1,14 @@
 import { t } from "i18next"
-import { getBaseAltForm, RegionDetails, SynergyTriggers } from "../config"
+import {
+  getBaseAltForm,
+  RegionDetails,
+  SynergyTiersThresholds
+} from "../config"
 import { precomputedPokemons } from "../models/precomputed/precomputed-pokemons"
 import {
+  AtlasItems,
   CraftableItemsNoScarves,
   Item,
-  ShinyItems,
   SynergyItemsNoSpecial,
   SynergyStones
 } from "../types"
@@ -123,7 +127,7 @@ export function getExpeditionLabel(expedition: Expedition): string {
         maxTrueDamage: t(`game_stats.true_damage_dealt`),
         maxShield: t(`game_stats.shield_given`),
         maxHeal: t(`game_stats.hp_healed`),
-        maxWinStreak: t(`streak`)
+        maxWinStreak: t(`shop.streak`)
       }
       return t(`expeditions.BATTLE_DESCRIPTION`, {
         ...data,
@@ -201,8 +205,9 @@ export function getExpeditionData(
         (s) => s !== Synergy.BABY
       )
       const synergy = regionSynergies[expedition.hash % regionSynergies.length]
-      const synergyTriggers = SynergyTriggers[synergy]
-      const level = synergyTriggers[max(synergyTriggers.length - 1)(rankIndex)]
+      const synergyThresholds = SynergyTiersThresholds[synergy]
+      const level =
+        synergyThresholds[max(synergyThresholds.length - 1)(rankIndex)]
       return {
         region,
         synergy,
@@ -322,7 +327,7 @@ export function getExpeditionData(
           Item.SUN_STONE
         ],
         [ExpeditionRank.A]: SynergyStones,
-        [ExpeditionRank.S]: ShinyItems
+        [ExpeditionRank.S]: AtlasItems
       }
       const quantityPerRank: Record<ExpeditionRank, number> = {
         [ExpeditionRank.E]: 1,

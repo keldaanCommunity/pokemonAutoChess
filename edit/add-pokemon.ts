@@ -23,6 +23,7 @@ import {
 import { logger } from "../app/utils/logger"
 import { mapToObj, objToMap } from "../app/utils/map"
 import { expandHomeDir } from "../app/utils/path"
+import { spriteVariantPath, writeBodyOffsets } from "./sprite-offsets"
 
 gracefulFs.gracefulify(fs)
 
@@ -157,6 +158,10 @@ class SpriteSheetProcessor {
   private missingPokemonLog = ""
   private mapName = new Map<string, string>()
   private pkmIndexes = ["0000"]
+  private generatedAnimations = new Map<
+    string,
+    Map<string, { columns: number; rows: number }>
+  >()
 
   constructor() {
     this.mapName.set("0000", "missingno")
@@ -275,15 +280,13 @@ class SpriteSheetProcessor {
   }
 
   async splitIndex(spriteCollabPath: string, index: string) {
-    const pathIndex = index.replaceAll("-", "/")
-    const split = pathIndex.split("/")
-
-    const shinyPad =
-      split.length === 1
-        ? `${pathIndex}/0000/0001`
-        : split.length === 2
-          ? `${pathIndex}/0001`
-          : [...split.slice(0, 2), "0001", ...split.slice(3)].join("/")
+    const generatedAnimations = new Map<
+      string,
+      { columns: number; rows: number }
+    >()
+    this.generatedAnimations.set(index, generatedAnimations)
+    const pathIndex = spriteVariantPath(index, false)
+    const shinyPad = spriteVariantPath(index, true)
     const conf =
       PokemonAnimations[this.mapName.get(index) as Pkm] ??
       DEFAULT_POKEMON_ANIMATION_CONFIG
@@ -373,52 +376,79 @@ class SpriteSheetProcessor {
                 const frameWidth = metadata?.FrameWidth
 
                 if (frameWidth && frameHeight) {
+                  if (
+                    !Number.isInteger(frameWidth) ||
+                    !Number.isInteger(frameHeight) ||
+                    frameWidth < 0 ||
+                    frameHeight < 0
+                  ) {
+                    throw new Error(`Invalid frame dimensions for ${imgPath}`)
+                  }
                   const width = img.width / frameWidth
                   const height = img.height / frameHeight
+                  if (!Number.isInteger(width) || !Number.isInteger(height)) {
+                    throw new Error(`Invalid frame grid for ${imgPath}`)
+                  }
+
+                  if (anim === SpriteType.SHADOW) {
+                    const shadow = Number(xmlData.AnimData.ShadowSize)
+                    if (shadow === 0) {
+                      this.removeRed(img)
+                      this.removeBlue(img)
+                    } else if (shadow === 1) {
+                      this.removeBlue(img)
+                    }
+                    img.scan(
+                      0,
+                      0,
+                      img.bitmap.width,
+                      img.bitmap.height,
+                      (x: number, y: number, idx: number) => {
+                        if (img.bitmap.data[idx + 3] !== 0) {
+                          img.bitmap.data[idx] = 0
+                          img.bitmap.data[idx + 1] = 0
+                          img.bitmap.data[idx + 2] = 0
+                        }
+                      }
+                    )
+                  }
+
                   for (let x = 0; x < width; x++) {
                     for (let y = 0; y < height; y++) {
-                      const cropImg = img.clone()
-
-                      if (anim === SpriteType.SHADOW) {
-                        const shadow = Number(xmlData.AnimData.ShadowSize)
-                        if (shadow === 0) {
-                          this.removeRed(cropImg)
-                          this.removeBlue(cropImg)
-                        } else if (shadow === 1) {
-                          this.removeBlue(cropImg)
-                        }
-                        // transform to black
-                        cropImg.scan(
-                          0,
-                          0,
-                          cropImg.bitmap.width,
-                          cropImg.bitmap.height,
-                          (x: number, y: number, idx: number) => {
-                            if (cropImg.bitmap.data[idx + 3] !== 0) {
-                              cropImg.bitmap.data[idx] = 0
-                              cropImg.bitmap.data[idx + 1] = 0
-                              cropImg.bitmap.data[idx + 2] = 0
-                            }
-                          }
+                      const cropImg = new Jimp({
+                        width: frameWidth,
+                        height: frameHeight
+                      })
+                      for (let row = 0; row < frameHeight; row++) {
+                        const sourceStart =
+                          ((y * frameHeight + row) * img.width +
+                            x * frameWidth) *
+                          4
+                        img.bitmap.data.copy(
+                          cropImg.bitmap.data,
+                          row * frameWidth * 4,
+                          sourceStart,
+                          sourceStart + frameWidth * 4
                         )
                       }
 
-                      cropImg.crop({
-                        x: x * frameWidth,
-                        y: y * frameHeight,
-                        w: frameWidth,
-                        h: frameHeight
-                      })
-
-                      await ensureDir(
-                        `split/${index}/${shiny}/${action}/${anim}/${y}`
-                      )
+                      if (x === 0) {
+                        await ensureDir(
+                          `split/${index}/${shiny}/${action}/${anim}/${y}`
+                        )
+                      }
                       await cropImg.write(
                         `split/${index}/${shiny}/${action}/${anim}/${y}/${this.zeroPadToFour(
                           x
                         )}.png`
                       )
                     }
+                  }
+                  if (anim === SpriteType.ANIM) {
+                    generatedAnimations.set(`${shiny}/${action}/${anim}`, {
+                      columns: width,
+                      rows: height
+                    })
                   }
                 }
               }
@@ -441,6 +471,25 @@ class SpriteSheetProcessor {
         this.missingPokemonLog += `${this.mapName.get(index)},${pad}/AnimData.xml\n`
       }
     }
+  }
+
+  isFreshAnimationFrame(index: string, frameName: string): boolean {
+    const [tint, action, type, direction, frame, ...extra] =
+      frameName.split("/")
+    if (
+      type !== SpriteType.ANIM ||
+      !/^\d+$/.test(direction ?? "") ||
+      !/^\d+$/.test(frame ?? "") ||
+      extra.length
+    ) {
+      return false
+    }
+    const grid = this.generatedAnimations
+      .get(index)
+      ?.get(`${tint}/${action}/${type}`)
+    return (
+      !!grid && Number(direction) < grid.rows && Number(frame) < grid.columns
+    )
   }
 
   async splitAll(spriteCollabPath: string) {
@@ -471,15 +520,11 @@ class SpriteSheetProcessor {
  * Minify the sheet data by removing metadata and updating index list
  */
 function minifySheet(id: string) {
-  try {
-    logger.debug(`Minifying sheet for ${formatPokemonName(id)}...`)
-    const buffer = fs.readFileSync(`sheets/${id}.json`)
-    const json = JSON.parse(buffer.toString())
-    delete json.meta
-    fs.writeFileSync(`sheets/${id}.json`, JSON.stringify(json, null, 0))
-  } catch (error) {
-    logger.error("error minifying sheet id#", id, error)
-  }
+  logger.debug(`Minifying sheet for ${formatPokemonName(id)}...`)
+  const buffer = fs.readFileSync(`sheets/${id}.json`)
+  const json = JSON.parse(buffer.toString())
+  delete json.meta
+  fs.writeFileSync(`sheets/${id}.json`, JSON.stringify(json, null, 0))
 }
 
 /**
@@ -511,24 +556,20 @@ function moveFiles(spriteCollabPath: string, pkmIndex: string) {
 }
 
 function moveSheet(pkmIndex: string) {
-  try {
-    fse.copySync(
-      `sheets/${pkmIndex}.json`,
-      `../app/public/src/assets/pokemons/${pkmIndex}.json`,
-      {
-        overwrite: true
-      }
-    )
-    fse.copySync(
-      `sheets/${pkmIndex}.png`,
-      `../app/public/src/assets/pokemons/${pkmIndex}.png`,
-      {
-        overwrite: true
-      }
-    )
-  } catch (err) {
-    logger.warn(`Sheet not found for ${pkmIndex}`)
-  }
+  fse.copySync(
+    `sheets/${pkmIndex}.json`,
+    `../app/public/src/assets/pokemons/${pkmIndex}.json`,
+    {
+      overwrite: true
+    }
+  )
+  fse.copySync(
+    `sheets/${pkmIndex}.png`,
+    `../app/public/src/assets/pokemons/${pkmIndex}.png`,
+    {
+      overwrite: true
+    }
+  )
 }
 
 function movePortrait(spriteCollabPath: string, pkmIndex: string) {
@@ -688,8 +729,7 @@ async function runTexturePackerForAll() {
   const availableIndices = getAvailablePokemonIndices()
 
   if (availableIndices.length === 0) {
-    logger.warn("No Pokemon found in split directory")
-    return
+    throw new Error("No Pokemon found in split directory")
   }
 
   logger.info(
@@ -703,12 +743,13 @@ async function runTexturePackerForAll() {
     )
     await runTexturePacker(index)
   }
+  return availableIndices
 }
 
 /**
  * Minify all sheets in sheets directory
  */
-function minifyAllSheets() {
+function minifyAllSheets(packedIndices?: string[]) {
   try {
     const sheetsDir = "./sheets"
     if (!fs.existsSync(sheetsDir)) {
@@ -716,15 +757,17 @@ function minifyAllSheets() {
       return
     }
 
-    const jsonFiles = fs
-      .readdirSync(sheetsDir)
-      .filter(
-        (file) =>
-          file.endsWith(".json") &&
-          file !== "durations.json" &&
-          file !== "delays.json"
-      )
-      .map((file) => file.replace(".json", ""))
+    const jsonFiles =
+      packedIndices ??
+      fs
+        .readdirSync(sheetsDir)
+        .filter(
+          (file) =>
+            file.endsWith(".json") &&
+            file !== "durations.json" &&
+            file !== "delays.json"
+        )
+        .map((file) => file.replace(".json", ""))
 
     logger.info(`Found ${jsonFiles.length} sheets to minify`)
 
@@ -742,7 +785,7 @@ function minifyAllSheets() {
 /**
  * Move all files to assets (for all Pokemon)
  */
-function moveAllFiles(spriteCollabPath: string) {
+function moveAllFiles(spriteCollabPath: string, packedIndices: Set<string>) {
   // Copy global files
   const creditsName = fs.readFileSync(
     expandHomeDir(`${spriteCollabPath}/credit_names.txt`)
@@ -763,13 +806,46 @@ function moveAllFiles(spriteCollabPath: string) {
 
   // Move all individual Pokemon files
   Object.values(PkmIndex).forEach((index) => {
-    moveSheet(index)
+    if (packedIndices.has(index)) moveSheet(index)
+    else
+      logger.warn(`No freshly packed sheet for ${index}; existing atlas kept`)
     movePortrait(spriteCollabPath, index)
   })
 
   logger.debug(
     `All sheets and portraits moved for ${Object.values(PkmIndex).length} Pokemon.`
   )
+}
+
+async function generateBodyOffsets(
+  spriteCollabPath: string,
+  index: string,
+  splitter: SpriteSheetProcessor
+) {
+  const report = await writeBodyOffsets(
+    expandHomeDir(spriteCollabPath),
+    index,
+    `sheets/${index}.json`,
+    (frameName) => splitter.isFreshAnimationFrame(index, frameName)
+  )
+  if (report.staleFrames) {
+    logger.warn(
+      `${index}: omitted offsets for ${report.staleFrames} atlas frames not regenerated in this run`
+    )
+    logger.warn(`${index}: examples: ${report.staleExamples.join(", ")}`)
+  }
+  if (report.emptyFrames) {
+    logger.info(
+      `${index}: ${report.emptyFrames} empty frames have no body offset`
+    )
+  }
+  for (const issue of report.unavailableImages) {
+    logger.error(
+      `${index}: cannot read body offsets at ${issue.path}`,
+      issue.error
+    )
+  }
+  return report
 }
 
 /**
@@ -824,6 +900,11 @@ async function main() {
       // Step 3: Minify generated files
       logger.info("Step 3/5: Minifying sheets...")
       minifySheet(indexToAdd)
+      const offsetReport = await generateBodyOffsets(
+        spriteCollabPath,
+        indexToAdd,
+        splitter
+      )
 
       // Step 4: Move files to assets
       logger.info("Step 4/5: Moving files to assets...")
@@ -837,9 +918,20 @@ async function main() {
         `${indexToAdd}${shinyPad}`
       ])
 
-      logger.info(
-        `✅ Process completed successfully! ${formatPokemonName(indexToAdd)} has been added to the game assets.`
-      )
+      if (offsetReport.unavailableImages.length) {
+        logger.error(
+          `Process completed with ${offsetReport.unavailableImages.length} unreadable offset images; ${offsetReport.unavailableFrames} frames have no body offset.`
+        )
+        process.exitCode = 1
+      } else if (offsetReport.staleFrames) {
+        logger.warn(
+          `Process completed with ${offsetReport.staleFrames} old frames without body offsets.`
+        )
+      } else {
+        logger.info(
+          `✅ Process completed successfully! ${formatPokemonName(indexToAdd)} has been added to the game assets.`
+        )
+      }
     } else {
       // Process all Pokemon
       logger.info("Processing ALL Pokemon")
@@ -857,23 +949,47 @@ async function main() {
 
       // Step 2: Run TexturePacker for all
       logger.info("Step 2/5: Running TexturePacker for all Pokemon...")
-      await runTexturePackerForAll()
+      const packedIndices = await runTexturePackerForAll()
 
       // Step 3: Minify all generated files
       logger.info("Step 3/5: Minifying all sheets...")
-      minifyAllSheets()
+      minifyAllSheets(packedIndices)
+      let offsetErrors = 0
+      let unavailableFrames = 0
+      let staleFrames = 0
+      for (const index of packedIndices) {
+        const report = await generateBodyOffsets(
+          spriteCollabPath,
+          index,
+          splitter
+        )
+        offsetErrors += report.unavailableImages.length
+        unavailableFrames += report.unavailableFrames
+        staleFrames += report.staleFrames
+      }
 
       // Step 4: Move all files to assets
       logger.info("Step 4/5: Moving all files to assets...")
-      moveAllFiles(spriteCollabPath)
+      moveAllFiles(spriteCollabPath, new Set(packedIndices))
 
       // Step 5: Updating emotions available and credits for all Pokemon
       logger.info("Step 5/5: Updating emotions and credits for all Pokemon...")
       updateEmotionsAndCredits(spriteCollabPath)
 
-      logger.info(
-        "✅ Process completed successfully! All Pokemon have been processed and added to the game assets."
-      )
+      if (offsetErrors) {
+        logger.error(
+          `Process completed with ${offsetErrors} unreadable offset images; ${unavailableFrames} frames have no body offset. ${staleFrames} old frames were also omitted.`
+        )
+        process.exitCode = 1
+      } else if (staleFrames) {
+        logger.warn(
+          `Process completed with ${staleFrames} old frames without body offsets.`
+        )
+      } else {
+        logger.info(
+          "✅ Process completed successfully! All Pokemon have been processed and added to the game assets."
+        )
+      }
     }
   } catch (error) {
     logger.error("❌ Process failed:", error)

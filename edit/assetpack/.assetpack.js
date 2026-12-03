@@ -129,7 +129,12 @@ function texturePackAtlas() {
       walk(tree)
 
       //fs.writeJSONSync("tree.json", tree)
-      fs.writeJSONSync(atlasPath, atlas)
+      fs.writeJSONSync(atlasPath, atlas, { spaces: 2 })
+      fs.writeJSONSync(
+        upath.joinSafe(processor.config.output, "atlas.json"),
+        atlas,
+        { finalEOL: false }
+      )
 
       const sw = fs.readFileSync("../../app/public/dist/client/sw.js", "utf8")
       fs.writeFileSync(
@@ -150,7 +155,7 @@ function texturePackAtlas() {
   }
 }
 
-function compressedAtlas({ path, include, outputPath }) {
+export function compressedAtlas({ path, include, outputPath }) {
   return {
     name: "compressed-atlas",
     finish() {
@@ -167,6 +172,7 @@ function compressedAtlas({ path, include, outputPath }) {
         // Process the jsonData as needed
         const { frames, size, scale, image } = jsonData.textures[0]
         const compressedJson = { i: image, s: [size.w, size.h, scale], a: {} }
+        if (jsonData.bodyOffsets) compressedJson.o = jsonData.bodyOffsets
 
         for (const frame of frames) {
           const parts = frame.filename.split("/")
