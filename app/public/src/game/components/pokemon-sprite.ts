@@ -78,6 +78,7 @@ import {
   createAutoAttackProjectile,
   getAutoAttackProjectileRotation
 } from "./auto-attack-projectiles"
+import { createAutoAttackProjectileCurve } from "./auto-attack-projectiles/trajectory"
 import DraggableObject from "./draggable-object"
 import { EmoteBubble } from "./emote-bubble"
 import type { GameDialog } from "./game-dialog"
@@ -636,11 +637,22 @@ export default class PokemonSprite extends DraggableObject {
       if (customProjectile) {
         projectiles?.add(customProjectile)
         const projectileDuration = min(250)(travelTime)
+        const projectileTargetX = coordinatesTarget[0] + randomBetween(-5, 5)
+        const projectileTargetY = coordinatesTarget[1] + randomBetween(-5, 5)
+        const projectileCurve = createAutoAttackProjectileCurve(
+          bodyCenter.x,
+          bodyCenter.y,
+          projectileTargetX,
+          projectileTargetY,
+          coordinatesTarget[0],
+          coordinatesTarget[1]
+        )
         let completionTimer: Phaser.Time.TimerEvent | undefined
         scene.tweens.add({
           targets: customProjectile,
-          x: coordinatesTarget[0] + randomBetween(-5, 5),
-          y: coordinatesTarget[1] + randomBetween(-5, 5),
+          x: projectileCurve.x,
+          y: projectileCurve.y,
+          interpolation: "bezier",
           ease: "Linear",
           duration: projectileDuration,
           delay: delayBeforeShoot - LATENCY_COMPENSATION,
@@ -720,6 +732,16 @@ export default class PokemonSprite extends DraggableObject {
         let projectileArrived = false
         let animationCompleted = false
         let completionTimer: Phaser.Time.TimerEvent | undefined
+        const projectileTargetX = coordinatesTarget[0] + randomBetween(-5, 5)
+        const projectileTargetY = coordinatesTarget[1] + randomBetween(-5, 5)
+        const projectileCurve = createAutoAttackProjectileCurve(
+          projectileStartX,
+          projectileStartY,
+          projectileTargetX,
+          projectileTargetY,
+          coordinatesTarget[0],
+          coordinatesTarget[1]
+        )
         const completeIfReady = () => {
           if (!projectileArrived || !animationCompleted || completionTimer) {
             return
@@ -748,8 +770,9 @@ export default class PokemonSprite extends DraggableObject {
         )*/
         scene.tweens.add({
           targets: projectile,
-          x: coordinatesTarget[0] + randomBetween(-5, 5),
-          y: coordinatesTarget[1] + randomBetween(-5, 5),
+          x: projectileCurve.x,
+          y: projectileCurve.y,
+          interpolation: "bezier",
           ease: "Linear",
           duration: projectileDuration,
           delay: delayBeforeShoot - LATENCY_COMPENSATION,

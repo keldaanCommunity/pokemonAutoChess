@@ -61,6 +61,11 @@ import {
   createAutoAttackProjectile,
   getAutoAttackProjectileRotation
 } from "../components/auto-attack-projectiles"
+import {
+  type AutoAttackProjectileCurve,
+  createAutoAttackProjectileCurve,
+  getAutoAttackProjectilePosition
+} from "../components/auto-attack-projectiles/trajectory"
 import LoadingManager from "../components/loading-manager"
 import {
   DEFAULT_POKEMON_ANIMATION_CONFIG,
@@ -112,6 +117,7 @@ export class DebugScene extends Phaser.Scene {
     startY: number
     targetX: number
     targetY: number
+    projectileCurve: AutoAttackProjectileCurve
     launched: boolean
     hit: boolean
     impactShown: boolean
@@ -951,6 +957,12 @@ export class DebugScene extends Phaser.Scene {
       startY,
       targetX: endX,
       targetY: endY,
+      projectileCurve: createAutoAttackProjectileCurve(
+        startX,
+        startY,
+        endX,
+        endY
+      ),
       launched: false,
       hit: false,
       impactShown: false
@@ -983,10 +995,11 @@ export class DebugScene extends Phaser.Scene {
         ? 1
         : Math.min(1, (elapsed - effect.shootTime) / effect.travelTime)
     if (effect.ranged) {
-      effect.sprite.setPosition(
-        Phaser.Math.Linear(effect.startX, effect.targetX, progress),
-        Phaser.Math.Linear(effect.startY, effect.targetY, progress)
+      const position = getAutoAttackProjectilePosition(
+        effect.projectileCurve,
+        progress
       )
+      effect.sprite.setPosition(position.x, position.y)
     }
     if (progress >= 1 && !effect.hit) {
       effect.hit = true
