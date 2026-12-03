@@ -13,7 +13,7 @@ export class RoarStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit)
-    const damage = [20, 40, 80, 160][pokemon.stars - 1] ?? 160
+    const damage = [20, 40, 80, 160, 320][pokemon.stars - 1] ?? 320
 
     target.handleSpecialDamage(damage, board, AttackType.SPECIAL, pokemon, crit)
     let farthestEmptyCell: Cell | null = null
