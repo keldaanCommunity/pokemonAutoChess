@@ -1,6 +1,6 @@
 {
   "name": "@assetpack/plugin-texture-packer",
-  "version": "0.8.0",
+  "version": "1.7.0",
   "description": "",
   "homepage": "https://github.com/pixijs/assetpack/tree/master/packages/texture-packer/#readme",
   "bugs": "https://github.com/pixijs/assetpack/issues",
@@ -32,13 +32,13 @@
     "free-tex-packer-core": "0.5.0",
     "fs-extra": "^11.1.0",
     "glob": "^14.0.6",
-    "sharp": "^0.35.6"
+    "sharp": "^0.34.5"
   },
   "devDependencies": {
-    "@assetpack/core": "0.8.0"
+    "@assetpack/core": "1.7.0"
   },
   "peerDependencies": {
-    "@assetpack/core": ">=0.0.0"
+    "@assetpack/core": "1.7.0"
   },
   "engines": {
     "node": ">=16.0.0"
