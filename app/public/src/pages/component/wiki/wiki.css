@@ -20,6 +20,7 @@
 
 #wiki-page li[role="tab"] {
   text-transform: uppercase;
+  font-size: 1rem;
 }
 
 #wiki-page li[role="tab"] > .pokemon-portrait {

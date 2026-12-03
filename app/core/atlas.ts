@@ -11,11 +11,14 @@ import type { Pokemon } from "../models/colyseus-models/pokemon"
 import PokemonFactory from "../models/pokemon-factory"
 import type GameRoom from "../rooms/game-room"
 import {
+  Berries,
   CraftableItemsNoScarves,
   DubiousGadgets,
   FossilStones,
   Item,
+  Mushrooms,
   Scarves,
+  Sweets,
   SynergyGems,
   SynergyStones,
   Transfer
@@ -24,6 +27,7 @@ import { EvolutionType } from "../types/EvolutionRules"
 import { GameMode, Rarity } from "../types/enum/Game"
 import { Dishes } from "../types/enum/Item"
 import { Pkm, pkmsFromProposition } from "../types/enum/Pokemon"
+import { isOnBench } from "../utils/board"
 import { entries } from "../utils/object"
 import { pickNRandomIn, pickRandomIn } from "../utils/random"
 import { schemaValues } from "../utils/schemas"
@@ -172,7 +176,14 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
   },
 
   munchlax: (player) => {
-    player.items.push(...pickNRandomIn(Dishes, 5))
+    player.items.push(
+      ...pickNRandomIn(Dishes, 5).map((dish) => {
+        if (dish === Item.MUSHROOMS) return pickRandomIn(Mushrooms)
+        if (dish === Item.SWEETS) return pickRandomIn(Sweets)
+        if (dish === Item.BERRIES) return pickRandomIn(Berries)
+        return dish
+      })
+    )
   },
 
   sableye: (player) => {
@@ -307,7 +318,8 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
         (pokemon.rarity === Rarity.COMMON ||
           pokemon.rarity === Rarity.UNCOMMON) &&
         pokemon.hasEvolution &&
-        pokemon.evolutionRule.type === EvolutionType.COUNT
+        pokemon.evolutionRule.type === EvolutionType.COUNT &&
+        !isOnBench(pokemon)
       ) {
         EvolutionManager.evolve(pokemon, player, {
           type: EvolutionType.ONE_TIME_EFFECT

@@ -1,4 +1,11 @@
-# Auto-attack projectile
+---
+name: auto-atttack-rework
+description: Rework the auto-attack projectile for a named Pokemon using the repository's established workflow.
+---
+
+# Auto-attack rework
+
+Use the Pokemon name supplied after `/auto-atttack-rework` as the target of the rework. If no Pokemon name is supplied, ask the user which Pokemon they mean before starting.
 
 Use this skill when adding or reworking an auto-attack projectile for a named Pokemon or evolution family. Keep the work limited to auto-attacks; ability animations and gameplay changes are out of scope unless the user asks for them.
 
@@ -29,6 +36,24 @@ Then use `ask_user` to ask whether this is the right direction or what should ch
 4. Start ranged projectiles at `PokemonSprite.getBodyWorldCenter()`, which includes the current animation frame's body offset. Use those world coordinates directly; do not transform them as board coordinates again. Keep the target transform and board flip correct. Use the same origin in the sprite-viewer preview.
 5. Preserve server-authoritative damage and the existing launch delay, projectile travel duration, hit timing, and completion callback. Do not delay or otherwise change gameplay to make the visual fit.
 6. Keep the effect brief and inexpensive. Use a small, bounded number of Phaser drawing operations and no per-frame geometry rebuild unless the approved design requires it. Do not add unrequested sound, lighting, or ability effects.
+
+## Inventory and compare ranged auto-attack sizes
+
+When asked to list or compare the project's auto-attack projectiles:
+
+1. Enumerate the distinct `AttackSprite` values ending in `/range` that are actually assigned in `PokemonAnimations`. Associate each value with its configured Pokemon; count unique Pokemon, not textual matches or attack events. Include the default ranged assignment only if one exists.
+2. Separate atlas-backed sprites from custom projectiles registered in `auto-attack-projectiles/index.ts`. Custom renderers are drawn in world-space graphics and are not sized by `AttackSpriteScale`; estimate their bounds from the renderer geometry and any animation scale tweens.
+3. For atlas-backed sprites, inspect every source frame, not only `000.png`. Report both the source frame dimensions and the maximum nontransparent pixel bounds across frames. Compute approximate rendered bounds by multiplying those visible bounds by the scale used by the runtime path. Check for per-sprite overrides in `PokemonSprite` before using the shared `AttackSpriteScale` entry.
+4. State the measurement and any size-class thresholds explicitly. Keep raw frame dimensions, visible artwork bounds, and scaled in-game bounds distinct; transparent padding can make a large canvas appear small. Group sprites by rendered bounds, not by scale alone.
+5. Account for intentional aliases and runtime transformations. For example, a Pokemon may reuse another sprite's atlas frames with tint and a different scale; report the reused asset and effective runtime appearance rather than inventing a missing atlas entry.
+6. For atlas-backed `/range` projectiles, keep the maximum visible frame bounds within 30×30 px using a uniform scale (preserve aspect ratio). Apply the cap across every frame and respect runtime aliases or scale overrides; procedural renderers are excluded unless explicitly brought into scope.
+
+## Rework sprite-sheet assets
+
+- Inspect the animation's frames as a sequence and compare palette references at native scale before editing. For a palette-only change, preserve each frame's dimensions, alpha channel, and silhouette; verify these invariants after editing.
+- Source attack sheets live under `app/public/src/assets/attacks{tps}/`. The assetpack indexer recognizes three-digit PNG frame names (`000.png`, `001.png`, ...); name frames accordingly so animation generation and the atlas agree.
+- After changing source frames or atlas animation metadata, run `npm run assetpack`. Verify the generated atlas has the expected frame count, fps/repeat settings, and packed frame keys; a successful build alone does not establish that every intended frame was indexed.
+- Use a contact sheet to compare palette and frame continuity, then inspect the projectile at normal scale in the sprite viewer. Distinguish a synthetic viewer check from a real battle preview.
 
 ## Visual acceptance criteria
 

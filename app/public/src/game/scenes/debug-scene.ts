@@ -64,7 +64,8 @@ import {
 import {
   type AutoAttackProjectileCurve,
   createAutoAttackProjectileCurve,
-  getAutoAttackProjectilePosition
+  getAutoAttackProjectilePosition,
+  getAutoAttackProjectileRotationRange
 } from "../components/auto-attack-projectiles/trajectory"
 import LoadingManager from "../components/loading-manager"
 import {
@@ -118,6 +119,8 @@ export class DebugScene extends Phaser.Scene {
     targetX: number
     targetY: number
     projectileCurve: AutoAttackProjectileCurve
+    projectileRotationStart: number
+    projectileRotationEnd: number
     launched: boolean
     hit: boolean
     impactShown: boolean
@@ -946,6 +949,17 @@ export class DebugScene extends Phaser.Scene {
         effect.setVisible(false)
       )
     }
+    const projectileCurve = createAutoAttackProjectileCurve(
+      startX,
+      startY,
+      endX,
+      endY
+    )
+    const projectileRotation =
+      getAutoAttackProjectileRotationRange(projectileCurve)
+    if (customProjectile) {
+      customProjectile.setRotation(projectileRotation.start)
+    }
     this.attackEffect = {
       sprite: effect,
       animation: attackSprite,
@@ -957,12 +971,9 @@ export class DebugScene extends Phaser.Scene {
       startY,
       targetX: endX,
       targetY: endY,
-      projectileCurve: createAutoAttackProjectileCurve(
-        startX,
-        startY,
-        endX,
-        endY
-      ),
+      projectileCurve,
+      projectileRotationStart: projectileRotation.start,
+      projectileRotationEnd: projectileRotation.end,
       launched: false,
       hit: false,
       impactShown: false
@@ -1000,6 +1011,13 @@ export class DebugScene extends Phaser.Scene {
         progress
       )
       effect.sprite.setPosition(position.x, position.y)
+      if (!("anims" in effect.sprite)) {
+        effect.sprite.setRotation(
+          effect.projectileRotationStart +
+            (effect.projectileRotationEnd - effect.projectileRotationStart) *
+              progress
+        )
+      }
     }
     if (progress >= 1 && !effect.hit) {
       effect.hit = true
