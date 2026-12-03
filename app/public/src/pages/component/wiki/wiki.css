@@ -197,6 +197,17 @@
   height: 100%;
 }
 
+#wiki-ability .actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5em;
+
+  & input[type="search"] {
+    margin-left: 0;
+  }
+}
+
 #wiki-ability > ul > .my-box {
   display: flex;
   flex-direction: column;
@@ -440,5 +451,5 @@
 }
 
 #wiki-atlas #atlas-container {
-  --atlas-size: min(85vw, 1600px, calc(90vh - 300px));
+  --atlas-size: min(85vw, 1600px, calc(80vh - 150px));
 }

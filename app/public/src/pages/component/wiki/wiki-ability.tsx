@@ -26,10 +26,14 @@ import { GamePokemonDetailTooltip } from "../game/game-pokemon-detail"
 const MIN_COL_WIDTH = 320
 const ROW_HEIGHT = 200
 
+type AbilityCategoryFilter = "all" | "inimitable" | "zmove" | "tm"
+
 export default function WikiAbility() {
   const { t } = useTranslation()
 
   const [searchQuery, setSearchQuery] = useState<string>("")
+  const [categoryFilter, setCategoryFilter] =
+    useState<AbilityCategoryFilter>("all")
 
   const pokemonsPerAbility = useMemo(
     () =>
@@ -67,18 +71,43 @@ export default function WikiAbility() {
     []
   )
 
+  const matchesCategoryFilter = (ability: Ability) => {
+    switch (categoryFilter) {
+      case "inimitable":
+        return InimitableAbilities.includes(ability)
+      case "zmove":
+        return isIn(ZMoves, ability)
+      case "tm":
+        return ability in tmPerAbility
+      default:
+        return true
+    }
+  }
+
   const filteredAbilities = (Object.keys(Ability) as Ability[])
     .filter((a) => {
       if (a === Ability.DEFAULT) return false
+      if (!matchesCategoryFilter(a)) return false
       const trimmedQuery = searchQuery.trim()
       if (!trimmedQuery) return true
 
-      const searchableText = jsxTextContent(
+      const categoryTags: string[] = []
+      if (isIn(ZMoves, a)) {
+        categoryTags.push(t("wiki.abilities.zmove"), "zmove", "zmoves")
+      }
+      if (InimitableAbilities.includes(a)) {
+        categoryTags.push(t("inimitable"), "inimitable")
+      }
+      if (tmPerAbility[a] !== undefined) {
+        categoryTags.push(t("tm"), t("tm_short"), "tm", "tms")
+      }
+
+      const searchableText = `${jsxTextContent(
         addIconsToDescription(
           `${t(`ability.${a}`)} ${t(`ability_description.${a}`)}`,
           { config: getDescriptionConfig(`ability_description.${a}`) }
         )
-      ).toLowerCase()
+      )} ${categoryTags.join(" ")}`.toLowerCase()
 
       // Split query by word separators (spaces, punctuation, etc.)
       const tokens = trimmedQuery
@@ -93,12 +122,24 @@ export default function WikiAbility() {
 
   const dynamicRowHeight = useDynamicRowHeight({
     defaultRowHeight: ROW_HEIGHT,
-    key: filteredAbilities.length
+    key: `${categoryFilter}-${filteredAbilities.length}`
   })
 
   return (
     <div id="wiki-ability">
       <div className="actions">
+        <select
+          value={categoryFilter}
+          onChange={(event) =>
+            setCategoryFilter(event.target.value as AbilityCategoryFilter)
+          }
+          aria-label={t("filters.title")}
+        >
+          <option value="all">{t("all")}</option>
+          <option value="zmove">{t("wiki.abilities.zmove")}</option>
+          <option value="tm">{t("tm_short")}</option>
+          <option value="inimitable">{t("inimitable")}</option>
+        </select>
         <input
           type="search"
           placeholder={t("search")}
