@@ -151,7 +151,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
   commands = [] as SimulationCommand[]
   effectsSet = new Set<EffectClass>()
   sourcePlayer: Player | undefined = undefined // used to distinguish entities from double up partners joining the board
-  itemStatsStolen = new Set<Item>() // held items whose stats Spectral Thief took
+  itemStatsStolen = new Set<Item | EffectEnum>() // held items and buffs (Stone Edge) whose stats Spectral Thief took
   constructor(
     pokemon: Pokemon,
     positionX: number,
