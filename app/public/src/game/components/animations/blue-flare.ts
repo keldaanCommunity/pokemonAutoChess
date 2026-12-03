@@ -6,6 +6,7 @@ import type {
   AbilityAnimationArgs
 } from "../../../../../types/Animation"
 import { Ability } from "../../../../../types/enum/Ability"
+import { Orientation, OrientationFlip } from "../../../../../types/enum/Game"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
@@ -19,6 +20,7 @@ import {
 const IMPACT_DELAY = AbilityConfigs[Ability.BLUE_FLARE].impactDelay
 const STREAM_DURATION = 470
 const BURST_DURATION = 620
+const EXPLOSION_DURATION = 240
 const { Clamp } = Phaser.Math
 const FLAMES_PER_ORBIT = 8
 const VORTEX_RADIUS_SCALE = 0.82
@@ -29,6 +31,18 @@ const SPARK_DURATION = 220
 const SPARK_INTERVAL =
   (BURST_DURATION - SPARK_DURATION) / (SPARKS_PER_TARGET - 1)
 const SPARK_DIRECTIONS = [-0.96, -0.68, -0.37, -0.12, 0.2, 0.54, 0.91]
+
+// Approximate Reshiram's muzzle in its Charge frames, relative to each frame center.
+const MUZZLE_OFFSETS: Record<Orientation, [number, number]> = {
+  [Orientation.DOWN]: [0, -14],
+  [Orientation.DOWNRIGHT]: [18, -15],
+  [Orientation.RIGHT]: [23, -21],
+  [Orientation.UPRIGHT]: [24, -23],
+  [Orientation.UP]: [0, -30],
+  [Orientation.UPLEFT]: [-24, -23],
+  [Orientation.LEFT]: [-23, -21],
+  [Orientation.DOWNLEFT]: [-18, -15]
+}
 
 function drawBlueFlame(
   graphics: GameObjects.Graphics,
@@ -67,6 +81,48 @@ function drawBlueFlame(
   graphics.fillPoints(points(0.68), true)
   graphics.fillStyle(0xc9ffff, alpha * 0.92)
   graphics.fillPoints(points(0.3), true)
+}
+
+function drawBlueFlareExplosion(graphics: GameObjects.Graphics, time: number) {
+  if (time > EXPLOSION_DURATION) return
+
+  const progress = Clamp(time / 95, 0, 1)
+  const expansion = 0.45 + 0.55 * Phaser.Math.Easing.Quadratic.Out(progress)
+  const fadeIn = Clamp(time / 12, 0, 1)
+  const smokeFade = fadeIn * Clamp((EXPLOSION_DURATION - time) / 130, 0, 1)
+  const burstFade = fadeIn * Clamp((190 - time) / 90, 0, 1)
+
+  drawSmokeCloud(
+    graphics,
+    0,
+    -18,
+    CELL_WIDTH * 0.78 * expansion,
+    CELL_HEIGHT * 0.62 * expansion,
+    0x0750d8,
+    smokeFade * 0.62,
+    time * 0.018
+  )
+
+  const burstPoints = (scale: number) =>
+    Array.from({ length: 24 }, (_, index) => {
+      const isTip = index % 2 === 0
+      const angle = -Math.PI / 2 + (index / 24) * Math.PI * 2
+      const variation = isTip
+        ? 0.82 + ((index * 7) % 5) * 0.045
+        : 0.42 + ((index * 3) % 4) * 0.035
+      return new Phaser.Math.Vector2(
+        Math.cos(angle) * CELL_WIDTH * 0.62 * expansion * variation * scale,
+        -18 +
+          Math.sin(angle) * CELL_HEIGHT * 0.72 * expansion * variation * scale
+      )
+    })
+
+  graphics.fillStyle(0x0750d8, burstFade * 0.86)
+  graphics.fillPoints(burstPoints(1), true)
+  graphics.fillStyle(0x16bfff, burstFade * 0.95)
+  graphics.fillPoints(burstPoints(0.72), true)
+  graphics.fillStyle(0xc9ffff, burstFade)
+  graphics.fillPoints(burstPoints(0.4), true)
 }
 
 function addEffect(
@@ -181,104 +237,129 @@ export const blueFlareAnimation: AbilityAnimation = (args) => {
     args.targetY,
     args.flip
   )
-  const dx = tx - x
-  const dy = ty - y
+  const visualOrientation = args.flip
+    ? OrientationFlip[args.orientation]
+    : args.orientation
+  const muzzleOffset = MUZZLE_OFFSETS[visualOrientation]
+  const casterSprite = args.pokemonsOnBoard.find(
+    (pokemon) =>
+      pokemon.positionX === args.positionX &&
+      pokemon.positionY === args.positionY
+  )
+  const casterImage = casterSprite?.sprite
+  const muzzlePoint =
+    casterImage?.active && casterImage.texture.key !== "loading_pokeball"
+      ? casterImage
+          .getWorldTransformMatrix()
+          .transformPoint(muzzleOffset[0], muzzleOffset[1])
+      : { x, y: y - 20 }
+  const targetY = ty - 20
+  const dx = tx - muzzlePoint.x
+  const dy = targetY - muzzlePoint.y
   const distance = Math.hypot(dx, dy)
   if (!distance) return
   const angle = Math.atan2(dy, dx)
 
   addCasterHalo(args, x, y, STREAM_DURATION)
-  addEffect(args, x, y - 20, DEPTH.PROJECTILE, STREAM_DURATION, (g, time) => {
-    const reach =
-      distance *
-      Phaser.Math.Easing.Quadratic.Out(Clamp(time / IMPACT_DELAY, 0, 1))
-    const fade = Clamp((STREAM_DURATION - time) / 180, 0, 1)
-    const rise = Clamp(time / 35, 0, 1)
-    const alpha = rise * fade
+  addEffect(
+    args,
+    muzzlePoint.x,
+    muzzlePoint.y,
+    DEPTH.PROJECTILE,
+    STREAM_DURATION,
+    (g, time) => {
+      const reach =
+        distance *
+        Phaser.Math.Easing.Quadratic.Out(Clamp(time / IMPACT_DELAY, 0, 1))
+      const fade = Clamp((STREAM_DURATION - time) / 180, 0, 1)
+      const rise = Clamp(time / 35, 0, 1)
+      const alpha = rise * fade
 
-    const ringStrokes: { points: Phaser.Math.Vector2[]; reveal: number }[] = []
-    for (const ring of [
-      { position: 0.4, radius: 25 },
-      { position: 0.75, radius: 27 }
-    ]) {
-      const along = distance * ring.position
-      const reveal = Clamp((reach - along) / 45, 0, 1)
-      if (reveal <= 0) continue
-      const centerX = Math.cos(angle) * along
-      const centerY = Math.sin(angle) * along
-      const radius = ring.radius * (0.65 + 0.35 * reveal)
-      const beamCos = Math.cos(angle)
-      const beamSin = Math.sin(angle)
-      const ringPoints = Array.from({ length: 32 }, (_, index) => {
-        const ellipseAngle = (index / 32) * Math.PI * 2
-        const alongAxis = Math.cos(ellipseAngle) * radius * 0.45
-        const acrossAxis = Math.sin(ellipseAngle) * radius
-        return new Phaser.Math.Vector2(
-          centerX + beamCos * alongAxis - beamSin * acrossAxis,
-          centerY + beamSin * alongAxis + beamCos * acrossAxis
-        )
-      })
-      ringStrokes.push({ points: ringPoints, reveal })
-    }
-
-    g.fillStyle(0x1d7fff, alpha * 0.24)
-    g.fillCircle(0, 0, 20)
-    g.fillStyle(0xc9ffff, alpha * 0.8)
-    g.fillCircle(0, 0, 8)
-
-    if (reach <= 0) return
-    const cos = Math.cos(angle)
-    const sin = Math.sin(angle)
-    const point = (along: number, across: number) =>
-      new Phaser.Math.Vector2(
-        cos * along - sin * across,
-        sin * along + cos * across
-      )
-    const steps = Math.max(2, Math.ceil(reach / 8))
-    for (const layer of [
-      { width: 1, color: 0x1265ff, opacity: 0.75 },
-      { width: 0.66, color: 0x00bfff, opacity: 0.9 },
-      { width: 0.28, color: 0xb9ffff, opacity: 0.95 }
-    ]) {
-      const points: Phaser.Math.Vector2[] = []
-      for (const side of [-1, 1]) {
-        for (let i = 0; i <= steps; i++) {
-          const fraction = side === -1 ? i / steps : 1 - i / steps
-          const along = reach * fraction
-          const flow = along - time * 0.65
-          const ripple =
-            Math.sin(flow * 0.095 + side) * 2 +
-            Math.sin(flow * 0.21 - side * 2 + layer.width * 4) * 2 +
-            Math.max(0, Math.sin(flow * 0.13 + side * 3)) * 5
-          const edge =
-            (12 + fraction * 8 + ripple) * Clamp((reach - along) / 18, 0, 1)
-          const center = Math.sin(flow * 0.045) * 2
-          points.push(point(along, center + side * edge * layer.width))
-        }
+      const ringStrokes: { points: Phaser.Math.Vector2[]; reveal: number }[] =
+        []
+      for (const ring of [
+        { position: 0.4, radius: 25 },
+        { position: 0.75, radius: 27 }
+      ]) {
+        const along = distance * ring.position
+        const reveal = Clamp((reach - along) / 45, 0, 1)
+        if (reveal <= 0) continue
+        const centerX = Math.cos(angle) * along
+        const centerY = Math.sin(angle) * along
+        const radius = ring.radius * (0.65 + 0.35 * reveal)
+        const beamCos = Math.cos(angle)
+        const beamSin = Math.sin(angle)
+        const ringPoints = Array.from({ length: 32 }, (_, index) => {
+          const ellipseAngle = (index / 32) * Math.PI * 2
+          const alongAxis = Math.cos(ellipseAngle) * radius * 0.45
+          const acrossAxis = Math.sin(ellipseAngle) * radius
+          return new Phaser.Math.Vector2(
+            centerX + beamCos * alongAxis - beamSin * acrossAxis,
+            centerY + beamSin * alongAxis + beamCos * acrossAxis
+          )
+        })
+        ringStrokes.push({ points: ringPoints, reveal })
       }
-      g.fillStyle(layer.color, alpha * layer.opacity)
-      g.fillPoints(points, true)
-    }
 
-    for (const ring of ringStrokes) {
-      g.lineStyle(7, 0x167aff, alpha * ring.reveal * 0.18)
-      g.strokePoints(ring.points, true)
-      g.lineStyle(2.5, 0x27dbff, alpha * ring.reveal * 0.85)
-      g.strokePoints(ring.points, true)
-    }
+      g.fillStyle(0x1d7fff, alpha * 0.24)
+      g.fillCircle(0, 0, 20)
+      g.fillStyle(0xc9ffff, alpha * 0.8)
+      g.fillCircle(0, 0, 8)
 
-    for (let i = 0; i < 5; i++) {
-      const head = ((time * 0.8 + i * 47) % (distance + 50)) - 10
-      const start = Math.max(0, head - 35 - (i % 2) * 12)
-      const end = Math.min(reach, head)
-      if (end <= start) continue
-      const across = (i - 2) * 4 + Math.sin(time / 55 + i * 2) * 2
-      const a = point(start, across)
-      const b = point(end, across + Math.sin(i * 3) * 2)
-      g.lineStyle(1.5 + (i % 2), 0x9effff, alpha * 0.65)
-      g.lineBetween(a.x, a.y, b.x, b.y)
+      if (reach <= 0) return
+      const cos = Math.cos(angle)
+      const sin = Math.sin(angle)
+      const point = (along: number, across: number) =>
+        new Phaser.Math.Vector2(
+          cos * along - sin * across,
+          sin * along + cos * across
+        )
+      const steps = Math.max(2, Math.ceil(reach / 8))
+      for (const layer of [
+        { width: 1, color: 0x1265ff, opacity: 0.75 },
+        { width: 0.66, color: 0x00bfff, opacity: 0.9 },
+        { width: 0.28, color: 0xb9ffff, opacity: 0.95 }
+      ]) {
+        const points: Phaser.Math.Vector2[] = []
+        for (const side of [-1, 1]) {
+          for (let i = 0; i <= steps; i++) {
+            const fraction = side === -1 ? i / steps : 1 - i / steps
+            const along = reach * fraction
+            const flow = along - time * 0.65
+            const ripple =
+              Math.sin(flow * 0.095 + side) * 2 +
+              Math.sin(flow * 0.21 - side * 2 + layer.width * 4) * 2 +
+              Math.max(0, Math.sin(flow * 0.13 + side * 3)) * 5
+            const edge =
+              (12 + fraction * 8 + ripple) * Clamp((reach - along) / 18, 0, 1)
+            const center = Math.sin(flow * 0.045) * 2
+            points.push(point(along, center + side * edge * layer.width))
+          }
+        }
+        g.fillStyle(layer.color, alpha * layer.opacity)
+        g.fillPoints(points, true)
+      }
+
+      for (const ring of ringStrokes) {
+        g.lineStyle(7, 0x167aff, alpha * ring.reveal * 0.18)
+        g.strokePoints(ring.points, true)
+        g.lineStyle(2.5, 0x27dbff, alpha * ring.reveal * 0.85)
+        g.strokePoints(ring.points, true)
+      }
+
+      for (let i = 0; i < 5; i++) {
+        const head = ((time * 0.8 + i * 47) % (distance + 50)) - 10
+        const start = Math.max(0, head - 35 - (i % 2) * 12)
+        const end = Math.min(reach, head)
+        if (end <= start) continue
+        const across = (i - 2) * 4 + Math.sin(time / 55 + i * 2) * 2
+        const a = point(start, across)
+        const b = point(end, across + Math.sin(i * 3) * 2)
+        g.lineStyle(1.5 + (i % 2), 0x9effff, alpha * 0.65)
+        g.lineBetween(a.x, a.y, b.x, b.y)
+      }
     }
-  })
+  )
 }
 
 export const blueFlareHitAnimation: AbilityAnimation = (args) => {
@@ -339,12 +420,6 @@ export const blueFlareHitAnimation: AbilityAnimation = (args) => {
       const alpha =
         Clamp(time / 40, 0, 1) * Clamp((BURST_DURATION - time) / 180, 0, 1)
 
-      const flash = Clamp((115 - time) / 85, 0, 1) * alpha
-      g.fillStyle(0x21cfff, flash * 0.55)
-      g.fillCircle(0, -18, 18 * (0.6 + progress * 0.4))
-      g.fillStyle(0xc9ffff, flash)
-      g.fillCircle(0, -18, 7 * (0.6 + progress * 0.4))
-
       for (const [orbitIndex, orbit] of orbits.entries()) {
         for (let i = 0; i < FLAMES_PER_ORBIT; i++) {
           const index = orbitIndex * FLAMES_PER_ORBIT + i
@@ -378,6 +453,8 @@ export const blueFlareHitAnimation: AbilityAnimation = (args) => {
           drawBlueFlame(g, px, py, size, flameTilt, alpha)
         }
       }
+
+      drawBlueFlareExplosion(g, time)
 
       const impactAlpha =
         Clamp(time / 12, 0, 1) * Clamp((125 - time) / 55, 0, 1)
