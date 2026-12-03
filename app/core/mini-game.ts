@@ -269,6 +269,9 @@ export class MiniGame {
         TownEncountersByStage[stageLevel],
         state.specialGameRule === SpecialGameRule.TOWN_FESTIVAL ? undefined : 1
       ) as TownEncounter | null
+      if (stageLevel === 0 && state.specialGameRule != null) {
+        encounter = null // disable stage 0 encounters in scribble to not overlap with special rules
+      }
       if (
         encounter != null &&
         state.townEncounters.has(encounter) &&
