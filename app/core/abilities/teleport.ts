@@ -9,7 +9,7 @@ export class TeleportStrategy extends AbilityStrategy {
   requiresTarget = false
   process(pokemon: PokemonEntity, board: Board, target: null, crit: boolean) {
     super.process(pokemon, board, target, crit)
-    const damage = [15, 30, 60, 120][pokemon.stars - 1]
+    const damage = [15, 30, 60, 120, 240][pokemon.stars - 1]
     const safeCell = board.getFlyAwayCell(pokemon)
     if (safeCell) {
       pokemon.moveTo(safeCell.x, safeCell.y, board, false)
