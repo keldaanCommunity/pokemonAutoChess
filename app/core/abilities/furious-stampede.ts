@@ -14,9 +14,12 @@ export class FuriousStampedeStrategy extends AbilityStrategy {
   ) {
     super.process(pokemon, board, target, crit)
 
-    const nbTauros = [8, 12, 16, 20, 24][pokemon.stars - 1] ?? 20
+    const baseTauros = [8, 12, 16, 20, 24][pokemon.stars - 1] ?? 20
     const damage = [20, 25, 40, 65, 100][pokemon.stars - 1] ?? 100
     const flinchDuration = 3000
+    const nbTauros = Math.round(
+      baseTauros * (1 + pokemon.ap / 100) * (crit ? pokemon.critPower : 1)
+    )
 
     const rows = Array.from({ length: nbTauros }, (_, i) =>
       Math.floor(Math.random() * BOARD_HEIGHT)
@@ -38,7 +41,6 @@ export class FuriousStampedeStrategy extends AbilityStrategy {
                   AttackType.SPECIAL,
                   pokemon,
                   crit,
-                  false
                 )
               }
             },

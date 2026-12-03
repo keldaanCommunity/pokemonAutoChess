@@ -22,7 +22,10 @@ export class FoodFightStrategy extends AbilityStrategy {
     // Throw [6,8,10,16,24,SP] random dishes in the next 3 seconds to random allies and enemies.
     // Allies hit heal 50 HP and receive the dish effect while enemies take 50 SPECIAL.
 
-    const nbDishes = [6, 8, 10, 16, 24][pokemon.stars - 1] ?? 24
+    const baseDishes = [6, 8, 10, 16, 24][pokemon.stars - 1] ?? 24
+    const nbDishes = Math.round(
+      baseDishes * (1 + pokemon.ap / 100) * (crit ? pokemon.critPower : 1)
+    )
     const dt = Math.round(duration / nbDishes)
     for (let i = 0; i < nbDishes; i++) {
       pokemon.commands.push(
@@ -58,7 +61,8 @@ export class FoodFightStrategy extends AbilityStrategy {
                   board,
                   AttackType.SPECIAL,
                   pokemon,
-                  crit
+                  false,
+                  false
                 )
               }
             }, 500)
