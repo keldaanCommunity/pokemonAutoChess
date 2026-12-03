@@ -12,10 +12,10 @@ export class BabyBoomStrategy extends AbilityStrategy {
   requiresTarget = false
   process(pokemon: PokemonEntity, board: Board, target: null, crit: boolean) {
     super.process(pokemon, board, target, crit, true)
-    // 3 eggs land on random enemies and 3 other eggs appear on the bench. Each egg has [10,10,10,100,LK]% chance to be golden.
+    // 3 eggs land on random enemies and 2 other eggs appear on the bench. Each egg has [10,10,10,100,LK]% chance to be golden.
     // The eggs deal [100,SP] SPECIAL damage to the target and adjacent enemies. Golden eggs deal double damage and grant 1 GOLD per KO.
     const nbEggsThrown = 3
-    const nbEggsOnBench = 3
+    const nbEggsOnBench = 2
     const damage = 100
     const goldenEggChance = [0.1, 0.1, 0.1, 1][pokemon.stars - 1] ?? 1
 
