@@ -106,6 +106,29 @@ test("generates Phaser atlases, their index and compressed Pokémon data", async
     assert.ok(fs.readFileSync(path.join(root, "app", "public", "dist", "client", "sw.js"), "utf8").includes(index.version))
     assert.ok(fs.existsSync(path.join(output, "item", "ABILITY_SHIELD.png")))
 
+    for (const [pack, metadata] of Object.entries(index.packs)) {
+      const parent = pack.includes("/")
+        ? `${pack.slice(0, pack.lastIndexOf("/"))}/`
+        : ""
+      assert.ok(
+        fs.existsSync(path.join(output, parent, `${metadata.name}.json`)),
+        `Missing loader atlas for ${pack}`
+      )
+    }
+
+    const itemAtlas = JSON.parse(fs.readFileSync(path.join(output, "item.json"), "utf8"))
+    for (const page of itemAtlas.textures) {
+      assert.ok(fs.existsSync(path.join(output, page.image)))
+      const texture = {
+        source: [{ width: page.size.w, height: page.size.h }],
+        customData: {},
+        add() {
+          return { setTrim() {}, updateUVsInverted() {} }
+        }
+      }
+      parseAtlas(texture, 0, page)
+    }
+
     const atlasDir = path.join(output, "nested")
     const atlas = JSON.parse(fs.readFileSync(path.join(atlasDir, "effects.json"), "utf8"))
     const names = []

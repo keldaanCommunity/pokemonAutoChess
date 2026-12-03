@@ -30,50 +30,17 @@ function texturePacker(options) {
     name: "texture-packer",
     defaultOptions,
     tags: defaultOptions.tags,
-    test(asset, processorOrOptions, legacyOptions) {
-      const isLegacy = isLegacyProcessor(processorOrOptions)
-      const resolvedOptions = resolveOptions(
-        defaultOptions,
-        isLegacy ? legacyOptions : processorOrOptions
-      )
-
-      if (isLegacy) {
-        return asset.isFolder && hasLegacyTag(
-          asset,
-          "file",
-          resolvedOptions.tags.tps
-        )
-      }
-
+    test(asset, overrides) {
+      const resolvedOptions = resolveOptions(defaultOptions, overrides)
       return (
         asset.isFolder &&
         Boolean(asset.allMetaData?.[resolvedOptions.tags.tps])
       )
     },
-    async transform(asset, processorOrOptions, legacyOptionsOrPipeSystem) {
-      if (isLegacyProcessor(processorOrOptions)) {
-        return transformLegacy(
-          asset,
-          processorOrOptions,
-          resolveOptions(defaultOptions, legacyOptionsOrPipeSystem)
-        )
-      }
-
-      return transformAsset(
-        asset,
-        resolveOptions(defaultOptions, processorOrOptions)
-      )
+    async transform(asset, overrides) {
+      return transformAsset(asset, resolveOptions(defaultOptions, overrides))
     }
   }
-}
-
-function hasLegacyTag(tree, type, tag) {
-  if (type === "file") return Boolean(tree.fileTags?.[tag])
-  return Boolean(tree.fileTags?.[tag] || tree.pathTags?.[tag])
-}
-
-function isLegacyProcessor(value) {
-  return typeof value?.inputToOutput === "function"
 }
 
 function resolveOptions(defaultOptions, overrides = {}) {
@@ -87,43 +54,6 @@ function resolveOptions(defaultOptions, overrides = {}) {
       ...defaultOptions.texturePacker,
       ...overrides.texturePacker
     }
-  }
-}
-
-async function transformLegacy(tree, processor, options) {
-  const outputDir = processor.inputToOutput(tree.path)
-  const { outputs } = await packAssets(
-    tree,
-    path.basename(outputDir),
-    options,
-    hasLegacyTag(tree, "path", options.tags.fix),
-    hasLegacyTag(tree, "file", options.tags.jpg)
-  )
-
-  if (outputs.length === 0) return
-
-  for (const output of outputs) {
-    const outputPath = path.posix.join(
-      outputDir.replace(/\\/g, "/"),
-      output.name
-    )
-    processor.saveToOutput({
-      tree: undefined,
-      outputOptions: {
-        outputPathOverride: outputPath,
-        outputData: output.buffer
-      }
-    })
-    processor.addToTree({
-      tree,
-      outputOptions: {
-        outputPathOverride: outputPath
-      },
-      transformId: "tps",
-      transformData: {
-        prefix: output.template
-      }
-    })
   }
 }
 

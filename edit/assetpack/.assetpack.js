@@ -10,7 +10,7 @@ export default {
   entry: "../../app/public/src/assets",
   output: "../../app/public/dist/client/assets",
   cache: true,
-  cacheLocation: ".assetpack/core-1.7",
+  cacheLocation: ".assetpack/core-1.7.0",
   strict: true,
   pipes: [
     texturePacker({

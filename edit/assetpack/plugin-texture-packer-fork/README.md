@@ -23,7 +23,7 @@ export default {
 };
 ```
 
-This plugin supports AssetPack 1.7's `pipes` API and the legacy 0.8 `plugins` API.
+This plugin targets AssetPack Core 1.7.0's `pipes` API.
 It requires the `{tps}` tag to be placed on a folder:
 
 ```bash
@@ -58,7 +58,7 @@ raw-assets
   - `jpg`: The tag used to denote the spritesheet should be saved as a jpg.
 
 The fork retains the Phaser 3 exporter and its atlas JSON format.
-With Core 1.7, atlas files are emitted at the output path of the tagged folder's parent; Core 0.8 emitted them in the tagged folder's output path.
+Core 1.7 emits atlas files at the output path of the tagged folder's parent.
 
 ## Pixi Specific
 
