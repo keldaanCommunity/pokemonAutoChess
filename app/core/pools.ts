@@ -5,6 +5,7 @@ import {
   NB_STARTERS,
   NB_UNIQUE_PROPOSITIONS,
   PkmAltFormsByPkm,
+  PkmsWithAltForms,
   UniquePool
 } from "../config"
 import { NB_LEGENDARY_PROPOSITIONS } from "../config/game/pokemons"
@@ -105,7 +106,17 @@ export function assignStarters(
     starterRarity = Rarity.RARE
   }
   const starterPool = state.shop.getPool(starterRarity) ?? state.shop.commonPool
-  let allCandidates: PkmProposition[] = [...starterPool]
+  let allCandidates: PkmProposition[] = [...starterPool].filter((pkm) => {
+    if (
+      PkmsWithAltForms.includes(pkm) &&
+      getAltFormForPlayer(pkm, player) !== pkm
+    ) {
+      // only keep desired alt form for player
+      return false
+    }
+
+    return true
+  })
 
   if (state.specialGameRule === SpecialGameRule.UNIQUE_STARTER) {
     allCandidates = [...UniquePool]
