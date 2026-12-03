@@ -11,11 +11,14 @@ import type { Pokemon } from "../models/colyseus-models/pokemon"
 import PokemonFactory from "../models/pokemon-factory"
 import type GameRoom from "../rooms/game-room"
 import {
+  Berries,
   CraftableItemsNoScarves,
   DubiousGadgets,
   FossilStones,
   Item,
+  Mushrooms,
   Scarves,
+  Sweets,
   SynergyGems,
   SynergyStones,
   Transfer
@@ -173,7 +176,14 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
   },
 
   munchlax: (player) => {
-    player.items.push(...pickNRandomIn(Dishes, 5))
+    player.items.push(
+      ...pickNRandomIn(Dishes, 5).map((dish) => {
+        if (dish === Item.MUSHROOMS) return pickRandomIn(Mushrooms)
+        if (dish === Item.SWEETS) return pickRandomIn(Sweets)
+        if (dish === Item.BERRIES) return pickRandomIn(Berries)
+        return dish
+      })
+    )
   },
 
   sableye: (player) => {
