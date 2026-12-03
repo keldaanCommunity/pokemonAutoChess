@@ -1885,7 +1885,7 @@
 		"U_TURN": "获得[15,30,50,100,SP]点SHIELD，并和目标交换位置。目标同时陷入CHARM 1秒。",
 		"EXPLOSION": "对所有ADJACENT敌方宝可梦造成[50,100,200,400,SP]点SPECIAL。也对使用者自身造成等量伤害。",
 		"CHLOROBLAST": "对所有ADJACENT敌方宝可梦造成[50,100,200,400,SP]点 SPECIAL。使用者自身失去最大HP的50%的HP。",
-		"NIGHTMARE": "所有敌方宝可梦陷入FATIGUE [2,4,6,10,30,SP]秒。已经处于异常状态的敌人也会受到[25,50,100,200,300,SP]点SPECIAL。",
+		"NIGHTMARE": "已经处于GHOST诅咒或异常状态的敌人受到[25,50,100,200,300,SP]点SPECIAL。所有敌方宝可梦陷入FATIGUE [2,4,6,10,30,SP]秒。",
 		"CLANGOROUS_SOUL": "使自身和ADJACENT我方宝可梦提升[2,4,8,16,SP]点ATK，DEF和SPE_DEF。",
 		"BONEMERANG": "投掷一块像回旋镖一样穿过敌方全队的骨头，对所有其击中的敌方宝可梦造成两次[15,30,60,120,SP]点SPECIAL。",
 		"SHADOW_BONE": "投掷一枚含有灵魂的骨头，对路径上的所有敌方宝可梦造成[30,60,120,240,SP]点SPECIAL，并有[50,LK]%的概率降低他们[6,SP]点DEF。",
@@ -3738,7 +3738,7 @@
 		"BURMY": "需要3只相同蓑衣的结草儿才能进化为结草贵妇。若在第20轮移动到了一个没有对应蓑衣的地区，结草儿会进化为绅士蛾。",
 		"PSYDUCK": "受到攻击时有[10,LK]%的概率陷入CONFUSION。此宝可梦每次陷入CONFUSION时，提升100点AP。",
 		"BLOODMOON": "在BLOODMOON中切换形态。",
-		"RECYCLE": "可以用这只宝可梦废弃没有用的消耗品。喂食树果可永久提升其15点最大HP，喂食其他消耗品可永久提升其30点最大HP，并获得一袋TRASH。",
+		"RECYCLE": "可以用这只宝可梦废弃没有用的消耗品。喂食消耗品可永久提升其最大HP。\n有时还会获得一袋TRASH。",
 		"DREAM_CATCHER": "若目标处于SLEEP，攻击额外使3只最近的我方宝可梦获得10点SHIELD。",
 		"SLOW_START": "对战开始时降低30点SPEED。PP槽恢复至满时，提升30点SPEED和10点ATK。",
 		"STONJOURNER": "PP槽恢复至满时开始移动和发起攻击。此宝可梦的能量点使战斗开始时的ADJACENT宝可梦提升50点AP（若被LIGHT共鸣的聚光灯照射，此提升效果翻倍）。",
@@ -3843,7 +3843,7 @@
 		"WURMPLE": "若POISON共鸣已激活，刺尾虫会进化为盾甲茧，否则会进化为甲壳茧。",
 		"BOMBIRDIER": "此宝可梦每次DASH或FLY_AWAY时会抛下岩石，产生其招式的效果，但不触发ON_CAST效果。",
 		"CHARIZARD": "喷火龙有Ｘ和Ｙ两种超级进化形态，根据FIRE和FLYING共鸣中等级较高的一方决定。",
-		"MEWTWO": "超梦有Ｘ和Ｙ两种超级进化形态，根据PSYCHIC和MONSTER共鸣中等级较高的一方决定。"
+		"MEWTWO": "超梦有Ｘ和Ｙ两种超级进化形态，根据MONSTER和PSYCHIC共鸣中等级较高的一方决定。"
 	},
 	"stat": {
 		"ATK": "攻击",
@@ -3955,7 +3955,7 @@
 		"NORMAL": "NORMAL宝可梦和他们的ADJACENT我方宝可梦在战斗开始时能获得SHIELD，且能合成各样的围巾。{{additionalInfo}}",
 		"NORMAL_SCARVES": "\n你当前持有的来自此共鸣的围巾是：{{scarves}}",
 		"GRASS": "GRASS宝可梦能收获树果，且具有一定的自愈能力。溢出治疗量的{{overhealConversionPercent}}%转化为最大HP。",
-		"FIRE": "FIRE宝可梦每次攻击都能提升ATK，还能在ON_HIT使对手陷入BURN。它们还拥有50%的BURN伤害抗性。",
+		"FIRE": "FIRE宝可梦每次攻击都能提升ATK，还能在ON_HIT使对手陷入BURN。他们还拥有50%的BURN伤害抗性。",
 		"WATER": "WATER宝可梦获取PP更快，还能被钓竿钓起。",
 		"ELECTRIC": "ELECTRIC宝可梦的普通攻击能够触发三连击。{{additionalInfo}}",
 		"FIGHTING": "FIGHTING每次受到攻击都能格挡一定量的伤害。格挡{{knockbackHitCount}}次后，会击退近战范围内的目标，并摧毁其SHIELD。",
@@ -5222,7 +5222,8 @@
 		"AMPHAROS": "大家都去哪儿了？电龙把联系球交给了你，帮助你找到朋友们。",
 		"AZURILL": "露力丽有一个照顾他的哥哥。本局对战中，选择初始宝可梦后，还会获得其进化型。",
 		"BIDOOF": "嗯嗯！大牙狸为本局战斗带来了罕见初始宝可梦。",
-		"LOUDRED": "快起床啦！！！本局对战的初始宝可梦为稀有宝可梦。"
+		"LOUDRED": "快起床啦！！！本局对战的初始宝可梦为稀有宝可梦。",
+		"SPOINK": "跳跳猪的珍珠不见了！在商店里刷新到它的话，他会用20 GOLD答谢。"
 	},
 	"loading_hints": {
 		"tab_out": "不要切屏离开！如果这个浏览器窗口不活跃，加载会自动暂停。",
@@ -5764,6 +5765,7 @@
 			"current_elo": "当前Elo分数",
 			"max_elo_reached": "历史最高Elo分数",
 			"elo_decay_info": "若你在最近20天内没有进行过至少3场游戏（对于高级球及以上段位的玩家，上述游戏必须是排位模式），你的Elo分数会以每天{{eloLoss}}点的速度衰减。",
+			"elo_decay_disabled": "此服务器暂停了Elo分数衰减",
 			"elo_decay_active": "Elo分数衰减中",
 			"elo_decay_inactive": "Elo衰减将于{{time}}开始"
 		},
@@ -5816,7 +5818,8 @@
 			"AZURILL": "所有我方常见宝可梦每有一颗STAR，便提升提升30点HP，3点ATK和10点AP。",
 			"BIDOOF": "所有我方罕见宝可梦每有一颗STAR，便提升提升30点HP，3点ATK和10点AP。",
 			"LOUDRED": "所有我方稀有宝可梦每有一颗STAR，便提升提升30点HP，3点ATK和10点AP。",
-			"DUSKNOIR": "熄灭所有其他当前已点亮的联系网节点。这些节点可以被重新点亮。"
+			"DUSKNOIR": "熄灭所有其他当前已点亮的联系网节点。这些节点可以被重新点亮。",
+			"SPOINK": "每刷新过80次商店，以及此后每第80次商店刷新，额外获得1枚EMERA。"
 		},
 		"encounter_dialog": {
 			"KECLEON": "交易愉快！",
@@ -5848,7 +5851,8 @@
 			"AZURILL": "♪耶！",
 			"BIDOOF": "嗯嗯！我会从宝藏镇提供帮助的！加油加油！",
 			"LOUDRED": "我太激动了！！！",
-			"DUSKNOIR": "不管是我们的世界，还是另一个世界……最黑暗的那一刻，一定是黎明之前。"
+			"DUSKNOIR": "不管是我们的世界，还是另一个世界……最黑暗的那一刻，一定是黎明之前。",
+			"SPOINK": "弹跳停不下来！"
 		},
 		"keystone": {
 			"gigantamax": "超级巨琉石",
@@ -5863,7 +5867,9 @@
 		},
 		"condition": {
 			"mega": "在你场上有能够超级进化的宝可梦前，此节点无法点亮。",
-			"gigantamax": "在你场上有能够超极巨化的宝可梦前，此节点无法点亮。"
+			"gigantamax": "在你场上有能够超极巨化的宝可梦前，此节点无法点亮。",
+			"keystone": "在你点亮任一联系道具节点或钥石节点前，此节点无法点亮。",
+			"unlocked": "此节点已解锁，现在可以将EMERA镶嵌于此了。"
 		},
 		"buff": {
 			"looplet": "LOOPLET额外获得效果：\n",
