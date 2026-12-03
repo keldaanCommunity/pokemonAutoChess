@@ -1804,7 +1804,7 @@
 		"U_TURN": "[15,30,50,100,SP] SHIELD kazanır, hedefle yer değiştirir ve ona 1 saniyelik CHARM uygular.",
 		"EXPLOSION": "Tüm ADJACENT düşman Pokémonlara [50,100,200,400,SP] SPECIAL verir. Kullanan da aynı miktarda hasar alır.",
 		"CHLOROBLAST": "Tüm ADJACENT düşman Pokémonlara [50,100,200,400,SP] SPECIAL verir. Kullanan maks HP değerinin %50'sini kaybeder.",
-		"NIGHTMARE": "Tüm düşman Pokémonlara [2,4,6,10,SP] saniyelik FATIGUE uygular. Olumsuz bir durum etkisinden muzdarip her düşman [25,50,100,200,SP] SPECIAL alır.",
+		"NIGHTMARE": "Tüm düşman Pokémonlara [2,4,6,10,SP] saniyelik FATIGUE uygular. Olumsuz bir durum etkisinden muzdarip her düşman [25,50,100,150,300,SP] SPECIAL alır.",
 		"CLANGOROUS_SOUL": "Kullananın ve ADJACENT müttefik Pokémonların ATK, DEF ve SPE_DEF değerlerini [2,4,8,16,SP] artırır.",
 		"BONEMERANG": "Düşman takımın içinden bumerang gibi bir kemik fırlatır; yolundaki her düşman Pokémon'a 2 kez [15,30,60,120,SP] SPECIAL verir.",
 		"SHADOW_BONE": "İçinde ruh olan bir kemik fırlatır; yolundaki her düşman Pokémon'a [30,60,120,240,SP] SPECIAL verir ve [50,LK]% ihtimalle DEF değerini [6,SP] azaltır.",
