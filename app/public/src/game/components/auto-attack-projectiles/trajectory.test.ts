@@ -2,7 +2,9 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import {
   createAutoAttackProjectileCurve,
-  getAutoAttackProjectilePosition
+  getAutoAttackProjectilePosition,
+  getAutoAttackProjectileRotationRange,
+  getAutoAttackProjectileTangentAngle
 } from "./trajectory"
 
 test("projectile arc starts and ends at the original trajectory endpoints", () => {
@@ -25,6 +27,24 @@ test("projectile arc bends slightly upward in either horizontal direction", () =
     x: 50,
     y: -8
   })
+})
+
+test("projectile direction follows the tangent of its arc", () => {
+  const curve = createAutoAttackProjectileCurve(0, 0, 100, 0)
+  const startAngle = getAutoAttackProjectileTangentAngle(curve, 0)
+  const middleAngle = getAutoAttackProjectileTangentAngle(curve, 0.5)
+  const endAngle = getAutoAttackProjectileTangentAngle(curve, 1)
+
+  assert.ok(startAngle < middleAngle)
+  assert.equal(middleAngle, 0)
+  assert.ok(endAngle > middleAngle)
+})
+
+test("projectile rotation range takes the short turn across the angle boundary", () => {
+  const curve = createAutoAttackProjectileCurve(100, 0, 0, 0)
+  const rotation = getAutoAttackProjectileRotationRange(curve)
+
+  assert.ok(Math.abs(rotation.end - rotation.start) < Math.PI)
 })
 
 test("impact jitter does not flip the arc side on vertical shots", () => {

@@ -78,7 +78,10 @@ import {
   createAutoAttackProjectile,
   getAutoAttackProjectileRotation
 } from "./auto-attack-projectiles"
-import { createAutoAttackProjectileCurve } from "./auto-attack-projectiles/trajectory"
+import {
+  createAutoAttackProjectileCurve,
+  getAutoAttackProjectileRotationRange
+} from "./auto-attack-projectiles/trajectory"
 import DraggableObject from "./draggable-object"
 import { EmoteBubble } from "./emote-bubble"
 import type { GameDialog } from "./game-dialog"
@@ -609,11 +612,10 @@ export default class PokemonSprite extends DraggableObject {
 
     if (startX != null && startY != null) {
       const coordinates = transformEntityCoordinates(startX, startY, this.flip)
-      let scale = AttackSpriteScale[attackSprite]
+      const scale = AttackSpriteScale[attackSprite]
 
       if (attackSprite === AttackSprite.DRAGON_GREEN_RANGE) {
         attackSprite = AttackSprite.DRAGON_RANGE
-        scale = [1.5, 1.5]
         tint = 0x80ff60
       }
 
@@ -647,11 +649,15 @@ export default class PokemonSprite extends DraggableObject {
           coordinatesTarget[0],
           coordinatesTarget[1]
         )
+        const projectileRotation =
+          getAutoAttackProjectileRotationRange(projectileCurve)
+        customProjectile.setRotation(projectileRotation.start)
         let completionTimer: Phaser.Time.TimerEvent | undefined
         scene.tweens.add({
           targets: customProjectile,
           x: projectileCurve.x,
           y: projectileCurve.y,
+          rotation: projectileRotation.end,
           interpolation: "bezier",
           ease: "Linear",
           duration: projectileDuration,
