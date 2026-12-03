@@ -27,6 +27,7 @@ import { EvolutionType } from "../types/EvolutionRules"
 import { GameMode, Rarity } from "../types/enum/Game"
 import { Dishes } from "../types/enum/Item"
 import { Pkm, pkmsFromProposition } from "../types/enum/Pokemon"
+import { isOnBench } from "../utils/board"
 import { entries } from "../utils/object"
 import { pickNRandomIn, pickRandomIn } from "../utils/random"
 import { schemaValues } from "../utils/schemas"
@@ -317,7 +318,8 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
         (pokemon.rarity === Rarity.COMMON ||
           pokemon.rarity === Rarity.UNCOMMON) &&
         pokemon.hasEvolution &&
-        pokemon.evolutionRule.type === EvolutionType.COUNT
+        pokemon.evolutionRule.type === EvolutionType.COUNT &&
+        !isOnBench(pokemon)
       ) {
         EvolutionManager.evolve(pokemon, player, {
           type: EvolutionType.ONE_TIME_EFFECT
