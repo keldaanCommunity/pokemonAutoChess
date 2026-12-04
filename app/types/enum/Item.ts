@@ -120,6 +120,7 @@ export enum Item {
   LOOPLET = "LOOPLET",
   Z_RING = "Z_RING",
   MEGA_STONE = "MEGA_STONE",
+  AWAKENING_EMERA = "AWAKENING_EMERA",
   REPEAT_BALL = "REPEAT_BALL",
   GOLD_BOW = "GOLD_BOW",
   TERA_ORB = "TERA_ORB",
@@ -844,7 +845,8 @@ export const AtlasItems = [
   Item.TERA_ORB,
   Item.LOOPLET,
   Item.Z_RING,
-  Item.MEGA_STONE
+  Item.MEGA_STONE,
+  Item.AWAKENING_EMERA
 ] satisfies Item[]
 
 export type AtlasItem = (typeof AtlasItems)[number]
@@ -1462,7 +1464,8 @@ export const UnholdableItems = [
   Item.WANTED_NOTICE,
   Item.LEADERS_CREST,
   Item.LAPRAS_PASSPORT,
-  Item.REPEAT_BALL
+  Item.REPEAT_BALL,
+  Item.AWAKENING_EMERA
 ] satisfies Item[]
 
 export type UnholdableItem = (typeof UnholdableItems)[number]
