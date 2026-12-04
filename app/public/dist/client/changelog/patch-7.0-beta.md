@@ -10,3 +10,5 @@
 - Prevent kecleon and arceus to get Stellar type with their passive
 - Add a keyshort cut to open/close the atlas
 - Change experience needed to level up: Lvl 8 to 9 72 → 74 ; Lvl 9 to 10: 72 to 40
+- Nerf Suction Heal damage: 15/30/60/120/240 → 15/30/60/100/200
+- Change Twister damage: 25/50/100/150/250 → 40/80/100/100/100
