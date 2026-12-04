@@ -190,7 +190,7 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
     player.choices.push(
       new PlayerChoice({
         type: "item",
-        items: pickNRandomIn(SynergyGems, 6)
+        items: pickNRandomIn(SynergyGems, 3)
       })
     )
   },
@@ -208,11 +208,7 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
   },
 
   croagunk: (player) => {
-    player.items.push(
-      Item.EXCHANGE_TICKET,
-      Item.EXCHANGE_TICKET,
-      Item.EXCHANGE_TICKET
-    )
+    player.items.push(Item.EXCHANGE_TICKET, Item.EXCHANGE_TICKET)
   },
 
   ampharos: () => {
