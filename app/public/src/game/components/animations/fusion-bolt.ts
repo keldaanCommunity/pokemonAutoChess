@@ -1,12 +1,6 @@
 import Phaser from "phaser"
-import {
-  BOARD_HEIGHT,
-  BOARD_WIDTH,
-  CELL_HEIGHT,
-  CELL_WIDTH
-} from "../../../../../config"
+import { CELL_HEIGHT, CELL_WIDTH } from "../../../../../config"
 import type { AbilityAnimation } from "../../../../../types/Animation"
-import { Ability } from "../../../../../types/enum/Ability"
 import { Orientation, OrientationFlip } from "../../../../../types/enum/Game"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
@@ -21,74 +15,48 @@ import {
 const TRAVEL_DURATION = 250
 const CASTER_AURA_DURATION = 150
 const IMPACT_DOME_DURATION = 610
-const DOME_RISE_DURATION = 175
-const IMPACT_FADE_START = 270
-const IMPACT_LIGHTNING_DURATION = 480
-const IMPACT_LIGHTNING_FADE_START = 270
-const DOME_SHELL_SCALE = 0.94
-const GROUND_HALO_RADIUS_X_CELLS = 1.5
-const IMPACT_LIGHTNING_INTERVAL = 38
-const IMPACT_LIGHTNING_ANIMATION_DURATION = 190
-const IMPACT_LIGHTNING_LENGTH_SCALE = 0.6
-const IMPACT_LIGHTNING_THICKNESS_SCALE = 0.75
-const IMPACT_LIGHTNING_OFFSETS = [
-  [-1.1, -1.05],
-  [-0.1, -0.9],
-  [0.95, -1.08],
-  [-0.9, -0.05],
-  [0.12, 0.16],
-  [1.08, -0.12],
-  [-1.02, 1.08],
-  [-0.08, 0.92],
-  [0.96, 1.12]
+const IMPACT_EFFECT_DURATION = IMPACT_DOME_DURATION
+const IMPACT_DOME_GROW_DURATION = 175
+const IMPACT_DOME_FADE_START = 470
+const IMPACT_DOME_SCALE = 0.94
+const IMPACT_SPARK_COUNT = 12
+const IMPACT_SPARK_BURST_START = 100
+const IMPACT_SPARK_STAGGER = 8
+const IMPACT_SPARK_ORBIT_DURATION = 220
+const IMPACT_SPARK_ORBIT_DISTANCE = 0.35
+const IMPACT_SPARK_FRAME_DURATION = 170
+const IMPACT_SPARK_FRAME_COUNT = 12
+const IMPACT_SPARK_CORE_SCALE = 0.58
+const IMPACT_DOME_BOLT_APPEAR_DURATION = 70
+const IMPACT_DOME_BOLT_SCALE = 0.62
+const IMPACT_DOME_BOLT_CORE_SCALE = 0.48
+const IMPACT_DOME_BOLT_FOOTPRINT_RADIUS = 0.72
+const IMPACT_DOME_BOLT_FRAME = "FUSION_BOLT/003.png"
+const IMPACT_DOME_BOLT_DIRECTIONS = [
+  { x: 0, y: -1 },
+  { x: 1, y: -1 },
+  { x: 1, y: 0 },
+  { x: 1, y: 1 },
+  { x: 0, y: 1 },
+  { x: -1, y: 1 },
+  { x: -1, y: 0 },
+  { x: -1, y: -1 }
 ] as const
+const IMPACT_SPARK_SURFACE_RADII = [
+  0.56, 0.82, 0.65, 0.89, 0.59, 0.78, 0.69, 0.86, 0.62, 0.84, 0.72, 0.91
+]
+const IMPACT_MAIN_BOLT_DURATION = 240
+const IMPACT_MAIN_BOLT_FADE_START = 125
+const IMPACT_MAIN_BOLT_GROW_DURATION = 80
+const IMPACT_MAIN_BOLT_FRAME_DURATION = 34
+const IMPACT_MAIN_BOLT_FRAME_COUNT = 7
+const IMPACT_MAIN_BOLT_SCALE = 0.82
+const IMPACT_MAIN_BOLT_CORE_SCALE = 0.48
 const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
-const FUSION_BLUE_SHADOW = 0x112f66
-const FUSION_BLUE_MIDTONE = 0x1d63c9
-const FUSION_BLUE_HIGHLIGHT = 0x70c9ff
-const FUSION_BOLT_BLUE = 0x087dff
-const FUSION_BOLT_CORE = 0x9fe5ff
-const DOME_SURFACE_RIB_OFFSETS = [-0.92, -0.68, -0.44, 0.44, 0.68, 0.92]
-
-function getImpactLightningSchedule(
-  targetX: number,
-  targetY: number,
-  flip: boolean,
-  casterX: number,
-  casterY: number
-) {
-  const strikes: { x: number; y: number; at: number }[] = []
-  const [casterScreenX] = transformEntityCoordinates(casterX, casterY, flip)
-  for (const [offsetX, offsetY] of IMPACT_LIGHTNING_OFFSETS) {
-    const boardX = targetX + offsetX
-    const boardY = targetY + offsetY
-    if (
-      boardX < -0.5 ||
-      boardX > BOARD_WIDTH - 0.5 ||
-      boardY < -0.5 ||
-      boardY > BOARD_HEIGHT - 0.5
-    ) {
-      continue
-    }
-
-    const [x, y] = transformEntityCoordinates(boardX, boardY, flip)
-    strikes.push({
-      x,
-      y: y + CELL_HEIGHT * 0.12,
-      at: 0
-    })
-  }
-
-  strikes.sort(
-    (first, second) =>
-      Math.abs(second.x - casterScreenX) - Math.abs(first.x - casterScreenX)
-  )
-  strikes.forEach((strike, index) => {
-    strike.at = index * IMPACT_LIGHTNING_INTERVAL
-  })
-
-  return strikes
-}
+const FUSION_BLUE_SHADOW = 0x0052d6
+const FUSION_BLUE = 0x0063de
+const FUSION_BLUE_HIGHLIGHT = 0x0094ef
+const FUSION_BLUE_CORE = 0x00a5ef
 
 // Approximate Zekrom's mouth in its attack frames, relative to each frame center.
 const MUZZLE_OFFSETS: Record<Orientation, [number, number]> = {
@@ -129,7 +97,7 @@ function drawOrbSwirl(
         center.y + Math.sin(angle) * (distance + wobble) * 0.8
       )
     })
-    graphics.lineStyle(4.2 * scale, FUSION_BOLT_BLUE, alpha * 0.86)
+    graphics.lineStyle(4.2 * scale, FUSION_BLUE, alpha * 0.86)
     graphics.strokePoints(points, false)
     graphics.lineStyle(1.8 * scale, FUSION_BLUE_HIGHLIGHT, alpha * 0.98)
     graphics.strokePoints(points, false)
@@ -180,186 +148,13 @@ function drawOrbSparks(
     graphics.lineStyle(2.1 * scale, FUSION_BLUE_HIGHLIGHT, sparkAlpha)
     graphics.strokePoints(points, false)
     const split = points[1]
-    graphics.lineStyle(1.7 * scale, FUSION_BLUE_MIDTONE, sparkAlpha * 0.9)
+    graphics.lineStyle(1.7 * scale, FUSION_BLUE, sparkAlpha * 0.9)
     graphics.lineBetween(
       split.x,
       split.y,
       split.x + tangent.x * 7 * scale,
       split.y + tangent.y * 7 * scale
     )
-  }
-}
-
-function getDomeSurfacePoint(
-  center: Point,
-  floorY: number,
-  radiusX: number,
-  height: number,
-  angle: number
-) {
-  return new Phaser.Math.Vector2(
-    center.x + Math.cos(angle) * radiusX,
-    floorY - Math.sin(angle) * height
-  )
-}
-
-function getDomeArcPoints(
-  center: Point,
-  floorY: number,
-  radiusX: number,
-  height: number,
-  progress: number
-) {
-  return Array.from({ length: 49 }, (_, index) =>
-    getDomeSurfacePoint(
-      center,
-      floorY,
-      radiusX,
-      height,
-      Math.PI - (index / 48) * Math.PI
-    )
-  ).map(
-    (point) =>
-      new Phaser.Math.Vector2(
-        center.x + (point.x - center.x) * progress,
-        floorY - (floorY - point.y) * progress
-      )
-  )
-}
-
-function getDomeSurfaceFilamentPoints(
-  center: Point,
-  floorY: number,
-  radiusX: number,
-  height: number,
-  domeProgress: number,
-  surfaceOffset: number,
-  elapsed: number,
-  scale: number,
-  seed: number,
-  segments = 16,
-  jaggedness = 4,
-  startProgress = 0,
-  endProgress = 1
-) {
-  const scaledRadiusX = radiusX * domeProgress
-  const scaledHeight = height * domeProgress
-
-  return Array.from({ length: segments + 1 }, (_, index) => {
-    const progress =
-      startProgress + (endProgress - startProgress) * (index / segments)
-    const angle = (progress * Math.PI) / 2
-    const point = new Phaser.Math.Vector2(
-      center.x + scaledRadiusX * surfaceOffset * Math.sin(angle),
-      floorY - scaledHeight * Math.cos(angle)
-    )
-    const normalLength = Math.max(
-      Math.hypot(
-        scaledHeight * Math.sin(angle),
-        scaledRadiusX * surfaceOffset * Math.cos(angle)
-      ),
-      1
-    )
-    const jag =
-      progress === 0 || progress === 1
-        ? 0
-        : ((index % 2 === 0 ? -1 : 1) * jaggedness +
-            Math.sin(elapsed * 0.1 + seed * 1.7 + index * 2.3) *
-              jaggedness *
-              0.35) *
-          scale *
-          Math.sin(progress * Math.PI)
-
-    return new Phaser.Math.Vector2(
-      point.x - (scaledHeight * Math.sin(angle) * jag) / normalLength,
-      point.y +
-        (scaledRadiusX * surfaceOffset * Math.cos(angle) * jag) / normalLength
-    )
-  })
-}
-
-function drawDomeSurfaceLightning(
-  graphics: Phaser.GameObjects.Graphics,
-  center: Point,
-  elapsed: number,
-  scale: number,
-  floorY: number,
-  radiusX: number,
-  height: number,
-  domeProgress: number
-) {
-  if (elapsed >= IMPACT_LIGHTNING_DURATION) return
-
-  const boltScale = Math.min(scale, 1.5)
-  for (let bolt = 0; bolt < DOME_SURFACE_RIB_OFFSETS.length; bolt++) {
-    const boltElapsed = elapsed - (bolt % 3) * 5
-    if (boltElapsed <= 0) continue
-
-    const geometryElapsed = Math.min(boltElapsed, IMPACT_LIGHTNING_FADE_START)
-    const boltProgress = Phaser.Math.Easing.Cubic.Out(
-      clamp(geometryElapsed / DOME_RISE_DURATION)
-    )
-    const fade =
-      clamp(boltElapsed / 4) *
-      (1 -
-        clamp(
-          (boltElapsed - IMPACT_LIGHTNING_FADE_START) /
-            (IMPACT_LIGHTNING_DURATION - IMPACT_LIGHTNING_FADE_START)
-        ))
-    const flicker =
-      0.62 + 0.38 * Math.sin(geometryElapsed * 0.16 + bolt * 2.1) ** 2
-    const surfaceOffset = DOME_SURFACE_RIB_OFFSETS[bolt]
-    const fullPath = getDomeSurfaceFilamentPoints(
-      center,
-      floorY,
-      radiusX,
-      height,
-      domeProgress,
-      surfaceOffset,
-      geometryElapsed,
-      boltScale,
-      bolt
-    )
-    const visibleSegments = Math.max(
-      2,
-      Math.ceil((fullPath.length - 1) * boltProgress)
-    )
-    const points = fullPath.slice(0, visibleSegments + 1)
-    const alpha = fade * flicker
-
-    drawElectricFilament(graphics, points, boltScale, alpha, 1)
-
-    if (bolt % 2 === 0 && points.length > 8) {
-      const branchProgress = 0.55
-      const branchOffset = Phaser.Math.Clamp(
-        surfaceOffset + (bolt % 4 === 0 ? 0.22 : -0.22),
-        -0.98,
-        0.98
-      )
-      const branchPath = getDomeSurfaceFilamentPoints(
-        center,
-        floorY,
-        radiusX,
-        height,
-        domeProgress,
-        branchOffset,
-        geometryElapsed,
-        boltScale,
-        bolt + 13,
-        8,
-        2.4,
-        branchProgress
-      )
-      branchPath[0] = points[Math.round((points.length - 1) * branchProgress)]
-      const branchDrawProgress = Phaser.Math.Easing.Cubic.Out(
-        clamp((geometryElapsed - 12) / DOME_RISE_DURATION)
-      )
-      const branchPoints = branchPath.slice(
-        0,
-        Math.max(2, Math.ceil((branchPath.length - 1) * branchDrawProgress) + 1)
-      )
-      drawElectricFilament(graphics, branchPoints, boltScale, alpha * 0.78, 0.7)
-    }
   }
 }
 
@@ -372,12 +167,60 @@ function drawElectricFilament(
 ) {
   graphics.lineStyle(3.8 * scale * width, FUSION_BLUE_SHADOW, alpha * 0.18)
   graphics.strokePoints(points, false)
-  graphics.lineStyle(2 * scale * width, FUSION_BOLT_BLUE, alpha * 0.32)
+  graphics.lineStyle(2 * scale * width, FUSION_BLUE, alpha * 0.32)
   graphics.strokePoints(points, false)
   graphics.lineStyle(1.5 * scale * width, FUSION_BLUE_HIGHLIGHT, alpha * 0.86)
   graphics.strokePoints(points, false)
-  graphics.lineStyle(1.35 * scale * width, 0xffffff, alpha)
+  graphics.lineStyle(1.35 * scale * width, FUSION_BLUE_HIGHLIGHT, alpha)
   graphics.strokePoints(points, false)
+}
+
+type ImpactSpark = {
+  angle: number
+  radius: number
+  delay: number
+  scale: number
+}
+
+type AnimatedImpactSpark = {
+  blueSprite: Phaser.GameObjects.Sprite
+  coreSprite: Phaser.GameObjects.Sprite
+  spark: ImpactSpark
+}
+
+type ImpactDomeBolt = {
+  position: Point
+  rotation: number
+}
+
+type AnimatedImpactDomeBolt = {
+  blueSprite: Phaser.GameObjects.Sprite
+  coreSprite: Phaser.GameObjects.Sprite
+  bolt: ImpactDomeBolt
+}
+
+function drawImpactFootprint(
+  graphics: Phaser.GameObjects.Graphics,
+  center: Point,
+  elapsed: number,
+  scale: number
+) {
+  if (elapsed < 0 || elapsed >= IMPACT_DOME_DURATION) return
+  const growth = Phaser.Math.Easing.Cubic.Out(
+    clamp(elapsed / IMPACT_DOME_GROW_DURATION)
+  )
+  const fade =
+    1 -
+    clamp(
+      (elapsed - IMPACT_DOME_FADE_START) /
+        (IMPACT_DOME_DURATION - IMPACT_DOME_FADE_START)
+    )
+  const pulse = 1 + Math.sin(elapsed * 0.045) * 0.025
+  const radiusX = CELL_WIDTH * 1.5 * IMPACT_DOME_SCALE * scale * growth * pulse
+  const radiusY = radiusX * GROUND_EFFECT_HEIGHT_RATIO
+
+  graphics.fillStyle(FUSION_BLUE, fade * 0.12)
+  graphics.fillEllipse(center.x, center.y, radiusX * 1.9, radiusY * 1.9)
 }
 
 function drawImpactDome(
@@ -387,85 +230,59 @@ function drawImpactDome(
   scale: number
 ) {
   if (elapsed < 0 || elapsed >= IMPACT_DOME_DURATION) return
-
-  const domeProgress = Phaser.Math.Easing.Cubic.Out(
-    clamp(elapsed / DOME_RISE_DURATION)
-  )
   const fade =
     1 -
     clamp(
-      (elapsed - IMPACT_FADE_START) / (IMPACT_DOME_DURATION - IMPACT_FADE_START)
+      (elapsed - IMPACT_DOME_FADE_START) /
+        (IMPACT_DOME_DURATION - IMPACT_DOME_FADE_START)
     )
-  const ringProgress = domeProgress
-  const ringAlpha = fade * (1 - clamp(elapsed / 340))
-  const radiusX = CELL_WIDTH * GROUND_HALO_RADIUS_X_CELLS
-  const height = CELL_HEIGHT * 1.35
-  const floorY = center.y + CELL_HEIGHT * 0.12
-  const groundRadiusX = radiusX * ringProgress
-  const groundRadiusY = groundRadiusX * GROUND_EFFECT_HEIGHT_RATIO
-  const domeRadiusX = radiusX * DOME_SHELL_SCALE * domeProgress
-  const domeHeight = height * DOME_SHELL_SCALE * domeProgress
-  const domeAlpha = fade * 0.72
-  const groundGlowWidth = radiusX * 1.12 * ringProgress
+  const strokeScale = Math.min(scale, 1.5)
+  const baseRadiusX = CELL_WIDTH * 1.5 * IMPACT_DOME_SCALE * scale
+  const domeGrowth = Phaser.Math.Easing.Cubic.Out(
+    clamp(elapsed / IMPACT_DOME_GROW_DURATION)
+  )
 
-  graphics.fillStyle(FUSION_BOLT_BLUE, ringAlpha * 0.08)
-  graphics.fillEllipse(center.x, floorY, groundRadiusX * 2, groundRadiusY * 2)
-  graphics.lineStyle(9 * scale, FUSION_BOLT_BLUE, ringAlpha * 0.24)
-  graphics.strokeEllipse(center.x, floorY, groundRadiusX * 2, groundRadiusY * 2)
-  graphics.lineStyle(2.2 * scale, FUSION_BLUE_HIGHLIGHT, ringAlpha * 0.9)
-  graphics.strokeEllipse(center.x, floorY, groundRadiusX * 2, groundRadiusY * 2)
+  if (domeGrowth > 0) {
+    const domeRadiusX = baseRadiusX * domeGrowth
+    const domeRadiusY = domeRadiusX * GROUND_EFFECT_HEIGHT_RATIO
+    const domeHeight = domeRadiusX * 0.78
+    const topOutline = Array.from({ length: 33 }, (_, index) => {
+      const progress = index / 32
+      const angle = progress * Math.PI
+      return new Phaser.Math.Vector2(
+        center.x - Math.cos(angle) * domeRadiusX,
+        center.y - Math.sin(angle) * domeHeight
+      )
+    })
+    const domeSurface = [
+      ...topOutline,
+      ...Array.from({ length: 33 }, (_, index) => {
+        const angle = (index / 32) * Math.PI
+        return new Phaser.Math.Vector2(
+          center.x + Math.cos(angle) * domeRadiusX,
+          center.y + Math.sin(angle) * domeRadiusY
+        )
+      })
+    ]
 
-  const arc = getDomeArcPoints(center, floorY, domeRadiusX, domeHeight, 1)
-  const baseRadiusY = domeRadiusX * GROUND_EFFECT_HEIGHT_RATIO
-  const baseArc = Array.from({ length: 25 }, (_, index) => {
-    const angle = (Math.PI * index) / 24
-    return new Phaser.Math.Vector2(
-      center.x + Math.cos(angle) * domeRadiusX,
-      floorY + Math.sin(angle) * baseRadiusY
+    graphics.fillStyle(FUSION_BLUE, fade * 0.15)
+    graphics.fillPoints(domeSurface, true)
+    drawElectricFilament(graphics, topOutline, strokeScale, fade * 0.82, 1)
+    graphics.lineStyle(5 * strokeScale, FUSION_BLUE, fade * 0.16)
+    graphics.strokeEllipse(
+      center.x,
+      center.y,
+      domeRadiusX * 1.92,
+      domeRadiusY * 1.92
     )
-  })
-  const shell = [...arc, ...baseArc]
-  graphics.fillStyle(FUSION_BOLT_BLUE, domeAlpha * 0.2)
-  graphics.fillPoints(shell, true)
-  graphics.fillStyle(FUSION_BLUE_HIGHLIGHT, domeAlpha * 0.08)
-  graphics.fillPoints(shell, true)
-  graphics.lineStyle(2.2 * scale, FUSION_BLUE_HIGHLIGHT, domeAlpha * 0.34)
-  graphics.strokePoints(baseArc, false)
-  graphics.lineStyle(8 * scale, FUSION_BOLT_BLUE, domeAlpha * 0.22)
-  graphics.strokePoints(arc, false)
-  graphics.lineStyle(3.2 * scale, FUSION_BLUE_HIGHLIGHT, domeAlpha * 0.8)
-  graphics.strokePoints(arc, false)
-  graphics.lineStyle(1.3 * scale, 0xeaffff, domeAlpha * 0.88)
-  graphics.strokePoints(arc, false)
-
-  graphics.lineStyle(2.4 * scale, FUSION_BLUE_HIGHLIGHT, ringAlpha * 0.94)
-  graphics.strokeEllipse(center.x, floorY, groundRadiusX * 2, groundRadiusY * 2)
-
-  graphics.fillStyle(FUSION_BLUE_HIGHLIGHT, ringAlpha * 0.18)
-  graphics.fillEllipse(
-    center.x,
-    floorY,
-    Math.max(0, groundGlowWidth),
-    Math.max(0, groundGlowWidth * GROUND_EFFECT_HEIGHT_RATIO)
-  )
-  graphics.fillStyle(FUSION_BOLT_CORE, ringAlpha * 0.86)
-  graphics.fillEllipse(
-    center.x,
-    floorY - 2 * scale,
-    48 * scale,
-    48 * scale * GROUND_EFFECT_HEIGHT_RATIO
-  )
-
-  drawDomeSurfaceLightning(
-    graphics,
-    center,
-    elapsed,
-    scale,
-    floorY,
-    radiusX * DOME_SHELL_SCALE,
-    height * DOME_SHELL_SCALE,
-    domeProgress
-  )
+    graphics.lineStyle(2 * strokeScale, FUSION_BLUE_HIGHLIGHT, fade * 0.3)
+    graphics.strokeEllipse(
+      center.x,
+      center.y,
+      domeRadiusX * 1.92,
+      domeRadiusY * 1.92
+    )
+  }
 }
 
 function getOrbPoints(center: Point, radiusX: number, radiusY: number) {
@@ -532,7 +349,7 @@ function drawEnergyBallBody(
     elapsed,
     1.7
   )
-  graphics.fillStyle(FUSION_BOLT_BLUE, alpha * 0.66)
+  graphics.fillStyle(FUSION_BLUE, alpha * 0.66)
   graphics.fillPoints(energyMass, true)
 
   const turbulentCore = getEnergyBallPoints(
@@ -563,7 +380,7 @@ function drawEnergyBallBody(
         center.y + Math.sin(angle) * distance * 0.82
       )
     })
-    graphics.lineStyle(3.2 * scale, FUSION_BOLT_BLUE, alpha * 0.72)
+    graphics.lineStyle(3.2 * scale, FUSION_BLUE, alpha * 0.72)
     graphics.strokePoints(points, false)
     graphics.lineStyle(1.05 * scale, FUSION_BLUE_HIGHLIGHT, alpha * 0.92)
     graphics.strokePoints(points, false)
@@ -583,7 +400,7 @@ function drawEnergyBallCore(
     x: center.x - radius * (0.13 + Math.sin(elapsed * 0.035) * 0.018) * scale,
     y: center.y + radius * (0.07 + Math.cos(elapsed * 0.03) * 0.018) * scale
   }
-  graphics.fillStyle(FUSION_BOLT_BLUE, alpha * 0.4)
+  graphics.fillStyle(FUSION_BLUE, alpha * 0.4)
   graphics.fillCircle(coreCenter.x, coreCenter.y, radius * 0.52 * scale * pulse)
   graphics.fillStyle(FUSION_BLUE_HIGHLIGHT, alpha * 0.66)
   graphics.fillCircle(coreCenter.x, coreCenter.y, radius * 0.34 * scale * pulse)
@@ -595,9 +412,9 @@ function drawEnergyBallCore(
     elapsed,
     4.4
   )
-  graphics.fillStyle(FUSION_BOLT_CORE, alpha * 0.96)
+  graphics.fillStyle(FUSION_BLUE_CORE, alpha * 0.96)
   graphics.fillPoints(core, true)
-  graphics.fillStyle(0xeaffff, alpha * 0.98)
+  graphics.fillStyle(0xffffff, alpha * 0.98)
   graphics.fillCircle(
     coreCenter.x,
     coreCenter.y,
@@ -629,7 +446,7 @@ function drawEnergySphere(
     radius * 0.88 * scale,
     radius * 0.85 * scale
   )
-  graphics.fillStyle(FUSION_BLUE_MIDTONE, alpha * 0.68)
+  graphics.fillStyle(FUSION_BLUE, alpha * 0.68)
   graphics.fillPoints(midtone, true)
 
   const highlight = getOrbPoints(
@@ -674,7 +491,7 @@ function drawOrbitalRings(
     })
     graphics.lineStyle(
       (ring.width + 2.4) * scale,
-      FUSION_BOLT_BLUE,
+      FUSION_BLUE_SHADOW,
       alpha * ring.opacity * 0.28
     )
     graphics.strokePoints(points, true)
@@ -701,13 +518,13 @@ function drawSphereCore(
   }
   const pulse = 1 + Math.sin(elapsed * 0.06) * 0.08
 
-  graphics.fillStyle(FUSION_BOLT_BLUE, alpha * 0.5)
+  graphics.fillStyle(FUSION_BLUE, alpha * 0.5)
   graphics.fillCircle(core.x, core.y, radius * 0.48 * scale * pulse)
   graphics.fillStyle(FUSION_BLUE_HIGHLIGHT, alpha * 0.72)
   graphics.fillCircle(core.x, core.y, radius * 0.3 * scale * pulse)
-  graphics.fillStyle(FUSION_BOLT_CORE, alpha * 0.96)
+  graphics.fillStyle(FUSION_BLUE_CORE, alpha * 0.96)
   graphics.fillCircle(core.x, core.y, radius * 0.17 * scale * pulse)
-  graphics.fillStyle(0xeaffff, alpha * 0.98)
+  graphics.fillStyle(0xffffff, alpha * 0.98)
   graphics.fillCircle(core.x, core.y, radius * 0.065 * scale * pulse)
 }
 
@@ -737,7 +554,7 @@ function drawTravelCore(
 
   graphics.lineStyle(6 * scale, FUSION_BLUE_SHADOW, 0.38)
   graphics.strokePoints(points, false)
-  graphics.lineStyle(2 * scale, FUSION_BLUE_MIDTONE, 0.96)
+  graphics.lineStyle(2 * scale, FUSION_BLUE, 0.96)
   graphics.strokePoints(points, false)
   graphics.lineStyle(0.9 * scale, FUSION_BLUE_HIGHLIGHT, 0.9)
   graphics.strokePoints(points, false)
@@ -769,6 +586,7 @@ export const fusionBoltAnimation: AbilityAnimation = (args) => {
   const [cellX, cellY] = transformEntityCoordinates(positionX, positionY, flip)
   const [endX, endY] = transformEntityCoordinates(targetX, targetY, flip)
   const impact = { x: endX, y: endY }
+  const impactPoint = { x: endX, y: endY + CELL_HEIGHT * 0.12 }
   const visualOrientation = flip ? OrientationFlip[orientation] : orientation
   const muzzleOffset = MUZZLE_OFFSETS[visualOrientation]
   const casterSprite = pokemonsOnBoard.find(
@@ -796,26 +614,88 @@ export const fusionBoltAnimation: AbilityAnimation = (args) => {
   }
   const scale = Math.min(1 + ap / 200, 4)
   const impactScale = Math.min(scale, 1.5)
-  const impactStrikes = getImpactLightningSchedule(
-    targetX,
-    targetY,
-    flip,
-    positionX,
-    positionY
+  const impactSparks: ImpactSpark[] = Array.from(
+    { length: IMPACT_SPARK_COUNT },
+    (_, index) => {
+      return {
+        angle:
+          (index / IMPACT_SPARK_COUNT) * Math.PI * 2 +
+          (index % 2 === 0 ? -0.07 : 0.08),
+        radius: IMPACT_SPARK_SURFACE_RADII[index],
+        delay: index * IMPACT_SPARK_STAGGER,
+        scale: 0.82 + (index % 3) * 0.06
+      }
+    }
   )
-  const impactLightningSprites: Phaser.GameObjects.Sprite[] = []
+  const impactDomeBolts: ImpactDomeBolt[] = []
+  for (const direction of IMPACT_DOME_BOLT_DIRECTIONS) {
+    const adjacentX = targetX + direction.x
+    const adjacentY = targetY + direction.y
+    if (!isBoardCell(adjacentX, adjacentY)) continue
+    const [screenX, screenY] = transformEntityCoordinates(
+      adjacentX,
+      adjacentY,
+      flip
+    )
+    const adjacent = { x: screenX, y: screenY + CELL_HEIGHT * 0.12 }
+    const angle = Math.atan2(
+      adjacent.y - impactPoint.y,
+      adjacent.x - impactPoint.x
+    )
+    const radiusX =
+      CELL_WIDTH *
+      1.5 *
+      IMPACT_DOME_SCALE *
+      impactScale *
+      IMPACT_DOME_BOLT_FOOTPRINT_RADIUS
+    const radiusY = radiusX * GROUND_EFFECT_HEIGHT_RATIO
+    impactDomeBolts.push({
+      position: {
+        x: impactPoint.x + Math.cos(angle) * radiusX,
+        y: impactPoint.y + Math.sin(angle) * radiusY
+      },
+      rotation: Math.atan2(Math.sin(angle) * radiusY, Math.cos(angle) * radiusX)
+    })
+  }
   const owner = scene.add.container(0, 0).setDepth(DEPTH.PROJECTILE)
   const graphics = scene.add.graphics()
   owner.add(graphics)
+  const impactGroundGraphics = scene.add
+    .graphics()
+    .setDepth(DEPTH.ABILITY_GROUND_LEVEL)
+  const impactGraphics = scene.add.graphics().setDepth(DEPTH.ABILITY)
   scene.abilitiesVfxGroup?.add(owner)
-  addCasterHalo(args, cellX, cellY, CASTER_AURA_DURATION)
-  let nextImpactStrike = 0
+  addCasterHalo(args, cellX, cellY, CASTER_AURA_DURATION, FUSION_BLUE)
+  const impactDomeBoltSprites: AnimatedImpactDomeBolt[] = []
+  const impactSparkSprites: AnimatedImpactSpark[] = []
+  let impactMainBolt: Phaser.GameObjects.Sprite | null = null
+  let impactMainBoltCore: Phaser.GameObjects.Sprite | null = null
+  let impactObjectsStarted = false
 
   const draw = (elapsed: number) => {
-    if (!owner.active || !graphics.active) return
+    if (
+      !owner.active ||
+      !graphics.active ||
+      !impactGroundGraphics.active ||
+      !impactGraphics.active
+    ) {
+      return
+    }
     graphics.clear()
+    impactGroundGraphics.clear()
+    impactGraphics.clear()
 
     if (elapsed < TRAVEL_DURATION) {
+      if (impactMainBolt?.active) impactMainBolt.setAlpha(0)
+      if (impactMainBoltCore?.active) impactMainBoltCore.setAlpha(0)
+      for (const { blueSprite, coreSprite } of impactDomeBoltSprites) {
+        if (blueSprite.active) blueSprite.setAlpha(0)
+        if (coreSprite.active) coreSprite.setAlpha(0)
+      }
+      for (const { blueSprite, coreSprite } of impactSparkSprites) {
+        if (blueSprite.active) blueSprite.setAlpha(0)
+        if (coreSprite.active) coreSprite.setAlpha(0)
+      }
       const progress = clamp(elapsed / TRAVEL_DURATION)
       const position = getQuadraticBezierPoint(curve, progress)
       const tangentStart = getQuadraticBezierPoint(
@@ -842,57 +722,298 @@ export const fusionBoltAnimation: AbilityAnimation = (args) => {
     }
 
     const impactElapsed = elapsed - TRAVEL_DURATION
-    const domeProgress = Phaser.Math.Easing.Cubic.Out(
-      clamp(impactElapsed / DOME_RISE_DURATION)
-    )
-    for (const sprite of impactLightningSprites) {
-      if (sprite.active) {
-        sprite.setScale(
-          IMPACT_LIGHTNING_LENGTH_SCALE * domeProgress,
-          IMPACT_LIGHTNING_THICKNESS_SCALE
+    if (!impactObjectsStarted) {
+      impactObjectsStarted = true
+      for (const bolt of impactDomeBolts) {
+        const boltScale = IMPACT_DOME_BOLT_SCALE * impactScale
+        const blueSprite = addAbilitySprite(
+          scene,
+          "FUSION_BOLT",
+          ap,
+          [bolt.position.x, bolt.position.y],
+          {
+            origin: [0.5, 0.5],
+            scale: [boltScale, boltScale],
+            apScaling: false,
+            tint: FUSION_BLUE,
+            tintMode: Phaser.TintModes.FILL,
+            depth: DEPTH.ABILITY,
+            destroyOnComplete: false
+          }
         )
+        const whiteCore = addAbilitySprite(
+          scene,
+          "FUSION_BOLT",
+          ap,
+          [bolt.position.x, bolt.position.y],
+          {
+            origin: [0.5, 0.5],
+            scale: [
+              boltScale * IMPACT_DOME_BOLT_CORE_SCALE,
+              boltScale * IMPACT_DOME_BOLT_CORE_SCALE
+            ],
+            apScaling: false,
+            tint: 0xffffff,
+            tintMode: Phaser.TintModes.FILL,
+            depth: DEPTH.ABILITY,
+            destroyOnComplete: false
+          }
+        )
+        if (!blueSprite || !whiteCore) {
+          blueSprite?.destroy()
+          whiteCore?.destroy()
+          continue
+        }
+        blueSprite.anims.stop()
+        blueSprite.setFrame(IMPACT_DOME_BOLT_FRAME)
+        blueSprite.setRotation(bolt.rotation)
+        blueSprite.setAlpha(0)
+        whiteCore.anims.stop()
+        whiteCore.setFrame(IMPACT_DOME_BOLT_FRAME)
+        whiteCore.setRotation(bolt.rotation)
+        whiteCore.setAlpha(0)
+        impactDomeBoltSprites.push({
+          blueSprite,
+          coreSprite: whiteCore,
+          bolt
+        })
+      }
+      for (const spark of impactSparks) {
+        const blueSprite = addAbilitySprite(
+          scene,
+          "ELECTRIC_SPARK",
+          ap,
+          [impactPoint.x, impactPoint.y],
+          {
+            origin: [0.5, 0.5],
+            scale: [spark.scale, spark.scale],
+            apScaling: false,
+            tint: FUSION_BLUE,
+            tintMode: Phaser.TintModes.FILL,
+            depth: DEPTH.ABILITY,
+            destroyOnComplete: false
+          }
+        )
+        const whiteCore = addAbilitySprite(
+          scene,
+          "ELECTRIC_SPARK",
+          ap,
+          [impactPoint.x, impactPoint.y],
+          {
+            origin: [0.5, 0.5],
+            scale: [
+              spark.scale * IMPACT_SPARK_CORE_SCALE,
+              spark.scale * IMPACT_SPARK_CORE_SCALE
+            ],
+            apScaling: false,
+            tint: 0xffffff,
+            tintMode: Phaser.TintModes.FILL,
+            depth: DEPTH.ABILITY,
+            destroyOnComplete: false
+          }
+        )
+        if (!blueSprite || !whiteCore) {
+          blueSprite?.destroy()
+          whiteCore?.destroy()
+          continue
+        }
+        blueSprite.anims.stop()
+        blueSprite.setAlpha(0)
+        whiteCore.anims.stop()
+        whiteCore.setAlpha(0)
+        impactSparkSprites.push({ blueSprite, coreSprite: whiteCore, spark })
+      }
+      impactMainBolt = addAbilitySprite(
+        scene,
+        "FUSION_BOLT",
+        ap,
+        [impactPoint.x, impactPoint.y],
+        {
+          origin: [0.5, 0.5],
+          scale: [IMPACT_MAIN_BOLT_SCALE, IMPACT_MAIN_BOLT_SCALE],
+          apScaling: false,
+          tint: FUSION_BLUE,
+          tintMode: Phaser.TintModes.FILL,
+          rotation: Math.PI / 2,
+          depth: DEPTH.ABILITY,
+          destroyOnComplete: false
+        }
+      )
+      if (impactMainBolt) {
+        impactMainBolt.anims.stop()
+        impactMainBolt.setAlpha(0)
+        impactMainBoltCore = addAbilitySprite(
+          scene,
+          "FUSION_BOLT",
+          ap,
+          [impactPoint.x, impactPoint.y],
+          {
+            origin: [0.5, 0.5],
+            scale: [IMPACT_MAIN_BOLT_CORE_SCALE, IMPACT_MAIN_BOLT_CORE_SCALE],
+            apScaling: false,
+            tint: 0xffffff,
+            tintMode: Phaser.TintModes.FILL,
+            rotation: Math.PI / 2,
+            depth: DEPTH.ABILITY,
+            destroyOnComplete: false
+          }
+        )
+        impactMainBoltCore?.anims.stop()
+        impactMainBoltCore?.setAlpha(0)
       }
     }
 
-    while (
-      nextImpactStrike < impactStrikes.length &&
-      impactElapsed >= impactStrikes[nextImpactStrike].at
-    ) {
-      const strike = impactStrikes[nextImpactStrike]
-      const sprite = addAbilitySprite(
-        scene,
-        Ability.FUSION_BOLT,
-        ap,
-        [strike.x, strike.y],
-        {
-          origin: [1, 0.5],
-          scale: [
-            IMPACT_LIGHTNING_LENGTH_SCALE * domeProgress,
-            IMPACT_LIGHTNING_THICKNESS_SCALE
-          ],
-          apScaling: false,
-          tint: 0x55eaff,
-          tintMode: Phaser.TintModes.SCREEN,
-          rotation: Math.PI / 2,
-          depth: DEPTH.ABILITY,
-          animOptions: { duration: IMPACT_LIGHTNING_ANIMATION_DURATION }
+    if (impactMainBolt?.active) {
+      if (impactElapsed >= IMPACT_MAIN_BOLT_DURATION) {
+        impactMainBolt.setAlpha(0)
+        impactMainBoltCore?.setAlpha(0)
+      } else {
+        const boltGrowth = Phaser.Math.Easing.Cubic.Out(
+          clamp(impactElapsed / IMPACT_MAIN_BOLT_GROW_DURATION)
+        )
+        const boltScale = IMPACT_MAIN_BOLT_SCALE * boltGrowth
+        const frameIndex =
+          Math.floor(impactElapsed / IMPACT_MAIN_BOLT_FRAME_DURATION) %
+          IMPACT_MAIN_BOLT_FRAME_COUNT
+        impactMainBolt.setFrame(
+          `FUSION_BOLT/${frameIndex.toString().padStart(3, "0")}.png`
+        )
+        impactMainBolt.setScale(boltScale)
+        const boltY = impactPoint.y - (impactMainBolt.width * boltScale) / 2
+        impactMainBolt.setPosition(impactPoint.x, boltY)
+        const boltAlpha =
+          1 -
+          clamp(
+            (impactElapsed - IMPACT_MAIN_BOLT_FADE_START) /
+              (IMPACT_MAIN_BOLT_DURATION - IMPACT_MAIN_BOLT_FADE_START)
+          )
+        impactMainBolt.setAlpha(boltAlpha)
+        if (impactMainBoltCore?.active) {
+          impactMainBoltCore.setFrame(
+            `FUSION_BOLT/${frameIndex.toString().padStart(3, "0")}.png`
+          )
+          impactMainBoltCore.setScale(boltScale * IMPACT_MAIN_BOLT_CORE_SCALE)
+          impactMainBoltCore.setPosition(impactPoint.x, boltY)
+          impactMainBoltCore.setAlpha(boltAlpha)
         }
-      )
-      if (sprite) impactLightningSprites.push(sprite)
-      nextImpactStrike++
+      }
     }
 
-    drawImpactDome(graphics, impact, impactElapsed, impactScale)
+    for (const { blueSprite, coreSprite, bolt } of impactDomeBoltSprites) {
+      if (!blueSprite.active || !coreSprite.active) continue
+      const boltElapsed = impactElapsed
+      const appearAlpha = Phaser.Math.Easing.Cubic.Out(
+        clamp(boltElapsed / IMPACT_DOME_BOLT_APPEAR_DURATION)
+      )
+      const domeFade =
+        1 -
+        clamp(
+          (impactElapsed - IMPACT_DOME_FADE_START) /
+            (IMPACT_DOME_DURATION - IMPACT_DOME_FADE_START)
+        )
+      const alpha = appearAlpha * domeFade
+      blueSprite.setAlpha(alpha)
+      coreSprite.setAlpha(alpha)
+    }
+
+    for (const [index, animatedSpark] of impactSparkSprites.entries()) {
+      const { blueSprite, coreSprite, spark } = animatedSpark
+      if (!blueSprite.active || !coreSprite.active) continue
+      const sparkElapsed =
+        impactElapsed - IMPACT_SPARK_BURST_START - spark.delay
+      const sparkDuration =
+        IMPACT_DOME_DURATION - IMPACT_SPARK_BURST_START - spark.delay
+      if (sparkElapsed < 0) {
+        blueSprite.setAlpha(0)
+        coreSprite.setAlpha(0)
+        continue
+      }
+      if (sparkElapsed >= sparkDuration) {
+        blueSprite.setAlpha(0)
+        coreSprite.setAlpha(0)
+        continue
+      }
+      const shellGrowth = Phaser.Math.Easing.Cubic.Out(
+        clamp(impactElapsed / IMPACT_DOME_GROW_DURATION)
+      )
+      const domeRadiusX =
+        CELL_WIDTH * 1.5 * IMPACT_DOME_SCALE * impactScale * shellGrowth
+      const domeRadiusY = domeRadiusX * GROUND_EFFECT_HEIGHT_RATIO
+      const domeHeight = domeRadiusX * 0.78
+      const angle =
+        spark.angle +
+        (index % 2 === 0 ? 1 : -1) *
+          (sparkElapsed / IMPACT_SPARK_ORBIT_DURATION) *
+          IMPACT_SPARK_ORBIT_DISTANCE
+      const surfaceHeight =
+        domeHeight * Math.sqrt(1 - spark.radius * spark.radius)
+      const position = {
+        x: impactPoint.x + Math.cos(angle) * domeRadiusX * spark.radius,
+        y:
+          impactPoint.y +
+          Math.sin(angle) * domeRadiusY * spark.radius -
+          surfaceHeight
+      }
+      const rotation = Math.atan2(
+        Math.cos(angle) * domeRadiusY,
+        -Math.sin(angle) * domeRadiusX
+      )
+      blueSprite.setPosition(position.x, position.y)
+      blueSprite.setRotation(rotation)
+      coreSprite.setPosition(position.x, position.y)
+      coreSprite.setRotation(rotation)
+      const frameIndex = Math.floor(
+        ((sparkElapsed % IMPACT_SPARK_FRAME_DURATION) /
+          IMPACT_SPARK_FRAME_DURATION) *
+          IMPACT_SPARK_FRAME_COUNT
+      )
+      const frame = `ELECTRIC_SPARK/${frameIndex
+        .toString()
+        .padStart(3, "0")}.png`
+      blueSprite.setFrame(frame)
+      coreSprite.setFrame(frame)
+      const fade =
+        1 -
+        clamp(
+          (impactElapsed - IMPACT_DOME_FADE_START) /
+            (IMPACT_DOME_DURATION - IMPACT_DOME_FADE_START)
+        )
+      blueSprite.setAlpha(fade)
+      coreSprite.setAlpha(fade)
+    }
+    drawImpactFootprint(
+      impactGroundGraphics,
+      impactPoint,
+      impactElapsed,
+      impactScale
+    )
+    drawImpactDome(impactGraphics, impactPoint, impactElapsed, impactScale)
   }
 
   draw(0)
   const tween = scene.tweens.addCounter({
     from: 0,
-    to: TRAVEL_DURATION + IMPACT_DOME_DURATION,
-    duration: TRAVEL_DURATION + IMPACT_DOME_DURATION,
+    to: TRAVEL_DURATION + IMPACT_EFFECT_DURATION,
+    duration: TRAVEL_DURATION + IMPACT_EFFECT_DURATION,
     delay: Math.max(0, delay ?? 0),
     onUpdate: (counter) => draw(counter.getValue() ?? 0),
-    onComplete: () => owner.destroy()
+    onComplete: () => {
+      owner.destroy()
+      impactMainBolt?.destroy()
+      impactMainBoltCore?.destroy()
+      for (const { blueSprite, coreSprite } of impactDomeBoltSprites) {
+        blueSprite.destroy()
+        coreSprite.destroy()
+      }
+      for (const { blueSprite, coreSprite } of impactSparkSprites) {
+        blueSprite.destroy()
+        coreSprite.destroy()
+      }
+    }
   })
-  owner.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
+  owner.once(Phaser.GameObjects.Events.DESTROY, () => {
+    tween.stop()
+    impactGroundGraphics.destroy()
+    impactGraphics.destroy()
+  })
 }

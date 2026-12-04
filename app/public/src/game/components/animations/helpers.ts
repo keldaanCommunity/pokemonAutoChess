@@ -268,7 +268,8 @@ export function addCasterHalo(
   args: AbilityAnimationArgs,
   x: number,
   y: number,
-  duration: number
+  duration: number,
+  color?: number
 ) {
   const { scene, positionX, positionY, pokemonsOnBoard, delay = 0 } = args
   const casterSprite = pokemonsOnBoard.find(
@@ -278,6 +279,9 @@ export function addCasterHalo(
   const halo = scene.add
     .graphics({ x, y: y + 5 })
     .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
+  const fillColor = color ?? 0x0878ff
+  const outlineColor = color ?? 0x21cfff
+  const highlightColor = color ?? 0xbaffff
   if (casterSprite) {
     halo.setPosition(0, 5)
     casterSprite.addAt(halo, casterSprite.getIndex(casterSprite.sprite))
@@ -301,11 +305,11 @@ export function addCasterHalo(
         Phaser.Math.Clamp(time / 70, 0, 1) *
         Phaser.Math.Clamp((duration - time) / 130, 0, 1)
       halo.clear()
-      halo.fillStyle(0x0878ff, fade * 0.36)
+      halo.fillStyle(fillColor, fade * 0.36)
       halo.fillEllipse(0, 0, 82, 82 * GROUND_EFFECT_HEIGHT_RATIO)
-      halo.lineStyle(3, 0x21cfff, fade * 0.95)
+      halo.lineStyle(3, outlineColor, fade * 0.95)
       halo.strokeEllipse(0, 0, 80, 80 * GROUND_EFFECT_HEIGHT_RATIO)
-      halo.lineStyle(1.5, 0xbaffff, fade * 0.65)
+      halo.lineStyle(1.5, highlightColor, fade * 0.65)
       halo.strokeEllipse(0, 0, 58, 58 * GROUND_EFFECT_HEIGHT_RATIO)
     },
     onComplete: () => halo.destroy()

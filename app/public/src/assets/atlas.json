@@ -1,5 +1,5 @@
 {
-  "version": "7.0.0-beta.2026-12-04.4",
+  "version": "7.0.0-beta.2026-12-04.5",
   "packs": {
     "abilities": {
       "name": "abilities",
@@ -301,6 +301,9 @@
         },
         "EGG_BOMB_HIT": {
           "frames": 16
+        },
+        "ELECTRIC_SPARK": {
+          "frames": 12
         },
         "ELECTRO_WEB": {
           "frames": 11
