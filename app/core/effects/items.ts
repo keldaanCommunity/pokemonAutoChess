@@ -759,8 +759,11 @@ const cookWhenStageStartsEffect = new OnStageStartEffect(
 const cookWhenGivenHatEffect = new OnItemDroppedEffect(
   ({ pokemon, player, room }) => {
     const canEquip =
-      pokemon.hasSynergy(Synergy.GOURMET) && !pokemon.items.has(Item.CHEF_HAT)
-    if (!canEquip) return false // prevent item from being equipped if not gourmet or if already has a chef hat
+      pokemon.canHoldItems &&
+      pokemon.hasSynergy(Synergy.GOURMET) &&
+      !pokemon.items.has(Item.CHEF_HAT) &&
+      pokemon.items.size < 3
+    if (!canEquip) return false // prevent item effect if not equipped
     if (pokemon.cook && pokemon.cook.dishesMade.length > 0) {
       const nbDishes =
         NB_DISHES_PER_GOURMET_SYNERGY[
