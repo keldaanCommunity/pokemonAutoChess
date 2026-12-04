@@ -141,7 +141,7 @@ export const NpcsConfig: {
       orientation: Orientation.DOWN
     },
     {
-      x: 34 * 48,
+      x: 35 * 48,
       y: 5 * 48 + 4,
       name: Pkm.KECLEON_PURPLE,
       orientation: Orientation.DOWN
