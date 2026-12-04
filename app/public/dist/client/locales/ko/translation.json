@@ -2443,7 +2443,7 @@
 		"STAR_SHIELD": "가장 HP의 비율이 낮은 같은 편을 향해\n3개의 별이 떨어진다.\n별이 목표를 향해 떨어지기까지\n1.5초의 시간이 걸리며\n완전히 떨어지면 다음 별이 떨어진다.\n별이 떨어지면 ADJACENT 같은 편에게\n[10,15,20,25,SP]의 SHIELD를 부여하며\nADJACENT 상대는 2초 동안 BURN 상태가 된다.",
 		"STINGING_TOXINS": "CONE 범위로 세 개의 독침을 쏘아\n각각 [1,2,3,4,SP]의 SPECIAL를 입힌다.\n적중한 상대의 상태에 따라\n다음과 같은 추가 효과가 발생한다.\nPOISONED 상태가 아닐 때:\n [2,SP]초 동안 POISONED 상태로 만든다.\nPOISONED 상태일 때:\n [2,SP]초 동안 PARALYSIS 상태로 만든다.\nPARALYSIS 상태일 때:\n [2,SP]초 동안 ARMOR_BREAK 상태로 만든다.\nARMOR_BREAK 상태일 때:\n [2,SP]초 동안 FATIGUE 상태로 만든다.",
 		"LEECH_SEED": "상대에게 씨앗을 심어 5초 동안\n초 당 최대 HP의 [4,8,12,16,SP]%만큼의 SPECIAL를 입힌다.\n데미지가 발생할 때마다 가장 HP 비율이 낮은 같은 편이 회복한다. ",
-		"MEGA_DRAIN": "ADJACENT 상대에게 [10,20,40,80,150,SP]의 SPECIAL를 입히고\n데미지의 절반을 흡수한다.",
+		"MEGA_DRAIN": "ADJACENT 상대에게 [15,30,60,120,200,SP]의 SPECIAL를 입히고\n데미지의 절반을 흡수한다.",
 		"OBLIVION_WING": "가장 상대가 많은 쪽으로 빔을 발사해\n각각 [30,50,70,100,SP]의 SPECIAL를 입히고\n데미지의 절반을 흡수한다.",
 		"DARK_AURA": "2칸 반경의 상대에게\n[10,SP] + ATK의 [50,SP]%만큼 SPECIAL를 입힌다.\nHP를 15 회복하고 데미지의 75%를 흡수한다.",
 		"PRECIPICE_BLADES": "자신과 같은 가로, 세로에 위치한 상대에게\n[25,50,100,120,200,SP]의 SPECIAL를 입힌다.\n상대를 대각선으로 바라보고 있다면 기술이 대각선으로 발동한다.",
