@@ -5837,7 +5837,7 @@
 		"connection_orb_description": "시작 지점입니다. 이전 노드를 활성화 해야 다음 노드를 활성화할 수 있습니다.",
 		"encounter": {
 			"MAKUHITA": "SILVER_DOJO_TICKET을 얻으며, 도장에서 훈련하는 시간이 1 스테이지 짧아진다.",
-			"CROAGUNK": "EXCHANGE_TICKET 3개를 얻는다.",
+			"CROAGUNK": "EXCHANGE_TICKET 2개를 얻는다.",
 			"CHIMECHO": "SOOTHE_BELL을 얻는다.",
 			"KINGAMBIT": "5 GOLD를 얻는다.\n지금 앞서나가고 있다면 15 GOLD와 LEADERS_CREST를 얻는다.",
 			"KECLEON": "시너지 돌 3가지 중 하나를 선택한다.",
@@ -5852,7 +5852,7 @@
 			"SPINDA": "다른 아틀라스의 보상을 무작위로 얻는다.",
 			"REGIROCK": "플레이어 HP를 15 회복한다.",
 			"MUNCHLAX": "언제든지 사용할 수 있는 요리 5가지를 무작위로 얻는다.",
-			"SABLEYE": "시너지 주얼 6가지 중 하나를 선택한다.",
+			"SABLEYE": "시너지 주얼 3가지 중 하나를 선택한다.",
 			"CELEBI": "시간을 되돌려 이전 스테이지의 플레이어 HP로 돌아간다.",
 			"AMPHAROS": "이 노드를 포함하여 아틀라스에서 활성화한 노드의 개수만큼 SHIELD를 얻은 채로 배틀을 시작한다.",
 			"CINCCINO": "SILK_SCARF와 조합한 도구 3가지 중 하나를 선택한다.",
