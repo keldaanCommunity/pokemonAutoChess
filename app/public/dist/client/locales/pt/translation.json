@@ -2436,7 +2436,7 @@
 		"PRECIPICE_BLADES": "Causa [25, 50, 100, 120, 200,SP] SPECIAL em todos os inimigos na mesma linha e coluna do usuário. Caso o usuário estiver virado na diagonal, o ataque sai em ambas as diagonais.",
 		"ORIGIN_PULSE": "O usuário conjura BLUE_ORB que dispara raios na linha do alvo, causando [50, 75, 100, 120, 150,SP] SPECIAL em todos os Pokémon inimigos naquela linha.",
 		"LEECH_SEED": "Planta uma semente no alvo, causando [4, 8, 12, 16,SP] % de seu HP como SPECIAL a cada segundo por 5s. Cada vez que o dano for aplicado, cura o aliado com o menor HP pela quantidade de dano causado.",
-		"MEGA_DRAIN": "Drena a vida de todos os inimigos ADJACENT causando [10, 20, 40, 80, 150,SP] SPECIAL, curando 50% do dano causado.",
+		"MEGA_DRAIN": "Drena a vida de todos os inimigos ADJACENT causando [15, 30, 60, 120, 200,SP] SPECIAL, curando 50% do dano causado.",
 		"OBLIVION_WING": "Dispara um raio que atinge vários inimigos, causando [30, 50, 70, 100,SP] SPECIAL em cada. Cura 50% HP do dano causado.",
 		"DARK_AURA": "Causa [10,SP] + [50,SP]% do ATK como SPECIAL a inimigos dentro de 2 células. Cura 15 HP + 75% do dano causado.",
 		"TOXIC_SPORE": "Espalha 3 esporos ao redor do inimigo mais próximo que não estiver POISONED. Depois de 2s, o esporo explode nos inimigos ADJACENT causando [10, 20, 40, 80,SP] SPECIAL, infligindo POISONED por 3s.",

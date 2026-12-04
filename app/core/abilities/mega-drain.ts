@@ -11,7 +11,7 @@ export class MegaDrainStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit)
-    const damage = [10, 20, 40, 80, 150][pokemon.stars - 1] ?? 150
+    const damage = [15, 30, 60, 120, 200][pokemon.stars - 1] ?? 200
     const adjacentCells = board.getAdjacentCells(
       pokemon.positionX,
       pokemon.positionY,
