@@ -1672,7 +1672,8 @@ export const AbilitiesAnimations: {
     scale: 4,
     origin: [0, 0.5],
     oriented: true,
-    animOptions: { repeat: 3 }
+    animOptions: { repeat: 3 },
+    ability: Ability.FUSION_BOLT
   }),
   [Ability.STAR_SHIELD]: (args) =>
     projectile({
