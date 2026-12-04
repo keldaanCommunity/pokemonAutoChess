@@ -4509,6 +4509,7 @@
 			"switch": "대기석과 보드 바꾸기",
 			"avatar_anim": "아바타 애니메이션 재생",
 			"avatar_emotes": "감정표현 매뉴로 전환",
+			"atlas": "아틀라스 열기/닫기",
 			"avatar_show_emote": "감정표현하기",
 			"camera_lock": "카메라 고정",
 			"prev_player": "이전 플레이어의 보드",

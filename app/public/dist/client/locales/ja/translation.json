@@ -2750,6 +2750,9 @@
 	"leave_game": "ゲームを離れる",
 	"leave_room": "部屋を出る",
 	"options": {
+		"key_description": {
+			"atlas": "アトラスを開く/閉じる"
+		},
 		"title": "オプション",
 		"sfx_volume": "効果音ボリューム",
 		"language": "言語",

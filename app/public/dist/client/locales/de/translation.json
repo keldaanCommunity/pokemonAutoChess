@@ -3789,6 +3789,7 @@
 			"switch": "Wechsel zwischen Bank und Brett",
 			"avatar_anim": "Spiele Avatar Animation ab",
 			"avatar_emotes": "Emote-Menü umschalten",
+			"atlas": "Atlas öffnen/schließen",
 			"avatar_show_emote": "Emote auslösen",
 			"camera_lock": "Kamera sperren/entsperren"
 		},

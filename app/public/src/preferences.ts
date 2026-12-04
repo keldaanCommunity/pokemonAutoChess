@@ -22,6 +22,7 @@ export type Keybindings = {
   wiki: string
   team_planner: string
   meta_report: string
+  atlas: string
 }
 export interface IPreferencesState {
   musicVolume: number
@@ -91,7 +92,7 @@ const defaultPreferences: IPreferencesState = {
     lock: "R",
     camera_lock: "L",
     switch: "SPACE",
-    emote: "A",
+    emote: "Q",
     prev_player: "PAGE_UP",
     next_player: "PAGE_DOWN",
     prev_player_by_rank: "UP",
@@ -99,7 +100,8 @@ const defaultPreferences: IPreferencesState = {
     board_return: "HOME",
     wiki: "W",
     meta_report: "M",
-    team_planner: "T"
+    team_planner: "T",
+    atlas: "A"
   }
 }
 

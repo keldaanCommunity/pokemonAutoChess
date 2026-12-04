@@ -1788,6 +1788,9 @@
 	"leave_game": "Spel verlaten",
 	"leave_room": "Verlaat Kamer",
 	"options": {
+		"key_description": {
+			"atlas": "Atlas openen/sluiten"
+		},
 		"title": "Opties",
 		"sfx_volume": "SFX-volume",
 		"language": "Taal",

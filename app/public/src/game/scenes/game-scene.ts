@@ -30,10 +30,13 @@ import { logger } from "../../../../utils/logger"
 import { clamp } from "../../../../utils/number"
 import { schemaValues } from "../../../../utils/schemas"
 import { clearTitleNotificationIcon } from "../../../../utils/window"
+import { selectConnectionOrbAvailable } from "../../hooks"
 import { cyclePlayers, playerClick } from "../../pages/game"
 import { playMusic, playSound, SOUNDS } from "../../pages/utils/audio"
 import { transformBoardCoordinates } from "../../pages/utils/utils"
 import { preference, savePreferences } from "../../preferences"
+import store from "../../stores"
+import { setAtlasVisible } from "../../stores/GameStore"
 import AnimationManager from "../animation-manager"
 import { clearAbilityAnimations } from "../components/abilities-animations"
 import BattleManager from "../components/battle-manager"
@@ -312,6 +315,17 @@ export default class GameScene extends Scene {
         savePreferences({ cameraLocked: !preference("cameraLocked") })
       }
     )
+
+    this.input.keyboard!.on("keydown-" + keybindings.atlas, (e: Event) => {
+      e.preventDefault()
+      const state = store.getState()
+      const atlasVisible = state.game.atlasVisible
+      const isAtlasAvailable = selectConnectionOrbAvailable(state)
+      if (!atlasVisible && (this.spectate || !isAtlasAvailable)) {
+        return
+      }
+      store.dispatch(setAtlasVisible(!atlasVisible))
+    })
 
     this.input.keyboard!.on(
       "keydown-" + keybindings.prev_player,
