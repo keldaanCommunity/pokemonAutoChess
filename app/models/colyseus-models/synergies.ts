@@ -12,6 +12,7 @@ import { Passive } from "../../types/enum/Passive"
 import { PkmFamily, PkmIndex } from "../../types/enum/Pokemon"
 import { SpecialGameRule } from "../../types/enum/SpecialGameRule"
 import { Synergy, SynergyArray } from "../../types/enum/Synergy"
+import { removeFromArray } from "../../utils/array"
 import { schemaValues } from "../../utils/schemas"
 import type { Pokemon } from "./pokemon"
 
@@ -162,6 +163,7 @@ export function computeSynergies(
     ) {
       const nbDynamicSynergies = pkm.passive === Passive.PROTEAN3 ? 3 : 2
       const synergiesSorted = sortSynergies(synergies).map(([s, v]) => s)
+      removeFromArray(synergiesSorted, Synergy.STELLAR)
 
       if (
         synergiesSorted.slice(0, nbDynamicSynergies).includes(Synergy.DRAGON)
