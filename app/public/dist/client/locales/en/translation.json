@@ -4648,6 +4648,7 @@
 			"meta_report": "Open/close meta report",
 			"team_planner": "Open/close team planner",
 			"avatar_emotes": "Toggle emote menu",
+			"atlas": "Open/close atlas",
 			"avatar_show_emote": "Trigger emote"
 		}
 	},

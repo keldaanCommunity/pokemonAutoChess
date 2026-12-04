@@ -3824,6 +3824,7 @@
 			"next_player": "Scacchiera del giocatore successivo",
 			"board_return": "Ritorna alla tua scacchiera",
 			"avatar_emotes": "Mostra menù emote",
+			"atlas": "Apri/chiudi l'atlante",
 			"avatar_show_emote": "Usa emote"
 		}
 	},

@@ -2303,6 +2303,9 @@
 	"leave_game": "Напусни играта",
 	"leave_room": "Оставете стаята",
 	"options": {
+		"key_description": {
+			"atlas": "Отваряне/затваряне на атласа"
+		},
 		"title": "Настроики",
 		"sfx_volume": "Сила на звука на SFX",
 		"language": "език",

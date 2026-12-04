@@ -839,7 +839,10 @@
 	"new": "NOWE !",
 	"leave_game": "Wyjdź z gry",
 	"options": {
-		"title": "Opcje"
+		"title": "Opcje",
+		"key_description": {
+			"atlas": "Otwórz/zamknij atlas"
+		}
 	},
 	"wiki": {
 		"nav": {},

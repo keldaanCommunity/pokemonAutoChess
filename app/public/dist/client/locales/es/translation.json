@@ -4148,6 +4148,7 @@
 			"next_player": "Ver tablero del siguiente jugador",
 			"board_return": "Volver a tu tablero",
 			"avatar_emotes": "Ver el menú de gestos",
+			"atlas": "Abrir/cerrar el atlas",
 			"avatar_show_emote": "Usar emote"
 		},
 		"theme": "Tema"
