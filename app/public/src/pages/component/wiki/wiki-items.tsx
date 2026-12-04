@@ -25,7 +25,8 @@ import {
   Tools,
   TownItems,
   Wands,
-  WeatherRocks
+  WeatherRocks,
+  ZCrystals
 } from "../../../../../types/enum/Item"
 import { Synergy } from "../../../../../types/enum/Synergy"
 import { isIn } from "../../../../../utils/array"
@@ -380,6 +381,14 @@ export default function WikiItems() {
         <p>{t("wiki.items.gifts_description")}</p>
         <ul className="gifts">
           <ItemList items={Gifts} />
+        </ul>
+      </article>
+
+      <article className="z-crystals">
+        <h2>{t("wiki.items.z_crystals")}</h2>
+        <p>{addIconsToDescription(t("wiki.items.z_crystals_description"))}</p>
+        <ul>
+          <ItemList items={ZCrystals} />
         </ul>
       </article>
 

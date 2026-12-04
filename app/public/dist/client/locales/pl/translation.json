@@ -849,7 +849,10 @@
 		"tutorials": {},
 		"credits": {},
 		"pokemons": {},
-		"items": {},
+		"items": {
+			"z_crystals": "Kryształy Z",
+			"z_crystals_description": "Kryształy Z można zapieczętować na Z_RING, aby zmienić umiejętność posiadacza na konkretny ruch Z."
+		},
 		"weather": {},
 		"stages": {
 			"enemy_team": "Drużyna Przeciwników",

@@ -5354,7 +5354,9 @@
 			"gifts": "礼品",
 			"gifts_description": "礼品是双打模式下可以赠予队友的物品。",
 			"tera_shards": "太晶碎块",
-			"tera_shards_description": "太晶碎块可以使用特定的招式获得。他们能够为宝可梦赋予新共鸣，无需占用道具槽位。"
+			"tera_shards_description": "太晶碎块可以使用特定的招式获得。他们能够为宝可梦赋予新共鸣，无需占用道具槽位。",
+			"z_crystals": "Ｚ纯晶",
+			"z_crystals_description": "Ｚ纯晶可以镶嵌在 Z_RING 上，将持有者的招式变为特定的Ｚ招式。"
 		},
 		"abilities": {
 			"zmove": "Ｚ招式",

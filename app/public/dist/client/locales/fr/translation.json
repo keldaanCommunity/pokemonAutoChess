@@ -4787,7 +4787,9 @@
 			"wands": "Baguettes",
 			"wands_description": "Les baguettes ajoutent des effets aux attaques des Pokémon FAIRY. ",
 			"gifts": "Cadeaux",
-			"gifts_description": "Les cadeaux peuvent être offerts à votre partenaire pendant une partie dont le mode est Duo"
+			"gifts_description": "Les cadeaux peuvent être offerts à votre partenaire pendant une partie dont le mode est Duo",
+			"z_crystals": "Cristaux Z",
+			"z_crystals_description": "Les Cristaux Z peuvent être scellés sur un Z_RING pour transformer la capacité du porteur en une capacité Z spécifique."
 		},
 		"statistics": {
 			"stat_description": {

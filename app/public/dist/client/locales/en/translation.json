@@ -5360,7 +5360,9 @@
 			"gifts": "Gifts",
 			"gifts_description": "Gifts can be given to your partner in the Double Up game mode",
 			"tera_shards": "Tera Shards",
-			"tera_shards_description": "Tera shards can be retrieved with certain Tera abilities. They allow to give a new type to a Pokémon without requiring an item slot."
+			"tera_shards_description": "Tera shards can be retrieved with certain Tera abilities. They allow to give a new type to a Pokémon without requiring an item slot.",
+			"z_crystals": "Z Crystals",
+			"z_crystals_description": "Z Crystals can be sealed on Z_RING to change the ability of the holder to a specific Z-Move"
 		},
 		"abilities": {
 			"zmove": "Z-Move",

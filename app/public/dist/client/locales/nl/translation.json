@@ -1974,7 +1974,10 @@
 			"ability_label": "Vaardigheid",
 			"passive": "Passief"
 		},
-		"items": {},
+		"items": {
+			"z_crystals": "Z-Kristallen",
+			"z_crystals_description": "Z-Kristallen kunnen op een Z_RING worden verzegeld om de vaardigheid van de drager te veranderen in een specifieke Z-Move."
+		},
 		"statistics": {
 			"stat_description": {
 				"ATK": "Schade toegebracht bij elke basisaanval",
