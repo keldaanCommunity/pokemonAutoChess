@@ -1872,7 +1872,9 @@
 		"KNOWLEDGE_IS_POWER": "Knowledge is Power",
 		"TERA_BLAST": "Tera Blast",
 		"TERA_SHIFT": "Tera Shift",
-		"TERA_STARSTORM": "Tera Starstorm"
+		"TERA_STARSTORM": "Tera Starstorm",
+		"INFERNO_X": "Inferno X",
+		"EXPLOSION_Y": "Explosion Y"
 	},
 	"ability_description": {
 		"DEFAULT": "",
@@ -2484,7 +2486,9 @@
 		"KNOWLEDGE_IS_POWER": "Changes its Z-Crystal to a random type and casts the Z-Move of that type. The new Z-Crystal persists between fights and can be reset by benching the user. Gain 4 XP every time the Z-Crystal is changed.",
 		"TERA_BLAST": "Projects a Tera Shard in each of the 8 directions. Each shard has a type taken randomly from user's active synergies and traverse enemies and allies, dealing [40,80,120,200,300,SP] SPECIAL to enemies hit and giving permanently their associated synergy to allies hit.",
 		"TERA_SHIFT": "Permanently transforms into Stellar Form",
-		"TERA_STARSTORM": "A rain of [6,12,20,40,100] Tera Shards fall on random tiles of the board. Each shard has a type taken randomly from user's active synergies and deals [40,60,80,120,150,SP] SPECIAL to enemies hit and give their associated synergy to allies hit, with [10,LK]% chance to give it permanently."
+		"TERA_STARSTORM": "A rain of [6,12,20,40,100] Tera Shards fall on random tiles of the board. Each shard has a type taken randomly from user's active synergies and deals [40,60,80,120,150,SP] SPECIAL to enemies hit and give their associated synergy to allies hit, with [10,LK]% chance to give it permanently.",
+		"INFERNO_X": "Deal [400,400,400,400,800,SP]% of user ATK as SPECIAL to all ADJACENT enemy Pokémon.",
+		"EXPLOSION_Y": "Rise in the air and fall in the middle of the enemy team, causing an explosion dealing [40,60,80,120,240,SP] SPECIAL to all adjacent enemies."
 	},
 	"effect": {
 		"STAMINA": "Stamina",
@@ -3842,7 +3846,7 @@
 		"MITOSIS": "Upon KO, the Pokémon will split into 2 copies of its previous stage of evolution with no items and half its current PP.",
 		"WURMPLE": "Wurmple evolves into Cascoon if POISON synergy is active, or into Silcoon instead.",
 		"BOMBIRDIER": "Drops a boulder every time it DASH or FLY_AWAY, replicating ability without triggering ON_CAST effects.",
-		"CHARIZARD": "Charizard has 2 Mega Evolutions, X or Y, chosen based on the dominant synergy between FIRE and FLYING.",
+		"CHARIZARD": "Charizard has 2 Mega Evolutions: Mega Charizard X if FIRE is the dominant synergy, Mega Charizard Y if FLYING is dominant.",
 		"MEWTWO": "Mewtwo has 2 Mega Evolutions, X or Y, chosen based on the dominant synergy between PSYCHIC and MONSTER."
 	},
 	"stat": {

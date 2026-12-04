@@ -161,6 +161,7 @@ import { EntrainmentStrategy } from "./entrainment"
 import { EruptionStrategy } from "./eruption"
 import { ExpandingForceStrategy } from "./expanding-force"
 import { ExplosionStrategy } from "./explosion"
+import { ExplosionYStrategy } from "./explosion-y"
 import { ExtremeSpeedStrategy } from "./extreme-speed"
 import { FacadeStrategy } from "./facade"
 import { FairyLockStrategy } from "./fairy-lock"
@@ -290,6 +291,7 @@ import { IcicleMissileStrategy } from "./icicle-missile"
 import { IcyWindStrategy } from "./icy-wind"
 import { InfernalParadeStrategy } from "./infernal-parade"
 import { InfernoOverdriveStrategy } from "./inferno-overdrive"
+import { InfernoXStrategy } from "./inferno-x"
 import { InfestationStrategy } from "./infestation"
 import { IngrainStrategy } from "./ingrain"
 import { IronDefenseStrategy } from "./iron-defense"
@@ -1001,6 +1003,7 @@ export const AbilityStrategies: { [key in Ability]: AbilityStrategy } = {
   [Ability.ERUPTION]: new EruptionStrategy(),
   [Ability.EXPANDING_FORCE]: new ExpandingForceStrategy(),
   [Ability.EXPLOSION]: new ExplosionStrategy(),
+  [Ability.EXPLOSION_Y]: new ExplosionYStrategy(),
   [Ability.EXTREME_SPEED]: new ExtremeSpeedStrategy(),
   [Ability.FACADE]: new FacadeStrategy(),
   [Ability.FAIRY_LOCK]: new FairyLockStrategy(),
@@ -1128,6 +1131,7 @@ export const AbilityStrategies: { [key in Ability]: AbilityStrategy } = {
   [Ability.ICY_WIND]: new IcyWindStrategy(),
   [Ability.INFERNAL_PARADE]: new InfernalParadeStrategy(),
   [Ability.INFERNO_OVERDRIVE]: new InfernoOverdriveStrategy(),
+  [Ability.INFERNO_X]: new InfernoXStrategy(),
   [Ability.INFESTATION]: new InfestationStrategy(),
   [Ability.INGRAIN]: new IngrainStrategy(),
   [Ability.IRON_DEFENSE]: new IronDefenseStrategy(),
