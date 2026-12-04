@@ -1968,7 +1968,7 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
             if (
               !(
                 this.state.townEncounter === TownEncounters.DUSKNOIR &&
-                this.state.stageLevel < 24
+                this.state.stageLevel <= 24
               )
             ) {
               player.atlasManager.emera += 1
