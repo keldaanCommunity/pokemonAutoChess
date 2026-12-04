@@ -11,7 +11,8 @@ export class AcidDownpourStrategy extends AbilityStrategy {
   process(pokemon: PokemonEntity, board: Board, target: null, crit: boolean) {
     super.process(pokemon, board, target, crit, true)
     const damage = 30
-    const numberOfProjectiles = [20, 30, 45, 60, 75][pokemon.stars - 1] ?? 75
+    const baseProjectiles = [20, 30, 45, 60, 75][pokemon.stars - 1] ?? 75
+    const numberOfProjectiles = baseProjectiles * (1 + pokemon.ap / 100) * (crit ? pokemon.critPower : 1)
     const fallingTime = 500
     const timeStep = Math.round(1500 / numberOfProjectiles)
 
@@ -29,7 +30,8 @@ export class AcidDownpourStrategy extends AbilityStrategy {
                 board,
                 AttackType.SPECIAL,
                 pokemon,
-                crit
+                false,
+                false
               )
               value.status.triggerPoison(5000, value, pokemon, 5)
             }
