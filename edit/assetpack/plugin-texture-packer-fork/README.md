@@ -19,14 +19,12 @@ import { texturePacker } from "@assetpack/plugin-texture-packer";
 
 export default {
   ...
-  plugins: {
-    ...
-    texturePacker: texturePacker(),
-  },
+  pipes: [texturePacker()],
 };
 ```
 
-This plugin requires the `{tps}` tag to be placed on a folder:
+This plugin targets AssetPack Core 1.7.0's `pipes` API.
+It requires the `{tps}` tag to be placed on a folder:
 
 ```bash
 raw-assets
@@ -58,6 +56,9 @@ raw-assets
   - `tps`: The tag used to denote a folder that should be processed by Texture Packer.
   - `fix`: The tag used to denote that the spritesheet should be fixed to a specific resolution.
   - `jpg`: The tag used to denote the spritesheet should be saved as a jpg.
+
+The fork retains the Phaser 3 exporter and its atlas JSON format.
+Core 1.7 emits atlas files at the output path of the tagged folder's parent.
 
 ## Pixi Specific
 
