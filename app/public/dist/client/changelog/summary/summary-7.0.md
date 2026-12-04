@@ -42,6 +42,7 @@ Mega Evolutions are making a comeback, now that there are enough of them to prov
 ![Mega Mewtwo Y](/assets/portraits/0150/0002/Normal.png)
 ![Mega Scrafty](/assets/portraits/0560/0001/Normal.png)
 ![Mega Sharpedo](/assets/portraits/0319/0001/Normal.png)
+![Mega Skarmory](/assets/portraits/0227/0001/Normal.png)
 ![Mega Slowbro](/assets/portraits/0080/0002/Normal.png)
 ![Mega Steelix](/assets/portraits/0208/0001/Normal.png)
 ![Mega Tyranitar](/assets/portraits/0248/0001/Normal.png)

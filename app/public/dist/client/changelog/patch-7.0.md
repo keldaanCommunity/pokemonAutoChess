@@ -38,6 +38,7 @@
 - Mega Mewtwo Y
 - Mega Scrafty
 - Mega Sharpedo
+- Mega Skarmory
 - Mega Slowbro
 - Mega Steelix
 - Mega Tyranitar
