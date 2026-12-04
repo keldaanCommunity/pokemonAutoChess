@@ -598,6 +598,12 @@ export const AbilitiesAnimations: {
   [Ability.CHATTER]: onCasterScale2,
   [Ability.BOOMBURST]: boomburstAnimation,
   [Ability.BLAST_BURN]: onCasterScale3,
+  [Ability.INFERNO_X]: onCaster({
+    scale: 3,
+    ability: Ability.BLAST_BURN,
+    tint: 0x4060ff,
+    tintMode: Phaser.TintModes.HARD_LIGHT
+  }),
   [Ability.CHARGE]: onCaster({
     scale: 4,
     depth: DEPTH.ABILITY_BELOW_POKEMON,
@@ -1259,6 +1265,14 @@ export const AbilitiesAnimations: {
     onTarget({ ability: Ability.HEAVY_SLAM, scale: 1, delay: 300 })
   ],
   [Ability.SUNSTEEL_STRIKE]: skyfall({ hitAnim: shakeCamera({}), scale: 1 }),
+  [Ability.EXPLOSION_Y]: skyfall({
+    ability: Ability.SUNSTEEL_STRIKE,
+    scale: 0.75,
+    hitAnim: [
+      onCaster({ ability: Ability.SEARING_SHOT, scale: 2 }),
+      shakeCamera({})
+    ]
+  }),
   [Ability.SUPERSONIC_SKYSTRIKE]: skyfall({
     ability: "FLYING_SKYDIVE",
     scale: 3,

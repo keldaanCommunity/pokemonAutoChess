@@ -5459,11 +5459,11 @@ export class MegaCharizardX extends Pokemon {
   hp = 360
   atk = 33
   speed = 57
-  def = 8
-  speDef = 8
+  def = 10
+  speDef = 5
   maxPP = 100
   range = 1
-  skill = Ability.BLAST_BURN
+  skill = Ability.INFERNO_X
 }
 
 export class MegaCharizardY extends Pokemon {
@@ -5471,13 +5471,13 @@ export class MegaCharizardY extends Pokemon {
   rarity = Rarity.COMMON
   stars = 4
   hp = 360
-  atk = 33
+  atk = 25
   speed = 57
   def = 8
-  speDef = 8
+  speDef = 13
   maxPP = 100
   range = 1
-  skill = Ability.BLAST_BURN
+  skill = Ability.EXPLOSION_Y
 }
 
 export class Magikarp extends Pokemon {
