@@ -799,6 +799,13 @@ export class OnDragDropItemCommand extends Command<
       return
     }
 
+    if (!isOnBench(pokemon) && this.room.state.phase === GamePhaseState.FIGHT) {
+      // with the latency, user can time precisely to drop the item when fight is already started
+      // this can give some advantages like dojo ticket or perishable items, so we prevent that
+      client.send(Transfer.DRAG_DROP_CANCEL, message)
+      return
+    }
+
     const onItemDroppedEffects: OnItemDroppedEffect[] = [
       ...(ItemEffects[item]?.filter(
         (effect) => effect instanceof OnItemDroppedEffect
