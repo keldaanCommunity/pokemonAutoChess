@@ -378,21 +378,6 @@ export function GamePokemonDetail(props: {
           </div>
         ))}
       </div>
-      {dish && (
-        <div className="game-pokemon-detail-dish">
-          <div className="game-pokemon-detail-dish-name">
-            <img src="assets/ui/dish.svg" className="dish-icon" />
-            <i>{t("signature_dish")}:</i> {t(`item.${dish}`)}
-          </div>
-          <img
-            src={`assets/item/${dish}.png`}
-            className="game-pokemon-detail-dish-icon"
-            alt={dish}
-            title={t(`item.${dish}`)}
-          />
-          <p>{addIconsToDescription(t(`item_description.${dish}`))}</p>
-        </div>
-      )}
       {pokemon.passive !== Passive.NONE && (
         <div className="game-pokemon-detail-passive">
           <p>
@@ -420,6 +405,21 @@ export function GamePokemonDetail(props: {
               />
             </div>
           )}
+        </div>
+      )}
+      {dish && (
+        <div className="game-pokemon-detail-dish">
+          <div className="game-pokemon-detail-dish-name">
+            <img src="assets/ui/dish.svg" className="dish-icon" />
+            <i>{t("signature_dish")}:</i> {t(`item.${dish}`)}
+          </div>
+          <img
+            src={`assets/item/${dish}.png`}
+            className="game-pokemon-detail-dish-icon"
+            alt={dish}
+            title={t(`item.${dish}`)}
+          />
+          <p>{addIconsToDescription(t(`item_description.${dish}`))}</p>
         </div>
       )}
 
