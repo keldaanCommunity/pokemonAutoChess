@@ -40,7 +40,8 @@ export class FuriousStampedeStrategy extends AbilityStrategy {
                   board,
                   AttackType.SPECIAL,
                   pokemon,
-                  crit,
+                  false,
+                  false
                 )
               }
             },
