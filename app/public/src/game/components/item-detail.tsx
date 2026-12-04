@@ -57,14 +57,15 @@ export function ItemDetailTooltipContent({
   }
 
   const itemCategoryLabel = useMemo(() => {
-    if (isIn(Gifts, item)) return t("gift")
-    if (ConsumableItems.includes(item)) return t("consumable_item")
-    if (isIn(UnholdableItems, item)) return t("unholdable_item")
-    if (isIn(RemovableItems, item)) return t("removable_item")
-    if (isIn(AbsorbedItems, item)) return t("absorbed_item")
-    if (isIn(ItemComponents, item)) return t("item_component")
-    if (isIn(AtlasItems, item)) return t("atlas.atlas")
-    return null
+    const categories: string[] = []
+    if (isIn(Gifts, item)) categories.push(t("gift"))
+    if (isIn(AtlasItems, item)) categories.push(t("atlas.atlas"))
+    if (ConsumableItems.includes(item)) categories.push(t("consumable_item"))
+    if (isIn(UnholdableItems, item)) categories.push(t("unholdable_item"))
+    if (isIn(RemovableItems, item)) categories.push(t("removable_item"))
+    if (isIn(AbsorbedItems, item)) categories.push(t("absorbed_item"))
+    if (isIn(ItemComponents, item)) categories.push(t("item_component"))
+    return categories.join(" - ")
   }, [item, t])
 
   if (isIn(Object.values(Item), item) === false) return null

@@ -312,6 +312,7 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
 
   awakening: (player) => {
     player.experienceManager.maxLevel = 10
+    player.items.push(Item.AWAKENING_EMERA)
     const pokemonsOnBoard = schemaValues(player.board)
     pokemonsOnBoard.forEach((pokemon) => {
       if (
