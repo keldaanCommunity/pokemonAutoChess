@@ -1973,15 +1973,12 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
             ) {
               player.atlasManager.emera += 1
             }
-            if (player.atlasManager.unlockedNodes.has("grovyle")) {
-              const lastResult = player.history.at(-1)?.result
-              if (
-                lastResult === BattleResult.DEFEAT ||
-                lastResult === BattleResult.DRAW
-              ) {
-                player.atlasManager.emera += 1
-              }
-            }
+          }
+          if (
+            player.atlasManager.unlockedNodes.has("grovyle") &&
+            player.atlasManager.grovyleRewardStage === this.state.stageLevel
+          ) {
+            player.atlasManager.emera += 2
           }
 
           this.spawnBabyEggs(player, isPVE)
