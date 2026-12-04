@@ -4281,7 +4281,9 @@
 			"berries": "Beeren",
 			"berries_description": "Wenn die GRASS Synergie aktiv ist, kannst du Beeren einsammeln, indem du auf die Beerenbäume neben deinem Avatar klickst.",
 			"dishes": "Gerichte",
-			"dishes_description": "Gerichte werden durch GOURMET Köche gekocht, um starke Buffs zu einem Pokémon im nächsten Kampf zu geben."
+			"dishes_description": "Gerichte werden durch GOURMET Köche gekocht, um starke Buffs zu einem Pokémon im nächsten Kampf zu geben.",
+			"z_crystals": "Z-Kristalle",
+			"z_crystals_description": "Z-Kristalle können auf einem Z_RING versiegelt werden, um die Fähigkeit des Trägers in eine bestimmte Z-Attacke zu verwandeln."
 		},
 		"statistics": {
 			"stat_description": {

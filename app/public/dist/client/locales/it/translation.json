@@ -4356,7 +4356,9 @@
 			"fishing_rods_description": "Gli ami da pesca ti permettono di pescare Pokémon WATER dopo un combattimento contro un altro giocatore.",
 			"mulch": "Concime",
 			"mulch_description": "Ogni volta che un tuo mon FLORA è messo KO, esso contribuisce alla produzione di concime. Usalo per far evolvere le tue piante in vaso.",
-			"cell_battery_description": "Dopo aver raggiunto lo stadio massimo della sinergia ELECTRIC, i tuoi Pokémon caricano una CELL_BATTERY con i loro attacchi. Puoi consumare una batteria per supercaricare un Pokémon ELECTRIC per il prossimo combattimento."
+			"cell_battery_description": "Dopo aver raggiunto lo stadio massimo della sinergia ELECTRIC, i tuoi Pokémon caricano una CELL_BATTERY con i loro attacchi. Puoi consumare una batteria per supercaricare un Pokémon ELECTRIC per il prossimo combattimento.",
+			"z_crystals": "Cristalli Z",
+			"z_crystals_description": "I Cristalli Z possono essere sigillati su un Z_RING per cambiare l'abilità del portatore in una Mossa Z specifica."
 		},
 		"statistics": {
 			"stat_description": {

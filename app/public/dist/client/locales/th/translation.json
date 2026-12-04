@@ -1437,7 +1437,9 @@
 		"items": {
 			"item_recipes": "ส่วนผสมไอเทม",
 			"weather_rocks": "หินสภาพอากาศ",
-			"berries": "เบอร์รี่"
+			"berries": "เบอร์รี่",
+			"z_crystals": "คริสตัล Z",
+			"z_crystals_description": "คริสตัล Z สามารถติดตั้งบน Z_RING เพื่อเปลี่ยนความสามารถของผู้ถือให้เป็นท่า Z ที่เฉพาะเจาะจง"
 		},
 		"statistics": {
 			"stat_description": {

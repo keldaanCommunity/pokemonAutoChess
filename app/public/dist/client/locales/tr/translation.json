@@ -5001,7 +5001,9 @@
 			"wands_description": "Asalar FAIRY Pokémonların saldırılarına ek efektler verir.",
 			"cell_battery_description": "ELECTRIC sinerjisinde maks seviyeye ulaşınca Pokémonların saldırılarıyla CELL_BATTERY şarj eder; bunu bir ELECTRIC Pokémon'u sonraki savaş için aşırı yüklemekte kullanabilirsin.",
 			"gifts": "Hediyeler",
-			"gifts_description": "Hediyeler Double Up oyun modunda partnerine verilebilir"
+			"gifts_description": "Hediyeler Double Up oyun modunda partnerine verilebilir",
+			"z_crystals": "Z Kristalleri",
+			"z_crystals_description": "Z Kristalleri, sahibinin yeteneğini belirli bir Z Hareketi'ne dönüştürmek için Z_RING üzerine mühürlenebilir."
 		},
 		"statistics": {
 			"stat_description": {

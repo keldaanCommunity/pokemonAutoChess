@@ -3077,7 +3077,10 @@
 			"ability_label": "スキル",
 			"passive": "受け身"
 		},
-		"items": {},
+		"items": {
+			"z_crystals": "Zクリスタル",
+			"z_crystals_description": "ZクリスタルはZ_RINGにセットすることで、持ち主の能力を特定のZワザに変更できます。"
+		},
 		"statistics": {
 			"stat_description": {
 				"ATK": "各基本攻撃で与えるダメージ",

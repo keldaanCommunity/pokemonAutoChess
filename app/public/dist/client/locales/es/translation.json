@@ -4693,7 +4693,9 @@
 			"town_items_description": "Estos objetos pueden ser obtenidos de algunos mercaderes encontrados en la ciudad.",
 			"items_from_synergies": "Objetos de Sinergias",
 			"gifts": "Regalos",
-			"gifts_description": "Los regalos pueden ser dados a tu compañero en el modo de dos jugadores."
+			"gifts_description": "Los regalos pueden ser dados a tu compañero en el modo de dos jugadores.",
+			"z_crystals": "Cristales Z",
+			"z_crystals_description": "Los Cristales Z se pueden sellar en un Z_RING para cambiar la habilidad del portador por un Movimiento Z específico."
 		},
 		"statistics": {
 			"stat_description": {

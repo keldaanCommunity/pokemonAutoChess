@@ -5143,7 +5143,9 @@
 			"tera_shards": "테라피스",
 			"tera_shards_description": "테라스탈과 관련된 기술을 사용하면 테라피스를 얻을 수 있습니다. 테라피스를 지니게 하면 포켓몬에게 타입을 부여하면서 지닌물건 슬롯을 차지하지 않게 됩니다.",
 			"dubious_gadgets_description": "참, 이 도구들은 약간의 문제가 있어 시장에서는 취급하지 않습니다.",
-			"atlas_items_description": "아틀라스를 통해 강력한 도구를 손에 넣을 수 있습니다."
+			"atlas_items_description": "아틀라스를 통해 강력한 도구를 손에 넣을 수 있습니다.",
+			"z_crystals": "Z크리스탈",
+			"z_crystals_description": "Z크리스탈은 Z_RING에 장착하여 소지한 포켓몬의 능력을 특정 Z기술로 바꿀 수 있습니다."
 		},
 		"statistics": {
 			"stat_description": {

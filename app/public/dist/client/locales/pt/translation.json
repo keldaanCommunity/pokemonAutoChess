@@ -4916,7 +4916,9 @@
 			"gifts_description": "Presentes podem ser dados ao seu parceiro no modo de jogo Dobles",
 			"buried_items": "Itens enterrados",
 			"buried_items_description": "Pokémon do tipo GROUND podem encontrar alguns itens cavando no solo",
-			"buried_treasures_description": "1 tesouro entre:"
+			"buried_treasures_description": "1 tesouro entre:",
+			"z_crystals": "Cristais Z",
+			"z_crystals_description": "Os Cristais Z podem ser selados em um Z_RING para mudar a habilidade do portador para um Movimento Z específico."
 		},
 		"statistics": {
 			"stat_description": {
