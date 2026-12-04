@@ -1,6 +1,7 @@
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
+import { GROUND_EFFECT_HEIGHT_RATIO } from "./helpers"
 
 export const shoreUpAnimation: AbilityAnimation = ({
   scene,
@@ -32,7 +33,7 @@ export const shoreUpAnimation: AbilityAnimation = ({
 
       const groundAlpha = clamp(time / 160) * clamp((1150 - time) / 300)
       back.fillStyle(0xd8a568, groundAlpha * 0.28)
-      back.fillEllipse(0, 7, 88, 34)
+      back.fillEllipse(0, 7, 88, 88 * GROUND_EFFECT_HEIGHT_RATIO)
 
       const gathering = clamp(time / 310)
       const gatheringAlpha = clamp(time / 100) * clamp((500 - time) / 190)

@@ -6,7 +6,7 @@ import type {
 import { distanceE } from "../../../../../utils/distance"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getSurgeAllies } from "./helpers"
+import { GROUND_EFFECT_HEIGHT_RATIO, getSurgeAllies } from "./helpers"
 
 const CASTER_DURATION = 900
 const ALLY_DURATION = 760
@@ -149,11 +149,26 @@ function addElectricPulse(
       const groundScale = (0.72 + bloom * 0.28) * breathing
 
       ground.fillStyle(0x986a08, alpha * 0.2)
-      ground.fillEllipse(-4, GROUND_Y + 2, 60 * groundScale, 22 * groundScale)
+      ground.fillEllipse(
+        -4,
+        GROUND_Y + 2,
+        60 * groundScale,
+        60 * groundScale * GROUND_EFFECT_HEIGHT_RATIO
+      )
       ground.fillStyle(0xf0b916, alpha * 0.22)
-      ground.fillEllipse(2, GROUND_Y, 42 * groundScale, 16 * groundScale)
+      ground.fillEllipse(
+        2,
+        GROUND_Y,
+        42 * groundScale,
+        42 * groundScale * GROUND_EFFECT_HEIGHT_RATIO
+      )
       ground.fillStyle(0xffe677, alpha * 0.18)
-      ground.fillEllipse(0, GROUND_Y - 1, 22 * groundScale, 9 * groundScale)
+      ground.fillEllipse(
+        0,
+        GROUND_Y - 1,
+        22 * groundScale,
+        22 * groundScale * GROUND_EFFECT_HEIGHT_RATIO
+      )
 
       const ringCount = isCaster ? 2 : 1
       for (let ring = 0; ring < ringCount; ring++) {
@@ -162,9 +177,19 @@ function addElectricPulse(
         const ringAlpha = Math.sin(Math.PI * progress) * alpha
         const radius = 12 + progress * (isCaster ? 40 : 33)
         ground.lineStyle(3, 0xf2bc24, ringAlpha * 0.65)
-        ground.strokeEllipse(0, GROUND_Y, radius * 2, radius * 0.62)
+        ground.strokeEllipse(
+          0,
+          GROUND_Y,
+          radius * 2,
+          radius * 2 * GROUND_EFFECT_HEIGHT_RATIO
+        )
         ground.lineStyle(1.2, 0xfff3a0, ringAlpha * 0.8)
-        ground.strokeEllipse(0, GROUND_Y, radius * 1.72, radius * 0.48)
+        ground.strokeEllipse(
+          0,
+          GROUND_Y,
+          radius * 1.72,
+          radius * 1.72 * GROUND_EFFECT_HEIGHT_RATIO
+        )
       }
 
       if (isCaster) drawCasterDischarge(ground, time)

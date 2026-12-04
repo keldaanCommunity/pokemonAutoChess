@@ -3,6 +3,7 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  GROUND_EFFECT_HEIGHT_RATIO,
   getQuadraticBezierPoint,
   isBoardCell,
   isBoardCellObject
@@ -407,9 +408,19 @@ export const fairyLockAnimation: AbilityAnimation = ({
       for (const center of [caster, target]) {
         const glow = clamp(time / 100) * opacity
         ground.fillStyle(0xe848bd, glow * 0.24)
-        ground.fillEllipse(center.x, center.y, 74, 34)
+        ground.fillEllipse(
+          center.x,
+          center.y,
+          74,
+          74 * GROUND_EFFECT_HEIGHT_RATIO
+        )
         ground.lineStyle(2, 0xff9be8, glow * 0.85)
-        ground.strokeEllipse(center.x, center.y, 58, 24)
+        ground.strokeEllipse(
+          center.x,
+          center.y,
+          58,
+          58 * GROUND_EFFECT_HEIGHT_RATIO
+        )
       }
 
       const visibleLinks = Math.floor(links.length * progress)

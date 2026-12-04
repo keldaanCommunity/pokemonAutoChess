@@ -1,7 +1,11 @@
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getShadowLocalCenter, isBoardCellObject } from "./helpers"
+import {
+  GROUND_EFFECT_HEIGHT_RATIO,
+  getShadowLocalCenter,
+  isBoardCellObject
+} from "./helpers"
 
 type SoulTarget = { x: number; y: number }
 
@@ -47,11 +51,11 @@ export const soulTrapAnimation: AbilityAnimation = ({
     casterSprite.addAt(seal, casterSprite.getIndex(casterSprite.sprite))
   }
   seal.fillStyle(0x542175, 0.45)
-  seal.fillEllipse(0, 0, 62, 30)
+  seal.fillEllipse(0, 0, 62, 62 * GROUND_EFFECT_HEIGHT_RATIO)
   seal.lineStyle(3, 0xc476dc, 0.85)
-  seal.strokeEllipse(0, 0, 62, 30)
+  seal.strokeEllipse(0, 0, 62, 62 * GROUND_EFFECT_HEIGHT_RATIO)
   seal.lineStyle(2, 0x8de15a, 0.8)
-  seal.strokeEllipse(0, 0, 43, 19)
+  seal.strokeEllipse(0, 0, 43, 43 * GROUND_EFFECT_HEIGHT_RATIO)
   scene.abilitiesVfxGroup?.add(seal)
 
   const wisps = scene.add.graphics().setDepth(DEPTH.PROJECTILE)

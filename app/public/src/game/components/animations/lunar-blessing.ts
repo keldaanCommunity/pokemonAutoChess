@@ -3,6 +3,7 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { distanceE } from "../../../../../utils/distance"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
+import { GROUND_EFFECT_HEIGHT_RATIO } from "./helpers"
 
 type Layer = Phaser.GameObjects.Graphics
 
@@ -237,17 +238,22 @@ export const lunarBlessingAnimation: AbilityAnimation = ({
 
       const baseAlpha = clamp(t / 200) * clamp((1500 - t) / 300)
       back.fillStyle(0x4fd8ff, baseAlpha * 0.18)
-      back.fillEllipse(0, GROUND_Y, 92, 32)
+      back.fillEllipse(0, GROUND_Y, 92, 92 * GROUND_EFFECT_HEIGHT_RATIO)
       for (let i = 0; i < 3; i++) {
         const p = clamp((t - 150 - i * 170) / 800)
         if (p <= 0 || p >= 1) continue
         const a = Math.sin(Math.PI * p)
         const rx = 20 + p * 42 + i * 4
-        const ry = rx * 0.32
+        const ry = rx * GROUND_EFFECT_HEIGHT_RATIO
         back.lineStyle(i === 1 ? 2.5 : 4, 0x59e6ff, a * 0.55)
         back.strokeEllipse(0, GROUND_Y, rx * 2, ry * 2)
         back.lineStyle(1.5, 0xffffff, a * 0.9)
-        back.strokeEllipse(0, GROUND_Y, rx * 2 - 3, ry * 2 - 1.5)
+        back.strokeEllipse(
+          0,
+          GROUND_Y,
+          rx * 2 - 3,
+          (rx * 2 - 3) * GROUND_EFFECT_HEIGHT_RATIO
+        )
         const spin = t * (i % 2 ? -0.006 : 0.006) + i * 2
         for (let k = 0; k < 8; k++) {
           const ang = spin + (k / 8) * 0.9
@@ -387,15 +393,30 @@ export const lunarBlessingAnimation: AbilityAnimation = ({
           if (p <= 0 || p >= 1) continue
           const rx = 10 + p * 24
           allyBack.fillStyle(0x4fd8ff, (1 - p) * 0.4)
-          allyBack.fillEllipse(0, GROUND_Y, rx * 2, rx * 0.64)
+          allyBack.fillEllipse(
+            0,
+            GROUND_Y,
+            rx * 2,
+            rx * 2 * GROUND_EFFECT_HEIGHT_RATIO
+          )
           allyBack.lineStyle(4, 0x59e6ff, (1 - p) * 1)
-          allyBack.strokeEllipse(0, GROUND_Y, rx * 2, rx * 0.64)
+          allyBack.strokeEllipse(
+            0,
+            GROUND_Y,
+            rx * 2,
+            rx * 2 * GROUND_EFFECT_HEIGHT_RATIO
+          )
           allyBack.lineStyle(2, 0xffffff, 1 - p)
-          allyBack.strokeEllipse(0, GROUND_Y, rx * 1.6, rx * 0.5)
+          allyBack.strokeEllipse(
+            0,
+            GROUND_Y,
+            rx * 1.6,
+            rx * 1.6 * GROUND_EFFECT_HEIGHT_RATIO
+          )
         }
         if (ring >= 1 && fade > 0) {
           allyBack.fillStyle(0x4fd8ff, fade * 0.15)
-          allyBack.fillEllipse(0, GROUND_Y, 50, 16)
+          allyBack.fillEllipse(0, GROUND_Y, 50, 50 * GROUND_EFFECT_HEIGHT_RATIO)
         }
 
         const rise = clamp(t / 1100)

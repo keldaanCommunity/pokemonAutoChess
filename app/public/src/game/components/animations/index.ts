@@ -37,6 +37,7 @@ export {
 } from "./flower-trick"
 export { forecastAnimation } from "./forecast"
 export { foulPlayAnimation } from "./foul-play"
+export { fusionBoltAnimation } from "./fusion-bolt"
 export { futureSightCastAnimation } from "./future-sight-cast"
 export { futureSightHitAnimation } from "./future-sight-hit"
 export { futureSightSplashAnimation } from "./future-sight-splash"

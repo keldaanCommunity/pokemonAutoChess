@@ -2,7 +2,11 @@ import Phaser from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getShadowLocalCenter, isBoardCell } from "./helpers"
+import {
+  GROUND_EFFECT_HEIGHT_RATIO,
+  getShadowLocalCenter,
+  isBoardCell
+} from "./helpers"
 
 const DURATION = 920
 const TRAVEL = 150
@@ -137,15 +141,25 @@ export const closeCombatAnimation: AbilityAnimation = ({
         }
         const growth = Math.min(time, 140)
         const width = 64 + growth * 0.1
-        const height = 25 + growth * 0.04
+        const height = width * GROUND_EFFECT_HEIGHT_RATIO
         ground.fillStyle(0xff3b24, halo * 0.35)
         ground.fillEllipse(0, 0, width, height)
         ground.lineStyle(5, 0xff3b24, halo * 0.75)
         ground.strokeEllipse(0, 0, width, height)
         ground.lineStyle(3, 0xff6339, halo)
-        ground.strokeEllipse(0, 0, width - 5, height - 4)
+        ground.strokeEllipse(
+          0,
+          0,
+          width - 5,
+          (width - 5) * GROUND_EFFECT_HEIGHT_RATIO
+        )
         ground.lineStyle(2, 0xfff4db, halo)
-        ground.strokeEllipse(0, 0, width - 12, height - 9)
+        ground.strokeEllipse(
+          0,
+          0,
+          width - 12,
+          (width - 12) * GROUND_EFFECT_HEIGHT_RATIO
+        )
       }
 
       strikeStarts.forEach((start, index) => {

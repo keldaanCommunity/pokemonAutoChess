@@ -5,7 +5,7 @@ import { Pkm } from "../../../../../types/enum/Pokemon"
 import { distanceE } from "../../../../../utils/distance"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { isBoardCell } from "./helpers"
+import { GROUND_EFFECT_HEIGHT_RATIO, isBoardCell } from "./helpers"
 
 const CASTER_DURATION = 900
 const ALLY_DURATION = 780
@@ -181,9 +181,19 @@ export const forecastAnimation: AbilityAnimation = ({
         const progress = clamp((t - 180) / 520)
         const radius = 18 + progress * 42
         casterBack.lineStyle(3, palette.primary, ringAlpha * 0.55)
-        casterBack.strokeEllipse(0, GROUND_Y, radius * 2, radius * 0.65)
+        casterBack.strokeEllipse(
+          0,
+          GROUND_Y,
+          radius * 2,
+          radius * 2 * GROUND_EFFECT_HEIGHT_RATIO
+        )
         casterBack.lineStyle(1.5, palette.highlight, ringAlpha * 0.7)
-        casterBack.strokeEllipse(0, GROUND_Y, radius * 1.72, radius * 0.52)
+        casterBack.strokeEllipse(
+          0,
+          GROUND_Y,
+          radius * 1.72,
+          radius * 1.72 * GROUND_EFFECT_HEIGHT_RATIO
+        )
       }
 
       const moteAlpha = clamp((t - 130) / 120) * clamp((850 - t) / 200)
@@ -258,9 +268,19 @@ export const forecastAnimation: AbilityAnimation = ({
           const radius = 12 + progress * 25
           const alpha = (1 - progress) * fade
           allyBack.lineStyle(3.5, palette.primary, alpha * 0.9)
-          allyBack.strokeEllipse(0, GROUND_Y, radius * 2, radius * 0.66)
+          allyBack.strokeEllipse(
+            0,
+            GROUND_Y,
+            radius * 2,
+            radius * 2 * GROUND_EFFECT_HEIGHT_RATIO
+          )
           allyBack.lineStyle(2, palette.highlight, alpha)
-          allyBack.strokeEllipse(0, GROUND_Y, radius * 1.65, radius * 0.52)
+          allyBack.strokeEllipse(
+            0,
+            GROUND_Y,
+            radius * 1.65,
+            radius * 1.65 * GROUND_EFFECT_HEIGHT_RATIO
+          )
         }
 
         for (let i = 0; i < 6; i++) {

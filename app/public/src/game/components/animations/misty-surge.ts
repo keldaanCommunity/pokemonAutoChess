@@ -6,7 +6,7 @@ import type {
 import { distanceE } from "../../../../../utils/distance"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getSurgeAllies } from "./helpers"
+import { GROUND_EFFECT_HEIGHT_RATIO, getSurgeAllies } from "./helpers"
 
 const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 
@@ -46,11 +46,21 @@ function addMistyCue(
       front.clear()
 
       back.fillStyle(0x7565bb, alpha * 0.23)
-      back.fillEllipse(0, 9, width, width * 0.36)
+      back.fillEllipse(0, 9, width, width * GROUND_EFFECT_HEIGHT_RATIO)
       back.fillStyle(0x89d7e5, alpha * 0.26)
-      back.fillEllipse(-5, 7, width * 0.75, width * 0.25)
+      back.fillEllipse(
+        -5,
+        7,
+        width * 0.75,
+        width * 0.75 * GROUND_EFFECT_HEIGHT_RATIO
+      )
       back.fillStyle(0xf4c8f3, alpha * 0.2)
-      back.fillEllipse(6, 6, width * 0.5, width * 0.18)
+      back.fillEllipse(
+        6,
+        6,
+        width * 0.5,
+        width * 0.5 * GROUND_EFFECT_HEIGHT_RATIO
+      )
 
       const puffCount = isCaster ? 8 : 6
       for (let puff = 0; puff < puffCount; puff++) {

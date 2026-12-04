@@ -5,7 +5,7 @@ import type {
 } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { isBoardCell } from "./helpers"
+import { GROUND_EFFECT_HEIGHT_RATIO, isBoardCell } from "./helpers"
 
 export const STORED_POWER_TIMING = {
   target: 850,
@@ -81,11 +81,11 @@ export const storedPowerAnimation: AbilityAnimation = (args) => {
     const peak = Math.sin(Clamp((time - 450) / 200, 0, 1) * Math.PI)
     const radius = 20 + charge * 13 + release * 38
     g.fillStyle(VIOLET, (0.12 + charge * 0.13) * (1 - release))
-    g.fillEllipse(0, 8, radius * 2.4, radius)
+    g.fillEllipse(0, 8, radius * 2.4, radius * 2.4 * GROUND_EFFECT_HEIGHT_RATIO)
     g.fillStyle(PINK, (0.16 + peak * 0.2) * (1 - release))
-    g.fillEllipse(0, 8, radius * 1.6, radius * 0.65)
+    g.fillEllipse(0, 8, radius * 1.6, radius * 1.6 * GROUND_EFFECT_HEIGHT_RATIO)
     g.lineStyle(2 + peak * 2, peak > 0 ? WHITE : PINK, 0.8 * (1 - release))
-    g.strokeEllipse(0, 8, radius * 2, radius * 0.8)
+    g.strokeEllipse(0, 8, radius * 2, radius * 2 * GROUND_EFFECT_HEIGHT_RATIO)
   })
   layer(args, x, y, DEPTH.HIT_FX_ABOVE_POKEMON, 1100, (g, time) => {
     if (time < 480) {
