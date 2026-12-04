@@ -1325,6 +1325,17 @@ export class DebugScene extends Phaser.Scene {
           delay: AbilityConfigs[Ability.BLUE_FLARE].impactDelay
         })
       }
+      if (args.ability === Ability.GLACIATE) {
+        displayAbility({
+          ...args,
+          ability: "GLACIATE_HIT",
+          delay: AbilityConfigs[Ability.GLACIATE].impactDelay,
+          data: {
+            ...args.data,
+            targets: Array.isArray(args.data.targets) ? args.data.targets : []
+          }
+        })
+      }
       if (args.ability === Ability.FUTURE_SIGHT) {
         displayAbility({
           ...args,

@@ -83,6 +83,8 @@ import {
   futureSightHitAnimation,
   futureSightSplashAnimation,
   geomancyAnimation,
+  glaciateAnimation,
+  glaciateHitAnimation,
   grassySurgeAnimation,
   headSmashAnimation,
   heartSwapAnimation,
@@ -1167,7 +1169,8 @@ export const AbilitiesAnimations: {
   }),
   [Ability.BLUE_FLARE]: blueFlareAnimation,
   ["BLUE_FLARE_HIT"]: blueFlareHitAnimation,
-  [Ability.GLACIATE]: projectile({ scale: 3, duration: 1000 }),
+  [Ability.GLACIATE]: glaciateAnimation,
+  ["GLACIATE_HIT"]: glaciateHitAnimation,
   [Ability.WHEEL_OF_FIRE]: projectile({
     ease: "Power2",
     tweenProps: { yoyo: true }

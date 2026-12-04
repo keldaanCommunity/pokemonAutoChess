@@ -124,6 +124,32 @@ export function drawSmokeCloud(
   )
 }
 
+/** Draws an eight-armed snowflake outline; callers provide its color and alpha. */
+export function drawSnowflake(
+  graphics: GameObjects.Graphics,
+  x: number,
+  y: number,
+  size: number,
+  alpha: number,
+  color: number
+) {
+  graphics.lineStyle(1.5, color, alpha)
+  graphics.lineBetween(x - size, y, x + size, y)
+  graphics.lineBetween(x, y - size, x, y + size)
+  graphics.lineBetween(
+    x - size * 0.7,
+    y - size * 0.7,
+    x + size * 0.7,
+    y + size * 0.7
+  )
+  graphics.lineBetween(
+    x + size * 0.7,
+    y - size * 0.7,
+    x - size * 0.7,
+    y + size * 0.7
+  )
+}
+
 export function drawFourPointStar(
   graphics: GameObjects.Graphics,
   x: number,
