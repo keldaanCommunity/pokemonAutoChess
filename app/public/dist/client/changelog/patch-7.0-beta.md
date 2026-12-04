@@ -9,3 +9,4 @@
 - Mega Charizard X and Y now have different abilities and stats
 - Prevent kecleon and arceus to get Stellar type with their passive
 - Add a keyshort cut to open/close the atlas
+- Change experience needed to level up: Lvl 8 to 9 72 → 74 ; Lvl 9 to 10: 72 to 40

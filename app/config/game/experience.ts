@@ -14,7 +14,7 @@ export const ExpTable: { [key: number]: number } = Object.freeze({
   5: 22,
   6: 34,
   7: 52,
-  8: 72,
-  9: 72,
+  8: 74,
+  9: 40,
   10: 255
 })
