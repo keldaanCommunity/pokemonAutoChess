@@ -259,8 +259,9 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
     // handled in simulation onFinish
   },
 
-  grovyle: (player) => {
-    // handled in stopFightingPhase
+  grovyle: (player, room) => {
+    player.atlasManager.grovyleRewardStage =
+      room.state.stageLevel + (player.life <= 20 ? 1 : 2)
   },
 
   spoink: (player) => {

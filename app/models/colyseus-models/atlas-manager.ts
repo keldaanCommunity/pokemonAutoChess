@@ -17,6 +17,7 @@ export default class AtlasManager extends Schema implements IAtlasManager {
     ...Array.from({ length: NB_LEGENDARY_PROPOSITIONS }, () => "" as const)
   )
   @type(["string"]) symbols = new ArraySchema<Synergy>()
+  grovyleRewardStage: number | null = null
 
   unlockNode(nodeId: AtlasNodeId, player: Player, room: GameRoom) {
     if (this.canUnlockNode(nodeId, player)) {
