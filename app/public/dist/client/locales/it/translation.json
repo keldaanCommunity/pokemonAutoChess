@@ -2143,7 +2143,7 @@
 		"BULLDOZE": "Batte la terra, infliggendo [25,45,85,160,SP] SPECIAL ai nemici ADJACENT. I Pokémon colpiti sono spinti via e perdono 10 SPEED",
 		"ARMOR_CANNON": "Spara un proiettile incendiario, infliggendo [15,30,50,100,SP] SPECIAL al bersaglio prima di rimbalzare sui 2 nemici più vicini, infliggendo [15,30,50,100,SP] SPECIAL a ciascuno. I proiettili ritornano poi sul bersaglio originale, infliggendo [6,12,25,50,SP] SPECIAL extra cisascuno.",
 		"BITTER_BLADE": "Concentra i suoi demoni interiori in una sferzata, infliggendo [50,60,70,140,SP] SPECIAL a tutti i nemici ADJACENT. L'utilizzatore si cura del 10% dei suoi HP massimi per ogni nemico colpito.",
-		"SUCTION_HEAL": "Succhia via la vita dai bersagli, infliggendo [15,30,60,120,240,SP] SPECIAL in un cono dal raggio di 2 caselle e curandosi del 50% dei danni inflitti.",
+		"SUCTION_HEAL": "Succhia via la vita dai bersagli, infliggendo [15,30,60,100,200,SP] SPECIAL in un cono dal raggio di 2 caselle e curandosi del 50% dei danni inflitti.",
 		"ROOST": "Vola via, rimanendo SLEEP per 1 secondo e guadagnando [20,40,80,160,SP] di SHIELD.",
 		"BEHEMOTH_BLADE": "Salta dietro al bersaglio e lo colpisce con un taglio potente, infliggendogli, [30,60,90,120,240,SP] + [100,SP]% ATK come SPECIAL",
 		"HEAT_CRASH": "Si schianta contro il bersaglio, spingendolo all'indietro e infliggendogli [40,60,80,160,SP] SPECIAL. Più l' ATK dell'utilizzatore è maggiore rispetto a quello del bersaglio, più potente è l'attacco.",
