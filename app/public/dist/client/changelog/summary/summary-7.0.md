@@ -2,7 +2,7 @@
 
 # Patch 7.0: Atlas
 
-> Due to the number of changes and the lack of QA testing within our *very small* development team, we are releasing patch 7.0 as a beta version, closing Ranked games and disabling Elo decay for an expected period of one week, while we work to resolve the major bugs that will almost certainly be discovered. The final version with its official poster (created by the community) is coming soon!
+> Across the 70 releases that we did for 7 years, 7.0 Atlas is the biggest update ever made. Huge thanks to Mapple (themapleleafeons17) for drawing the poster.
 
 ## Megas are back !
 
