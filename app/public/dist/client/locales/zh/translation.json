@@ -1872,7 +1872,9 @@
 		"KNOWLEDGE_IS_POWER": "博闻强识借巧思",
 		"TERA_BLAST": "太晶爆发",
 		"TERA_SHIFT": "太晶变形",
-		"TERA_STARSTORM": "晶光星群"
+		"TERA_STARSTORM": "晶光星群",
+		"INFERNO_X": "烈火深渊Ｘ",
+		"EXPLOSION_Y": "大爆炸Ｙ"
 	},
 	"ability_description": {
 		"DEFAULT": "",
@@ -1885,7 +1887,7 @@
 		"U_TURN": "获得[15,30,50,100,SP]点SHIELD，并和目标交换位置。目标同时陷入CHARM 1秒。",
 		"EXPLOSION": "对所有ADJACENT敌方宝可梦造成[50,100,200,400,SP]点SPECIAL。也对使用者自身造成等量伤害。",
 		"CHLOROBLAST": "对所有ADJACENT敌方宝可梦造成[50,100,200,400,SP]点 SPECIAL。使用者自身失去最大HP的50%的HP。",
-		"NIGHTMARE": "已经处于GHOST诅咒或异常状态的敌人受到[25,50,100,150,300,SP]点SPECIAL。所有敌方宝可梦陷入FATIGUE [2,4,6,10,30,SP]秒。",
+		"NIGHTMARE": "已经处于GHOST诅咒或异常状态，且没有SAFEGFUARD的敌人受到[25,50,100,150,300,SP]点SPECIAL。所有敌方宝可梦陷入FATIGUE [2,4,6,10,30,SP]秒。",
 		"CLANGOROUS_SOUL": "使自身和ADJACENT我方宝可梦提升[2,4,8,16,SP]点ATK，DEF和SPE_DEF。",
 		"BONEMERANG": "投掷一块像回旋镖一样穿过敌方全队的骨头，对所有其击中的敌方宝可梦造成两次[15,30,60,120,SP]点SPECIAL。",
 		"SHADOW_BONE": "投掷一枚含有灵魂的骨头，对路径上的所有敌方宝可梦造成[30,60,120,240,SP]点SPECIAL，并有[50,LK]%的概率降低他们[6,SP]点DEF。",
@@ -2484,7 +2486,9 @@
 		"KNOWLEDGE_IS_POWER": "将此Z纯晶随机变为另一Z纯晶，然后使用对应的Z招式。变化后的Z纯晶在战斗结束时维持，携带者返回备战区后重置。每次Z纯晶变化时，玩家获得4点XP。",
 		"TERA_BLAST": "在所有8个方向上各发射一枚太晶碎块，每枚随机拥有我方当前激活的共鸣之一。这些太晶碎块对穿过的敌方宝可梦造成[40,80,120,200,300,SP]点SPECIAL，并使穿过的我方宝可梦永久获得对应的共鸣。",
 		"TERA_SHIFT": "永久变化为星晶形态。",
-		"TERA_STARSTORM": "[10,20,30,50,100]枚太晶碎块落到全场任意格子上，每枚随机拥有我方当前激活的共鸣之一。这些太晶碎块对击中的敌方宝可梦造成[40,60,80,120,150,SP]点SPECIAL，并使击中的我方宝可梦在本轮的剩余时间内获得对应的共鸣（有[10,LK]%的概率永久获得）。"
+		"TERA_STARSTORM": "[10,20,30,50,100]枚太晶碎块落到全场任意格子上，每枚随机拥有我方当前激活的共鸣之一。这些太晶碎块对击中的敌方宝可梦造成[40,60,80,120,150,SP]点SPECIAL，并使击中的我方宝可梦在本轮的剩余时间内获得对应的共鸣（有[10,LK]%的概率永久获得）。",
+		"INFERNO_X": "对所有ADJACENT敌方宝可梦造成SPECIAL，数值相当于使用者[400,400,400,400,800,SP]%的ATK。",
+		"EXPLOSION_Y": "升入空中，砸向敌方队伍中央，对所有ADJACENT敌方宝可梦造成[40,60,80,120,240,SP]点SPECIAL。"
 	},
 	"effect": {
 		"STAMINA": "持久力",
@@ -2868,6 +2872,7 @@
 		"TERA_ORB": "太晶珠",
 		"LOOPLET": "环镯",
 		"MEGA_STONE": "钥石",
+		"AWAKENING_EMERA": "觉醒琉石",
 		"RED_SCALE": "红色鳞片",
 		"DAMP_ROCK": "潮湿岩石",
 		"ICY_ROCK": "冰冷岩石",
@@ -3320,6 +3325,7 @@
 		"STAR_PIECE": "携带者额外获得一颗STAR，提升其招式的效果。",
 		"LOOPLET": "通过联系网嵌入环镯的EMERA会为携带者提供额外的属性和效果。所有EMERA均嵌入后，额外在战斗开始时获得SAFEGUARD 5秒。",
 		"MEGA_STONE": "可以使可超级进化的宝可梦超级进化。",
+		"AWAKENING_EMERA": "将局内等级上限提升至10。",
 		"REPEAT_BALL": "每次花费GOLD刷新商店后，获得1次免费刷新次数。大量刷新商店后，可能会刷出强大的宝可梦。",
 		"GOLD_BOW": "携带者不计入出战区宝可梦数量上限。",
 		"TERA_ORB": "携带者的共鸣被设置为STELLAR。",
@@ -3642,8 +3648,8 @@
 	"passive_description": {
 		"NONE": "无被动能力",
 		"TYROGUE": "根据第一件携带道具决定进化路线——\nCHARCOAL或MAGNET：$t(pkm.HITMONLEE)\nHEART_SCALE或NEVER_MELT_ICE：$t(pkm.HITMONCHAN)\n其他：$t(pkm.HITMONTOP)",
-		"PROTEAN2": "此宝可梦参与的共鸣为当前队伍中宝可梦数量最多的2个共鸣。",
-		"PROTEAN3": "此宝可梦参与的共鸣为当前队伍中宝可梦数量最多的3个共鸣。",
+		"PROTEAN2": "此宝可梦参与的共鸣为当前队伍中宝可梦数量最多的2个非STELLAR共鸣。",
+		"PROTEAN3": "此宝可梦参与的共鸣为当前队伍中宝可梦数量最多的3个非STELLAR共鸣。",
 		"CASTFORM": "飘浮泡泡的形态会根据当前最高共鸣是GRASS，FIRE，WATER还是ICE切换自身形态，并将天气设置为ZENITH，DROUGHT，RAIN或SNOW。",
 		"MANAPHY": "若持有AQUA_EGG，$t(pkm.MANAPHY)会在战斗开始时在己方半场召唤$t(pkm.PHIONE)。",
 		"PRIMAL": "传说，有什么道具可以解放这些宝可梦的原始力量……",
@@ -3842,8 +3848,8 @@
 		"MITOSIS": "被击倒时，此宝可梦会分裂为两只前一进化等级的复制体。这些复制体不携带任何道具，初始PP为此宝可梦被击倒时PP值的一半。",
 		"WURMPLE": "若POISON共鸣已激活，刺尾虫会进化为盾甲茧，否则会进化为甲壳茧。",
 		"BOMBIRDIER": "此宝可梦每次DASH或FLY_AWAY时会抛下岩石，产生其招式的效果，但不触发ON_CAST效果。",
-		"CHARIZARD": "喷火龙有Ｘ和Ｙ两种超级进化形态，根据FIRE和FLYING共鸣中等级较高的一方决定。",
-		"MEWTWO": "超梦有Ｘ和Ｙ两种超级进化形态，根据MONSTER和PSYCHIC共鸣中等级较高的一方决定。"
+		"CHARIZARD": "喷火龙有Ｘ和Ｙ两种超级进化形态。若FIRE共鸣等级较高，会进化为超级喷火龙Ｘ；若FLYING共鸣等级较高，会进化为超级喷火龙Ｙ。",
+		"MEWTWO": "超梦有Ｘ和Ｙ两种超级进化形态。若MONSTER共鸣等级较高，会进化为超级超梦Ｘ；若PSYCHIC共鸣等级较高，会进化为超级超梦Ｙ。"
 	},
 	"stat": {
 		"ATK": "攻击",
@@ -5356,7 +5362,7 @@
 			"tera_shards": "太晶碎块",
 			"tera_shards_description": "太晶碎块可以使用特定的招式获得。他们能够为宝可梦赋予新共鸣，无需占用道具槽位。",
 			"z_crystals": "Ｚ纯晶",
-			"z_crystals_description": "Ｚ纯晶可以镶嵌在 Z_RING 上，将持有者的招式变为特定的Ｚ招式。"
+			"z_crystals_description": "Ｚ纯晶可以镶嵌在Z_RING上，将持有者的招式变为特定的Ｚ招式。"
 		},
 		"abilities": {
 			"zmove": "Ｚ招式",
@@ -5816,6 +5822,7 @@
 			"LAPRAS": "获得一张LAPRAS_PASSPORT。根据你前往的新地区，刷新联系网中的传说宝可梦选项。",
 			"LUDICOLO": "乐天河童用音乐为你的队伍加油。战斗中所有我方宝可梦每秒提升1点SPEED。",
 			"MAGNEZONE": "战斗胜利时，对其它玩家造成的伤害提升3点",
+			"GROVYLE": "2轮后，额外获得2枚EMERA。若玩家HP不超过20，改为在下一轮获得。",
 			"OMANYTE": "从3种化石岩块中选择1种，并获得1只百变怪。",
 			"AZURILL": "所有我方常见宝可梦每有一颗STAR，便提升提升30点HP，3点ATK和10点AP。",
 			"BIDOOF": "所有我方罕见宝可梦每有一颗STAR，便提升提升30点HP，3点ATK和10点AP。",
