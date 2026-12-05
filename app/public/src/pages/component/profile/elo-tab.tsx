@@ -93,7 +93,7 @@ export function EloTab() {
         })}
       </p>
       <p style={{ whiteSpace: "pre-line" }}>
-        {ELO_DECAY_ENABLED === false
+        {!ELO_DECAY_ENABLED
           ? t("profile.elo_tab.elo_decay_disabled")
           : isDecaying
             ? t("profile.elo_tab.elo_decay_active")
