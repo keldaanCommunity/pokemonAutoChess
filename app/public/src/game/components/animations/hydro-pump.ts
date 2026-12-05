@@ -6,7 +6,12 @@ import type {
 import { randomBetween } from "../../../../../utils/random"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getBoardBounds, getImpactCells, getShadowLocalCenter } from "./helpers"
+import {
+  GROUND_EFFECT_HEIGHT_RATIO,
+  getBoardBounds,
+  getImpactCells,
+  getShadowLocalCenter
+} from "./helpers"
 
 const HydroPumpTravelDuration = 300
 
@@ -175,9 +180,9 @@ function hydroPumpSplashAnimation(
     targetSprite.addAt(puddle, targetSprite.getIndex(targetSprite.sprite))
   }
   puddle.fillStyle(0x6abfce, 0.4)
-  puddle.fillEllipse(0, 0, 26, 20)
+  puddle.fillEllipse(0, 0, 26, 26 * GROUND_EFFECT_HEIGHT_RATIO)
   puddle.lineStyle(2, 0xaddfe5, 0.65)
-  puddle.strokeEllipse(0, 0, 30, 23)
+  puddle.strokeEllipse(0, 0, 30, 30 * GROUND_EFFECT_HEIGHT_RATIO)
   scene.abilitiesVfxGroup?.add(puddle)
   const alignPuddle = () => {
     const shadow = targetSprite?.shadow

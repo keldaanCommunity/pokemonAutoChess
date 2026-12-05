@@ -4,6 +4,7 @@ import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import type PokemonSprite from "../pokemon-sprite"
 import {
+  GROUND_EFFECT_HEIGHT_RATIO,
   getImpactCells,
   getQuadraticBezierPoint,
   getShadowWorldCenter
@@ -154,11 +155,26 @@ function drawAura(
 
   const pulse = 0.92 + Math.sin(elapsed * 0.012) * 0.08
   ground.fillStyle(0x160d25, strength * 0.64)
-  ground.fillEllipse(0, 0, 104 * pulse, 39 * pulse)
+  ground.fillEllipse(
+    0,
+    0,
+    104 * pulse,
+    104 * pulse * GROUND_EFFECT_HEIGHT_RATIO
+  )
   ground.lineStyle(4, 0x52266f, strength * 0.94)
-  ground.strokeEllipse(0, 0, 96 * pulse, 34 * pulse)
+  ground.strokeEllipse(
+    0,
+    0,
+    96 * pulse,
+    96 * pulse * GROUND_EFFECT_HEIGHT_RATIO
+  )
   ground.lineStyle(2, 0xb568c9, strength * 0.68)
-  ground.strokeEllipse(0, 0, 66 * pulse, 24 * pulse)
+  ground.strokeEllipse(
+    0,
+    0,
+    66 * pulse,
+    66 * pulse * GROUND_EFFECT_HEIGHT_RATIO
+  )
 
   front.fillStyle(0x55206f, strength * 0.16)
   front.fillEllipse(0, -17, 52, 60)
@@ -360,11 +376,26 @@ export const nightmareAnimation: AbilityAnimation = ({
           const ringFade = Math.sin(Math.PI * impactProgress)
           const radius = 18 + impactProgress * 26
           impact.ground.fillStyle(0x291035, ringFade * 0.54)
-          impact.ground.fillEllipse(0, 0, radius * 2.5, radius * 0.9)
+          impact.ground.fillEllipse(
+            0,
+            0,
+            radius * 2.5,
+            radius * 2.5 * GROUND_EFFECT_HEIGHT_RATIO
+          )
           impact.ground.lineStyle(4, 0xd187df, ringFade * 0.95)
-          impact.ground.strokeEllipse(0, 0, radius * 2.6, radius)
+          impact.ground.strokeEllipse(
+            0,
+            0,
+            radius * 2.6,
+            radius * 2.6 * GROUND_EFFECT_HEIGHT_RATIO
+          )
           impact.ground.lineStyle(2, 0xf0a0eb, ringFade * 0.84)
-          impact.ground.strokeEllipse(0, 0, radius * 1.8, radius * 0.68)
+          impact.ground.strokeEllipse(
+            0,
+            0,
+            radius * 1.8,
+            radius * 1.8 * GROUND_EFFECT_HEIGHT_RATIO
+          )
         }
 
         const burstProgress = clamp((elapsed - impact.time) / 420)

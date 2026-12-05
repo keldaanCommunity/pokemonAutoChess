@@ -6,7 +6,7 @@ import type {
 import { distanceE } from "../../../../../utils/distance"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getSurgeAllies } from "./helpers"
+import { GROUND_EFFECT_HEIGHT_RATIO, getSurgeAllies } from "./helpers"
 
 const CASTER_DURATION = 900
 const ALLY_DURATION = 780
@@ -93,14 +93,34 @@ function addLeafPuddle(
       const puddleScale = (0.72 + bloom * 0.28) * breathe
 
       ground.fillStyle(0x348b42, alpha * 0.24)
-      ground.fillEllipse(-5, GROUND_Y + 2, 62 * puddleScale, 24 * puddleScale)
+      ground.fillEllipse(
+        -5,
+        GROUND_Y + 2,
+        62 * puddleScale,
+        62 * puddleScale * GROUND_EFFECT_HEIGHT_RATIO
+      )
       ground.fillStyle(0x78cd49, alpha * 0.27)
-      ground.fillEllipse(3, GROUND_Y, 43 * puddleScale, 17 * puddleScale)
+      ground.fillEllipse(
+        3,
+        GROUND_Y,
+        43 * puddleScale,
+        43 * puddleScale * GROUND_EFFECT_HEIGHT_RATIO
+      )
       ground.fillStyle(0xc5eb72, alpha * 0.16)
-      ground.fillEllipse(-1, GROUND_Y - 1, 24 * puddleScale, 10 * puddleScale)
+      ground.fillEllipse(
+        -1,
+        GROUND_Y - 1,
+        24 * puddleScale,
+        24 * puddleScale * GROUND_EFFECT_HEIGHT_RATIO
+      )
       if (isCaster) {
         ground.fillStyle(0xe8f69a, alpha * 0.16)
-        ground.fillEllipse(0, GROUND_Y - 2, 28 * puddleScale, 11 * puddleScale)
+        ground.fillEllipse(
+          0,
+          GROUND_Y - 2,
+          28 * puddleScale,
+          28 * puddleScale * GROUND_EFFECT_HEIGHT_RATIO
+        )
       }
 
       for (let leaf = 0; leaf < leafCount; leaf++) {

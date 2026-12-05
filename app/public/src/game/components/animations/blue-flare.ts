@@ -10,10 +10,10 @@ import { Orientation, OrientationFlip } from "../../../../../types/enum/Game"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  addCasterHalo,
   drawSmokeCloud,
   getBoardBounds,
   getImpactCells,
-  getShadowLocalCenter,
   isBoardCell
 } from "./helpers"
 
@@ -171,53 +171,6 @@ function addEffect(
     }
   })
   graphics.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-}
-
-function addCasterHalo(
-  args: AbilityAnimationArgs,
-  x: number,
-  y: number,
-  duration: number
-) {
-  const { scene, positionX, positionY, pokemonsOnBoard, delay = 0 } = args
-  const casterSprite = pokemonsOnBoard.find(
-    (pokemon) =>
-      pokemon.positionX === positionX && pokemon.positionY === positionY
-  )
-  const halo = scene.add
-    .graphics({ x, y: y + 5 })
-    .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  if (casterSprite) {
-    halo.setPosition(0, 5)
-    casterSprite.addAt(halo, casterSprite.getIndex(casterSprite.sprite))
-  }
-  scene.abilitiesVfxGroup?.add(halo)
-
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: duration,
-    duration,
-    delay: Math.max(0, delay),
-    onUpdate: (counter) => {
-      if (!halo.active) return
-      const time = counter.getValue() ?? 0
-      const shadow = casterSprite?.shadow
-      if (shadow) {
-        const center = getShadowLocalCenter(shadow)
-        halo.setPosition(center.x, center.y)
-      }
-      const fade = Clamp(time / 70, 0, 1) * Clamp((duration - time) / 130, 0, 1)
-      halo.clear()
-      halo.fillStyle(0x0878ff, fade * 0.36)
-      halo.fillEllipse(0, 0, 82, 40)
-      halo.lineStyle(3, 0x21cfff, fade * 0.95)
-      halo.strokeEllipse(0, 0, 80, 38)
-      halo.lineStyle(1.5, 0xbaffff, fade * 0.65)
-      halo.strokeEllipse(0, 0, 58, 27)
-    },
-    onComplete: () => halo.destroy()
-  })
-  halo.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
 }
 
 export const blueFlareAnimation: AbilityAnimation = (args) => {

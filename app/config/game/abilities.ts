@@ -9,6 +9,9 @@ export const AbilityConfigs = {
   [Ability.BLUE_FLARE]: {
     impactDelay: 250
   },
+  [Ability.GLACIATE]: {
+    impactDelay: 300
+  },
   [Ability.FLOWER_TRICK]: {
     explosionDelay: 3000
   },

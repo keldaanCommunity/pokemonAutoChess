@@ -4,6 +4,7 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { randomBetween } from "../../../../../utils/random"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
+import { GROUND_EFFECT_HEIGHT_RATIO } from "./helpers"
 
 export const darkAuraAnimation: AbilityAnimation = ({
   scene,
@@ -13,7 +14,7 @@ export const darkAuraAnimation: AbilityAnimation = ({
 }) => {
   const [x, y] = transformEntityCoordinates(positionX, positionY, flip)
   const radius = 2 * CELL_WIDTH
-  const perspective = 0.6
+  const perspective = GROUND_EFFECT_HEIGHT_RATIO
   const halo = scene.add
     .ellipse(x, y, 88, 88 * perspective, 0xc21b36, 0.45)
     .setDepth(DEPTH.ABILITY_GROUND_LEVEL)
