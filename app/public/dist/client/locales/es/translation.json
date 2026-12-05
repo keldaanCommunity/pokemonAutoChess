@@ -2538,7 +2538,6 @@
 		"HORDE": "Copia {{copies}} Pokémon de tipo BUG",
 		"HEART_OF_THE_SWARM": "Copia {{copies}} Pokémon de tipo BUG",
 		"TAILWIND": "Vuela la primera vez que la salud es menor al {{hpThresholdPercent}}% de los HP máximos",
-		"FEATHER_DANCE": "Obtén PROTECT durante {{protectDurationSeconds}} s después de volar",
 		"MAX_AIRSTREAM": "Vuela dos veces cuando estés por debajo del {{firstHpThresholdPercent}} % de los HP máximos y del {{secondHpThresholdPercent}} % de los HP máximos",
 		"SKYDIVE": "Ahora realiza ataques en picado, que causan un {{landingDamagePercent}}% del ATK como PHYSICAL al aterrizar sobre su objetivo",
 		"COTTONWEED": "Consigue una maceta de Hoppip",

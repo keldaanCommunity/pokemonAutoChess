@@ -482,6 +482,7 @@ export interface IStatus {
   poisonStacks: number
   freeze: boolean
   protect: boolean
+  flyawayDodge: boolean
   sleep: boolean
   confusion: boolean
   wound: boolean

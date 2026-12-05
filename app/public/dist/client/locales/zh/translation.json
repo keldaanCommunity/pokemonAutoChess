@@ -2680,7 +2680,6 @@
 		"HORDE": "复制{{copies}}只BUG宝可梦。",
 		"HEART_OF_THE_SWARM": "复制{{copies}}只BUG宝可梦，并获得一个虫巢。若备战区有空位，每轮结束时，获得我方BUG宝可梦中稀有度最低的未完全进化的那只宝可梦的一只复制。",
 		"TAILWIND": "在HP低于{{hpThresholdPercent}}%时会FLY_AWAY一次。",
-		"FEATHER_DANCE": "FLY_AWAY后，获得PROTECT {{protectDurationSeconds}}秒。",
 		"MAX_AIRSTREAM": "在HP低于{{firstHpThresholdPercent}}%或{{secondHpThresholdPercent}}%时会各FLY_AWAY一次。",
 		"SKYDIVE": "改为在FLY_AWAY的终点发动俯冲攻击，落地时对目标造成PHYSICAL，数值相当于{{landingDamagePercent}}%的ATK。",
 		"COTTONWEED": "获得一个毽子草花盆。",

@@ -2071,7 +2071,6 @@
 		"HORDE": "むしポケモンを{{copies}} BUG 匹コピーする",
 		"HEART_OF_THE_SWARM": "むしポケモンを{{copies}} BUG 匹コピーする",
 		"TAILWIND": "HP{{hpThresholdPercent}}%以下になると飛び去る",
-		"FEATHER_DANCE": "飛び去った後{{protectDurationSeconds}}秒間のPROTECTを取得",
 		"MAX_AIRSTREAM": "HP{{firstHpThresholdPercent}}%以下とHP{{secondHpThresholdPercent}}%以下で2回飛び去る",
 		"SKYDIVE": "着地時にPHYSICAL ATK {{landingDamagePercent}}%のダメージを与えるスカイダイブ攻撃を行う。",
 		"BATTLE_ARMOR": "DEFが{{defense}}増加し、受けるクリティカルダメージ-{{critDamageReductionPercent}}%。最大{{maxWeatherRocks}}個の天候岩を収集します。",

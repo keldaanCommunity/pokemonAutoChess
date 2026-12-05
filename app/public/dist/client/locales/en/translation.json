@@ -2684,7 +2684,7 @@
 		"HORDE": "Copy {{copies}} BUG Pokémon",
 		"HEART_OF_THE_SWARM": "Copy {{copies}} BUG Pokémon and get a Bug Nest. If you have space on bench, a copy of your lowest rarity and not fully evolved BUG Pokémon will spawn each round.",
 		"TAILWIND": "FLY_AWAY once under {{hpThresholdPercent}}% HP",
-		"FEATHER_DANCE": "Get PROTECT for {{protectDurationSeconds}}s after the FLY_AWAY",
+		"FEATHER_DANCE": "Gain a 100% chance to dodge attack damage for {{flyawayDodgeDurationSeconds}}s after FLY_AWAY",
 		"MAX_AIRSTREAM": "FLY_AWAY twice when under {{firstHpThresholdPercent}}% HP and {{secondHpThresholdPercent}}% HP",
 		"SKYDIVE": "Now perform skydive attacks after the FLY_AWAY, dealing {{landingDamagePercent}}% PHYSICAL ATK on landing on their target",
 		"COTTONWEED": "Get an Hoppip Flower Pot",

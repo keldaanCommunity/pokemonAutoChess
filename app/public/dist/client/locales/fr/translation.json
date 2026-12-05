@@ -2542,7 +2542,6 @@
 		"HORDE": "Copie {{copies}} Pokémon BUG",
 		"HEART_OF_THE_SWARM": "Copie {{copies}} Pokémon BUG",
 		"TAILWIND": "S'envole une fois sous les {{hpThresholdPercent}}% de HP",
-		"FEATHER_DANCE": "Gagne PROTECT pendant {{protectDurationSeconds}} s après s'être envolé",
 		"MAX_AIRSTREAM": "S'envole deux fois sous les {{firstHpThresholdPercent}}% de HP puis {{secondHpThresholdPercent}}% de HP",
 		"SKYDIVE": "Effectue désormais des attaques en piqué, infligeant {{landingDamagePercent}}% d'ATK en PHYSICAL à l'atterrissage sur leur cible",
 		"COTTONWEED": "Obtenez un Pot $t(pkm.HOPPIP)",

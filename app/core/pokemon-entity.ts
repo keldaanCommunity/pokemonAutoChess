@@ -1383,7 +1383,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
   flyAway(
     board: Board,
     shouldSkydive = this.effects.has(EffectEnum.SKYDIVE),
-    shouldProtect = this.effects.has(EffectEnum.FEATHER_DANCE) ||
+    shouldDodge = this.effects.has(EffectEnum.FEATHER_DANCE) ||
       this.effects.has(EffectEnum.SKYDIVE) ||
       this.effects.has(EffectEnum.MAX_AIRSTREAM)
   ): { x: number; y: number; target: PokemonEntity } | null {
@@ -1407,9 +1407,9 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
         })
     }
 
-    if (shouldProtect) {
-      const { protectDurationSeconds } = EffectConfigs.FEATHER_DANCE
-      this.status.triggerProtect(protectDurationSeconds * 1000)
+    if (shouldDodge) {
+      const { flyawayDodgeDurationSeconds } = EffectConfigs.FEATHER_DANCE
+      this.status.triggerFlyawayDodge(flyawayDodgeDurationSeconds * 1000)
     }
     if (shouldSkydive && flyAwayCell?.target) {
       this.broadcastAbility({

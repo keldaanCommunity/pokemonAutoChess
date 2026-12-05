@@ -405,7 +405,6 @@
 		"HORDE": "คัดลอกโปเกมอน BUG {{copies}} ตัว",
 		"HEART_OF_THE_SWARM": "คัดลอกโปเกมอน BUG {{copies}} ตัว",
 		"TAILWIND": "บินหนีออกมาเมื่อพลังชีวิตต่ำกว่า {{hpThresholdPercent}}% HP",
-		"FEATHER_DANCE": "ได้รับสถานะ PROTECT เป็นเวลา {{protectDurationSeconds}} วิ.หลังจากบินหนีออกมา",
 		"MAX_AIRSTREAM": "บินหนีออกมา 2 รอบต่อการต่อสู้เมื่อพลังชีวิตต่ำกว่า {{firstHpThresholdPercent}}% HP และ {{secondHpThresholdPercent}}% HP",
 		"SKYDIVE": "ต่อจากนี้จะใช้ท่าพิเศษ Skydive แทนการบินหนี, สร้าง {{landingDamagePercent}}% PHYSICAL ATK เมื่อลงไปหาเป้าหมาย",
 		"BATTLE_ARMOR": "เพิ่ม {{defense}} DEF และได้รับความเสียหายคริติคอลน้อยลง -{{critDamageReductionPercent}}% เก็บหินสภาพอากาศได้สูงสุด {{maxWeatherRocks}} ชิ้น",

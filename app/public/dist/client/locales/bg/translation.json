@@ -1729,7 +1729,6 @@
 		"HORDE": "Копирайте {{copies}} покемона BUG",
 		"HEART_OF_THE_SWARM": "Копирайте {{copies}} покемона BUG",
 		"TAILWIND": "Отлетете веднъж под {{hpThresholdPercent}}% HP",
-		"FEATHER_DANCE": "Вземете ЗАЩИТА за {{protectDurationSeconds}} сек. след отлитане",
 		"MAX_AIRSTREAM": "Отлети два пъти, когато е под {{firstHpThresholdPercent}}% HP и {{secondHpThresholdPercent}}% HP",
 		"SKYDIVE": "Сега извършвайте атаки с парашут след FLY_AWAY, като причинявате {{landingDamagePercent}}% PHYSICAL ATK при приземяване върху целта.",
 		"BATTLE_ARMOR": "Печелете {{defense}} DEF, получавате -{{critDamageReductionPercent}}% критични щети. Събирате до {{maxWeatherRocks}} метеорологични камъка.",
