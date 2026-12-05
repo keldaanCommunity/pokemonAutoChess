@@ -2520,9 +2520,11 @@ export function onPokemonChangePosition({
     player.items.push(...itemsToRemove)
     unequipItems(pokemon, itemsToRemove, player)
 
-    if (pokemon.items.has(Item.Z_RING) && isIn(ZMoves, pokemon.tm)) {
-      // Knowledge is power, remove TM
-      pokemon.tm = Ability.DEFAULT
+    if (
+      pokemon.items.has(Item.Z_RING) &&
+      pokemon.tm === Ability.KNOWLEDGE_IS_POWER
+    ) {
+      pokemon.skill = Ability.KNOWLEDGE_IS_POWER
     }
 
     if (pokemon.tm !== Ability.DEFAULT && TMPerAbility.has(pokemon.tm)) {

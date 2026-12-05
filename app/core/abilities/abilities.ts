@@ -787,11 +787,12 @@ export class KnowledgeIsPowerStrategy extends AbilityStrategy {
     const randomZMove = pickRandomIn(
       ZMoves.filter((skill) => skill !== Ability.KNOWLEDGE_IS_POWER)
     )
-    // use TM field to store the information about the random Z-Move ; it can't logically have both a TM and Knowledge Is Power ability at the same time
     pokemon.skill = randomZMove
-    pokemon.tm = randomZMove
+    // use TM field to store the information that it has knowledge is power;
+    // it can't logically have both a TM and Knowledge Is Power ability at the same time
+    pokemon.tm = Ability.KNOWLEDGE_IS_POWER
     if (pokemon.refToBoardPokemon && !pokemon.isGhostOpponent) {
-      pokemon.refToBoardPokemon.tm = randomZMove
+      pokemon.refToBoardPokemon.tm = Ability.KNOWLEDGE_IS_POWER
       pokemon.refToBoardPokemon.skill = randomZMove
     }
     if (pokemon.player && !pokemon.isGhostOpponent) {
