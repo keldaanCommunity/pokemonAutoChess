@@ -1,7 +1,7 @@
 /* Change this cache name every time you want to force players 
   to invalidate their cache and download all assets again */
 
-const CACHE_NAME = "CACHE v7.0.0-beta.2026-12-04.5beta.2026-12-04.4beta.2026-12-04.3beta.2026-12-04.2beta.2026-12-04.1beta.2026-12-04.0beta.2026-12-02.8beta.2026-12-02.7beta.2026-12-02.6beta.2026-12-02.5beta.2026-12-02.4beta.2026-12-02.3beta.2026-12-02.2beta.2026-12-02.1beta.2026-12-02.1beta.2026-12-02.0beta.2026-11-30.0beta.2026-11-29.0beta.2026-11-28.0beta.2026-11-27.0"
+const CACHE_NAME = "CACHE v7.0.1.2026-12-05.0beta.2026-12-04.5beta.2026-12-04.4beta.2026-12-04.3beta.2026-12-04.2beta.2026-12-04.1beta.2026-12-04.0beta.2026-12-02.8beta.2026-12-02.7beta.2026-12-02.6beta.2026-12-02.5beta.2026-12-02.4beta.2026-12-02.3beta.2026-12-02.2beta.2026-12-02.1beta.2026-12-02.1beta.2026-12-02.0beta.2026-11-30.0beta.2026-11-29.0beta.2026-11-28.0beta.2026-11-27.0"
 
 // Cache-first strategy
 const cacheFirst = (event) => {
