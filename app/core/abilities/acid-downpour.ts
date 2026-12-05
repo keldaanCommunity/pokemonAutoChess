@@ -12,7 +12,8 @@ export class AcidDownpourStrategy extends AbilityStrategy {
     super.process(pokemon, board, target, crit, true)
     const damage = 30
     const baseProjectiles = [20, 30, 45, 60, 75][pokemon.stars - 1] ?? 75
-    const numberOfProjectiles = baseProjectiles * (1 + pokemon.ap / 100) * (crit ? pokemon.critPower : 1)
+    const numberOfProjectiles =
+      baseProjectiles * (1 + pokemon.ap / 100) * (crit ? pokemon.critPower : 1)
     const fallingTime = 500
     const timeStep = Math.round(1500 / numberOfProjectiles)
 
