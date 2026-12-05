@@ -1,4 +1,4 @@
-> December 1st, 2026
+> December 6th, 2026
 
 # Patch 7.0: Atlas
 
