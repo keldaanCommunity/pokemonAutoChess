@@ -1230,7 +1230,6 @@
 		"HORDE": "Kopieer {{copies}} BUG pokemons",
 		"HEART_OF_THE_SWARM": "Kopieer {{copies}} BUG pokemons",
 		"TAILWIND": "Vlieg een keer weg onder de {{hpThresholdPercent}}% HP",
-		"FEATHER_DANCE": "Ontvang PROTECT gedurende {{protectDurationSeconds}} sec. nadat je bent weggevlogen",
 		"MAX_AIRSTREAM": "Vlieg twee keer weg als je minder dan {{firstHpThresholdPercent}}% HP en {{secondHpThresholdPercent}}% HP hebt",
 		"SKYDIVE": "Voer nu skydive-aanvallen uit, die {{landingDamagePercent}}% ATK PHYSICAL uitdelen als ze op hun doelwit landen.",
 		"BATTLE_ARMOR": "Krijg {{defense}} DEF, ontvang -{{critDamageReductionPercent}}% kritieke schade. Verzamel maximaal {{maxWeatherRocks}} weerstenen.",

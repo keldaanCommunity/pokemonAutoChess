@@ -2550,7 +2550,6 @@
 		"HORDE": "{{copies}} BUG Pokémon kopyala",
 		"HEART_OF_THE_SWARM": "{{copies}} BUG Pokémon kopyala ve bir Böcek Yuvası al. Yedekte yer varsa her tur, en düşük nadirlikteki ve tam evrimleşmemiş BUG Pokémon'unun bir kopyası ortaya çıkar.",
 		"TAILWIND": "HP %{{hpThresholdPercent}} seviyesinin altına inince bir kez FLY_AWAY",
-		"FEATHER_DANCE": "FLY_AWAY sonrası {{protectDurationSeconds}} sn. PROTECT al",
 		"MAX_AIRSTREAM": "HP %{{firstHpThresholdPercent}} seviyesinin ve %{{secondHpThresholdPercent}} seviyesinin altına inince iki kez FLY_AWAY",
 		"SKYDIVE": "FLY_AWAY sonrası artık gökten dalış saldırısı yapar, hedefinin üstüne inerken %{{landingDamagePercent}} PHYSICAL ATK hasarı verir",
 		"COTTONWEED": "Bir Hoppip Saksısı al",

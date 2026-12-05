@@ -2414,7 +2414,6 @@
 		"HORDE": "Kopiere {{copies}} BUG Pokemons",
 		"HEART_OF_THE_SWARM": "Kopiere {{copies}} BUG Pokemons",
 		"TAILWIND": "Einmal unter {{hpThresholdPercent}} % HP wegfliegen.",
-		"FEATHER_DANCE": "Erhalte nach dem Wegfliegen {{protectDurationSeconds}} Sek. lang PROTECT",
 		"MAX_AIRSTREAM": "Fliege zweimal weg, unter {{firstHpThresholdPercent}} % HP und {{secondHpThresholdPercent}} % HP. ",
 		"SKYDIVE": "Führt jetzt beim Wegfliegen Sturzflug-Angriffe aus, die bei der Landung auf dem Ziel {{landingDamagePercent}}% ATK PHYSICAL verursachen",
 		"BATTLE_ARMOR": "Erhalte {{defense}} DEF und erleide -{{critDamageReductionPercent}}% kritischen Schaden durch Angriffe. Sammle bei einem Wetterwechsel {{maxWeatherRocks}} Wetterstein.",
