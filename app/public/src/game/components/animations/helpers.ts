@@ -263,13 +263,15 @@ export function getShadowLocalCenter(shadow: GameObjects.Sprite) {
   }
 }
 
-/** Adds the shared blue ground halo at the caster's shadow. */
+/** Adds a ground halo at the caster's shadow, with optional per-layer colors. */
 export function addCasterHalo(
   args: AbilityAnimationArgs,
   x: number,
   y: number,
   duration: number,
-  color?: number
+  colors?:
+    | number
+    | { fill: number; outline: number; highlight: number; inner?: number }
 ) {
   const { scene, positionX, positionY, pokemonsOnBoard, delay = 0 } = args
   const casterSprite = pokemonsOnBoard.find(
@@ -279,9 +281,15 @@ export function addCasterHalo(
   const halo = scene.add
     .graphics({ x, y: y + 5 })
     .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const fillColor = color ?? 0x0878ff
-  const outlineColor = color ?? 0x21cfff
-  const highlightColor = color ?? 0xbaffff
+  const palette =
+    typeof colors === "number"
+      ? { fill: colors, outline: colors, highlight: colors, inner: undefined }
+      : (colors ?? {
+          fill: 0x0878ff,
+          outline: 0x21cfff,
+          highlight: 0xbaffff,
+          inner: undefined
+        })
   if (casterSprite) {
     halo.setPosition(0, 5)
     casterSprite.addAt(halo, casterSprite.getIndex(casterSprite.sprite))
@@ -305,12 +313,16 @@ export function addCasterHalo(
         Phaser.Math.Clamp(time / 70, 0, 1) *
         Phaser.Math.Clamp((duration - time) / 130, 0, 1)
       halo.clear()
-      halo.fillStyle(fillColor, fade * 0.36)
+      halo.fillStyle(palette.fill, fade * 0.36)
       halo.fillEllipse(0, 0, 82, 82 * GROUND_EFFECT_HEIGHT_RATIO)
-      halo.lineStyle(3, outlineColor, fade * 0.95)
+      halo.lineStyle(3, palette.outline, fade * 0.95)
       halo.strokeEllipse(0, 0, 80, 80 * GROUND_EFFECT_HEIGHT_RATIO)
-      halo.lineStyle(1.5, highlightColor, fade * 0.65)
+      halo.lineStyle(1.5, palette.highlight, fade * 0.65)
       halo.strokeEllipse(0, 0, 58, 58 * GROUND_EFFECT_HEIGHT_RATIO)
+      if (palette.inner !== undefined) {
+        halo.lineStyle(2, palette.inner, fade * 0.8)
+        halo.strokeEllipse(0, 0, 38, 38 * GROUND_EFFECT_HEIGHT_RATIO)
+      }
     },
     onComplete: () => halo.destroy()
   })

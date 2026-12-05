@@ -114,6 +114,7 @@ import {
   powerWhipAnimation,
   precipiceBladesAnimation,
   psychicSurgeAnimation,
+  psystrikeAnimation,
   pummelingPaybackAnimation,
   schoolingAnimation,
   searingShotAnimation,
@@ -1340,7 +1341,7 @@ export const AbilitiesAnimations: {
     ability: Ability.HEAL_ORDER,
     duration: 1000
   }),
-  [Ability.PSYSTRIKE]: projectile({ duration: 1000 }),
+  [Ability.PSYSTRIKE]: psystrikeAnimation,
   [Ability.PSYSTRIKE_X]: onTarget({
     ability: Ability.PSYSTRIKE,
     scale: 2
