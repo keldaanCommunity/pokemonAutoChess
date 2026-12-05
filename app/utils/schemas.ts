@@ -30,7 +30,7 @@ export function schemaEntries<V, K extends string>(
 
 export function resetArraySchema<T>(
   schema: ArraySchema<T>,
-  newArray: T[] | ArraySchema<T>
+  newArray: T[] | ArraySchema<T> = []
 ) {
   schema.clear()
   newArray.forEach((value: T) => schema.push(value))
@@ -60,12 +60,5 @@ export function convertSchemaToRawObject(schema: any): any {
 
   if (schema instanceof Schema === false) return schema
 
-  const raw = {}
-  Object.getOwnPropertyNames(schema).forEach((prop) => {
-    if (prop.startsWith("_") === false && prop.startsWith("$") === false) {
-      raw[prop] = convertSchemaToRawObject(schema[prop])
-    }
-  })
-
-  return raw
+  return schema.toJSON()
 }

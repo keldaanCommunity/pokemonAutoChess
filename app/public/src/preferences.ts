@@ -1,7 +1,10 @@
 import Phaser from "phaser"
 import { useCallback, useEffect, useState } from "react"
-import { removeInArray } from "../../utils/array"
+import { removeFromArray } from "../../utils/array"
 import { LocalStoreKeys, localStore } from "./pages/utils/store"
+
+// To allow a smooth transition to "uncapped", we save the FPS cap as this value + 1, despite Phaser definining uncapped as 0
+export const MAX_CONFIG_FPS = 144
 
 export type Keybindings = {
   sell: string
@@ -13,10 +16,13 @@ export type Keybindings = {
   emote: string
   prev_player: string
   next_player: string
+  prev_player_by_rank: string
+  next_player_by_rank: string
   board_return: string
   wiki: string
   team_planner: string
   meta_report: string
+  atlas: string
 }
 export interface IPreferencesState {
   musicVolume: number
@@ -30,10 +36,10 @@ export interface IPreferencesState {
   showDamageNumbers: boolean
   showEvolutions: boolean
   showAltForms: boolean
+  showMegaEvolutions: boolean
   showRegularPool: boolean
   showAdditionalPool: boolean
   showRegionalPool: boolean
-  showSpecialPool: boolean
   filterAvailableAddsAndRegionals: boolean
   disableAnimatedTilemap: boolean
   disableCameraShake: boolean
@@ -41,8 +47,12 @@ export interface IPreferencesState {
   keybindings: Keybindings
   renderer: number
   antialiasing: boolean
+  customCursors: boolean
   colorblindMode: boolean
+  recordReplays: boolean
+  keepReplays: number
   theme: string
+  fpsLimit: number
 }
 
 export type PreferenceKey = keyof IPreferencesState
@@ -59,18 +69,22 @@ const defaultPreferences: IPreferencesState = {
   showDamageNumbers: true,
   showEvolutions: true,
   showAltForms: true,
+  showMegaEvolutions: true,
   showRegularPool: true,
   showAdditionalPool: true,
   showRegionalPool: true,
-  showSpecialPool: true,
   filterAvailableAddsAndRegionals: false,
   disableAnimatedTilemap: false,
   disableCameraShake: true,
   cameraLocked: false,
   renderer: Phaser.AUTO,
   antialiasing: true,
+  customCursors: true,
   colorblindMode: false,
+  recordReplays: true,
+  keepReplays: 5,
   theme: "default",
+  fpsLimit: MAX_CONFIG_FPS + 1,
   keybindings: {
     sell: "E",
     buy_xp: "F",
@@ -78,13 +92,16 @@ const defaultPreferences: IPreferencesState = {
     lock: "R",
     camera_lock: "L",
     switch: "SPACE",
-    emote: "A",
+    emote: "Q",
     prev_player: "PAGE_UP",
     next_player: "PAGE_DOWN",
+    prev_player_by_rank: "UP",
+    next_player_by_rank: "DOWN",
     board_return: "HOME",
     wiki: "W",
     meta_report: "M",
-    team_planner: "T"
+    team_planner: "T",
+    atlas: "A"
   }
 }
 
@@ -173,7 +190,7 @@ export function subscribeToPreference<T extends keyof IPreferencesState>(
 }
 
 export function unsubscribeToPreferences(fn: Subscription) {
-  removeInArray(subscriptions, fn)
+  removeFromArray(subscriptions, fn)
 }
 
 export function preference<T extends keyof IPreferencesState>(
