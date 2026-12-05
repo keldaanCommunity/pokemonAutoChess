@@ -1342,10 +1342,7 @@ export const AbilitiesAnimations: {
     duration: 1000
   }),
   [Ability.PSYSTRIKE]: psystrikeAnimation,
-  [Ability.PSYSTRIKE_X]: onTarget({
-    ability: Ability.PSYSTRIKE,
-    scale: 2
-  }),
+  [Ability.PSYSTRIKE_X]: psystrikeAnimation,
   [Ability.EGG_BOMB]: parabolicProjectile({
     duration: 800,
     animOptions: { repeat: -1 },
