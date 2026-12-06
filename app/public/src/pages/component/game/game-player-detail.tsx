@@ -1,13 +1,11 @@
 import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
 import { SynergyTiersThresholds } from "../../../../../config"
-import { getDistance } from "../../../../../core/matchmaking"
 import { sortSynergies } from "../../../../../models/colyseus-models/synergies"
 import type { IPlayer } from "../../../../../types"
 import { BattleResult } from "../../../../../types/enum/Game"
 import type { Pkm } from "../../../../../types/enum/Pokemon"
 import { getAvatarSrc } from "../../../../../utils/avatar"
-import { selectConnectedPlayer, useAppSelector } from "../../../hooks"
 import { Life } from "../icons/life"
 import { Money } from "../icons/money"
 import GameNextFight from "./game-next-fight"
@@ -22,12 +20,6 @@ export default function GamePlayerDetail(props: { player: IPlayer }) {
         .map(([syn]) => syn),
     [props.player.synergies]
   )
-
-  const connectedPlayer = useAppSelector(selectConnectedPlayer)
-  const distance =
-    connectedPlayer && props.player.id !== connectedPlayer.id
-      ? getDistance(props.player, connectedPlayer, false)
-      : null
 
   const playerName = props.player.isBot
     ? t(`pkm.${props.player.name as Pkm}`)
@@ -92,24 +84,6 @@ export default function GamePlayerDetail(props: { player: IPlayer }) {
                 </div>
               )
             })}
-            <div className="spacer"></div>
-            {distance != null && (
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  alignSelf: "center",
-                  gap: "4px"
-                }}
-              >
-                <img
-                  src="/assets/ui/time.svg"
-                  style={{ width: "16px", height: "16px" }}
-                  title={t("rounds_since_last_fight", { count: distance })}
-                />
-                {distance}
-              </div>
-            )}
           </div>
         </div>
       )}

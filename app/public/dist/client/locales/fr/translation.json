@@ -5017,7 +5017,6 @@
 		"battle": "Combat contre un joueur"
 	},
 	"type_fluid": "Type variable",
-	"rounds_since_last_fight": "Manches depuis votre dernier combat : {{count}}",
 	"minimize": "Minimiser",
 	"maximize": "Maximiser",
 	"game_stats": {

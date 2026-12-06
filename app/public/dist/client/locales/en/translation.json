@@ -5673,7 +5673,6 @@
 		"gift": "Gift Shop"
 	},
 	"type_fluid": "Type-Fluid",
-	"rounds_since_last_fight": "Rounds since last fight: {{count}}",
 	"previous_fights": "Previous fights",
 	"next_opponent": "Next opponent",
 	"minimize": "Minimize",

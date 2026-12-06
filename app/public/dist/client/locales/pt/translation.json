@@ -5260,7 +5260,6 @@
 	"fully_grown": "TOTALMENTE CRESCIDO",
 	"caught": "CAPTURADO",
 	"already_held": "JÁ SEGURANDO",
-	"rounds_since_last_fight": "Rodadas desde o último combate: {{count}}",
 	"minimize": "Minimizar",
 	"maximize": "Maximizar",
 	"type_fluid": "Type-Fluid",
