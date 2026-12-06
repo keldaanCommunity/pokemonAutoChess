@@ -26,6 +26,7 @@ import { cc } from "../../utils/jsx"
 import { GameModeIcon } from "../icons/game-mode-icon"
 import SynergyIcon from "../icons/synergy-icon"
 import PokemonPortrait from "../pokemon-portrait"
+import GameNextFight from "./game-next-fight"
 import TimerBar from "./game-timer-bar"
 import "./game-stage-info.css"
 
@@ -198,7 +199,7 @@ export default function GameStageInfo() {
 type PathStep = {
   level: number
   icon: string
-  title: string
+  title: React.ReactNode
   result?: BattleResult
 }
 
@@ -209,6 +210,7 @@ export function StagePath() {
   const phase = useAppSelector((state) => state.game.phase)
   const stageLevel = useAppSelector((state) => state.game.stageLevel)
   const gameMode = useAppSelector((state) => state.game.gameMode)
+  const nextFight = useAppSelector((state) => state.game.nextFight)
   const startStage = min(0)(stageLevel - 3)
   let level = startStage
   let path: PathStep[] = []
@@ -299,7 +301,14 @@ export function StagePath() {
         icon: record?.avatar
           ? getAvatarSrc(record.avatar)
           : "/assets/ui/battle.svg",
-        title: record?.name ?? t("fight"),
+        title: (
+          <>
+            {record?.name ?? t("fight")}
+            {level === nextFight?.stage && spectatedPlayer && (
+              <GameNextFight playerId={spectatedPlayer.id} />
+            )}
+          </>
+        ),
         result: record?.result
       })
       if (level === stageLevel && currentLevelPathIndex === undefined) {
