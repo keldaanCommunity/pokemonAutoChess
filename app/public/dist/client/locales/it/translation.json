@@ -2398,7 +2398,6 @@
 		"HORDE": "Copia {{copies}} Pokèmon BUG",
 		"HEART_OF_THE_SWARM": "Copia {{copies}} Pokèmon BUG",
 		"TAILWIND": "Vola via una volta hai meno del {{hpThresholdPercent}}% di HP",
-		"FEATHER_DANCE": "Ottieni PROTECT per {{protectDurationSeconds}} s dopo essere volato via",
 		"MAX_AIRSTREAM": "Vola via due volte quando hai meno del {{firstHpThresholdPercent}}% di HP e del {{secondHpThresholdPercent}}% di HP",
 		"SKYDIVE": "Ora esegue attacchi in picchiata che causano {{landingDamagePercent}}% dell' ATK come PHYSICAL all'atterraggio sul bersaglio",
 		"COTTONWEED": "Ottieni un Hoppip in Vaso",

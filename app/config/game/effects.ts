@@ -172,7 +172,7 @@ export const EffectConfigs = {
   [EffectEnum.HORDE]: { copies: 3 },
   [EffectEnum.HEART_OF_THE_SWARM]: { copies: 4 },
   [EffectEnum.TAILWIND]: { hpThresholdPercent: 20 },
-  [EffectEnum.FEATHER_DANCE]: { protectDurationSeconds: 2 },
+  [EffectEnum.FEATHER_DANCE]: { flyawayDodgeDurationSeconds: 2 },
   [EffectEnum.MAX_AIRSTREAM]: {
     firstHpThresholdPercent: 50,
     secondHpThresholdPercent: 20

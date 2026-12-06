@@ -1,5 +1,5 @@
 {
-  "version": "7.0.0-beta.2026-12-04.1",
+  "version": "7.0.1.2026-12-05.1",
   "packs": {
     "abilities": {
       "name": "abilities",
@@ -110,10 +110,6 @@
         "BLEAKWIND_STORM": {
           "frames": 4,
           "repeat": -1
-        },
-        "BLUE_FLARE": {
-          "frames": 15,
-          "fps": 15
         },
         "BOARD_BURN": {
           "frames": 4
@@ -306,9 +302,8 @@
         "EGG_BOMB_HIT": {
           "frames": 16
         },
-        "ELECTRO_SHOT": {
-          "frames": 4,
-          "repeat": -1
+        "ELECTRIC_SPARK": {
+          "frames": 12
         },
         "ELECTRO_WEB": {
           "frames": 11
@@ -431,7 +426,7 @@
           "frames": 5
         },
         "FUSION_BOLT": {
-          "frames": 13
+          "frames": 7
         },
         "GEAR_GRIND": {
           "frames": 2,
@@ -467,8 +462,7 @@
           "frames": 6
         },
         "GLACIATE": {
-          "frames": 41,
-          "fps": 41
+          "frames": 15
         },
         "GLAIVE_RUSH": {
           "frames": 8

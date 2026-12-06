@@ -1,4 +1,3 @@
-import { Ability } from "../../types/enum/Ability"
 import { AttackType, Team } from "../../types/enum/Game"
 import type { Board } from "../board"
 import type { PokemonEntity } from "../pokemon-entity"

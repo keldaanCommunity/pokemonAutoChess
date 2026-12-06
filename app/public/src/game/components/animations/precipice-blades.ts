@@ -2,7 +2,11 @@ import { BOARD_HEIGHT, BOARD_WIDTH } from "../../../../../config"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getBoardBounds, isBoardCell } from "./helpers"
+import {
+  GROUND_EFFECT_HEIGHT_RATIO,
+  getBoardBounds,
+  isBoardCell
+} from "./helpers"
 
 export const precipiceBladesAnimation: AbilityAnimation = ({
   scene,
@@ -17,7 +21,7 @@ export const precipiceBladesAnimation: AbilityAnimation = ({
   const [x, y] = transformEntityCoordinates(positionX, positionY, flip)
   const startDelay = Math.max(0, delay ?? 0)
   const glow = scene.add
-    .ellipse(x, y, 56, 32, 0xf05a1a, 0.5)
+    .ellipse(x, y, 56, 56 * GROUND_EFFECT_HEIGHT_RATIO, 0xf05a1a, 0.5)
     .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
     .setScale(0.5)
     .setAlpha(0)

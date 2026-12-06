@@ -2640,7 +2640,6 @@
 		"HORDE": "Clona {{copies}} pokémons BUG",
 		"HEART_OF_THE_SWARM": "Clona {{copies}} Pokémon BUG e invoca um Ninho, caso tenha um espaço no banco, uma cópia do Pokémon de menor raridade e não completamente evoluído é invocado a cada rodada.",
 		"TAILWIND": "Voe para longe uma vez quando estiver abaixo de {{hpThresholdPercent}}% HP",
-		"FEATHER_DANCE": "Receba PROTECT por {{protectDurationSeconds}} s depois de voar para longe",
 		"MAX_AIRSTREAM": "Voe para longe duas vezes, quando estiver abaixo de {{firstHpThresholdPercent}}% HP e abaixo {{secondHpThresholdPercent}}% HP",
 		"SKYDIVE": "Agora executa ataques de mergulho aéreo, inflingindo {{landingDamagePercent}}% do ATK como PHYSICAL ao pousar no alvo.",
 		"BATTLE_ARMOR": "Receba {{defense}} DEF e -{{critDamageReductionPercent}}% de dano crítico de ataques. Colete {{maxWeatherRocks}} pedra de clima quando o clima mudar.",

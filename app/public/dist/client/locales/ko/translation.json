@@ -2677,7 +2677,6 @@
 		"HORDE": "BUG 포켓몬 {{copies}}마리 복제",
 		"HEART_OF_THE_SWARM": "BUG 포켓몬을 {{copies}}마리 복제하고 벌레 둥지 획득\n대기석에 여유 공간이 있을 시 매 스테이지마다 아직 진화를 완료하지 않은 BUG 포켓몬을 가장 낮은 희귀도 순으로 불러냄",
 		"TAILWIND": "HP가 {{hpThresholdPercent}}% 미만이 될 때 FLY_AWAY침",
-		"FEATHER_DANCE": "FLY_AWAY 후 {{protectDurationSeconds}}초 동안 PROTECT 상태가 됨",
 		"MAX_AIRSTREAM": "HP가 {{firstHpThresholdPercent}}%, {{secondHpThresholdPercent}}% 미만이 될 때 FLY_AWAY침",
 		"SKYDIVE": "FLY_AWAY치고, 착지 지점의 상대에게 ATK의 {{landingDamagePercent}}%만큼 PHYSICAL를 입히는 강하 공격을 사용",
 		"COTTONWEED": "통통코 화분 획득",

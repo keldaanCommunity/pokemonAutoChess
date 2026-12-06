@@ -2,7 +2,11 @@ import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { drawEllipseArc, isBoardCell } from "./helpers"
+import {
+  drawEllipseArc,
+  GROUND_EFFECT_HEIGHT_RATIO,
+  isBoardCell
+} from "./helpers"
 
 const SPIN_DURATION = 650
 const FIRST_STRIKE_START = 150
@@ -153,15 +157,22 @@ function drawSpin(
   const rotation = elapsed * 0.019
   const radiusX = (112 + Math.sin(progress * Math.PI) * 10) * SPIN_SCALE
   const radiusY = (48 + Math.sin(progress * Math.PI) * 5) * SPIN_SCALE
+  const groundRadiusX = radiusX * 0.92
+  const groundRadiusY = groundRadiusX * GROUND_EFFECT_HEIGHT_RATIO
 
   ground.fillStyle(0xc9a960, alpha * 0.14)
-  ground.fillEllipse(casterX, casterY + 7, radiusX * 1.85, radiusY * 1.4)
+  ground.fillEllipse(
+    casterX,
+    casterY + 7,
+    radiusX * 1.85,
+    radiusX * 1.85 * GROUND_EFFECT_HEIGHT_RATIO
+  )
   drawEllipseArc(
     ground,
     casterX,
     casterY + 7,
-    radiusX * 0.92,
-    radiusY * 0.68,
+    groundRadiusX,
+    groundRadiusY,
     Math.PI * 0.1 + rotation,
     Math.PI * 1.55 + rotation,
     0xe7d5a5,

@@ -115,7 +115,7 @@ export default abstract class PokemonState {
       }
 
       if (
-        chance(dodgeChance, target, 0.9) &&
+        (target.status.flyawayDodge || chance(dodgeChance, target, 0.9)) &&
         !pokemon.items.has(Item.XRAY_VISION) &&
         !pokemon.effects.has(EffectEnum.LOCK_ON) &&
         !target.status.paralysis &&

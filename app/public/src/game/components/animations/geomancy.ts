@@ -2,7 +2,7 @@ import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { isBoardCell } from "./helpers"
+import { GROUND_EFFECT_HEIGHT_RATIO, isBoardCell } from "./helpers"
 
 export const GEOMANCY_DURATION = 2100
 const COLORS = [
@@ -159,7 +159,7 @@ export const geomancyAnimation: AbilityAnimation = ({
         clamp((time - 390) / 350) * clamp((GEOMANCY_DURATION - time) / 450)
       for (let ring = 0; ring < 4; ring++) {
         const radiusX = 67 - ring * 7 + Math.sin(time * 0.004 + ring) * 2
-        const radiusY = 20 - ring * 2
+        const radiusY = radiusX * GROUND_EFFECT_HEIGHT_RATIO
         const ringY = 4 - ring * 8
         const color = ring % 2 === 0 ? 0xffbd83 : 0xffa4c4
         const width = 2.4 - ring * 0.25

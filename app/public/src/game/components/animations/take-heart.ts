@@ -2,6 +2,7 @@ import Phaser from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
+import { GROUND_EFFECT_HEIGHT_RATIO } from "./helpers"
 
 const DURATION = 1120
 const GATHER_END = 430
@@ -167,9 +168,16 @@ function drawRelease(
   const radiusY = 45 + open * 18
 
   back.fillStyle(PINK, alpha * 0.13)
-  back.fillEllipse(0, 12, 72 + open * 32, 22 + open * 14)
+  const groundWidth = 72 + open * 32
+  back.fillEllipse(0, 12, groundWidth, groundWidth * GROUND_EFFECT_HEIGHT_RATIO)
   back.fillStyle(WHITE, alpha * 0.17)
-  back.fillEllipse(0, 11, 38 + open * 19, 10 + open * 7)
+  const innerGroundWidth = 38 + open * 19
+  back.fillEllipse(
+    0,
+    11,
+    innerGroundWidth,
+    innerGroundWidth * GROUND_EFFECT_HEIGHT_RATIO
+  )
   drawArch(
     back,
     centerY,

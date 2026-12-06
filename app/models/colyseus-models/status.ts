@@ -25,6 +25,7 @@ export default class Status extends Schema implements IStatus {
   @type("number") poisonStacks = 0
   @type("boolean") freeze = false
   @type("boolean") protect = false
+  @type("boolean") flyawayDodge = false
   @type("boolean") sleep = false
   @type("boolean") confusion = false
   @type("boolean") wound = false
@@ -69,6 +70,7 @@ export default class Status extends Schema implements IStatus {
   poisonDamageCooldown = StatusConfigs.POISONED.intervalSeconds * 1000
   freezeCooldown = 0
   protectCooldown = 0
+  flyawayDodgeCooldown = 0
   sleepCooldown = 0
   confusionCooldown = 0
   woundCooldown = 0
@@ -105,6 +107,8 @@ export default class Status extends Schema implements IStatus {
   clearPositiveStatus(entity: PokemonEntity) {
     this.ccCooldown = 0
     this.protectCooldown = 0
+    this.flyawayDodge = false
+    this.flyawayDodgeCooldown = 0
     this.safeguardCooldown = 0
     this.enrageCooldown = 0
     this.spikeArmorCooldown = 0
@@ -258,6 +262,10 @@ export default class Status extends Schema implements IStatus {
 
     if (this.protect) {
       this.updateProtect(dt)
+    }
+
+    if (this.flyawayDodge) {
+      this.updateFlyawayDodge(dt)
     }
 
     if (this.freeze) {
@@ -798,6 +806,23 @@ export default class Status extends Schema implements IStatus {
       this.protect = false
     } else {
       this.protectCooldown -= dt
+    }
+  }
+
+  triggerFlyawayDodge(duration: number) {
+    if (this.flyawayDodge && duration > this.flyawayDodgeCooldown) {
+      this.flyawayDodgeCooldown = duration
+    } else if (!this.enraged && !this.flyawayDodge) {
+      this.flyawayDodge = true
+      this.flyawayDodgeCooldown = duration
+    }
+  }
+
+  updateFlyawayDodge(dt: number) {
+    if (this.flyawayDodgeCooldown - dt <= 0) {
+      this.flyawayDodge = false
+    } else {
+      this.flyawayDodgeCooldown -= dt
     }
   }
 

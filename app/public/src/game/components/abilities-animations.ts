@@ -78,10 +78,13 @@ import {
   flowerTrickExplosionAnimation,
   forecastAnimation,
   foulPlayAnimation,
+  fusionBoltAnimation,
   futureSightCastAnimation,
   futureSightHitAnimation,
   futureSightSplashAnimation,
   geomancyAnimation,
+  glaciateAnimation,
+  glaciateHitAnimation,
   grassySurgeAnimation,
   headSmashAnimation,
   heartSwapAnimation,
@@ -111,6 +114,7 @@ import {
   powerWhipAnimation,
   precipiceBladesAnimation,
   psychicSurgeAnimation,
+  psystrikeAnimation,
   pummelingPaybackAnimation,
   schoolingAnimation,
   searingShotAnimation,
@@ -1166,7 +1170,8 @@ export const AbilitiesAnimations: {
   }),
   [Ability.BLUE_FLARE]: blueFlareAnimation,
   ["BLUE_FLARE_HIT"]: blueFlareHitAnimation,
-  [Ability.GLACIATE]: projectile({ scale: 3, duration: 1000 }),
+  [Ability.GLACIATE]: glaciateAnimation,
+  ["GLACIATE_HIT"]: glaciateHitAnimation,
   [Ability.WHEEL_OF_FIRE]: projectile({
     ease: "Power2",
     tweenProps: { yoyo: true }
@@ -1185,7 +1190,7 @@ export const AbilitiesAnimations: {
     scale: 2,
     depth: DEPTH.ABILITY_BELOW_POKEMON
   }),
-  [Ability.FUSION_BOLT]: projectile({ duration: 750, scale: 3 }),
+  [Ability.FUSION_BOLT]: fusionBoltAnimation,
   [Ability.SOLAR_BEAM]: projectile({
     oriented: true,
     rotation: Math.PI / 2,
@@ -1336,11 +1341,8 @@ export const AbilitiesAnimations: {
     ability: Ability.HEAL_ORDER,
     duration: 1000
   }),
-  [Ability.PSYSTRIKE]: projectile({ duration: 1000 }),
-  [Ability.PSYSTRIKE_X]: onTarget({
-    ability: Ability.PSYSTRIKE,
-    scale: 2
-  }),
+  [Ability.PSYSTRIKE]: psystrikeAnimation,
+  [Ability.PSYSTRIKE_X]: psystrikeAnimation,
   [Ability.EGG_BOMB]: parabolicProjectile({
     duration: 800,
     animOptions: { repeat: -1 },
@@ -1671,7 +1673,8 @@ export const AbilitiesAnimations: {
     scale: 4,
     origin: [0, 0.5],
     oriented: true,
-    animOptions: { repeat: 3 }
+    animOptions: { repeat: 3 },
+    ability: Ability.FUSION_BOLT
   }),
   [Ability.STAR_SHIELD]: (args) =>
     projectile({
