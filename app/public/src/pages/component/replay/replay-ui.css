@@ -499,6 +499,11 @@
   justify-self: start;
   margin: 0;
 }
+.replay-landing-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+}
 .replay-landing-cols {
   display: grid;
   /* minmax(0,1fr) (not plain 1fr) forces the two columns to stay equal; a plain 1fr floors at min-content */

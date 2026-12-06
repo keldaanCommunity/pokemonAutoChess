@@ -109,6 +109,7 @@
     "marked": "^18.2.1",
     "matter-js": "^0.20.0",
     "mongoose": "^9.12.2",
+    "pac-replay-codec": "^1.1.0",
     "phaser": "^4.2.1",
     "phaser4-rex-plugins": "^4.0.6",
     "pm2-prom-module-client": "^1.0.4",
