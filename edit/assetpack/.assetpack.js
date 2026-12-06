@@ -145,8 +145,6 @@ export function compressedAtlas({ path, include, outputPath }) {
       )
       for (const jsonFile of jsonFiles) {
         const filePath = upath.joinSafe(path, jsonFile)
-        process.stdout.write(`Compressing ${filePath} pokemon atlas JSON`)
-
         const jsonData = fs.readJSONSync(filePath)
 
         // Process the jsonData as needed
@@ -179,13 +177,8 @@ export function compressedAtlas({ path, include, outputPath }) {
         }
 
         fs.writeJSONSync(upath.joinSafe(outputPath, jsonFile), compressedJson)
-        if (process.stdout.isTTY) {
-          process.stdout.clearLine(0)
-          process.stdout.cursorTo(0)
-        } else {
-          console.log(" ✓")
-        }
       }
+      console.log(`Compressed ${jsonFiles.length} Pokemon atlas JSON files.`)
     }
   }
 }
