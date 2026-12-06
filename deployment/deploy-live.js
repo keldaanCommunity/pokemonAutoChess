@@ -38,7 +38,15 @@ const npmRunAllPath = path.join(
 
 const child = spawn(
   process.execPath,
-  [npmRunAllPath, "--parallel", "deploy-live-1", "deploy-live-2", "deploy-live-3", "deploy-live-4"],
+  [
+    npmRunAllPath,
+    "--print-label",
+    "--parallel",
+    "deploy-live-1",
+    "deploy-live-2",
+    "deploy-live-3",
+    "deploy-live-4"
+  ],
   {
     env: { ...process.env, DEPLOY_POST_DEPLOY: postDeploySteps },
     stdio: "inherit"
