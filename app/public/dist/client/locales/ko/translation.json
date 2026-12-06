@@ -632,7 +632,9 @@
 		"KNOWLEDGE_IS_POWER": "지식의힘이란대단해",
 		"GIZMOS_AND_GADGETS": "메카니컬컴플리트",
 		"BABY_BOOM": "이노머스차일드버스",
-		"FURIOUS_STAMPEDE": "격노의집단궤주"
+		"FURIOUS_STAMPEDE": "격노의집단궤주",
+		"INFERNO_X": "연옥X",
+		"EXPLOSION_Y": "대폭발Y"
 	},
 	"pkm": {
 		"DEFAULT": "미싱노",
@@ -2106,7 +2108,7 @@
 		"WATERFALL": "[50,100,150,300,SP]의 SHIELD를 얻고\n부정적인 상태이상을 치유하며\nBOARD_EFFECT를 정리한다.",
 		"PYRO_BALL": "작은 돌을 태운 불꽃의 공으로\n가장 멀리 있는 상대를 노린다.\n공이 지나간 자리의 상대는\n[10,20,40,80,SP]의 SPECIAL를 입으며\n2초 동안 BURN 상태가 된다.",
 		"WHIRLPOOL": "가장 멀리 있는 상대를 노려\n그 방향으로 4개의 소용돌이를 날린다.\n소용돌이에 첫 번째로 맞은 상대는\nATK의 [100,100,100,200,SP]%만큼 SPECIAL를 입는다.",
-		"SMOKE_SCREEN": "BOARD_EFFECT\n지하로 파고들어 상대의 중앙에 다시 나타나\nADJACENT 모든 상대에게\n[10,20,40,80,SP]의 SPECIAL를 입히고\n뒷열에 SMOKE을 뿜어낸다.",
+		"SMOKE_SCREEN": "BOARD_EFFECT\n지하로 파고들어 상대편의 중앙에서 튀어나와\nADJACENT 모든 상대에게 [10,20,40,80,SP]의 SPECIAL를 입히고\n뒷열에 SMOKE을 뿜어낸다.",
 		"PRESENT": "상대에게 [20,40,80,160,SP], 또는 [50,100,150,300,SP], 또는 [100,200,300,600,SP]만큼의\nSPECIAL를 입히거나\nHP를 50 회복시킨다.\n확률은 자신의 LUCK에 따라 결정된다.",
 		"LEAF_BLADE": "날카로운 잎사귀로 상대를 베어\nATK의 [100,125,150,250,SP]%만큼 TRUE를 입힌다.\n반드시 급소에 맞는다.",
 		"ANCHOR_SHOT": "가장 멀리 있는 포켓몬을 끌어당겨\n[20,40,80,160,SP]의 SPECIAL를 입힌다.",
@@ -2148,7 +2150,7 @@
 		"VINE_WHIP": "상대에게 [30,60,100,200,SP]의 SPECIAL를 입히고\nADJACENT 상대는 3초 동안 PARALYSIS 상태로 만든다.",
 		"BODY_SLAM": "자신의 최대 HP의 [30,30,50,80,SP]%만큼 SPECIAL를 입힌다.",
 		"STOCKPILE": "몸을 스스로 부풀려 최대 HP를 [30,40,50,100,SP] 올리고\nSPEED를 10 떨어뜨린다.\n세 번 사용하면 비축한 것을 토해내어 상대에게\n최대 HP의 [50,50,50,100,SP]%만큼 SPECIAL를 입히고\nBASE 최대 HP와 SPEED로 돌아온 다음\n뒤로 물러난다.",
-		"BARB_BARRAGE": "상대의 중앙으로 뛰어들어\n모든 ADJACENT 상대에게\n[15,30,45,60,120,SP]의 SPECIAL를 입히고\n3초 동안 POISONED 상태로 만든다.",
+		"BARB_BARRAGE": "상대편의 중앙으로 뛰어들어\nADJACENT 상대에게 [15,30,45,60,120,SP]의 SPECIAL를 입히고\n3초 동안 POISONED 상태로 만든다.",
 		"MAGIC_POWDER": "[15,30,60,120,SP]의 SHIELD를 획득함과 동시에\nADJACENT 상대를 [2,3,4,8]초 동안 SILENCE 상태로 만든다.",
 		"INFERNAL_PARADE": "가장 멀리 있는 상대를 향해 되돌아오는 화염바퀴를 발사한다.\n경로 상의 모든 상대에게\n[30,30,30,60,SP]의 SPECIAL를 두 번 입히고\n[50,LK]%의 확률로 3초 동안 BURN 상태로 만들 수 있다.",
 		"RETALIATE": "상대에게 ATK의 [150,150,150,300,SP]%만큼\nSPECIAL를 입힌다.\n기절한 같은 편의 수만큼 공격 횟수가 늘어난다.",
@@ -2190,7 +2192,7 @@
 		"STICKY_WEB": "BOARD_EFFECT\n상대에게 [20,35,70,140,SP]의 SPECIAL를 입히고\n그 주위에 {{durationSeconds}}초 동안 STICKY_WEB를 설치한다.",
 		"ACCELEROCK": "가장 먼 상대의 옆으로 점프해\nATK의 [100,125,250,SP]%만큼 SPECIAL를 입힌다.\n동시에 최대 [5,SP]번까지\n자신의 DEF를 2 **떨어뜨리고**\nSPEED를 5 올린다.",
 		"PETAL_BLIZZARD": "ADJACENT 상대에게 [10,20,30,50,SP]의 SPECIAL를 입히고\nAP을 10 올린다.",
-		"SUNSTEEL_STRIKE": "운석의 힘으로 상대의 중앙에 뛰어들어\nADJACENT 상대에게 [40,60,80,150,SP]의 SPECIAL를 입힌다.",
+		"SUNSTEEL_STRIKE": "운석의 힘으로 상대편의 중앙으로 뛰어들어\nADJACENT 상대에게 [40,60,80,150,SP]의 SPECIAL를 입힌다.",
 		"MOONGEIST_BEAM": "대상과 그 뒤에 있는 상대에게\n[60,80,100,200,SP]의 SPECIAL를 입히고\n3초 동안 PARALYSIS 상태로 만든다.\n광선의 범위 안의 같은 편은\n[60,80,100,200,SP]의 SHIELD를 얻는다.",
 		"FLEUR_CANNON": "경로 상의 모든 상대에게\n[50,75,100,200,SP]의 SPECIAL를 입히는\n레이저 빔을 발사한다.\n그리고 자신의 AP을 20 **떨어뜨린다**.",
 		"SPIRIT_BREAK": "상대에게 [20,40,80,160,SP]의 SPECIAL를 입히고\nAP을 [20,20,20,40,SP] 떨어뜨린다.",
@@ -2384,7 +2386,7 @@
 		"STRANGE_STEAM": "BOARD_EFFECT\n자신의 주변에 STRANGE_STEAM을 뿜어낸다.\n사용할 때마다 1칸씩 범위가 커진다.\nSTRANGE_STEAM 안의 같은 편은 FAIRY_FIELD 위에 서며\n상대는 [30,30,100,100,LK]%의 확률로\n[3,SP,ND=1]초 동안 CONFUSION 상태가 될 수 있다.",
 		"PUMMELING_PAYBACK": "상대에게 주먹 세례를 퍼부어 [20,40,60,120,SP] +\nATK의 125%만큼 SPECIAL를 입히고,\n자신은 HP를 [20,30,40,80,SP] 회복한다.",
 		"VOLT_SURGE": "자신을 충전시켜 ELECTRIC_FIELD 위에 선다.\nSPEED가 20 오르고\n최대 HP가 [10,20,30,60,SP] 증가한다.\n세 번째 공격이 네 마리의 상대에게 퍼져 \n[10,20,30,60,SP]의 SPECIAL를 입힌다.",
-		"SUPERCELL_SLAM": "상대의 중앙에 뛰어들어\n모든 ADJACENT 상대에게\n[10,20,40,80,SP]의 SPECIAL를 입히고\n자신은 [10,20,40,80,SP]의 SHIELD를 얻는다.",
+		"SUPERCELL_SLAM": "상대편의 중앙으로 뛰어들어\n모든 ADJACENT 상대에게\n[10,20,40,80,SP]의 SPECIAL를 입히고\n자신은 [10,20,40,80,SP]의 SHIELD를 얻는다.",
 		"HIGH_HORSEPOWER": "상대를 향해 돌진하여 ADJACENT 상대에게\n[15,30,60,120,SP]의 SPECIAL를 입힌다.\n적중한 상대가 한 마리라면\n두 배의 SPECIAL를 입힌다.",
 		"CITY_SHUTTLE": "가장 가까운 같은 편에게 달려가\n자신의 등에 태우고\n도달 가능한 가장 먼 상대를 향해 DASH한다.\n그 동안 부딪힌 상대는 [10,20,40,80,SP] +\n태운 포켓몬의 ATK의 [100,SP]%\n만큼 SPECIAL를 입는다.\n그 후 자신과 태워준 같은 편은\n[20,40,80,160,SP]의 SHIELD를 얻는다.",
 		"BULLET_PUNCH": "상대에게 [20,30,40,80,SP]의 TRUE를 입히고\n2초 동안 SPEED가 [20,30,40,80,SP] 오른다.",
@@ -2403,13 +2405,13 @@
 		"SKILL_SWAP": "상대의 기술과 최대 PP를 복사하고 바로 사용한다.\n복사한 기술은 이후로도 계속 사용하며\n대기석으로 되돌리면 초기화할 수 있다.",
 		"JET_PUNCH": "자신의 SPEED의 [100,100,150,300,SP]%를\nSPECIAL로 환산해 상대를 공격한다.",
 		"BANEFUL_BUNKER": "ADJACENT 모든 상대를 도발하고\n2초 동안 PROTECT 상태가 된다.\n이 동안 자신에게 근접 공격을 한 상대는\n[10,20,30,50,SP]의 SPECIAL를 입으면서\n3초 동안 POISONED 상태가 된다.",
-		"SHADOW_FORCE": "가장 뭉쳐 있는 상대를 향해 순간이동 하면서\nADJACENT 상대에게\n[30,45,60,120,SP]의 SPECIAL를 입힌다.\n PROTECT나 리플렉터 등을 파괴하며\n자신은 오리진폼이 된다.",
+		"SHADOW_FORCE": "가장 뭉쳐 있는 상대를 향해 순간이동하면서\nADJACENT 상대에게 [30,45,60,120,SP]의 SPECIAL를 입힌다.\n PROTECT나 리플렉터 등을 파괴하며\n자신은 오리진폼이 된다.",
 		"SHADOW_CLAW": "자신의 앞에 있는 상대들을 베어내\n[20,40,60,120,SP]의 SPECIAL를 입히고\n입힌 데미지의 25%만큼 흡수한다.\n기술에 적중한 상대가 하나라면\n[60,100,140,280,SP]의 SPECIAL를 입힌다.",
 		"GLACIAL_LANCE": "안전한 후방으로 물러나며\n가장 먼 상대에게 얼음창을 날린다.\n가장 먼저 맞은 상대는\n자신의 ATK의 [300,300,300,600,SP]%만큼 SPECIAL를 입고\nADJACENT 상대는 그 절반의 데미지를 입는다.",
 		"SKITTER_SMACK": "상대의 뒤에서 공격해\n[15,30,60,120,SP]의 SPECIAL를 입힌다.\n또한 AP을 20 떨어뜨린다.",
 		"TWINEEDLE": "상대에게 [25,50,80,160,SP]의 SPECIAL를 두 번 입힌다.\n첫 번째 바늘은 급소를 공격할 수 있고\n두 번째 바늘은 [50,LK]%의 확률로\n4초 동안 POISONED 상태로 만든다.",
 		"ROCK_WRECKER": "거대한 바위를 쏘아올려\n상대를 2초 동안 FLINCH 상태로 만들면서\n[80,160,320,640,SP]의 SPECIAL를 입힌다.\n자신은 4초 동안 FATIGUE **상태가 된다**.",
-		"AQUA_STEP": "비어있는 칸으로 스텝을 밟으며 이동해\nADJACENT 상대에게\n[25,50,100,200,SP]의 SPECIAL를 입히고\n자신의 SPEED를 [10,15,20,25,SP] 올린다.",
+		"AQUA_STEP": "비어있는 칸으로 스텝을 밟으며 이동해\nADJACENT 상대에게 [25,50,100,200,SP]의 SPECIAL를 입히고\n자신의 SPEED를 [10,15,20,25,SP] 올린다.",
 		"SNORE": "앞에 있는 세 마리의 포켓몬을 향해\n[20,40,60,120,SP]의 SPECIAL를 입히고\n3초 동안 FLINCH 상태로 만든다.",
 		"STUFF_CHEEKS": "자신이 나무열매를 지니고 있다면 바로 먹고\nHP의 [100,SP]%를 SHIELD로서 회복한다.\n나무열매를 지니고 있지 않다면\n다음에 사용할 수 있도록\n무작위로 나무열매를 모아 지닌다.",
 		"SILK_TRAP": "실로 짠 함정을 설치해\n1.5초 동안 PROTECT 상태가 된다.\n근접 공격을 한 상대는\nSPEED가 [5,10,15,30,SP] 하락하면서\n[1.5,SP,ND=1]초 동안 PARALYSIS 상태가 된다.",
@@ -2456,7 +2458,7 @@
 		"POWER_GEM": "[4,SP]개의 보석을 발사해\nATK의 100%만큼 SPECIAL를 입힌다.",
 		"TERA_STARSTORM": "보드에 [10,20,30,50,100]개의 테라피스가 쏟아져내린다.\n테라피스는 자신의 시너지 중 하나의 효과를 받아\n상대에게는 [40,60,80,120,150,SP]의 SPECIAL를 입히고\n같은 편에게는 그 시너지를 영구적으로 부여한다.",
 		"PALAEO_COLLAPSE": "운석이 상대가 가장 많은 곳을 목표로 보드에 충돌한다.\n반경 3칸 안의 모든 상대에게\n[100,200,300,400,800,SP]의 SPECIAL를 입힌다.\n범위 내의 같은 편 FOSSIL 포켓몬이\n아직 시너지 효과를 발동하지 않았다면\n운석을 맞을 때 바로 발동하게 한다.\nDAMAGE_REDUCTION_OVER_DISTANCE는 20%다.",
-		"BREAKNECK_BLITZ": "1초 동안 힘을 모은 다음\n상대의 중앙으로 달려들어\n반경 3칸 안의 모든 상대에게\n[60,120,200,300,500,SP] + 현재 SHIELD의 [100,SP]%만큼\nSPECIAL를 입히고\n반동으로 SHIELD를 전부 소모한다.\nDAMAGE_REDUCTION_OVER_DISTANCE는 30%다.",
+		"BREAKNECK_BLITZ": "1초 동안 힘을 모은 다음\n상대편의 중앙으로 달려들어\n반경 3칸 안의 모든 상대에게\n[60,120,200,300,500,SP] + 현재 SHIELD의 [100,SP]%만큼\nSPECIAL를 입히고\n반동으로 SHIELD를 전부 소모한다.\nDAMAGE_REDUCTION_OVER_DISTANCE는 30%다.",
 		"HYDRO_VORTEX": "상대의 중앙에 3초 동안 토네이도가 일어나\n반경 2칸 안의 모든 상대를\n중심으로 끌어당기며\n0.5초마다 [15,30,60,100,200,SP]의 SPECIAL를 입힌다.\nDAMAGE_REDUCTION_OVER_DISTANCE는 30%다.",
 		"ALL_OUT_PUMMELING": "[30,60,100,150,200]의 SHIELD를 획득한 다음\n주먹과 발차기 세례를 퍼부어\nADJACENT 상대에게\n[30,40,50,60,100,SP]의 SPECIAL를 8번 나눠서 입힌다.\n마지막 일격으로\n[50,100,150,200,300,SP]의 SPECIAL를 입힌 다음\n반경 3칸 안의 모든 상대를 밀쳐낸다.",
 		"DEVASTATING_DRAKE": "용의 영혼이 최대 6마리의 상대를 배회하며\n2초 동안 FLINCH 상태로 만들고\n[30,40,50,60,100,SP]의 SPECIAL를 입힌다.\n그리고 ADJACENT 상대에게\n[50,100,150,200,300,SP] SPECIAL를 입히는\n폭발을 일으킨다.",
@@ -2467,7 +2469,7 @@
 		"LIGHT_THAT_BURNS_THE_SKY": "주변의 빛 에너지를 흡수하는 동안\n1초의 PROTECT 상태가 되고\n자신의 반경 2칸 범위에\n[50,100,150,200,300,SP]의 SPECIAL를 입히고\n5초 동안 BURN 상태로 만드는\n강렬한 빛을 뿜어낸다.\n범위 밖의 상대는 5초 동안 BLINDED 상태가 된다.",
 		"ACID_DOWNPOUR": "보드에 무작위로 산성비가 [20,30,45,60,75,SP]방울 떨어진다.\n빗방울에 맞으면 최대 독 스택에 당하게 되며\n한 방울에 30의 SPECIAL를 입고\nSPEED가 5 떨어진다.",
 		"GIANT_RAFFLESIA": "상대편의 중앙에 거대한 식육식물을 소환한다.\n식물은 모든 ADJACENT 상대에게\n[15,25,40,60,100,SP]의 SPECIAL를 5번 입힌다.\n그리고 무작위의 상대에게\n[20,40,80,120,180,SP]의 SPECIAL를 입히고\n5초 동안 PARALYSIS 상태로 만드는 투사체를 발사한다.",
-		"SUPERSONIC_SKYSTRIKE": "하늘로 솟구친 다음\n상대편의 중심을 향해 낙하하며 반경 4칸 범위에\n[50,100,150,200,300,SP]의 SPECIAL를 입히고\n자신은 2초 동안 PROTECT 상태가 된다.\nDAMAGE_REDUCTION_OVER_DISTANCE는 20%다.",
+		"SUPERSONIC_SKYSTRIKE": "하늘로 솟구친 다음\n상대편의 중앙을 향해 낙하하며 반경 4칸 범위에\n[50,100,150,200,300,SP]의 SPECIAL를 입히고\n자신은 2초 동안 PROTECT 상태가 된다.\nDAMAGE_REDUCTION_OVER_DISTANCE는 20%다.",
 		"FOOD_FIGHT": "요리 [6,8,10,16,24,SP]개를 무작위로\n상대나 같은 편에게 3초 동안 날린다.\n같은 편은 HP를 50 회복하고\n메뉴의 효과를 받으며\n상대는 50의 SPECIAL를 입는다.",
 		"TWINKLE_TACKLE": "자신의 반경 4칸 범위를\n2초 동안 상대를 CHARM 상태로 만드는\n마법의 공간으로 만든다.\n2초가 지난 다음에는\nADJACENT 모든 상대를 향해 별이 떨어지며\n[100,200,300,400,800,SP]의 SPECIAL를 입히고 밀쳐내며\n[30,LK]%의 확률로 즉시 기절시킨다.",
 		"BLOOM_DOOM": "대상을 중심으로 2칸 반경에 꽃잎이 흩날리며\n상대에게는 [50,100,150,200,300,SP]의 SPECIAL를 입히고\n같은 편은 [50,100,150,200,300,SP]의 HP를 회복한다.",
@@ -2483,8 +2485,10 @@
 		"SHATTERED_PSYCHE": "상대 주위에 거울 3개를 불러내\n각각 무작위로 한 상대를 비춘다\n그리고 거울 사이를 지나다니며 깨트리는\n에스퍼 에너지를 쏘아올린다.\n에너지 파동이 지니간 자리의 상대는\n[10,20,40,80,150,SP]의 SPECIAL를 입는다.\n깨지는 거울 근처의 상대는\n[20,40,80,150,300,SP]의 SPECIAL를 추가로 받으며\n5초 동안 CONFUSION 상태에 빠진다.",
 		"GIZMOS_AND_GADGETS": "4개의 이상한 인조 도구를\n무작위로 같은 편의 빈 지닌물건 슬롯에 끼워준다.\n도구는 각각 [50,SP]의 SHIELD를 추가로 부여한다.\n슬롯이 부족하다면\n다른 도구를 무작위로 얻을 수 있다.",
 		"SUBZERO_SLAMMER": "자신 아래에 얼음 기둥이 솟으며\n[25,50,100,150,250]의 SHIELD를 부여한다.\n그 후 4초 동안 0.25초 간격으로\n[10,20,30,50,100,SP]의 SPECIAL를 입히는 얼음 빔을 쏜다.\n중간에 기절하면 대상을 바꾼다.\n4초 후, 얼음이 폭발해 대상과 ADJACENT 상대에게\n[15,30,60,100,200,SP]의 SPECIAL를 입힌다.",
-		"CONTINENTAL_CRUSH": "거대한 바위산을 5초 동안 불러낸다.\n보드 위의 같은 편 ROCK 1마리 당\n지연 시간이 10%씩 감소하며\n그 후 산이 상대의 중앙을 향해 무너진다.\n3X3 구역 안에 있는 모든 상대는\n[100,200,300,400,800,SP]의 SPECIAL를 입고\n그 밖의 상대는 밀려나며\n[20,40,80,160,SP]의 SPECIAL를 입는다.",
-		"CORKSCREW_CRASH": "자신의 몸을 매우 빠르게 회전시킨 채로\n상대에게 돌진해, 최대 6명의 상대에게\n[20,40,80,120,200,SP]의 TRUE를 입히고\n기본 HP가 가장 높은 상대에게 최후의 일격을 날려\n[50,100,150,200,300,SP]의 TRUE를 입힌다."
+		"CONTINENTAL_CRUSH": "거대한 바위산을 5초 동안 불러낸다.\n보드 위의 같은 편 ROCK 1마리 당\n지연 시간이 10%씩 감소하며\n그 후 산이 상대편의 중앙으로 향해 무너진다.\n3X3 구역 안에 있는 모든 상대는\n[100,200,300,400,800,SP]의 SPECIAL를 입고\n그 밖의 상대는 밀려나며\n[20,40,80,160,SP]의 SPECIAL를 입는다.",
+		"CORKSCREW_CRASH": "자신의 몸을 매우 빠르게 회전시킨 채로\n상대에게 돌진해, 최대 6명의 상대에게\n[20,40,80,120,200,SP]의 TRUE를 입히고\n기본 HP가 가장 높은 상대에게 최후의 일격을 날려\n[50,100,150,200,300,SP]의 TRUE를 입힌다.",
+		"INFERNO_X": "ADJACENT 상대에게 자신의 ATK의 [400,400,400,400,800,SP]%만큼\nSPECIAL를 입힌다.",
+		"EXPLOSION_Y": "하늘에서 상대편의 중앙으로 낙하하며\nADJACENT 상대에게 [40,60,80,120,240,SP]의 SPECIAL를 입히는\n거대한 폭발을 일으킨다. "
 	},
 	"effect": {
 		"STAMINA": "지구력",
@@ -3192,7 +3196,8 @@
 		"CONCERTIUM_Z": "소리Z",
 		"DRAGONIUM_Z": "드래곤Z",
 		"PHOTONIUM_Z": "빛Z",
-		"COLOSSIUM_Z": "괴수Z"
+		"COLOSSIUM_Z": "괴수Z",
+		"AWAKENING_EMERA": "각성라피스"
 	},
 	"item_description": {
 		"FOSSIL_STONE": "선사시대에 살았던 포켓몬의 화석이다.",
@@ -3642,7 +3647,8 @@
 		"LUCKY_PUNCH": "ON_ATTACK일 때마다 [5,LK]%의 확률로 상대를 보드 밖으로 쫓아낼 수 있는 강한 공격을 날릴 수 있다.",
 		"PROGRESS_DEVICE": "5초마다 최대 다섯 번, 자신의 HP를 이 도구를 처음 지녔을 때로 되돌린다.",
 		"UTILITY_UMBRELLA": "지니게 하면 부정적인 상태이상과 모래바람의 데미지에 영향을 받지 않지만 공격을 받으면 [5,LK]%의 확률로 번개가 떨어져 [100,SP]의 SPECIAL를 입는다.",
-		"LOOPLET": "아틀라스에서 EMERA를 찾아 링글에 끼우면 추가 능력치와 효과를 부여한다.\n라피스를 전부 끼웠다면 배틀을 시작할 때 5초 동안 SAFEGUARD 상태가 된다."
+		"LOOPLET": "아틀라스에서 EMERA를 찾아 링글에 끼우면 추가 능력치와 효과를 부여한다.\n라피스를 전부 끼웠다면 배틀을 시작할 때 5초 동안 SAFEGUARD 상태가 된다.",
+		"AWAKENING_EMERA": "플레이어 레벨을 10까지 올릴 수 있다."
 	},
 	"passive_description": {
 		"NONE": "특성 없음",
@@ -3823,7 +3829,7 @@
 		"CHIMECHO": "ADJACENT 같은 편의 소리가 울려퍼져\n같은 편이 기술을 사용할 때마다 치렁의 PP를 3 회복시킨다.",
 		"CHILLING_NEIGH": "상대를 쓰러뜨리면 차가운 울음소리를 내면서\nATK이 5 오른다.",
 		"GALARIAN_DARMANITAN": "HP가 30% 미만이 되면 전의를 상실하고 달마모드로 전환한다.",
-		"GALARIAN_DARMANITAN_ZEN": "이동하거나 움직일 수는 없지만 매 초마다 HP를 [10,SP] 회복하고, ADJACENT 상대에게 ATK의 [25,SP]%만큼 SPECIAL를 입히면서 BURN 상태로 만든다.",
+		"GALARIAN_DARMANITAN_ZEN": "달마모드\n이동하거나 움직일 수는 없지만 매 초마다 HP를 [10,SP] 회복하고, ADJACENT 상대에게 ATK의 [25,SP]%만큼 SPECIAL를 입히면서 BURN 상태로 만든다.",
 		"TADBULB": "스포트라이트를 쬐거나, 50 이상의 데미지를 받으면 충전하여 ADJACENT 상대에게 10 SPECIAL를 입히고 밀쳐낸다 (쿨타임: 3초).\n처음 충전하면 SPEED가 {{speedBonus}} 오르고 SHIELD를 {{shield}} 얻으며 ELECTRIC_FIELD 위에 선다.",
 		"PINCURCHIN": "SPECIAL를 받으면 ELECTRIC_FIELD 위에 선다.\nELECTRIC_FIELD 상태에서 근접 공격을 받으면 공격한 자를 2초 동안 PARALYSIS 상태로 만든다.",
 		"SPEWPA": "부화 포켓몬은 5 스테이지가 지나면 진화한다.\nSOUND NORMAL GHOST ICE FOSSIL GRASS PSYCHIC FIELD WATER FIGHTING HUMAN ROCK AQUATIC STEEL ELECTRIC FIRE LIGHT POISON FAIRY ARTIFICIAL 중 주력 시너지에 따라 진화할 모습이 결정된다.",
@@ -5866,7 +5872,8 @@
 			"BIDOOF": "모든 언커먼 포켓몬이 STAR에 따라 HP가 30, ATK이 3, AP이 10 증가한다.",
 			"LOUDRED": "모든 레어 포켓몬이 STAR에 따라 HP가 30, ATK이 3, AP이 10 증가한다.",
 			"DUSKNOIR": "아틀라스의 연결을 모두 해제해 다시 발동할 수 있게 한다.",
-			"SPOINK": "상점 새로고침을 80회 한 적이 있다면, 그리고 할 때마다 EMERA를 하나 얻을 수 있다."
+			"SPOINK": "상점 새로고침을 80회 한 적이 있다면, 그리고 할 때마다 EMERA를 하나 얻을 수 있다.",
+			"GROVYLE": "2스테이지 마다 EMERA를 2개 더 얻는다.\nHP가 20 미만이면 다음 스테이지에 바로 얻는다."
 		},
 		"buff": {
 			"looplet": "LOOPLET에 다음과 같은 효과를 추가한다.",
