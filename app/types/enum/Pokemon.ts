@@ -3964,6 +3964,7 @@ export const NonPkm: Pkm[] = [
   Pkm.SUBSTITUTE,
   Pkm.EGG,
   Pkm.BUG_NEST,
+  Pkm.YVELTAL_COCOON,
   ...Pillars,
   Pkm.DEFAULT
 ]
