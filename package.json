@@ -61,7 +61,7 @@
     "deploy-live-2": "pm2 deploy production-2 update",
     "deploy-live-3": "pm2 deploy production-3 update",
     "deploy-live-4": "pm2 deploy production-4 update",
-    "deploy-live": "npm-run-all --parallel deploy-live-1 deploy-live-2 deploy-live-3 deploy-live-4",
+    "deploy-live": "node deployment/deploy-live.js",
     "setup-live-1": "pm2 deploy production-1 setup",
     "setup-live-2": "pm2 deploy production-2 setup",
     "setup-live-3": "pm2 deploy production-3 setup",
