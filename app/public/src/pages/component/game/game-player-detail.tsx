@@ -10,6 +10,8 @@ import { getAvatarSrc } from "../../../../../utils/avatar"
 import { selectConnectedPlayer, useAppSelector } from "../../../hooks"
 import { Life } from "../icons/life"
 import { Money } from "../icons/money"
+import GameNextFight from "./game-next-fight"
+import "./game-player-detail.css"
 
 export default function GamePlayerDetail(props: { player: IPlayer }) {
   const { t } = useTranslation()
@@ -32,10 +34,11 @@ export default function GamePlayerDetail(props: { player: IPlayer }) {
     : props.player.name
 
   return (
-    <div>
+    <div className="game-player-detail">
       <div
         style={{
           display: "flex",
+          justifyContent: "space-between",
           gap: "1em",
           alignItems: "center"
         }}
@@ -51,75 +54,98 @@ export default function GamePlayerDetail(props: { player: IPlayer }) {
           <Money value={props.player.money} />
         </span>
       </div>
-      <div style={{ display: "flex", justifyContent: "start" }}>
-        {props.player.history.slice(-5).map((record, i) => {
-          return (
-            <div
-              key={`${record.name}${i}_game-player-detail`}
-              style={{
-                display: "flex",
-                justifyContent: "space-around",
-                alignItems: "center",
-                flexFlow: "column"
-              }}
-            >
-              <img
+      {props.player.history.length > 0 && (
+        <div>
+          <span className="game-player-detail-title">
+            {t("previous_fights")}
+          </span>
+          <div className="game-player-detail-history">
+            {props.player.history.slice(-5).map((record, i) => {
+              return (
+                <div
+                  key={`${record.name}${i}_game-player-detail`}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-around",
+                    alignItems: "center",
+                    flexFlow: "column"
+                  }}
+                >
+                  <img
+                    style={{
+                      border:
+                        record.result === BattleResult.WIN
+                          ? "4px solid #4aa52e"
+                          : record.result === BattleResult.DRAW
+                            ? "4px solid #cc6a28"
+                            : "4px solid #8c2022",
+                      borderRadius: "12px"
+                    }}
+                    src={getAvatarSrc(record.avatar)}
+                  />
+                  <p style={{ fontSize: "80%" }}>
+                    {(record.id === "pve"
+                      ? t(record.name as `pkm.${Pkm}`)
+                      : record.name
+                    ).slice(0, 5)}
+                  </p>
+                </div>
+              )
+            })}
+            <div className="spacer"></div>
+            {distance != null && (
+              <div
                 style={{
-                  border:
-                    record.result === BattleResult.WIN
-                      ? "4px solid #4aa52e"
-                      : record.result === BattleResult.DRAW
-                        ? "4px solid #cc6a28"
-                        : "4px solid #8c2022",
-                  marginLeft: "6px",
-                  borderRadius: "12px"
+                  display: "flex",
+                  alignItems: "center",
+                  alignSelf: "center",
+                  gap: "4px"
                 }}
-                src={getAvatarSrc(record.avatar)}
-              />
-              <p style={{ fontSize: "80%" }}>
-                {(record.id === "pve"
-                  ? t(record.name as `pkm.${Pkm}`)
-                  : record.name
-                ).slice(0, 5)}
-              </p>
-            </div>
-          )
-        })}
-        <div className="spacer"></div>
-        {distance != null && (
-          <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-            <img
-              src="/assets/ui/time.svg"
-              style={{ width: "16px", height: "16px" }}
-              title={t("rounds_since_last_fight", { count: distance })}
-            />
-            {distance}
+              >
+                <img
+                  src="/assets/ui/time.svg"
+                  style={{ width: "16px", height: "16px" }}
+                  title={t("rounds_since_last_fight", { count: distance })}
+                />
+                {distance}
+              </div>
+            )}
           </div>
-        )}
-      </div>
-      <div style={{ display: "flex", justifyContent: "start" }}>
-        {synergyList.map((synergy, i) => {
-          return (
-            <div
-              key={`${props.player.name}_${synergy}${i}_game-player-detail`}
-              style={{
-                display: "flex",
-                justifyContent: "space-around",
-                alignItems: "center",
-                flexFlow: "column"
-              }}
-            >
-              <img
-                src={`assets/types/${synergy}.svg`}
-                alt={synergy}
-                title={synergy}
-                className="synergy-icon"
-              />
-            </div>
-          )
-        })}
-      </div>
-      <div style={{ display: "flex", justifyContent: "space-evenly" }}>
+        </div>
+      )}
+      <GameNextFight
+        playerId={props.player.id}
+        title={
+          <span className="game-player-detail-title">{t("next_opponent")}</span>
+        }
+      />
+      {synergyList.length > 0 && (
+        <div className="game-player-detail-synergies">
+          {synergyList.map((synergy, i) => {
+            return (
+              <div
+                key={`${props.player.name}_${synergy}${i}_game-player-detail`}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-around",
+                  alignItems: "center",
+                  flexFlow: "column"
+                }}
+              >
+                <img
+                  src={`assets/types/${synergy}.svg`}
+                  alt={synergy}
+                  title={synergy}
+                  className="synergy-icon"
+                />
+              </div>
+            )
+          })}
+        </div>
+      )}
+      <div
+        style={{ display: "flex", justifyContent: "space-between", gap: "1em" }}
+      >
         <span>{t("total")}</span>
         <span title={t("game_stats.total_money_earned")}>
           <img

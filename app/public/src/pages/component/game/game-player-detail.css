@@ -1,0 +1,25 @@
+.game-player-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 3px;
+}
+
+.game-player-detail-title {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 80%;
+  color: var(--color-fg-secondary);
+}
+
+.game-player-detail-history {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+/* a synergy icon's circle sits 4px inside its box: line the circles up with the rows */
+.game-player-detail-synergies {
+  display: flex;
+  margin: -4px 0 1px -4px;
+}
