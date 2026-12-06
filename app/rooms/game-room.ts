@@ -81,6 +81,7 @@ import { CloseCodes } from "../types/enum/CloseCodes"
 import type { EloRank } from "../types/enum/EloRank"
 import { GameMode, PokemonActionState, Rarity } from "../types/enum/Game"
 import {
+  AtlasItems,
   type Gift,
   Gifts,
   Item,
@@ -1828,7 +1829,7 @@ export default class GameRoom extends Room<{ state: GameState }> {
 
     // Remove removable items
     const isRemovedOnTrade = (item) =>
-      isIn(RemovableItems, item) || item === Item.SILK_SCARF
+      isIn(RemovableItems, item) || item === Item.SILK_SCARF || isIn(AtlasItems, item)
 
     const itemsRemovedA = schemaValues(pokemonA.items).filter(isRemovedOnTrade)
     playerA.items.push(...itemsRemovedA)

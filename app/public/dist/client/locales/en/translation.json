@@ -5156,7 +5156,7 @@
 		"partner_tile": "Partner's Warp zone"
 	},
 	"board_tooltips": {
-		"player_tile": "If you and your partner put a Pokémon on their warp zone, you can trade these Pokémon and their held items. Removable items are removed before trade.",
+		"player_tile": "If you and your partner put a Pokémon on their warp zone, you can trade these Pokémon and their held items. Removable items and Atlas Items are removed before trade.",
 		"partner_tile": "You will see here what Pokémon your partner put on their warp zone"
 	},
 	"scribble": {
@@ -5812,10 +5812,10 @@
 			"MAROWAK": "PvE fights are more difficult for you but bring extra rewards if you win",
 			"WOBBUFFET": "Get 2 RECYCLE_TICKET",
 			"SPINDA": "Activate and get the reward of another random encounter in the atlas",
-			"REGIROCK": "Heal 15 player HP",
+			"REGIROCK": "Heal 15 player HP (half in Double Up)",
 			"MUNCHLAX": "Get 5 random dishes that you can use at any time",
 			"SABLEYE": "Pick 1 of 3 synergy gems",
-			"CELEBI": "Go back in time to restore the HP the player had at the start of the previous stage.",
+			"CELEBI": "Go back in time to restore the HP the player had at the start of the previous stage. (half in Double Up)",
 			"MAKUHITA": "Get a SILVER_DOJO_TICKET. Pokémon now spend one less stage at the dojo before coming back.",
 			"CROAGUNK": "Get 2 EXCHANGE_TICKET",
 			"AMPHAROS": "At the start of fights, your Pokémon gain 10 SHIELD per encounter activated in the atlas, including this one.",

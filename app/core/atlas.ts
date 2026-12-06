@@ -34,6 +34,7 @@ import { schemaValues } from "../utils/schemas"
 import { openTreasureChest } from "./effects/items"
 import { EvolutionManager } from "./evolution-logic/evolution-manager"
 import { canMegaEvolve } from "./evolution-logic/mega-evolution"
+import { min } from "../utils/number"
 
 export function activateAtlasNode(
   nodeId: AtlasNodeId,
@@ -84,12 +85,16 @@ export function testAtlasNodeCondition(
 type AtlasNodeEffect = (player: Player, room: GameRoom) => void
 
 function setPlayerLife(player: Player, room: GameRoom, life: number) {
-  player.life = life
-  if (room.state.gameMode !== GameMode.DOUBLE_UP) return
-
-  const partner = room.state.players.get(player.doubleUpPartnerId)
-  if (partner?.alive) {
-    partner.life = life
+  if (room.state.gameMode === GameMode.DOUBLE_UP){
+    const gain = life - player.life
+    const halfGain = Math.ceil(min(0)(gain / 2))
+    player.life += halfGain
+    const partner = room.state.players.get(player.doubleUpPartnerId)
+    if (partner?.alive) {
+      partner.life = player.life
+    }
+  } else {
+    player.life = life
   }
 }
 
