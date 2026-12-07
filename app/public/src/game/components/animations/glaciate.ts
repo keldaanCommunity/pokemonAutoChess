@@ -10,9 +10,12 @@ import { angleBetween } from "../../../../../utils/number"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  drawGlaciateCasterWind,
+  drawIceShard,
   drawSmokeCloud,
   drawSnowflake,
   GROUND_EFFECT_HEIGHT_RATIO,
+  getGlaciateCrystalFrames,
   isBoardCell
 } from "./helpers"
 
@@ -38,10 +41,6 @@ const LANCE_FRAMES = Array.from(
   { length: 6 },
   (_, index) => `GLACIAL_LANCE/${index.toString().padStart(3, "0")}.png`
 )
-const CRYSTAL_FRAMES = Array.from(
-  { length: 15 },
-  (_, index) => `GLACIATE/${index.toString().padStart(3, "0")}.png`
-)
 const GUST_ENDPOINT_FADE_STEPS = 5
 const WAVE_CRYSTAL_COUNT = 8
 const WAVE_SNOWFLAKE_COUNT = 20
@@ -49,12 +48,6 @@ const SHATTER_SHARD_COUNT = 7
 const LANCE_FALL_HEIGHT = CELL_HEIGHT * 1.15
 const LANCE_SIDE_ENTRY_DISTANCE = CELL_WIDTH * 0.8
 const { Clamp } = Phaser.Math
-
-function getGlaciateCrystalFrames(scene: AbilityAnimationArgs["scene"]) {
-  if (!scene.textures.exists("abilities")) return []
-  const texture = scene.textures.get("abilities")
-  return CRYSTAL_FRAMES.filter((frame) => texture.has(frame))
-}
 
 function getGlacialLanceFrames(scene: AbilityAnimationArgs["scene"]) {
   if (!scene.textures.exists("abilities")) return []
@@ -122,36 +115,6 @@ function drawSnowClouds(
   }
 }
 
-function drawIceShard(
-  graphics: GameObjects.Graphics,
-  x: number,
-  y: number,
-  angle: number,
-  length: number,
-  width: number,
-  alpha: number
-) {
-  const cosine = Math.cos(angle)
-  const sine = Math.sin(angle)
-  const points = [
-    [0, -length],
-    [width, -length * 0.12],
-    [0, length * 0.7],
-    [-width * 0.65, -length * 0.08]
-  ].map(
-    ([localX, localY]) =>
-      new Phaser.Math.Vector2(
-        x + localX * cosine - localY * sine,
-        y + localX * sine + localY * cosine
-      )
-  )
-
-  graphics.fillStyle(PALE_ICE, alpha * 0.9)
-  graphics.fillPoints(points, true)
-  graphics.lineStyle(1, ICE, alpha * 0.9)
-  graphics.strokePoints(points, true)
-}
-
 function drawCrystalShatter(
   smoke: GameObjects.Graphics,
   fragments: GameObjects.Graphics,
@@ -211,7 +174,9 @@ function drawCrystalShatter(
       angle + time * (index % 2 === 0 ? 0.002 : -0.002),
       12 + (index % 3) * 4,
       4 + (index % 2) * 2,
-      alpha * (0.88 + (index % 3) * 0.04)
+      alpha * (0.88 + (index % 3) * 0.04),
+      PALE_ICE,
+      ICE
     )
   }
 }
@@ -295,201 +260,6 @@ function drawColdWave(
     )
   }
   return shape
-}
-
-function drawCasterWind(
-  graphics: GameObjects.Graphics,
-  x: number,
-  y: number,
-  time: number,
-  front: boolean
-) {
-  const fade = fadeOut(time, CAST_DURATION, CAST_FADE_DURATION)
-  const alpha = fade * Clamp(time / 60, 0, 1)
-  const orbitScale = 0.7
-  const tracks = [
-    {
-      radiusX: 140,
-      radiusY: 37,
-      offsetX: -22,
-      offsetY: -29,
-      tilt: -0.16,
-      speed: 0.008,
-      phase: -0.1,
-      gap: 0.42,
-      sweepX: 5,
-      sweepY: 8,
-      width: 3.2,
-      color: BLUE,
-      opacity: 0.78
-    },
-    {
-      radiusX: 108,
-      radiusY: 44,
-      offsetX: 18,
-      offsetY: -45,
-      tilt: 0.18,
-      speed: -0.0095,
-      phase: 0.08,
-      gap: 0.48,
-      sweepX: 4,
-      sweepY: 10,
-      width: 2.8,
-      color: ICE,
-      opacity: 0.9
-    },
-    {
-      radiusX: 88,
-      radiusY: 23,
-      offsetX: -4,
-      offsetY: -23,
-      tilt: 0.36,
-      speed: 0.011,
-      phase: -0.12,
-      gap: 0.55,
-      sweepX: 6,
-      sweepY: 7,
-      width: 2.4,
-      color: PALE_ICE,
-      opacity: 0.86
-    }
-  ]
-  const segments = 32
-  const orbitFlakePaths: Phaser.Math.Vector2[][] = []
-
-  for (const track of tracks) {
-    const orbitPhase = time * track.speed
-    const startAngle =
-      (front ? 0 : Math.PI) + track.gap + track.phase + orbitPhase
-    const endAngle =
-      (front ? Math.PI : Math.PI * 2) - track.gap + track.phase + orbitPhase
-    const rotation = track.tilt
-    const centers = Array.from({ length: segments + 1 }, (_, index) => {
-      const angle = startAngle + (index / segments) * (endAngle - startAngle)
-      const curvePhase = angle * 2 + track.phase
-      const localX =
-        Math.cos(angle) * track.radiusX + Math.sin(curvePhase) * track.sweepX
-      const localY =
-        Math.sin(angle) * track.radiusY + Math.sin(curvePhase) * track.sweepY
-      return new Phaser.Math.Vector2(
-        x +
-          orbitScale *
-            (track.offsetX +
-              localX * Math.cos(rotation) -
-              localY * Math.sin(rotation)),
-        y +
-          orbitScale *
-            (track.offsetY +
-              localX * Math.sin(rotation) +
-              localY * Math.cos(rotation))
-      )
-    })
-    const glow: Phaser.Math.Vector2[] = []
-    const reverseGlow: Phaser.Math.Vector2[] = []
-    const outer: Phaser.Math.Vector2[] = []
-    const inner: Phaser.Math.Vector2[] = []
-    const reverseOuter: Phaser.Math.Vector2[] = []
-    const reverseInner: Phaser.Math.Vector2[] = []
-
-    centers.forEach((point, index) => {
-      const previous = centers[Math.max(0, index - 1)]
-      const next = centers[Math.min(segments, index + 1)]
-      const tangentX = next.x - previous.x
-      const tangentY = next.y - previous.y
-      const tangentLength = Math.hypot(tangentX, tangentY) || 1
-      const normalX = -tangentY / tangentLength
-      const normalY = tangentX / tangentLength
-      const fraction = index / segments
-      const taper = Math.pow(Math.sin(Math.PI * fraction), 0.72)
-      const halfWidth = track.width * taper
-      const glowHalfWidth = halfWidth * 2.5
-      const innerHalfWidth = halfWidth * 0.34
-
-      glow.push(
-        new Phaser.Math.Vector2(
-          point.x + normalX * glowHalfWidth,
-          point.y + normalY * glowHalfWidth
-        )
-      )
-      reverseGlow.push(
-        new Phaser.Math.Vector2(
-          point.x - normalX * glowHalfWidth,
-          point.y - normalY * glowHalfWidth
-        )
-      )
-      outer.push(
-        new Phaser.Math.Vector2(
-          point.x + normalX * halfWidth,
-          point.y + normalY * halfWidth
-        )
-      )
-      reverseOuter.push(
-        new Phaser.Math.Vector2(
-          point.x - normalX * halfWidth,
-          point.y - normalY * halfWidth
-        )
-      )
-      inner.push(
-        new Phaser.Math.Vector2(
-          point.x + normalX * innerHalfWidth,
-          point.y + normalY * innerHalfWidth
-        )
-      )
-      reverseInner.push(
-        new Phaser.Math.Vector2(
-          point.x - normalX * innerHalfWidth,
-          point.y - normalY * innerHalfWidth
-        )
-      )
-    })
-
-    graphics.fillStyle(BLUE, alpha * (front ? 0.13 : 0.1))
-    graphics.fillPoints([...glow, ...reverseGlow.reverse()], true)
-    graphics.fillStyle(
-      track.color,
-      alpha * track.opacity * (front ? 0.35 : 0.28)
-    )
-    graphics.fillPoints([...outer, ...reverseOuter.reverse()], true)
-    graphics.fillStyle(
-      front ? PALE_ICE : ICE,
-      alpha * track.opacity * (front ? 0.34 : 0.29)
-    )
-    graphics.fillPoints([...inner, ...reverseInner.reverse()], true)
-    if (front) orbitFlakePaths.push(centers)
-  }
-
-  if (front) {
-    const flakePositions = [0.2, 0.5, 0.8]
-    orbitFlakePaths.forEach((path, pathIndex) => {
-      flakePositions.forEach((progress, flakeIndex) => {
-        const position = ((progress + pathIndex * 0.07) % 1) * (path.length - 1)
-        const segment = Math.floor(position)
-        const fraction = position - segment
-        const from = path[segment]
-        const to = path[Math.min(path.length - 1, segment + 1)]
-        drawSnowflake(
-          graphics,
-          Phaser.Math.Linear(from.x, to.x, fraction),
-          Phaser.Math.Linear(from.y, to.y, fraction),
-          3.4 + (flakeIndex % 2) * 0.5,
-          alpha * 0.84,
-          PALE_ICE
-        )
-      })
-    })
-
-    for (let index = 0; index < 3; index++) {
-      const angle = time * 0.0011 + index * ((Math.PI * 2) / 3)
-      drawSnowflake(
-        graphics,
-        x + Math.cos(angle) * 24,
-        y - 34 + Math.sin(angle) * 16,
-        3.4 + (index % 2) * 0.6,
-        alpha * 0.9,
-        PALE_ICE
-      )
-    }
-  }
 }
 
 function drawGust(
@@ -778,8 +548,24 @@ export const glaciateAnimation: AbilityAnimation = (args) => {
       back.clear()
       front.clear()
       gust.clear()
-      drawCasterWind(back, casterPosition.x, casterPosition.y, time, false)
-      drawCasterWind(front, casterPosition.x, casterPosition.y, time, true)
+      drawGlaciateCasterWind(
+        back,
+        casterPosition.x,
+        casterPosition.y,
+        time,
+        false,
+        CAST_DURATION,
+        CAST_FADE_DURATION
+      )
+      drawGlaciateCasterWind(
+        front,
+        casterPosition.x,
+        casterPosition.y,
+        time,
+        true,
+        CAST_DURATION,
+        CAST_FADE_DURATION
+      )
       if (targetPosition && time <= GUST_DURATION) {
         drawGust(gust, casterPosition, targetPosition, time)
         updateGustCrystals(gustCrystals, casterPosition, targetPosition, time)
