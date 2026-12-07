@@ -258,7 +258,7 @@ export const crabHammerAnimation: AbilityAnimation = (
       targets: impactSprite,
       alpha: 1,
       duration: IMPACT_REVEAL_DURATION,
-      delay: castDelay + IMPACT_START_DELAY - IMPACT_REVEAL_DURATION,
+      delay: castDelay + IMPACT_START_DELAY,
       ease: Phaser.Math.Easing.Quadratic.Out
     })
     impactSprite.once(Phaser.GameObjects.Events.DESTROY, () =>
