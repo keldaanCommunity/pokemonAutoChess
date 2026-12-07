@@ -55,6 +55,7 @@ import {
   bugBuzzAnimation,
   bulldozeAnimation,
   closeCombatAnimation,
+  crabHammerAnimation,
   darkAuraAnimation,
   diamondStormAnimation,
   dizzyPunchAnimation,
@@ -330,7 +331,7 @@ export const AbilitiesAnimations: {
   [Ability.LEECH_LIFE]: onTargetScale2,
   [Ability.THIEF]: onTargetScale2,
   [Ability.STUN_SPORE]: onTargetScale2,
-  [Ability.CRABHAMMER]: onTargetScale2,
+  [Ability.CRABHAMMER]: crabHammerAnimation,
   [Ability.JAW_LOCK]: onTarget({
     ability: Ability.ICE_FANG,
     scale: 2,

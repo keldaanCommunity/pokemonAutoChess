@@ -1,5 +1,5 @@
 {
-  "version": "7.0.1.2026-12-07.0",
+  "version": "7.0.1.2026-12-07.1",
   "packs": {
     "abilities": {
       "name": "abilities",
@@ -180,7 +180,7 @@
           "frames": 12
         },
         "CRABHAMMER": {
-          "frames": 6
+          "frames": 17
         },
         "CROSS_POISON": {
           "frames": 6
