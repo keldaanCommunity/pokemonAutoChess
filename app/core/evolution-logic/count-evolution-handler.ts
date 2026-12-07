@@ -3,8 +3,8 @@ import type { Pokemon } from "../../models/colyseus-models/pokemon"
 import PokemonFactory from "../../models/pokemon-factory"
 import { Item, ItemComponents } from "../../types"
 import {
-  CountEvolutionContext,
-  CountEvolutionRule,
+  type CountEvolutionContext,
+  type CountEvolutionRule,
   EvolutionType
 } from "../../types/EvolutionRules"
 import { GamePhaseState } from "../../types/enum/Game"
