@@ -2,7 +2,7 @@ import type Player from "../../models/colyseus-models/player"
 import type { Pokemon } from "../../models/colyseus-models/pokemon"
 import PokemonFactory from "../../models/pokemon-factory"
 import { Item, ItemComponents } from "../../types"
-import type {
+import {
   CountEvolutionContext,
   CountEvolutionRule,
   EvolutionType
@@ -83,12 +83,15 @@ export class CountEvolutionHandler extends EvolutionHandler<EvolutionType.COUNT>
     const itemsCompleteOnBoard: Item[] = []
 
     const pokemonsBeforeEvolution: Pokemon[] = []
-
+    const evolveOnlyThisPokemon = (context.type as EvolutionType) === EvolutionType.ONE_TIME_EFFECT
+    
     player.board.forEach((pkm, id) => {
-      if (
-        pkm.name === pokemon.name &&
-        pokemonsBeforeEvolution.length < this.numberRequired
-      ) {
+      const isConsumed = evolveOnlyThisPokemon
+        ? pkm.id === pokemon.id
+        : pkm.name === pokemon.name &&
+          pokemonsBeforeEvolution.length < this.numberRequired
+      // This handle the check for both Rare Candy & Awakening atlas
+      if (isConsumed) {
         // logger.debug(pkm.name, pokemon.name)
         if (coord) {
           if (pkm.positionY > coord.y) {
