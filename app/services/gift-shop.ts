@@ -48,7 +48,7 @@ import {
 const giftAmountOfItem =
   (amount: number, itemsSet: Item[]) => (toPlayer: Player) => {
     const itemsGiven = pickNRandomIn(itemsSet, amount)
-    itemsGiven.forEach((berry) => toPlayer.items.push(berry))
+    itemsGiven.forEach((item) => toPlayer.items.push(item))
     if (itemsGiven.some((item) => isIn(SynergyGems, item))) {
       itemsGiven.forEach((gem) => {
         const type = SynergyGivenByGem[gem]
@@ -296,7 +296,7 @@ export const GiftEffects: {
     giftAmountOfItem(2, NonSpecialBerries)
   ],
   [Item.PRETTY_BOX]: giftAmountOfItem(2, CraftableItemsNoScarves),
-  [Item.DELUXE_BOX]: giftAmountOfItem(1, AtlasItems),
+  [Item.DELUXE_BOX]: giftAmountOfItem(1, AtlasItems.filter(i => i !== Item.AWAKENING_EMERA)),
   [Item.TOOLBOX]: giftAmountOfItem(3, Tools),
   [Item.COMMON_GIFT]: giftRandomPokemonByRarity(Rarity.COMMON),
   [Item.UNCOMMON_GIFT]: giftRandomPokemonByRarity(Rarity.UNCOMMON),
