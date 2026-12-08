@@ -83,6 +83,7 @@ import {
   futureSightCastAnimation,
   futureSightHitAnimation,
   futureSightSplashAnimation,
+  gearGrindAnimation,
   geomancyAnimation,
   glaciateAnimation,
   glaciateHitAnimation,
@@ -2566,29 +2567,7 @@ export const AbilitiesAnimations: {
       depth: DEPTH.ABILITY_BELOW_POKEMON
     })
   }),
-  [Ability.GEAR_GRIND]: [
-    projectile({
-      duration: 500,
-      scale: 1,
-      hitAnim: onTarget({
-        ability: "STEEL/hit",
-        textureKey: "attacks",
-        oriented: true,
-        rotation: (-3 * Math.PI) / 4
-      })
-    }),
-    projectile({
-      duration: 500,
-      delay: 250,
-      scale: 1,
-      hitAnim: onTarget({
-        ability: "STEEL/hit",
-        textureKey: "attacks",
-        oriented: true,
-        rotation: (-3 * Math.PI) / 4
-      })
-    })
-  ],
+  [Ability.GEAR_GRIND]: gearGrindAnimation,
 
   ALL_OUT_PUMMELING_PUNCH: [
     projectile({
