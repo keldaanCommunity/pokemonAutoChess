@@ -460,7 +460,7 @@ export const decorateAnimation: AbilityAnimation = (
   const orbitParticles = Array.from(new Set(Sweets)).map((sweet) =>
     scene.add
       .sprite(targetCenterX, targetCenterY, "item", `${sweet}.png`)
-      .setScale(0.1 * (1 + max(1000)(ap) / 200))
+      .setScale(0.13 * (1 + max(1000)(ap) / 200))
       .setDepth(DEPTH.BOOST_FRONT)
       .setAlpha(0)
   )
