@@ -14,6 +14,7 @@ import {
   drawIceShard,
   drawSmokeCloud,
   drawSnowflake,
+  drawWavyGust,
   GROUND_EFFECT_HEIGHT_RATIO,
   getGlaciateCrystalFrames,
   isBoardCell
@@ -41,7 +42,6 @@ const LANCE_FRAMES = Array.from(
   { length: 6 },
   (_, index) => `GLACIAL_LANCE/${index.toString().padStart(3, "0")}.png`
 )
-const GUST_ENDPOINT_FADE_STEPS = 5
 const WAVE_CRYSTAL_COUNT = 8
 const WAVE_SNOWFLAKE_COUNT = 20
 const SHATTER_SHARD_COUNT = 7
@@ -268,160 +268,18 @@ function drawGust(
   end: { x: number; y: number },
   time: number
 ) {
-  const dx = end.x - start.x
-  const dy = end.y - start.y
-  const distance = Math.hypot(dx, dy)
-  if (distance < 1) return
-
-  const progress = Clamp(time / GUST_TRAVEL_DURATION, 0, 1)
-  const reach = distance * Phaser.Math.Easing.Quadratic.Out(progress)
-  const fade =
-    Clamp(time / 35, 0, 1) * fadeOut(time, GUST_DURATION, GUST_FADE_DURATION)
-  const directionX = dx / distance
-  const directionY = dy / distance
-  const normalX = -directionY
-  const normalY = directionX
-  const steps = Math.max(2, Math.ceil(reach / 12))
-  const endpointFadeSteps = Math.min(
-    GUST_ENDPOINT_FADE_STEPS,
-    Math.max(1, Math.floor(steps * 0.2))
+  const gust = drawWavyGust(
+    graphics,
+    start,
+    end,
+    time,
+    GUST_TRAVEL_DURATION,
+    GUST_DURATION,
+    GUST_FADE_DURATION,
+    [BLUE, ICE, PALE_ICE],
+    PALE_ICE
   )
-  const smoothstep = (value: number) => {
-    const clamped = Clamp(value, 0, 1)
-    return clamped * clamped * (3 - 2 * clamped)
-  }
-  const endpointOpacity = (fraction: number) =>
-    Math.min(
-      smoothstep((fraction * steps) / endpointFadeSteps),
-      smoothstep(((1 - fraction) * steps) / endpointFadeSteps)
-    )
-  const arrivalProgress = Phaser.Math.Easing.Quadratic.Out(
-    Clamp((progress - 0.72) / 0.28, 0, 1)
-  )
-  const layers = [
-    { color: BLUE, width: 44, alpha: 0.18 },
-    { color: ICE, width: 30, alpha: 0.2 },
-    { color: PALE_ICE, width: 16, alpha: 0.17 }
-  ]
-
-  for (let layerIndex = 0; layerIndex < layers.length; layerIndex++) {
-    const layer = layers[layerIndex]
-    const getPoint = (fraction: number, side: number) => {
-      const endOpacity = endpointOpacity(fraction)
-      const along = reach * fraction
-      const tipExpansion =
-        1 + 0.22 * arrivalProgress * Clamp((fraction - 0.55) / 0.45, 0, 1)
-      const tipSoftening =
-        1 -
-        0.16 *
-          Phaser.Math.Easing.Sine.InOut(Clamp((fraction - 0.72) / 0.28, 0, 1))
-      const taper =
-        (0.62 + 0.38 * Math.sin(fraction * Math.PI)) *
-        tipExpansion *
-        tipSoftening
-      const centerDrift =
-        Math.sin(fraction * 4.5 * Math.PI - time * 0.009) * 2.5 +
-        Math.sin(fraction * 2.5 * Math.PI + time * 0.006) * 1.5
-      const edgeDrift =
-        Math.sin(fraction * 8 * Math.PI - time * 0.012 + layerIndex) * 1.4
-      const offset =
-        centerDrift * endOpacity +
-        side * (layer.width * taper * endOpacity + edgeDrift * endOpacity)
-      return new Phaser.Math.Vector2(
-        start.x + directionX * along + normalX * offset,
-        start.y + directionY * along + normalY * offset
-      )
-    }
-    const leftPoints = Array.from({ length: steps + 1 }, (_, step) =>
-      getPoint(step / steps, 1)
-    )
-    const rightPoints = Array.from({ length: steps + 1 }, (_, step) =>
-      getPoint(step / steps, -1)
-    )
-    const drawBand = (firstStep: number, lastStep: number, alpha: number) => {
-      if (firstStep >= lastStep) return
-      graphics.fillStyle(layer.color, fade * layer.alpha * alpha)
-      graphics.fillPoints(
-        [
-          ...leftPoints.slice(firstStep, lastStep + 1),
-          ...rightPoints.slice(firstStep, lastStep + 1).reverse()
-        ],
-        true
-      )
-    }
-
-    for (let step = 0; step < endpointFadeSteps; step++) {
-      drawBand(step, step + 1, smoothstep((step + 0.5) / endpointFadeSteps))
-    }
-    drawBand(endpointFadeSteps, steps - endpointFadeSteps, 1)
-    for (let step = 0; step < endpointFadeSteps; step++) {
-      const segment = steps - endpointFadeSteps + step
-      drawBand(
-        segment,
-        segment + 1,
-        smoothstep(1 - (step + 0.5) / endpointFadeSteps)
-      )
-    }
-  }
-
-  for (let index = 0; index < 3; index++) {
-    const points = Array.from({ length: steps + 1 }, (_, step) => {
-      const fraction = step / steps
-      const endOpacity = endpointOpacity(fraction)
-      const along = reach * fraction
-      const tipExpansion =
-        1 + 0.22 * arrivalProgress * Clamp((fraction - 0.55) / 0.45, 0, 1)
-      const tipSoftening =
-        1 -
-        0.16 *
-          Phaser.Math.Easing.Sine.InOut(Clamp((fraction - 0.72) / 0.28, 0, 1))
-      const taper =
-        (0.4 + Math.sin(fraction * Math.PI) * 0.6) * tipExpansion * tipSoftening
-      const drift =
-        Math.sin(fraction * 3 * Math.PI - time * 0.009 + index * 2.1) * 4 +
-        Math.sin(fraction * 5 * Math.PI + time * 0.006 + index) * 1.5
-      return new Phaser.Math.Vector2(
-        start.x + directionX * along + normalX * drift * taper * endOpacity,
-        start.y + directionY * along + normalY * drift * taper * endOpacity
-      )
-    })
-    const width = 1.1 + (index % 2) * 0.4
-    for (let step = 0; step < endpointFadeSteps; step++) {
-      graphics.lineStyle(
-        width,
-        PALE_ICE,
-        fade * 0.32 * smoothstep((step + 0.5) / endpointFadeSteps)
-      )
-      graphics.lineBetween(
-        points[step].x,
-        points[step].y,
-        points[step + 1].x,
-        points[step + 1].y
-      )
-    }
-    const middlePoints = points.slice(
-      endpointFadeSteps,
-      steps - endpointFadeSteps + 1
-    )
-    if (middlePoints.length > 1) {
-      graphics.lineStyle(width, PALE_ICE, fade * 0.32)
-      graphics.strokePoints(middlePoints, false)
-    }
-    for (let step = 0; step < endpointFadeSteps; step++) {
-      const segment = steps - endpointFadeSteps + step
-      graphics.lineStyle(
-        width,
-        PALE_ICE,
-        fade * 0.32 * smoothstep(1 - (step + 0.5) / endpointFadeSteps)
-      )
-      graphics.lineBetween(
-        points[segment].x,
-        points[segment].y,
-        points[segment + 1].x,
-        points[segment + 1].y
-      )
-    }
-  }
+  if (!gust) return
 
   for (let index = 0; index < 20; index++) {
     const fraction =
@@ -431,10 +289,14 @@ function drawGust(
       Math.sin(index * 3.7) * 5
     drawSnowflake(
       graphics,
-      start.x + directionX * reach * fraction + normalX * drift,
-      start.y + directionY * reach * fraction + normalY * drift,
+      start.x +
+        gust.directionX * gust.reach * fraction -
+        gust.directionY * drift,
+      start.y +
+        gust.directionY * gust.reach * fraction +
+        gust.directionX * drift,
       2 + (index % 3) * 0.7,
-      fade * 0.68 * endpointOpacity(fraction),
+      gust.fade * 0.68 * gust.endpointOpacity(fraction),
       PALE_ICE
     )
   }

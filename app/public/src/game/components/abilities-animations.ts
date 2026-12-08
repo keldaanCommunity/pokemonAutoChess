@@ -112,6 +112,7 @@ import {
   originPulseAnimation,
   overheatAnimation,
   paydayAnimation,
+  powderAnimation,
   powerWhipAnimation,
   precipiceBladesAnimation,
   psychicSurgeAnimation,
@@ -1208,10 +1209,7 @@ export const AbilitiesAnimations: {
     positionOffset: [0, -36],
     scale: [4, 2]
   }),
-  [Ability.POWDER]: onCaster({
-    ability: "PUFF_PINK",
-    scale: 3
-  }),
+  [Ability.POWDER]: powderAnimation,
   [Ability.ORIGIN_PULSE]: originPulseAnimation,
   ["SCALE_SHOT_CHARGE"]: (args) =>
     projectile({

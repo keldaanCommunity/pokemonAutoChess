@@ -135,6 +135,207 @@ export function drawSmokeCloud(
   )
 }
 
+/** Draws a tapered, undulating gust; timing inputs and time are in milliseconds. */
+export function drawWavyGust(
+  graphics: GameObjects.Graphics,
+  start: { x: number; y: number },
+  end: { x: number; y: number },
+  time: number,
+  travelDuration: number,
+  duration: number,
+  fadeDuration: number,
+  bandColors: readonly [number, number, number],
+  highlightColor: number,
+  opacityScale = 1,
+  includeHighlightLines = true,
+  includeBands = true
+) {
+  const dx = end.x - start.x
+  const dy = end.y - start.y
+  const distance = Math.hypot(dx, dy)
+  if (distance < 1) return null
+
+  const progress = Phaser.Math.Clamp(time / travelDuration, 0, 1)
+  const reach = distance * Phaser.Math.Easing.Quadratic.Out(progress)
+  const fadeProgress = Phaser.Math.Clamp(
+    (time - (duration - fadeDuration)) / fadeDuration,
+    0,
+    1
+  )
+  const fade =
+    Phaser.Math.Clamp(time / 35, 0, 1) *
+    (1 - Phaser.Math.Easing.Sine.InOut(fadeProgress))
+  const directionX = dx / distance
+  const directionY = dy / distance
+  const normalX = -directionY
+  const normalY = directionX
+  const steps = Math.max(2, Math.ceil(reach / 12))
+  const endpointFadeSteps = Math.min(5, Math.max(1, Math.floor(steps * 0.2)))
+  const smoothstep = (value: number) => {
+    const clamped = Phaser.Math.Clamp(value, 0, 1)
+    return clamped * clamped * (3 - 2 * clamped)
+  }
+  const endpointOpacity = (fraction: number) =>
+    Math.min(
+      smoothstep((fraction * steps) / endpointFadeSteps),
+      smoothstep(((1 - fraction) * steps) / endpointFadeSteps)
+    )
+  const arrivalProgress = Phaser.Math.Easing.Quadratic.Out(
+    Phaser.Math.Clamp((progress - 0.72) / 0.28, 0, 1)
+  )
+  const layers = [
+    { color: bandColors[0], width: 44, alpha: 0.18 },
+    { color: bandColors[1], width: 30, alpha: 0.2 },
+    { color: bandColors[2], width: 16, alpha: 0.17 }
+  ]
+
+  if (includeBands) {
+    for (let layerIndex = 0; layerIndex < layers.length; layerIndex++) {
+      const layer = layers[layerIndex]
+      const getPoint = (fraction: number, side: number) => {
+        const endOpacity = endpointOpacity(fraction)
+        const along = reach * fraction
+        const tipExpansion =
+          1 +
+          0.22 *
+            arrivalProgress *
+            Phaser.Math.Clamp((fraction - 0.55) / 0.45, 0, 1)
+        const tipSoftening =
+          1 -
+          0.16 *
+            Phaser.Math.Easing.Sine.InOut(
+              Phaser.Math.Clamp((fraction - 0.72) / 0.28, 0, 1)
+            )
+        const taper =
+          (0.62 + 0.38 * Math.sin(fraction * Math.PI)) *
+          tipExpansion *
+          tipSoftening
+        const centerDrift =
+          Math.sin(fraction * 4.5 * Math.PI - time * 0.009) * 2.5 +
+          Math.sin(fraction * 2.5 * Math.PI + time * 0.006) * 1.5
+        const edgeDrift =
+          Math.sin(fraction * 8 * Math.PI - time * 0.012 + layerIndex) * 1.4
+        const offset =
+          centerDrift * endOpacity +
+          side * (layer.width * taper * endOpacity + edgeDrift * endOpacity)
+        return new Phaser.Math.Vector2(
+          start.x + directionX * along + normalX * offset,
+          start.y + directionY * along + normalY * offset
+        )
+      }
+      const leftPoints = Array.from({ length: steps + 1 }, (_, step) =>
+        getPoint(step / steps, 1)
+      )
+      const rightPoints = Array.from({ length: steps + 1 }, (_, step) =>
+        getPoint(step / steps, -1)
+      )
+      const drawBand = (firstStep: number, lastStep: number, alpha: number) => {
+        if (firstStep >= lastStep) return
+        graphics.fillStyle(
+          layer.color,
+          fade * layer.alpha * alpha * opacityScale
+        )
+        graphics.fillPoints(
+          [
+            ...leftPoints.slice(firstStep, lastStep + 1),
+            ...rightPoints.slice(firstStep, lastStep + 1).reverse()
+          ],
+          true
+        )
+      }
+
+      for (let step = 0; step < endpointFadeSteps; step++) {
+        drawBand(step, step + 1, smoothstep((step + 0.5) / endpointFadeSteps))
+      }
+      drawBand(endpointFadeSteps, steps - endpointFadeSteps, 1)
+      for (let step = 0; step < endpointFadeSteps; step++) {
+        const segment = steps - endpointFadeSteps + step
+        drawBand(
+          segment,
+          segment + 1,
+          smoothstep(1 - (step + 0.5) / endpointFadeSteps)
+        )
+      }
+    }
+  }
+
+  if (includeBands && includeHighlightLines) {
+    for (let index = 0; index < 3; index++) {
+      const points = Array.from({ length: steps + 1 }, (_, step) => {
+        const fraction = step / steps
+        const endOpacity = endpointOpacity(fraction)
+        const along = reach * fraction
+        const tipExpansion =
+          1 +
+          0.22 *
+            arrivalProgress *
+            Phaser.Math.Clamp((fraction - 0.55) / 0.45, 0, 1)
+        const tipSoftening =
+          1 -
+          0.16 *
+            Phaser.Math.Easing.Sine.InOut(
+              Phaser.Math.Clamp((fraction - 0.72) / 0.28, 0, 1)
+            )
+        const taper =
+          (0.4 + Math.sin(fraction * Math.PI) * 0.6) *
+          tipExpansion *
+          tipSoftening
+        const drift =
+          Math.sin(fraction * 3 * Math.PI - time * 0.009 + index * 2.1) * 4 +
+          Math.sin(fraction * 5 * Math.PI + time * 0.006 + index) * 1.5
+        return new Phaser.Math.Vector2(
+          start.x + directionX * along + normalX * drift * taper * endOpacity,
+          start.y + directionY * along + normalY * drift * taper * endOpacity
+        )
+      })
+      const width = 1.1 + (index % 2) * 0.4
+      for (let step = 0; step < endpointFadeSteps; step++) {
+        graphics.lineStyle(
+          width,
+          highlightColor,
+          fade *
+            0.32 *
+            smoothstep((step + 0.5) / endpointFadeSteps) *
+            opacityScale
+        )
+        graphics.lineBetween(
+          points[step].x,
+          points[step].y,
+          points[step + 1].x,
+          points[step + 1].y
+        )
+      }
+      const middlePoints = points.slice(
+        endpointFadeSteps,
+        steps - endpointFadeSteps + 1
+      )
+      if (middlePoints.length > 1) {
+        graphics.lineStyle(width, highlightColor, fade * 0.32 * opacityScale)
+        graphics.strokePoints(middlePoints, false)
+      }
+      for (let step = 0; step < endpointFadeSteps; step++) {
+        const segment = steps - endpointFadeSteps + step
+        graphics.lineStyle(
+          width,
+          highlightColor,
+          fade *
+            0.32 *
+            smoothstep(1 - (step + 0.5) / endpointFadeSteps) *
+            opacityScale
+        )
+        graphics.lineBetween(
+          points[segment].x,
+          points[segment].y,
+          points[segment + 1].x,
+          points[segment + 1].y
+        )
+      }
+    }
+  }
+
+  return { reach, directionX, directionY, fade, endpointOpacity }
+}
+
 /** Draws one half of GLACIATE's caster orbit around a world-space anchor. */
 export function drawGlaciateCasterWind(
   graphics: GameObjects.Graphics,
