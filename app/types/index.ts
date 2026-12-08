@@ -1,21 +1,20 @@
 import type { ArraySchema, MapSchema, SetSchema } from "@colyseus/schema"
-import type { Board } from "../core/board"
+import type { AtlasNodeId } from "../config/game/atlas"
 import type Dps from "../core/dps"
 import type { Effect as EffectClass } from "../core/effects/effect"
-import type { EvolutionRule } from "../core/evolution-rules"
+import type { PokemonEntity } from "../core/pokemon-entity"
 import type Count from "../models/colyseus-models/count"
 import type ExperienceManager from "../models/colyseus-models/experience-manager"
 import type { IPokemonRecord } from "../models/colyseus-models/game-record"
 import type HistoryItem from "../models/colyseus-models/history-item"
-import type Player from "../models/colyseus-models/player"
 import type { PlayerChoice } from "../models/colyseus-models/player-choice"
 import type { Pokemon } from "../models/colyseus-models/pokemon"
 import type { PokemonCustoms } from "../models/colyseus-models/pokemon-customs"
 import type Status from "../models/colyseus-models/status"
 import type Synergies from "../models/colyseus-models/synergies"
 import type { Effects } from "../models/effects"
-import type GameRoom from "../rooms/game-room"
 import type { AttackSprite } from "./Animation"
+import type { EvolutionRule } from "./EvolutionRules"
 import type { Ability } from "./enum/Ability"
 import type { DungeonPMDO } from "./enum/Dungeon"
 import type { BoardEffect, EffectEnum } from "./enum/Effect"
@@ -27,19 +26,21 @@ import type {
   Orientation,
   PokemonActionState,
   Rarity,
-  Stat,
   Team
 } from "./enum/Game"
 import type { Item } from "./enum/Item"
 import type { Passive } from "./enum/Passive"
-import type { Pkm } from "./enum/Pokemon"
+import type { Pkm, PkmProposition } from "./enum/Pokemon"
 import type { Synergy } from "./enum/Synergy"
+import type { Title } from "./enum/Title"
+import type { TradeStatus } from "./enum/TradeStatus"
 import type { Weather } from "./enum/Weather"
 import type { GameStats } from "./interfaces/GameStats"
 
 export * from "./enum/Emotion"
 export * from "./enum/FlowerPot"
 export * from "./enum/Item"
+export * from "./enum/Title"
 
 export const CDN_URL =
   "https://raw.githubusercontent.com/keldaanCommunity/SpriteCollab/master"
@@ -63,6 +64,7 @@ export enum Transfer {
   DRAG_DROP_ITEM = "DRAG_DROP_ITEM",
   SWITCH_BENCH_AND_BOARD = "SWITCH_BENCH_AND_BOARD",
   SELL_POKEMON = "SELL_POKEMON",
+  USE_ITEM = "USE_ITEM",
   REMOVE_FROM_SHOP = "REMOVE_FROM_SHOP",
   NEW_MESSAGE = "NEW_MESSAGE",
   CHANGE_NAME = "CHANGE_NAME",
@@ -89,7 +91,7 @@ export enum Transfer {
   DRAG_DROP_CANCEL = "DRAG_DROP_CANCEL",
   SHOW_EMOTE = "SHOW_EMOTE",
   FINAL_RANK = "FINAL_RANK",
-  SEARCH_BY_ID = "SEARCH_BY_ID",
+  DOUBLE_UP_REINFORCEMENT_SENT = "DOUBLE_UP_REINFORCEMENT_SENT",
   SET_TITLE = "SET_TITLE",
   REMOVE_MESSAGE = "REMOVE_MESSAGE",
   NEW_TOURNAMENT = "NEW_TOURNAMENT",
@@ -100,6 +102,7 @@ export enum Transfer {
   SET_ROLE = "SET_ROLE",
   GIVE_TITLE = "GIVE_TITLE",
   CHOICE = "CHOICE",
+  ATLAS_NODE = "ATLAS_NODE",
   KICK = "KICK",
   DELETE_ROOM = "DELETE_ROOM",
   BAN = "BAN",
@@ -125,16 +128,20 @@ export enum Transfer {
   SIMULATION_STOP = "SIMULATION_STOP",
   ABILITY = "ABILITY",
   SELECT_LANGUAGE = "SELECT_LANGUAGE",
+  SELECT_PAL = "SELECT_PAL",
   USER_PROFILE = "USER_PROFILE",
   PICK_BERRY = "PICK_BERRY",
   PRELOAD_MAPS = "PRELOAD_MAPS",
   NPC_DIALOG = "NPC_DIALOG",
   DELETE_ACCOUNT = "DELETE_ACCOUNT",
-  HEAP_SNAPSHOT = "HEAP_SNAPSHOT",
+  MAINTENANCE = "MAINTENANCE",
   RECONNECT_PROMPT = "RECONNECT_PROMPT",
   OVERWRITE_BOARD = "OVERWRITE_BOARD",
   NOTIFICATIONS = "NOTIFICATIONS",
-  NOTIFICATION_SEEN = "NOTIFICATION_SEEN"
+  NOTIFICATION_SEEN = "NOTIFICATION_SEEN",
+  DEV = "DEV",
+  SELECT_PARTNER = "SELECT_PARTNER",
+  TRADE_ACCEPT = "TRADE_ACCEPT"
 }
 
 export enum ReadWriteMode {
@@ -197,6 +204,7 @@ export interface ISimplePlayer {
 
 export interface IAfterGamePlayer extends ISimplePlayer {
   gameStats: GameStats
+  newElo?: number
 }
 
 export interface IGameHistorySimplePlayer extends ISimplePlayer {
@@ -255,6 +263,9 @@ export interface IPlayer {
   shopFreeRolls: number
   streak: number
   interest: number
+  doubleUpPartnerId: string
+  doubleUpTeamId: string
+  tradeStatus: TradeStatus
   opponentId: string
   opponentName: string
   opponentAvatar: string
@@ -296,6 +307,7 @@ export interface IPlayer {
   titles: Set<Title>
   regions: DungeonPMDO[]
   gameStats: GameStats
+  groundHoles: number[]
 }
 
 export interface IPokemon {
@@ -353,22 +365,24 @@ export interface IExperienceManager {
   maxLevel: number
 }
 
+export interface IAtlasManager {
+  emera: number
+  unlockedNodes: SetSchema<AtlasNodeId>
+  legendaries: ArraySchema<PkmProposition | "">
+  symbols: ArraySchema<Synergy>
+}
+
 export interface ISimulation {
-  room: GameRoom
-  board: Board
   id: string
-  weather: Weather
-  bluePlayer: IPlayer | undefined
-  redPlayer: IPlayer | undefined
-  blueEffects: Set<EffectEnum>
-  redEffects: Set<EffectEnum>
-  blueTeam: MapSchema<IPokemonEntity>
-  redTeam: MapSchema<IPokemonEntity>
-  blueDpsMeter: MapSchema<Dps>
-  redDpsMeter: MapSchema<Dps>
   bluePlayerId: string
   redPlayerId: string
-  broadcastToSpectators(transfer: Transfer, data: any): void
+  blueTeam: MapSchema<PokemonEntity>
+  redTeam: MapSchema<PokemonEntity>
+  blueDpsMeter: MapSchema<Dps>
+  redDpsMeter: MapSchema<Dps>
+  started: boolean
+  weather: Weather
+  winnerId: string
 }
 
 export interface ISimulationCommand {
@@ -404,100 +418,6 @@ export interface IDps {
 export interface IPokemonEntity {
   simulation: ISimulation
   refToBoardPokemon: IPokemon
-  get player(): IPlayer | undefined
-  broadcastAbility(options: any): void
-  applyStat(stat: Stat, value: number): void
-  addAbilityPower(
-    value: number,
-    caster: IPokemonEntity | "environment",
-    apBoost: number,
-    crit: boolean,
-    permanent?: boolean
-  ): void
-  addLuck(
-    value: number,
-    caster: IPokemonEntity | "environment",
-    apBoost: number,
-    crit: boolean,
-    permanent?: boolean
-  ): void
-  addPP(
-    value: number,
-    caster: IPokemonEntity,
-    apBoost: number,
-    crit: boolean
-  ): void
-  addAttack(
-    value: number,
-    caster: IPokemonEntity | "environment",
-    apBoost: number,
-    crit: boolean,
-    permanent?: boolean
-  ): void
-  addSpeed(
-    value: number,
-    caster: IPokemonEntity | "environment",
-    apBoost: number,
-    crit: boolean,
-    permanent?: boolean
-  ): void
-  addMaxHP(
-    value: number,
-    caster: IPokemonEntity,
-    apBoost: number,
-    crit: boolean,
-    permanent?: boolean
-  ): void
-  addShield(
-    value: number,
-    caster: IPokemonEntity,
-    apBoost: number,
-    crit: boolean
-  ): void
-  addDefense(
-    value: number,
-    caster: IPokemonEntity | "environment",
-    apBoost: number,
-    crit: boolean,
-    permanent?: boolean
-  ): void
-  addSpecialDefense(
-    value: number,
-    caster: IPokemonEntity | "environment",
-    apBoost: number,
-    crit: boolean,
-    permanent?: boolean
-  ): void
-  addCritChance(
-    value: number,
-    caster: IPokemonEntity | "environment",
-    apBoost: number,
-    crit: boolean
-  ): void
-  addCritPower(
-    value: number,
-    caster: IPokemonEntity | "environment",
-    apBoost: number,
-    crit: boolean
-  ): void
-  addDodgeChance(
-    value: number,
-    caster: IPokemonEntity | "environment",
-    apBoost: number,
-    crit: boolean
-  ): void
-  addItem(item: Item, permanent?: boolean): void
-  removeItem(item: Item, permanent?: boolean): void
-  update(dt: number, board: Board, player: Player | undefined): void
-  skydiveTo(x: number, y: number, board: Board): void
-  toIdleState(): void
-  toMovingState(): void
-  isTargettableBy(
-    attacker: IPokemonEntity,
-    targetEnemies?: boolean,
-    targetAllies?: boolean
-  ): boolean
-  setTarget(target: IPokemonEntity | null): void
   physicalDamage: number
   specialDamage: number
   trueDamage: number
@@ -562,6 +482,7 @@ export interface IStatus {
   poisonStacks: number
   freeze: boolean
   protect: boolean
+  flyawayDodge: boolean
   sleep: boolean
   confusion: boolean
   wound: boolean
@@ -573,7 +494,7 @@ export interface IStatus {
   possessed: boolean
   blinded: boolean
   armorReduction: boolean
-  runeProtect: boolean
+  safeguard: boolean
   electricField: boolean
   psychicField: boolean
   grassField: boolean
@@ -636,104 +557,6 @@ export interface ISuggestionUser {
   banned?: boolean
 }
 
-export enum Title {
-  NOVICE = "NOVICE",
-  ROOKIE = "ROOKIE",
-  AMATEUR = "AMATEUR",
-  VETERAN = "VETERAN",
-  PRO = "PRO",
-  EXPERT = "EXPERT",
-  ELITE = "ELITE",
-  MASTER = "MASTER",
-  GRAND_MASTER = "GRAND_MASTER",
-  BIRD_KEEPER = "BIRD_KEEPER",
-  BLACK_BELT = "BLACK_BELT",
-  BUG_MANIAC = "BUG_MANIAC",
-  CUTE_MANIAC = "CUTE_MANIAC",
-  DELINQUENT = "DELINQUENT",
-  DRAGON_TAMER = "DRAGON_TAMER",
-  FIREFIGHTER = "FIREFIGHTER",
-  TEAM_ROCKET_GRUNT = "TEAM_ROCKET_GRUNT",
-  HIKER = "HIKER",
-  LONE_WOLF = "LONE_WOLF",
-  KINDLER = "KINDLER",
-  GARDENER = "GARDENER",
-  MUSEUM_DIRECTOR = "MUSEUM_DIRECTOR",
-  ENGINEER = "ENGINEER",
-  TELEKINESIST = "TELEKINESIST",
-  ELECTRICIAN = "ELECTRICIAN",
-  GEOLOGIST = "GEOLOGIST",
-  MYTH_TRAINER = "MYTH_TRAINER",
-  SURFER = "SURFER",
-  POKEMON_RANGER = "POKEMON_RANGER",
-  CAMPER = "CAMPER",
-  RIVAL = "RIVAL",
-  SKIER = "SKIER",
-  POKEFAN = "POKEFAN",
-  HEX_MANIAC = "HEX_MANIAC",
-  MUSICIAN = "MUSICIAN",
-  BABYSITTER = "BABYSITTER",
-  ALCHEMIST = "ALCHEMIST",
-  BERSERKER = "BERSERKER",
-  BLOB = "BLOB",
-  CHEF = "CHEF",
-  HARLEQUIN = "HARLEQUIN",
-  TACTICIAN = "TACTICIAN",
-  STRATEGIST = "STRATEGIST",
-  NURSE = "NURSE",
-  GARDIAN = "GARDIAN",
-  COLLECTOR = "COLLECTOR",
-  DUKE = "DUKE",
-  DUCHESS = "DUCHESS",
-  CHAMPION = "CHAMPION",
-  ELITE_FOUR_MEMBER = "ELITE_FOUR_MEMBER",
-  GYM_LEADER = "GYM_LEADER",
-  GYM_CHALLENGER = "GYM_CHALLENGER",
-  GYM_TRAINER = "GYM_TRAINER",
-  ACE_TRAINER = "ACE_TRAINER",
-  TYRANT = "TYRANT",
-  SURVIVOR = "SURVIVOR",
-  GAMBLER = "GAMBLER",
-  NATURAL = "NATURAL",
-  BOT_BUILDER = "BOT_BUILDER",
-  SHINY_SEEKER = "SHINY_SEEKER",
-  ARCHEOLOGIST = "ARCHEOLOGIST",
-  PRIMAL = "PRIMAL",
-  DENTIST = "DENTIST",
-  FISHERMAN = "FISHERMAN",
-  MOLE = "MOLE",
-  BLOSSOMED = "BLOSSOMED",
-  SIREN = "SIREN",
-  FEARSOME = "FEARSOME",
-  GOLDEN = "GOLDEN",
-  LUCKY = "LUCKY",
-  GIANT = "GIANT",
-  DECURION = "DECURION",
-  LEGEND = "LEGEND",
-  CHOSEN_ONE = "CHOSEN_ONE",
-  ANNIHILATOR = "ANNIHILATOR",
-  VANQUISHER = "VANQUISHER",
-  OUTSIDER = "OUTSIDER",
-  GLUTTON = "GLUTTON",
-  PICNICKER = "PICNICKER",
-  STARGAZER = "STARGAZER",
-  BLOODY = "BLOODY",
-  ETERNAL = "ETERNAL",
-  RUNNER = "RUNNER",
-  FINISHER = "FINISHER",
-  VICTORIOUS = "VICTORIOUS",
-  AQUARIOPHILE = "AQUARIOPHILE",
-  POFFIN_MASTER = "POFFIN_MASTER",
-  TOP_GUN = "TOP_GUN",
-  SCOUT = "SCOUT",
-  RESCUE_TEAM_MEMBER = "RESCUE_TEAM_MEMBER",
-  EXPLORER = "EXPLORER",
-  POSTMAN = "POSTMAN",
-  SURVEY_CORPS = "SURVEY_CORPS",
-  GUILDMASTER = "GUILDMASTER",
-  LEGIONNAIRE = "LEGIONNAIRE"
-}
-
 export interface IBoardEvent {
   simulationId: string
   effect: BoardEffect
@@ -750,4 +573,4 @@ export interface IAttackEvent {
   delay: number
 }
 
-export { AttackSprite }
+export type { AttackSprite }

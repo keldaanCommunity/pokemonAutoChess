@@ -16,9 +16,10 @@ import { getFreeSpaceOnBench } from "../../../../utils/board"
 import { clamp } from "../../../../utils/number"
 import { chance } from "../../../../utils/random"
 import { DEPTH } from "../depths"
+import { isReplayRoom } from "../replay-room-id"
 import type GameScene from "../scenes/game-scene"
-import PokemonSprite from "./pokemon"
-import PokemonSpecial from "./pokemon-special"
+import PokemonNPC from "./pokemon-npc"
+import PokemonSprite from "./pokemon-sprite"
 
 const DEFAULT_WANDERER_SPEED = 0.25
 
@@ -30,6 +31,7 @@ List of wanderers:
 
 export default class WanderersManager {
   scene: GameScene
+  wandererSpritesById: Map<string, PokemonSprite> = new Map()
 
   constructor(scene: GameScene) {
     this.scene = scene
@@ -50,6 +52,10 @@ export default class WanderersManager {
     } else if (wanderer.type === WandererType.OUTLAW) {
       this.addOutlawWanderer(wanderer)
     }
+  }
+
+  removeWanderer(wanderer: Wanderer) {
+    this.wandererSpritesById.get(wanderer.id)?.destroy()
   }
 
   addWanderingUnown(wanderer: Wanderer) {
@@ -119,7 +125,7 @@ export default class WanderersManager {
   }
 
   addDialogWanderer(wanderer: Wanderer) {
-    const sprite = new PokemonSpecial({
+    const sprite = new PokemonNPC({
       scene: this.scene,
       x: -100,
       y: 350,
@@ -136,9 +142,10 @@ export default class WanderersManager {
           sprite.closeDetail()
         } else {
           sprite.openDetail()
-          setTimeout(() => {
+          // scene-clocked so a still-pending fuse dies with the scene (a replay seek restarts it)
+          this.scene.time.delayedCall(3000, () => {
             sprite.closeDetail()
-          }, 3000)
+          })
         }
         return false
       }
@@ -146,28 +153,49 @@ export default class WanderersManager {
 
     if (wanderer.pkm === Pkm.XATU && wanderer.data && this.scene.board) {
       const { chest, chestGroup } = this.scene.board.addChest(590, 450)
-      setTimeout(() => {
+      this.scene.time.delayedCall(5000, () => {
         this.scene.board?.openChest(
           chestGroup,
           chest,
           wanderer.data.split(";") as Item[]
         )
-      }, 5000)
-      setTimeout(() => {
+      })
+      this.scene.time.delayedCall(8000, () => {
         chestGroup.destroy(true, true)
-      }, 8000)
+      })
+    }
+
+    if (
+      wanderer.pkm === Pkm.KECLEON_PURPLE &&
+      wanderer.data &&
+      this.scene.board
+    ) {
+      const group = this.scene.add.group()
+      this.scene.time.delayedCall(5000, () => {
+        sprite.emoteAnimation()
+        this.scene.board?.showRewards(
+          group,
+          wanderer.data.split(";") as Item[],
+          sprite.x,
+          sprite.y,
+          DEPTH.ITEM_FOUND
+        )
+      })
+      this.scene.time.delayedCall(8000, () => {
+        group.destroy(true, true)
+      })
     }
 
     if (wanderer.pkm === Pkm.LAPRAS) {
-      setTimeout(() => {
+      this.scene.time.delayedCall(9000, () => {
         sprite.moveManager.setSpeed(350)
         sprite.moveManager.moveTo(15 * 48, -100)
         this.scene.cameras.main.fadeOut(1000, 0, 0, 0)
-        setTimeout(() => {
+        this.scene.time.delayedCall(1200, () => {
           this.scene.cameras.main.fadeIn(1000, 0, 0, 0)
           sprite.destroy()
-        }, 1200)
-      }, 9000)
+        })
+      })
     }
   }
 
@@ -207,12 +235,14 @@ export default class WanderersManager {
         wanderer.type === WandererType.DIALOG ||
         wanderer.type === WandererType.UNOWN_SPELL
           ? 500
-          : 300 + Math.round(Math.random() * 200)
+          : 200 + Math.round(Math.random() * 300)
       duration = 4000
     }
 
     if (wanderer.behavior === WandererBehavior.RUN_THROUGH) {
       endY = 100 + Math.round(Math.random() * 500)
+    } else if (wanderer.type === WandererType.CATCHABLE) {
+      endY = 300 + Math.round(Math.random() * 200)
     }
 
     const sprite =
@@ -288,13 +318,19 @@ export default class WanderersManager {
     tweens.push(tween)
 
     sprite.draggable = false
-    sprite.sprite.setInteractive()
-    sprite.sprite.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-      if (caught || !onClick) return
-      caught = onClick(wanderer, sprite, pointer)
-      if (caught) tweens.forEach((tween) => tween.destroy())
-    })
 
+    const isReplay = isReplayRoom(this.scene.room)
+    if (!isReplay) {
+      sprite.sprite.setInteractive()
+      sprite.sprite.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+        if (caught || !onClick) return
+        caught = onClick(wanderer, sprite, pointer)
+        if (caught) tweens.forEach((tween) => tween.destroy())
+      })
+    }
+
+    this.wandererSpritesById.set(wanderer.id, sprite)
+    sprite.once("destroy", () => this.wandererSpritesById.delete(wanderer.id))
     return sprite
   }
 
@@ -387,6 +423,12 @@ function getDialogsBySpecialWanderer(wanderer: Wanderer): {
   if (wanderer.pkm === Pkm.LAPRAS) {
     return {
       dialog: t("npc_dialog.lapras")
+    }
+  }
+  if (wanderer.pkm === Pkm.KECLEON_PURPLE) {
+    return {
+      dialog: t("npc_dialog.kecleon_preview"),
+      dialogTitle: t("npc_dialog.kecleon")
     }
   }
   return {}

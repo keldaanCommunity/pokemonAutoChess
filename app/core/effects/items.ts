@@ -1,20 +1,58 @@
+import { SetSchema } from "@colyseus/schema"
 import { ARMOR_FACTOR, RegionDetails } from "../../config"
-import { getSynergyStep } from "../../models/colyseus-models/synergies"
+import { STAGE_ATLAS_UNLOCKED } from "../../config/game/atlas"
+import { DishByPkm } from "../../config/game/dishes"
+import { StatusConfigs } from "../../config/game/statuses"
+import {
+  GOURMET_COOK_DEFAULT_DURATION,
+  NB_DISHES_PER_GOURMET_SYNERGY
+} from "../../config/game/synergies"
+import type { TreasureBoxReward } from "../../config/game/town-encounters"
+import type Player from "../../models/colyseus-models/player"
+import { PlayerChoice } from "../../models/colyseus-models/player-choice"
+import {
+  type Pokemon,
+  PokemonClasses
+} from "../../models/colyseus-models/pokemon"
 import PokemonFactory from "../../models/pokemon-factory"
+import { getPokemonData } from "../../models/precomputed/precomputed-pokemon-data"
 import { PVEStages } from "../../models/pve-stages"
-import { Title, Transfer } from "../../types"
+import type GameRoom from "../../rooms/game-room"
+import {
+  FossilStones,
+  ItemComponentsNoScarf,
+  MemoryDiscsBySynergy,
+  SynergyByTeraShards,
+  TeraShards,
+  Title,
+  TMPerAbility,
+  Transfer
+} from "../../types"
+import {
+  type EvolutionContext,
+  EvolutionType,
+  type MegaEvolutionRule
+} from "../../types/EvolutionRules"
 import { Ability } from "../../types/enum/Ability"
 import { DungeonPMDO } from "../../types/enum/Dungeon"
 import { EffectEnum } from "../../types/enum/Effect"
-import { AttackType, PokemonActionState, Team } from "../../types/enum/Game"
+import {
+  AttackType,
+  GamePhaseState,
+  Orientation,
+  PokemonActionState,
+  Team
+} from "../../types/enum/Game"
 import {
   AbilityPerTM,
+  CraftableNoStonesOrScarves,
   type Dish,
   DishesGoingToInventory,
   type FishingRod,
   Flavors,
   HerbaMysticas,
   Item,
+  ItemComponents,
   ItemRecipe,
   MemoryDiscs,
   NonSpecialBerries,
@@ -23,32 +61,39 @@ import {
   Sweets,
   SynergyGivenByItem,
   SynergyStones,
-  TMs
+  type TeraShard,
+  TMs,
+  ZCrystalsBySynergy
 } from "../../types/enum/Item"
 import { Passive } from "../../types/enum/Passive"
 import { NonPkm, Pkm, PkmFamily } from "../../types/enum/Pokemon"
 import { Synergy } from "../../types/enum/Synergy"
 import { WandererBehavior, WandererType } from "../../types/enum/Wanderer"
-import { isIn, removeInArray } from "../../utils/array"
+import { isIn, removeFromArray } from "../../utils/array"
 import { getFreeSpaceOnBench, isOnBench } from "../../utils/board"
-import { distanceC } from "../../utils/distance"
-import { max, min } from "../../utils/number"
+import { distanceC, distanceM } from "../../utils/distance"
+import { clamp, max, min } from "../../utils/number"
 import {
   chance,
   pickNRandomIn,
   pickRandomIn,
+  randomBetween,
   randomWeighted
 } from "../../utils/random"
 import { schemaValues } from "../../utils/schemas"
 import { AbilityStrategies } from "../abilities/abilities"
-import { DishByPkm } from "../dishes"
-import { ConditionBasedEvolutionRule } from "../evolution-rules"
+import { type Cell, effectInOrientation } from "../board"
+import { EvolutionManager } from "../evolution-logic/evolution-manager"
+import {
+  isMegaPokemon,
+  MegaEvolutionHandler
+} from "../evolution-logic/mega-evolution"
 import { FlowerPotMons } from "../flower-pots"
 import type { PokemonEntity } from "../pokemon-entity"
 import { DelayedCommand } from "../simulation-command"
-import { getUnitScore } from "../unit-score";
+import { getSynergyTier } from "../synergies"
+import { getUnitScore } from "../unit-score"
 import {
-  BeforeAttackEffect,
   type Effect,
   OnAbilityCastEffect,
   OnAttackEffect,
@@ -60,15 +105,82 @@ import {
   OnHitEffect,
   OnItemDroppedEffect,
   OnItemGainedEffect,
-  OnItemRemovedEffect,
+  OnItemLostInCombatEffect,
+  OnItemUnequippedEffect,
   OnKillEffect,
   OnMoveEffect,
-  OnResurrectEffect,
+  OnResurrectingEffect,
   OnShieldDepletedEffect,
+  OnShieldGainedEffect,
   OnSimulationStartEffect,
   OnStageStartEffect,
   PeriodicEffect
 } from "./effect"
+
+export function equipItem(pokemon: Pokemon, item: Item, player: Player) {
+  equipItems(pokemon, [item], player)
+}
+
+export function equipItems(pokemon: Pokemon, items: Item[], player: Player) {
+  if (pokemon.canHoldItems === false) return
+  for (const item of items) {
+    pokemon.items.add(item)
+  }
+  player.updateSynergies()
+}
+
+export function unequipItem(pokemon: Pokemon, item: Item, player: Player) {
+  unequipItems(pokemon, [item], player)
+}
+
+export function unequipItems(pokemon: Pokemon, items: Item[], player: Player) {
+  /* onItemUnequipped effects need to be called after removing all items in case they trigger transformations (Pikachu Surfer, etc.)
+     in order:
+     1) remove items from the pokemon
+     2) check if any synergy should be removed
+     3) call onItemUnequipped effects for each item removed
+    */
+  for (const item of items) {
+    pokemon.items.delete(item)
+  }
+
+  const nativeTypes = new PokemonClasses[pokemon.name](pokemon.name).types
+  for (const item of items) {
+    const synergyRemoved = SynergyGivenByItem[item]
+    const otherSynergyItemsHeld = schemaValues(pokemon.items).filter(
+      (i) => SynergyGivenByItem[i] === synergyRemoved
+    )
+
+    if (synergyRemoved && otherSynergyItemsHeld.length === 0) {
+      if (nativeTypes.has(synergyRemoved) === false) {
+        pokemon.types.delete(synergyRemoved)
+      }
+      if (synergyRemoved === Synergy.STELLAR) {
+        pokemon.types.delete(synergyRemoved)
+        // give back native types removed by Stellar
+        pokemon.types = new SetSchema([
+          ...nativeTypes,
+          ...schemaValues(pokemon.types)
+        ])
+      }
+      if (pokemon.passive === Passive.RKS_SYSTEM) {
+        const memory = MemoryDiscsBySynergy[synergyRemoved]
+        if (player.items.includes(memory) === false && memory) {
+          player.items.push(memory)
+        }
+      }
+    }
+  }
+
+  for (const item of items) {
+    const itemEffects =
+      ItemEffects[item]?.filter((p) => p instanceof OnItemUnequippedEffect) ??
+      []
+    itemEffects.forEach((effect) => {
+      effect.apply({ pokemon, player, item })
+    })
+  }
+}
 
 export const blueOrbOnAttackEffect = new OnAttackEffect(
   ({ pokemon, target, board }) => {
@@ -127,7 +239,7 @@ export const loadedDiceOnAttackEffect = new OnAttackEffect(
     if (totalDamage > 0 && target && chance(0.5, pokemon)) {
       const cells = board.getAdjacentCells(target.positionX, target.positionY)
       const candidateTargets = cells
-        .filter((cell) => cell.value && pokemon.team != cell.value.team)
+        .filter((cell) => cell.value && pokemon.team !== cell.value.team)
         .map((cell) => cell.value!)
       candidateTargets.sort((a, b) => a.hp - b.hp) // target lowest life first
 
@@ -162,8 +274,10 @@ export const loadedDiceOnAttackEffect = new OnAttackEffect(
             secondHitTarget.items.has(Item.POWER_LENS) &&
             !pokemon.items.has(Item.PROTECTIVE_PADS)
           ) {
+            const armorFactor =
+              1 - StatusConfigs.ARMOR_BREAK.effectivenessReductionPercent / 100
             const speDef = secondHitTarget.status.armorReduction
-              ? Math.round(secondHitTarget.speDef / 2)
+              ? Math.round(secondHitTarget.speDef * armorFactor)
               : secondHitTarget.speDef
             const damageAfterReduction =
               secondHitSpecialDamage / (1 + ARMOR_FACTOR * speDef)
@@ -206,10 +320,45 @@ export const loadedDiceOnAttackEffect = new OnAttackEffect(
           targetX: secondHitTarget.positionX,
           targetY: secondHitTarget.positionY
         })
+
+        if (pokemon.items.has(Item.RAZOR_FANG)) {
+          secondHitTarget.status.triggerArmorReduction(2000, secondHitTarget)
+        }
       }
     }
   }
 )
+
+export const pokemonomiconOnDamageEffect = new OnDamageDealtEffect(
+  ({ attackType, target, pokemon }) => {
+    if (attackType === AttackType.SPECIAL) {
+      target.status.triggerBurn(3000, target, pokemon)
+      target.addSpecialDefense(-1, pokemon, 0, false)
+    }
+  }
+)
+
+const redBuffOnHitEffect = new OnHitEffect(({ target, attacker }) =>
+  target.status.triggerBurn(3000, target, attacker)
+)
+
+const goldBuffOnKillEffect = new OnKillEffect(({ attacker }) => {
+  if (attacker.player) {
+    attacker.player.addMoney(1, true, attacker)
+    attacker.count.moneyCount += 1
+  }
+})
+
+const greenBuffHealEffect = new OnDamageDealtEffect(
+  ({ pokemon, damage, target }) => {
+    if (target.id === pokemon.id) return // prevent healing from self-inflicted damage (e.g. Flame Orb)
+    pokemon.handleHeal(Math.ceil(0.2 * damage), pokemon, 0, false)
+  }
+)
+
+const blueBuffOnAttackEffect = new OnAttackEffect(({ pokemon }) => {
+  pokemon.addPP(5, pokemon, 0, false)
+})
 
 export class SoulDewEffect extends PeriodicEffect {
   constructor() {
@@ -271,30 +420,99 @@ export class GreenOrbEffect extends PeriodicEffect {
   }
 }
 
+export class ProgressDeviceEffect extends PeriodicEffect {
+  savedHP: number = 0
+  stacks: number = 0
+  constructor() {
+    super(
+      (pokemon) => {
+        if (this.savedHP === 0) {
+          this.savedHP = pokemon.hp
+        } else if (this.stacks < 5) {
+          this.stacks++
+          const hpDiff = this.savedHP - pokemon.hp
+          if (hpDiff > 0) {
+            pokemon.broadcastAbility({ skill: "EVOLUTION" })
+            pokemon.handleHeal(hpDiff, pokemon, 0, false)
+          }
+        }
+      },
+      Item.PROGRESS_DEVICE,
+      5000,
+      true
+    )
+  }
+}
+
 export class RunningShoesOnMoveEffect extends OnMoveEffect {
   stacks = 0
 
   constructor() {
-    super((pkm) => {
-      pkm.addSpeed(5, pkm, 0, false)
+    super(({ pokemon }) => {
+      pokemon.addSpeed(5, pokemon, 0, false)
       this.stacks += 1
     })
   }
 }
 
-const smokeBallEffect = new OnDamageReceivedEffect(({ pokemon, board }) => {
-  if (pokemon.hp > 0 && pokemon.hp < 0.4 * pokemon.maxHP) {
-    const cells = board.getAdjacentCells(pokemon.positionX, pokemon.positionY)
-    cells.forEach((cell) => {
-      if (cell.value && cell.value.team !== pokemon.team) {
-        cell.value.status.triggerParalysis(4000, cell.value, pokemon)
-        cell.value.status.triggerBlinded(4000, cell.value)
-      }
-    })
-    pokemon.broadcastAbility({ skill: "SMOKE_BALL" })
-    pokemon.removeItem(Item.SMOKE_BALL)
-    pokemon.addShield(50, pokemon, 0, false)
+const smokeBallEffect = ({ pokemon, board }) => {
+  const cells = board.getAdjacentCells(pokemon.positionX, pokemon.positionY)
+  cells.forEach((cell) => {
+    if (cell.value && cell.value.team !== pokemon.team) {
+      cell.value.status.triggerParalysis(4000, cell.value, pokemon)
+      cell.value.status.triggerBlinded(4000, cell.value, pokemon)
+    }
+  })
+  pokemon.broadcastAbility({ skill: "SMOKE_BALL" })
+  pokemon.removeItem(Item.SMOKE_BALL)
+  if (pokemon.hp > 0) {
+    pokemon.addShield(70, pokemon, 0, false)
     pokemon.flyAway(board, false, false)
+  }
+}
+
+const ejectButtonEffect = new OnDamageReceivedEffect(({ pokemon, board }) => {
+  if (pokemon.hp > 0 && pokemon.hp < 0.3 * pokemon.maxHP) {
+    const destination = board.getFarthestTargetCoordinateAvailablePlace(pokemon)
+    if (destination) {
+      pokemon.broadcastAbility({
+        skill: Ability.ULTRA_THRUSTERS,
+        orientation: Orientation.UP
+      })
+      pokemon.removeItem(Item.EJECT_BUTTON)
+      pokemon.status.triggerProtect(2000)
+      pokemon.broadcastAbility({
+        skill: "FLYING_TAKEOFF",
+        targetX: destination.target.positionX,
+        targetY: destination.target.positionY
+      })
+      pokemon.skydiveTo(destination.x, destination.y, board)
+      pokemon.commands.push(
+        new DelayedCommand(() => {
+          pokemon.broadcastAbility({
+            skill: "FLYING_SKYDIVE",
+            positionX: destination.x,
+            positionY: destination.y,
+            targetX: destination.target.positionX,
+            targetY: destination.target.positionY
+          })
+        }, 500)
+      )
+
+      pokemon.commands.push(
+        new DelayedCommand(() => {
+          if (destination.target && destination.target.hp > 0) {
+            destination.target.handleSpecialDamage(
+              100,
+              board,
+              AttackType.SPECIAL,
+              pokemon,
+              false
+            )
+          }
+        }, 1000)
+      )
+    }
   }
 })
 
@@ -317,16 +535,16 @@ const ogerponMaskEffect = new OnItemDroppedEffect(
       }
 
       if (item === Item.TEAL_MASK) {
-        pokemon.items.add(Item.TEAL_MASK)
+        equipItem(pokemon, Item.TEAL_MASK, player)
         player.transformPokemon(pokemon, Pkm.OGERPON_TEAL_MASK)
       } else if (item === Item.WELLSPRING_MASK) {
-        pokemon.items.add(Item.WELLSPRING_MASK)
+        equipItem(pokemon, Item.WELLSPRING_MASK, player)
         player.transformPokemon(pokemon, Pkm.OGERPON_WELLSPRING_MASK)
       } else if (item === Item.HEARTHFLAME_MASK) {
-        pokemon.items.add(Item.HEARTHFLAME_MASK)
+        equipItem(pokemon, Item.HEARTHFLAME_MASK, player)
         player.transformPokemon(pokemon, Pkm.OGERPON_HEARTHFLAME_MASK)
       } else if (item === Item.CORNERSTONE_MASK) {
-        pokemon.items.add(Item.CORNERSTONE_MASK)
+        equipItem(pokemon, Item.CORNERSTONE_MASK, player)
         player.transformPokemon(pokemon, Pkm.OGERPON_CORNERSTONE_MASK)
       }
       return true
@@ -344,38 +562,54 @@ export class DojoTicketOnItemDroppedEffect extends OnItemDroppedEffect {
         Pkm.SUBSTITUTE,
         player
       )
-      pokemon.items.forEach((item) => substitute.items.add(item))
-      pokemon.removeItems(schemaValues(pokemon.items), player)
+      const items = schemaValues(pokemon.items)
+      equipItems(substitute, items, player)
+      unequipItems(pokemon, items, player)
       const pokemonLeaving =
         player.getPokemonAt(pokemon.positionX, pokemon.positionY) || pokemon // re-fetch pokemon in case it has been transformed
       substitute.id = pokemonLeaving.id
       substitute.evolution = pokemonLeaving.name
-      substitute.evolutionRule = new ConditionBasedEvolutionRule(() => false) // used only to store the original pokemon
+      substitute.evolutionRule = {
+        type: EvolutionType.STATE,
+        condition: () => false
+      } // used only to store the original pokemon
       substitute.positionX = pokemonLeaving.positionX
       substitute.positionY = pokemonLeaving.positionY
       player.board.delete(pokemonLeaving.id)
       player.board.set(substitute.id, substitute)
+      const trainingDuration = player.atlasManager.unlockedNodes.has("makuhita")
+        ? 2
+        : 3
       player.pokemonsTrainingInDojo.push({
         pokemon: pokemonLeaving,
         ticketLevel,
-        returnStage: room.state.stageLevel + ([3, 4, 5][ticketLevel - 1] ?? 5)
+        returnStage: room.state.stageLevel + trainingDuration
       })
-      removeInArray(player.items, item)
+      removeFromArray(player.items, item)
       player.updateSynergies()
       return false // prevent item from being equipped
     })
   }
 }
 
-const chefCookEffect = new OnStageStartEffect(({ pokemon, player, room }) => {
-  if (!pokemon) return
+const cookDish = ({
+  pokemon,
+  player,
+  room,
+  cookDuration
+}: {
+  pokemon: Pokemon
+  player: Player
+  room: GameRoom
+  cookDuration: number
+}) => {
   const chef = pokemon
 
-  const gourmetLevel = getSynergyStep(player.synergies, Synergy.GOURMET)
-  const nbDishes = [0, 1, 2, 2][gourmetLevel] ?? 2
   let dish = DishByPkm[chef.name]
   if (chef.items.has(Item.COOKING_POT)) {
     dish = Item.HEARTY_STEW
+  } else if (chef.types.has(Synergy.STELLAR)) {
+    dish = Item.RAINBOW_BEAN
   } else if (
     chef.name.startsWith("ARCEUS") ||
     chef.name === Pkm.KECLEON ||
@@ -391,43 +625,56 @@ const chefCookEffect = new OnStageStartEffect(({ pokemon, player, room }) => {
     }
   }
 
-  if (dish && nbDishes > 0) {
-    let dishes = Array.from({ length: nbDishes }, () => dish!)
-    if (dish === Item.BERRIES) {
-      dishes = pickNRandomIn(
-        NonSpecialBerries.filter((i) => pokemon.items.has(i) === false),
-        nbDishes
-      )
-    }
-    if (dish === Item.MUSHROOMS) {
-      dishes = Array.from(
-        { length: nbDishes },
-        () =>
-          randomWeighted({
-            [Item.TINY_MUSHROOM]: 77,
-            [Item.BIG_MUSHROOM]: 20,
-            [Item.BALM_MUSHROOM]: 3
-          }) ?? Item.TINY_MUSHROOM
-      )
-    }
-    if (dish === Item.SWEETS) {
-      dishes = pickNRandomIn(Sweets, nbDishes)
-    }
-    room.clock.setTimeout(async () => {
-      room.broadcast(Transfer.COOK, {
-        pokemonId: chef.id,
-        dishes
-      })
-      room.clock.setTimeout(() => {
+  if (dish) {
+    let t = 0
+    const cookInterval = room.clock.setInterval(() => {
+      chef.action = PokemonActionState.COOK
+      t += 500
+      if (t >= cookDuration) {
+        cookInterval.clear()
+        chef.pp = chef.maxPP
+
+        // check again the gourmet tier in case it changed during cooking
+        const gourmetTier = getSynergyTier(player.synergies, Synergy.GOURMET)
+        const nbDishes = NB_DISHES_PER_GOURMET_SYNERGY[gourmetTier] ?? 2
+        let dishes: Item[] = Array.from({ length: nbDishes }, () => dish!)
+        if (dish === Item.BERRIES) {
+          dishes = pickNRandomIn(
+            NonSpecialBerries.filter((i) => pokemon.items.has(i) === false),
+            nbDishes
+          )
+        }
+        if (dish === Item.MUSHROOMS) {
+          dishes = Array.from(
+            { length: nbDishes },
+            () =>
+              randomWeighted({
+                [Item.TINY_MUSHROOM]: 77,
+                [Item.BIG_MUSHROOM]: 20,
+                [Item.BALM_MUSHROOM]: 3
+              }) ?? Item.TINY_MUSHROOM
+          )
+        }
+        if (dish === Item.SWEETS) {
+          dishes = pickNRandomIn(Sweets, nbDishes)
+        }
+
+        room.broadcast(Transfer.COOK, {
+          pokemonId: chef.id,
+          dishes,
+          cookDuration
+        })
+
         dishes.forEach((dish, i) => {
           if (pokemon.name === Pkm.SKWOVET || pokemon.name === Pkm.GREEDENT) {
             if (pokemon.items.size < 3) {
-              pokemon.addItem(dish, player)
+              equipItem(pokemon, dish, player)
             } else {
               player.items.push(dish)
             }
           } else if (isIn(DishesGoingToInventory, dish)) {
             player.items.push(dish)
+            chef.cook!.dishesMade.push(dish)
           } else {
             let candidates = schemaValues(player.board).filter(
               (p) =>
@@ -451,25 +698,141 @@ const chefCookEffect = new OnStageStartEffect(({ pokemon, player, room }) => {
             if (!pokemon.canEat) return
             if (dish === Item.HERBA_MYSTICA) {
               const flavors: Dish[] = []
-              if (pokemon.types.has(Synergy.FAIRY))
+              if (pokemon.hasSynergy(Synergy.FAIRY))
                 flavors.push(Item.HERBA_MYSTICA_SWEET)
-              if (pokemon.types.has(Synergy.PSYCHIC))
+              if (pokemon.hasSynergy(Synergy.PSYCHIC))
                 flavors.push(Item.HERBA_MYSTICA_SPICY)
-              if (pokemon.types.has(Synergy.ELECTRIC))
+              if (pokemon.hasSynergy(Synergy.ELECTRIC))
                 flavors.push(Item.HERBA_MYSTICA_SOUR)
-              if (pokemon.types.has(Synergy.GRASS))
+              if (pokemon.hasSynergy(Synergy.GRASS))
                 flavors.push(Item.HERBA_MYSTICA_BITTER)
               if (flavors.length === 0) flavors.push(Item.HERBA_MYSTICA_SALTY)
               dish = pickRandomIn(flavors)
             }
             pokemon.dishes.add(dish)
             pokemon.action = PokemonActionState.EAT
+            if (chef.cook) {
+              chef.cook.fedPokemonsId.push(pokemon.id)
+              chef.cook.dishesMade.push(dish)
+            } else {
+              console.warn(
+                `chef.cook is undefined for ${chef.name} (${chef.id})`
+              )
+            }
           }
         })
-      }, 2000)
-    }, 1000)
+        room.clock.setTimeout(() => {
+          chef.action =
+            chef.dishes.size > 0
+              ? PokemonActionState.EAT
+              : PokemonActionState.IDLE
+        }, 2000)
+      } else {
+        chef.pp = Math.round((t / cookDuration) * chef.maxPP)
+      }
+    }, 500)
+
+    chef.cook = {
+      dishesMade: [],
+      fedPokemonsId: [],
+      cookingProcess: cookInterval
+    }
   }
-})
+}
+
+const cookWhenStageStartsEffect = new OnStageStartEffect(
+  ({ pokemon, player, room }) => {
+    if (!pokemon) return
+    room.clock.setTimeout(() => {
+      if (pokemon.items.has(Item.CHEF_HAT)) {
+        cookDish({
+          pokemon,
+          player,
+          room,
+          cookDuration: GOURMET_COOK_DEFAULT_DURATION
+        })
+      }
+    }, 2000)
+  }
+)
+
+const cookWhenGivenHatEffect = new OnItemDroppedEffect(
+  ({ pokemon, player, room }) => {
+    const canEquip =
+      pokemon.canHoldItems &&
+      pokemon.hasSynergy(Synergy.GOURMET) &&
+      !pokemon.items.has(Item.CHEF_HAT) &&
+      pokemon.items.size < 3
+    if (!canEquip) return false // prevent item effect if not equipped
+    if (pokemon.cook && pokemon.cook.dishesMade.length > 0) {
+      const nbDishes =
+        NB_DISHES_PER_GOURMET_SYNERGY[
+          getSynergyTier(player.synergies, Synergy.GOURMET)
+        ] ?? 0
+      pokemon.cook.dishesMade.forEach((dishToAddBack, i) => {
+        if (i >= nbDishes) return // gourmet tier decreased, don't give more dishes than allowed
+        if (isIn(DishesGoingToInventory, dishToAddBack)) {
+          player.items.push(dishToAddBack)
+        } else if (pokemon.cook!.fedPokemonsId[i]) {
+          let pokemonEating = player.board.get(pokemon.cook!.fedPokemonsId[i])
+          if (!pokemonEating || !pokemonEating.canEat) {
+            // find another pokemon to give the dish to
+            const candidates = schemaValues(player.board).filter(
+              (p) => p.canEat && !p.dishes.has(dishToAddBack)
+            )
+            candidates.sort((a, b) => getUnitScore(b) - getUnitScore(a))
+            pokemonEating = candidates[0]
+          }
+          if (pokemonEating && pokemonEating.canEat) {
+            pokemonEating?.dishes.add(dishToAddBack)
+            pokemonEating.action = PokemonActionState.EAT
+          }
+        }
+      })
+    } else {
+      const cookDuration = clamp(
+        room.state.roundTime * 1000 - 2000,
+        0,
+        GOURMET_COOK_DEFAULT_DURATION
+      )
+      cookDish({ pokemon, player, room, cookDuration })
+    }
+    return canEquip
+  }
+)
+
+const cancelCookWhenHatUnequippedEffect = new OnItemUnequippedEffect(
+  ({ pokemon, player }) => {
+    if (pokemon.cook) {
+      pokemon.cook.cookingProcess.clear()
+      if (pokemon.action === PokemonActionState.COOK) {
+        pokemon.action =
+          pokemon.dishes.size > 0
+            ? PokemonActionState.EAT
+            : PokemonActionState.IDLE
+      }
+      pokemon.cook.dishesMade.forEach((dish) => {
+        if (isIn(DishesGoingToInventory, dish) && player.items.includes(dish)) {
+          removeFromArray(player.items, dish)
+        } else {
+          const pokemonsEating = schemaValues(player.board).filter(
+            (pkm) => pkm.dishes.has(dish) || pkm.items.has(dish)
+          )
+          if (pokemonsEating.length > 0) {
+            const pkm = pokemonsEating[0]
+            pkm.dishes.delete(dish)
+            pkm.items.delete(dish)
+            pkm.action =
+              pkm.dishes.size > 0
+                ? PokemonActionState.EAT
+                : PokemonActionState.IDLE
+          }
+        }
+      })
+    }
+    pokemon.action = PokemonActionState.IDLE
+  }
+)
 
 export class FishingRodEffect extends OnStageStartEffect {
   constructor(rod: FishingRod) {
@@ -511,7 +874,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
       [
         // prevent adding a synergy stone on a pokemon that already has this synergy
         new OnItemDroppedEffect(
-          ({ pokemon, item }) => !pokemon.types.has(SynergyGivenByItem[item])
+          ({ pokemon, item }) => !pokemon.hasSynergy(SynergyGivenByItem[item])
         )
       ]
     ])
@@ -523,12 +886,36 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
       [
         new OnItemDroppedEffect(({ pokemon, player, item }) => {
           const ability = AbilityPerTM[item]
-          if (!ability || pokemon.types.has(Synergy.HUMAN) === false)
+          if (!ability || pokemon.hasSynergy(Synergy.HUMAN) === false)
             return false // prevent equipping TMs on non-human pokemon
+          if (pokemon.items.has(Item.Z_RING)) return false // prevent equipping TMs on pokemon with a Z-Move
+          if (pokemon.tm !== Ability.DEFAULT && TMPerAbility.has(pokemon.tm)) {
+            // give back the previous TM
+            player.items.push(TMPerAbility.get(pokemon.tm)!)
+          }
           pokemon.tm = ability
           pokemon.skill = ability
           pokemon.maxPP = 100
-          removeInArray(player.items, item)
+          removeFromArray(player.items, item)
+          return false
+        })
+      ]
+    ])
+  ),
+
+  ...Object.fromEntries(
+    TeraShards.map((shard: TeraShard) => [
+      shard,
+      [
+        new OnItemDroppedEffect(({ pokemon, player, item }) => {
+          const shardType = SynergyByTeraShards.get(shard)
+          if (!shardType) return false
+          if (pokemon.types.has(shardType)) {
+            return false // prevent consumming Tera Shards on pokemon that already have this type
+          }
+          pokemon.types.add(shardType)
+          removeFromArray(player.items, item)
+          player.updateSynergies()
           return false
         })
       ]
@@ -539,7 +926,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
     new OnItemGainedEffect((pokemon) => {
       pokemon.addAttack(pokemon.baseAtk * 0.5, pokemon, 0, false)
     }),
-    new OnItemRemovedEffect((pokemon) => {
+    new OnItemLostInCombatEffect((pokemon) => {
       pokemon.addAttack(-pokemon.baseAtk * 0.5, pokemon, 0, false)
     }),
     new OnDeathEffect(({ pokemon, board }) => {
@@ -565,7 +952,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
     new OnItemGainedEffect((pokemon) => {
       pokemon.effectsSet.add(new SoulDewEffect())
     }),
-    new OnItemRemovedEffect((pokemon) => {
+    new OnItemLostInCombatEffect((pokemon) => {
       for (const effect of pokemon.effectsSet) {
         if (effect instanceof SoulDewEffect) {
           pokemon.addAbilityPower(-5 * effect.count, pokemon, 0, false)
@@ -577,18 +964,6 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
     })
   ],
 
-  [Item.PUNCHING_GLOVE]: [
-    new OnHitEffect(({ attacker, target, board }) => {
-      target.handleDamage({
-        damage: Math.round(0.08 * target.maxHP),
-        board,
-        attackType: AttackType.PHYSICAL,
-        attacker,
-        shouldTargetGainMana: true
-      })
-    })
-  ],
-
   [Item.SHELL_BELL]: [
     new OnDamageDealtEffect(({ pokemon, damage, target }) => {
       if (target.id === pokemon.id) return // prevent healing from self-inflicted damage (e.g. Flame Orb)
@@ -597,9 +972,9 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ],
 
   [Item.BLACK_BELT]: [
-    new OnAttackEffect(({ pokemon, totalDamage, crit }) => {
+    new OnAttackEffect(({ pokemon, totalTakenDamage, crit }) => {
       if (crit) {
-        pokemon.addShield(Math.ceil(0.33 * totalDamage), pokemon, 0, false)
+        pokemon.addShield(Math.ceil(0.33 * totalTakenDamage), pokemon, 0, false)
       }
     })
   ],
@@ -608,7 +983,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
     new OnItemGainedEffect((pokemon) => {
       pokemon.status.addResurrection(pokemon)
     }),
-    new OnItemRemovedEffect((pokemon) => {
+    new OnItemLostInCombatEffect((pokemon) => {
       pokemon.status.resurrection = false
     })
   ],
@@ -618,9 +993,11 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
       pokemon.addDodgeChance(0.1, pokemon, 0, false)
       pokemon.effects.add(EffectEnum.IMMUNITY_BOARD_EFFECTS)
     }),
-    new OnItemRemovedEffect((pokemon) => {
+    new OnItemLostInCombatEffect((pokemon) => {
       pokemon.addDodgeChance(-0.1, pokemon, 0, false)
-      pokemon.effects.delete(EffectEnum.IMMUNITY_BOARD_EFFECTS)
+      if (!pokemon.items.has(Item.HEAVY_DUTY_BOOTS)) {
+        pokemon.effects.delete(EffectEnum.IMMUNITY_BOARD_EFFECTS)
+      }
     })
   ],
 
@@ -634,7 +1011,8 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
         pokemon as PokemonEntity
       )
     }),
-    new OnItemRemovedEffect((pokemon) => {
+    new OnItemLostInCombatEffect((pokemon) => {
+      pokemon.effects.delete(EffectEnum.IMMUNITY_FREEZE)
       pokemon.addAttack(-pokemon.baseAtk, pokemon, 0, false)
       pokemon.status.burnCooldown = 0
     })
@@ -643,12 +1021,22 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   [Item.HEAVY_DUTY_BOOTS]: [
     new OnItemGainedEffect((pokemon) => {
       pokemon.effects.add(EffectEnum.IMMUNITY_LOCKED)
+      pokemon.effects.add(EffectEnum.IMMUNITY_BOARD_EFFECTS)
+    }),
+    new OnItemLostInCombatEffect((pokemon) => {
+      pokemon.effects.delete(EffectEnum.IMMUNITY_LOCKED)
+      if (!pokemon.items.has(Item.AIR_BALLOON)) {
+        pokemon.effects.delete(EffectEnum.IMMUNITY_BOARD_EFFECTS)
+      }
     })
   ],
 
   [Item.XRAY_VISION]: [
     new OnItemGainedEffect((pokemon) => {
       pokemon.effects.add(EffectEnum.IMMUNITY_SLEEP)
+    }),
+    new OnItemLostInCombatEffect((pokemon) => {
+      pokemon.effects.delete(EffectEnum.IMMUNITY_SLEEP)
     })
   ],
 
@@ -661,10 +1049,12 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
 
   [Item.SAFETY_GOGGLES]: [
     new OnItemGainedEffect((pokemon) => {
-      pokemon.status.triggerRuneProtect(60000, pokemon, pokemon)
+      pokemon.effects.add(EffectEnum.IMMUNITY_WEATHER)
+      pokemon.status.triggerSafeguard(60000, pokemon, pokemon)
     }),
-    new OnItemRemovedEffect((pokemon) => {
-      pokemon.status.runeProtectCooldown = 0
+    new OnItemLostInCombatEffect((pokemon) => {
+      pokemon.effects.delete(EffectEnum.IMMUNITY_WEATHER)
+      pokemon.status.safeguardCooldown = 0
     })
   ],
 
@@ -678,66 +1068,8 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
     new OnItemGainedEffect((pokemon) => {
       pokemon.addMaxHP(2 * pokemon.baseHP, pokemon, 0, false)
     }),
-    new OnItemRemovedEffect((pokemon) => {
+    new OnItemLostInCombatEffect((pokemon) => {
       pokemon.addMaxHP(-2 * pokemon.baseHP, pokemon, 0, false)
-    })
-  ],
-
-  [Item.GOLD_BOTTLE_CAP]: [
-    new OnItemGainedEffect((pokemon) => {
-      pokemon.addCritPower(pokemon.player?.money ?? 0, pokemon, 0, false)
-    }),
-    new OnItemRemovedEffect((pokemon) => {
-      pokemon.addCritPower(-(pokemon.player?.money ?? 0), pokemon, 0, false)
-    }),
-    new OnKillEffect(({ attacker, target, board }) => {
-      if (attacker.player) {
-        const isLastEnemy =
-          target.team !== attacker.team &&
-          board.cells.some(
-            (p) =>
-              p &&
-              p.team !== attacker.team &&
-              (p.hp > 0 || p.status.resurrecting)
-          ) === false
-        attacker.count.bottleCapCount++
-        const moneyGained = isLastEnemy ? attacker.count.bottleCapCount + 1 : 1
-        attacker.player.addMoney(moneyGained, true, attacker)
-        attacker.count.moneyCount += moneyGained
-        if (isLastEnemy && attacker.count.bottleCapCount >= 10) {
-          attacker.player.titles.add(Title.LUCKY)
-        }
-      }
-    })
-  ],
-
-  [Item.REPEAT_BALL]: [
-    new OnItemGainedEffect((pokemon) => {
-      const repeatBallValue = Math.floor(
-        ((pokemon.player?.gameStats.rerollCount ?? 0) +
-          pokemon.simulation.stageLevel) /
-          2
-      )
-      pokemon.addShield(repeatBallValue * 2, pokemon, 0, false)
-      pokemon.addSpeed(repeatBallValue, pokemon, 0, false)
-    }),
-    new OnItemRemovedEffect((pokemon) => {
-      const repeatBallValue = Math.floor(
-        ((pokemon.player?.gameStats.rerollCount ?? 0) +
-          pokemon.simulation.stageLevel) /
-          2
-      )
-      pokemon.addShield(-repeatBallValue * 2, pokemon, 0, false)
-      pokemon.addSpeed(-repeatBallValue, pokemon, 0, false)
-    })
-  ],
-
-  [Item.SACRED_ASH]: [
-    new OnItemGainedEffect((pokemon) => {
-      pokemon.status.addResurrection(pokemon)
-    }),
-    new OnItemRemovedEffect((pokemon) => {
-      pokemon.status.resurrection = false
     })
   ],
 
@@ -746,9 +1078,41 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
       pokemon.addSpeed(5, pokemon, 0, false)
       pokemon.count.upgradeCount++
     }),
-    new OnItemRemovedEffect((pokemon) => {
+    new OnItemLostInCombatEffect((pokemon) => {
       pokemon.addSpeed(-5 * pokemon.count.upgradeCount, pokemon, 0, false)
       pokemon.count.upgradeCount = 0
+    })
+  ],
+
+  [Item.DUBIOUS_DISC]: [
+    new OnAttackEffect(({ pokemon }) => {
+      switch (randomBetween(1, 4)) {
+        case 1:
+          pokemon.addAttack(3, pokemon, 0, false)
+          break
+        case 2:
+          pokemon.addSpeed(5, pokemon, 0, false)
+          break
+        case 3:
+          pokemon.addCritChance(5, pokemon, 0, false)
+          break
+        case 4:
+          pokemon.addCritPower(10, pokemon, 0, false)
+          break
+      }
+    })
+  ],
+
+  [Item.DIRE_HIT]: [
+    new OnItemGainedEffect((pokemon) => {
+      pokemon.status.triggerPoison(
+        300000,
+        pokemon as PokemonEntity,
+        pokemon as PokemonEntity
+      )
+    }),
+    new OnItemLostInCombatEffect((pokemon) => {
+      pokemon.status.poisonCooldown = 0
     })
   ],
 
@@ -763,7 +1127,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
         }
       }
     }),
-    new OnItemRemovedEffect((pokemon) => {
+    new OnItemLostInCombatEffect((pokemon) => {
       const stacks = Math.floor(pokemon.count.muscleBandCount / 2)
       pokemon.addAttack(-stacks, pokemon, 0, false)
       pokemon.addDefense(-2 * stacks, pokemon, 0, false)
@@ -776,10 +1140,10 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
     new OnItemGainedEffect((pokemon) => {
       pokemon.effectsSet.add(new MachRibbonEffect())
     }),
-    new OnItemRemovedEffect((pokemon) => {
+    new OnItemLostInCombatEffect((pokemon) => {
       for (const effect of pokemon.effectsSet) {
         if (effect instanceof MachRibbonEffect) {
-          pokemon.addSpeed(-15 * effect.count, pokemon, 0, false)
+          pokemon.addSpeed(-20 * effect.count, pokemon, 0, false)
           pokemon.effectsSet.delete(effect)
           pokemon.count.machRibbonCount = 0
           break
@@ -792,7 +1156,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
     new OnItemGainedEffect((pokemon) => {
       pokemon.effectsSet.add(new GreenOrbEffect())
     }),
-    new OnItemRemovedEffect((pokemon) => {
+    new OnItemLostInCombatEffect((pokemon) => {
       for (const effect of pokemon.effectsSet) {
         if (effect instanceof GreenOrbEffect) {
           pokemon.effectsSet.delete(effect)
@@ -818,11 +1182,27 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
         attacker.player.addMoney(1, true, attacker)
         attacker.count.moneyCount += 1
         attacker.count.amuletCoinCount += 1
+        if (attacker.count.amuletCoinCount >= 5) {
+          attacker.player.titles.add(Title.LUCKY)
+        }
       }
     })
   ],
 
-  [Item.SMOKE_BALL]: [smokeBallEffect],
+  [Item.SMOKE_BALL]: [
+    new OnDamageReceivedEffect(({ pokemon, board }) => {
+      if (pokemon.hp > 0 && pokemon.hp < 0.4 * pokemon.maxHP) {
+        smokeBallEffect({ pokemon, board })
+      }
+    }),
+    new OnDeathEffect(({ pokemon, board }) => {
+      if (pokemon.items.has(Item.SMOKE_BALL)) {
+        smokeBallEffect({ pokemon, board })
+      }
+    })
+  ],
+
+  [Item.EJECT_BUTTON]: [ejectButtonEffect],
 
   [Item.COMFEY]: [
     new OnItemGainedEffect((pokemon) => {
@@ -832,7 +1212,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
       pokemon.addDefense(comfey.def, pokemon, 0, false)
       pokemon.addSpecialDefense(comfey.speDef, pokemon, 0, false)
     }),
-    new OnItemRemovedEffect((pokemon) => {
+    new OnItemLostInCombatEffect((pokemon) => {
       const comfey = PokemonFactory.createPokemonFromName(Pkm.COMFEY)
       pokemon.addMaxHP(-comfey.maxHP, pokemon, 0, false)
       pokemon.addAttack(-comfey.atk, pokemon, 0, false)
@@ -849,13 +1229,13 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
         true
       )
     }, Item.COMFEY),
-    new OnResurrectEffect(dropComfey, Item.COMFEY),
+    new OnResurrectingEffect(dropComfey, Item.COMFEY),
     new OnDeathEffect(dropComfey, Item.COMFEY)
   ],
 
   [Item.ELECTIRIZER]: [
-    new OnAttackEffect(({ pokemon, target, board }) => {
-      if (target && pokemon.count.attackCount % 3 === 0) {
+    new OnAttackEffect(({ pokemon, target, isAttackSuccessful }) => {
+      if (target && isAttackSuccessful && pokemon.count.attackCount % 3 === 0) {
         target.status.triggerParalysis(2000, target, pokemon)
       }
     })
@@ -893,28 +1273,28 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
           if (
             pokemon.status.electricField &&
             !ally.status.electricField &&
-            ally.types.has(Synergy.ELECTRIC)
+            ally.hasSynergy(Synergy.ELECTRIC)
           ) {
             ally.status.addElectricField(ally)
           }
           if (
             pokemon.status.grassField &&
             !ally.status.grassField &&
-            ally.types.has(Synergy.GRASS)
+            ally.hasSynergy(Synergy.GRASS)
           ) {
             ally.status.addGrassField(ally)
           }
           if (
             pokemon.status.psychicField &&
             !ally.status.psychicField &&
-            ally.types.has(Synergy.PSYCHIC)
+            ally.hasSynergy(Synergy.PSYCHIC)
           ) {
             ally.status.addPsychicField(ally)
           }
           if (
             pokemon.status.fairyField &&
             !ally.status.fairyField &&
-            ally.types.has(Synergy.FAIRY)
+            ally.hasSynergy(Synergy.FAIRY)
           ) {
             ally.status.addFairyField(ally)
           }
@@ -925,7 +1305,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
 
   [Item.RUNNING_SHOES]: [
     () => new RunningShoesOnMoveEffect(), // needs new instance of effect for each pokemon due to internal stack counter
-    new OnItemRemovedEffect((pokemon) => {
+    new OnItemLostInCombatEffect((pokemon) => {
       const stacks =
         Object.values(pokemon.effectsSet).find(
           (effect) => effect instanceof RunningShoesOnMoveEffect
@@ -941,7 +1321,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
         pokemon.addCritPower(50, pokemon, 0, false)
       }
     }),
-    new OnItemRemovedEffect((pokemon) => {
+    new OnItemLostInCombatEffect((pokemon) => {
       pokemon.effects.delete(EffectEnum.ABILITY_CRIT)
       if (AbilityStrategies[pokemon.skill].canCritByDefault) {
         pokemon.addCritPower(-50, pokemon, 0, false)
@@ -950,6 +1330,8 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ],
 
   [Item.BLUE_ORB]: [blueOrbOnAttackEffect],
+
+  [Item.POKEMONOMICON]: [pokemonomiconOnDamageEffect],
 
   [Item.LOADED_DICE]: [loadedDiceOnAttackEffect],
 
@@ -988,20 +1370,12 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ],
 
   [Item.SCOPE_LENS]: [
-    new OnAttackEffect(({ pokemon, target, crit }) => {
-      if (crit && target) {
+    new OnAttackEffect(({ pokemon, target, crit, isAttackSuccessful }) => {
+      if (crit && target && isAttackSuccessful) {
         const ppStolen = max(target.pp)(10)
         pokemon.addPP(ppStolen, pokemon, 0, false)
         target.addPP(-ppStolen, pokemon, 0, false)
         target.count.manaBurnCount++
-      }
-    })
-  ],
-
-  [Item.RAZOR_FANG]: [
-    new BeforeAttackEffect(({ target, crit }) => {
-      if (crit && target) {
-        target.status.triggerArmorReduction(2000, target)
       }
     })
   ],
@@ -1040,43 +1414,28 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
     })
   ],
 
-  [Item.ABSORB_BULB]: [
-    new OnDamageReceivedEffect(({ pokemon, board }) => {
-      if (pokemon.hp < 0.5 * pokemon.maxHP) {
-        const damage =
-          pokemon.physicalDamageReduced + pokemon.specialDamageReduced
-        pokemon.broadcastAbility({ skill: Ability.EXPLOSION })
-        board
-          .getAdjacentCells(pokemon.positionX, pokemon.positionY)
-          .forEach((cell) => {
-            if (cell.value && cell.value.team !== pokemon.team) {
-              cell.value.handleSpecialDamage(
-                damage,
-                board,
-                AttackType.SPECIAL,
-                pokemon,
-                false,
-                false
-              )
-            }
-          })
-        pokemon.removeItem(Item.ABSORB_BULB)
-      }
-    })
-  ],
-
   [Item.METEORITE]: [
     new OnItemDroppedEffect(({ pokemon, player }) => {
+      if (player.choices.some((choice) => choice.type === "form_change"))
+        return false
+      const DeoxysForms = [
+        Pkm.DEOXYS,
+        Pkm.DEOXYS_ATTACK,
+        Pkm.DEOXYS_DEFENSE,
+        Pkm.DEOXYS_SPEED
+      ] satisfies Pkm[]
       if (pokemon?.passive === Passive.ALIEN_DNA) {
-        if (pokemon.name === Pkm.DEOXYS) {
-          player.transformPokemon(pokemon, Pkm.DEOXYS_ATTACK)
-        } else if (pokemon.name === Pkm.DEOXYS_ATTACK) {
-          player.transformPokemon(pokemon, Pkm.DEOXYS_DEFENSE)
-        } else if (pokemon.name === Pkm.DEOXYS_DEFENSE) {
-          player.transformPokemon(pokemon, Pkm.DEOXYS_SPEED)
-        } else if (pokemon.name === Pkm.DEOXYS_SPEED) {
-          player.transformPokemon(pokemon, Pkm.DEOXYS)
-        }
+        player.choices.push(
+          new PlayerChoice({
+            type: "form_change",
+            pokemons: DeoxysForms,
+            onChoice: (choiceIndex) => {
+              if (player.board.has(pokemon.id)) {
+                player.transformPokemon(pokemon, DeoxysForms[choiceIndex])
+              }
+            }
+          })
+        )
       }
       return false // prevent item from being equipped
     })
@@ -1084,22 +1443,29 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
 
   [Item.ROTOM_CATALOG]: [
     new OnItemDroppedEffect(({ pokemon, player }) => {
+      if (player.choices.some((choice) => choice.type === "form_change"))
+        return false
+      const RotomForms = [
+        Pkm.ROTOM,
+        Pkm.ROTOM_HEAT,
+        Pkm.ROTOM_WASH,
+        Pkm.ROTOM_FROST,
+        Pkm.ROTOM_FAN,
+        Pkm.ROTOM_MOW,
+        Pkm.ROTOM_DRONE
+      ] satisfies Pkm[]
       if (pokemon?.passive === Passive.ROTOM) {
-        if (pokemon.name === Pkm.ROTOM) {
-          player.transformPokemon(pokemon, Pkm.ROTOM_HEAT)
-        } else if (pokemon.name === Pkm.ROTOM_HEAT) {
-          player.transformPokemon(pokemon, Pkm.ROTOM_WASH)
-        } else if (pokemon.name === Pkm.ROTOM_WASH) {
-          player.transformPokemon(pokemon, Pkm.ROTOM_FROST)
-        } else if (pokemon.name === Pkm.ROTOM_FROST) {
-          player.transformPokemon(pokemon, Pkm.ROTOM_FAN)
-        } else if (pokemon.name === Pkm.ROTOM_FAN) {
-          player.transformPokemon(pokemon, Pkm.ROTOM_MOW)
-        } else if (pokemon.name === Pkm.ROTOM_MOW) {
-          player.transformPokemon(pokemon, Pkm.ROTOM_DRONE)
-        } else if (pokemon.name === Pkm.ROTOM_DRONE) {
-          player.transformPokemon(pokemon, Pkm.ROTOM)
-        }
+        player.choices.push(
+          new PlayerChoice({
+            type: "form_change",
+            pokemons: RotomForms,
+            onChoice: (choiceIndex) => {
+              if (player.board.has(pokemon.id)) {
+                player.transformPokemon(pokemon, RotomForms[choiceIndex])
+              }
+            }
+          })
+        )
       }
       return false // prevent item from being equipped
     })
@@ -1118,29 +1484,64 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
     })
   ],
 
+  [Item.PINK_NECTAR]: [
+    new OnItemDroppedEffect(({ pokemon, player }) => {
+      if (
+        pokemon?.passive === Passive.NECTAR &&
+        pokemon.name !== Pkm.ORICORIO_PA_U
+      ) {
+        player.transformPokemon(pokemon, Pkm.ORICORIO_PA_U)
+      }
+      return false // prevent item from being equipped
+    })
+  ],
+
+  [Item.YELLOW_NECTAR]: [
+    new OnItemDroppedEffect(({ pokemon, player }) => {
+      if (
+        pokemon?.passive === Passive.NECTAR &&
+        pokemon.name !== Pkm.ORICORIO_POMPOM
+      ) {
+        player.transformPokemon(pokemon, Pkm.ORICORIO_POMPOM)
+      }
+      return false // prevent item from being equipped
+    })
+  ],
+
+  [Item.RED_NECTAR]: [
+    new OnItemDroppedEffect(({ pokemon, player }) => {
+      if (
+        pokemon?.passive === Passive.NECTAR &&
+        pokemon.name !== Pkm.ORICORIO_BAILE
+      ) {
+        player.transformPokemon(pokemon, Pkm.ORICORIO_BAILE)
+      }
+      return false // prevent item from being equipped
+    })
+  ],
+
+  [Item.PURPLE_NECTAR]: [
+    new OnItemDroppedEffect(({ pokemon, player }) => {
+      if (
+        pokemon?.passive === Passive.NECTAR &&
+        pokemon.name !== Pkm.ORICORIO_SENSU
+      ) {
+        player.transformPokemon(pokemon, Pkm.ORICORIO_SENSU)
+      }
+      return false // prevent item from being equipped
+    })
+  ],
+
   [Item.TEAL_MASK]: [ogerponMaskEffect],
   [Item.WELLSPRING_MASK]: [ogerponMaskEffect],
   [Item.CORNERSTONE_MASK]: [ogerponMaskEffect],
   [Item.HEARTHFLAME_MASK]: [ogerponMaskEffect],
 
-  [Item.FIRE_SHARD]: [
-    new OnItemDroppedEffect(({ pokemon, player, item }) => {
-      if (pokemon.types.has(Synergy.FIRE) && player.life > 3) {
-        pokemon.atk += 3
-        pokemon.speed += 3
-        player.life = min(1)(player.life - 3)
-        removeInArray(player.items, item)
-      }
-
-      return false // prevent item from being equipped
-    })
-  ],
-
   [Item.CELL_BATTERY]: [
     new OnItemDroppedEffect(({ pokemon, player, item }) => {
-      if (pokemon.types.has(Synergy.ELECTRIC) && !pokemon.supercharged) {
+      if (pokemon.hasSynergy(Synergy.ELECTRIC) && !pokemon.supercharged) {
         pokemon.supercharged = true
-        removeInArray(player.items, item)
+        removeFromArray(player.items, item)
       }
 
       return false // prevent item from being equipped
@@ -1154,16 +1555,19 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
         const recipe = ItemRecipe[heldItem]
         if (recipe) {
           player.items.push(...recipe)
-          pokemon.removeItem(heldItem, player)
+          unequipItem(pokemon, heldItem, player)
           consummed = true
+        } else if (isIn(ItemComponents, heldItem)) {
+          player.items.push(heldItem)
+          unequipItem(pokemon, heldItem, player)
         }
         if (Scarves.includes(heldItem)) {
-          removeInArray(player.scarvesItems, heldItem)
+          removeFromArray(player.scarvesItems, heldItem)
         }
       })
 
       if (consummed) {
-        removeInArray(player.items, item)
+        removeFromArray(player.items, item)
       }
 
       return false // prevent item from being equipped
@@ -1176,19 +1580,22 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
     })
   ],
 
-  [Item.CHEF_HAT]: [
-    chefCookEffect,
-    new OnItemDroppedEffect(({ pokemon }) => {
-      const canEquip = pokemon.types.has(Synergy.GOURMET)
-      return canEquip
+  [Item.SOOTHE_BELL]: [
+    new OnItemDroppedEffect(({ player, pokemon, room, item }) => {
+      room.state.shop.assignSootheBellShop(
+        player,
+        room.state,
+        schemaValues(pokemon.types)
+      )
+      removeFromArray(player.items, item)
+      return false // prevent item from being equipped
     })
   ],
 
-  [Item.EVIOLITE]: [
-    new OnItemDroppedEffect(({ pokemon, player, item }) => {
-      const canEquip = pokemon.hasEvolution
-      return canEquip
-    })
+  [Item.CHEF_HAT]: [
+    cookWhenStageStartsEffect,
+    cookWhenGivenHatEffect,
+    cancelCookWhenHatUnequippedEffect
   ],
 
   [Item.PICNIC_SET]: [
@@ -1211,7 +1618,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
             nbSandwiches++
           }
         })
-        removeInArray(player.items, item)
+        removeFromArray(player.items, item)
         if (nbSandwiches >= 9) {
           player.titles.add(Title.PICNICKER)
         }
@@ -1251,13 +1658,21 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
         behavior: WandererBehavior.SPECTATE,
         data: newMap
       })
-      setTimeout(() => {
+
+      if (room.state.stageLevel >= STAGE_ATLAS_UNLOCKED) {
+        player.atlasManager.resetLegendaries()
+      }
+
+      room.clock.setTimeout(() => {
         player.map = newMap
         player.regions.push(newMap)
         player.updateRegionalPool(room.state, true, previousMap)
+        if (room.state.stageLevel >= STAGE_ATLAS_UNLOCKED) {
+          player.atlasManager.assignLegendaries(player, chosenSynergies)
+        }
       }, 10000)
 
-      removeInArray(player.items, item)
+      removeFromArray(player.items, item)
       return false // prevent item from being equipped
     })
   ],
@@ -1272,6 +1687,35 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
       ]
     ])
   ),
+
+  [Item.ENERGY_ROOT]: [
+    new OnItemGainedEffect((pokemon) => {
+      // convert pre-existing shield
+      const amountConverted = Math.round(pokemon.shield / 2)
+      pokemon.shield = min(0)(pokemon.shield - amountConverted)
+      pokemon.addMaxHP(amountConverted, pokemon, 0, false)
+    }),
+    new OnShieldGainedEffect(({ pokemon, shieldAmountGained }) => {
+      const amountConverted = Math.round(shieldAmountGained / 2)
+      pokemon.shield = min(0)(pokemon.shield - amountConverted)
+      pokemon.addMaxHP(amountConverted, pokemon, 0, false)
+    })
+  ],
+
+  [Item.SURFBOARD]: [
+    new OnItemDroppedEffect(({ pokemon, player }) => {
+      if (pokemon.name === Pkm.PIKACHU && pokemon.items.size < 3) {
+        const transform = player.transformPokemon(pokemon, Pkm.PIKACHU_SURFER)
+        transform.items.add(Item.SURFBOARD)
+      }
+      return true
+    }),
+    new OnItemUnequippedEffect(({ pokemon, player }) => {
+      if (pokemon.name === Pkm.PIKACHU_SURFER) {
+        player.transformPokemon(pokemon, Pkm.PIKACHU)
+      }
+    })
+  ],
 
   [Item.MALICIOUS_ARMOR]: [
     new OnItemDroppedEffect(({ pokemon, player, room, item }) => {
@@ -1299,31 +1743,46 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
 
   [Item.RARE_CANDY]: [
     new OnItemDroppedEffect(({ pokemon, player, room, item }) => {
-      const evolution = pokemon.evolutionRule?.getEvolution(pokemon, player)
+      const evolutionContext: EvolutionContext = {
+        type: EvolutionType.ONE_TIME_EFFECT
+      }
+      const evolution = EvolutionManager.getEvolution(
+        pokemon,
+        player,
+        evolutionContext
+      )
       if (
         !evolution ||
         evolution === Pkm.DEFAULT ||
-        pokemon.items.has(Item.EVIOLITE) ||
+        isMegaPokemon(evolution) ||
         pokemon.items.size >= 3
       ) {
         return false // prevent item from being equipped
       }
-      const pokemonEvolved = player.transformPokemon(pokemon, evolution)
-      pokemon.afterEvolve({
-        pokemonEvolved,
-        pokemonsBeforeEvolution: [pokemon],
-        player
-      })
-
+      const pokemonEvolved = EvolutionManager.evolve(
+        pokemon,
+        player,
+        evolutionContext
+      )
       pokemonEvolved.items.add(item)
-      removeInArray(player.items, item)
+      removeFromArray(player.items, item)
       if (pokemonEvolved.items.has(Item.SHINY_CHARM)) {
         pokemonEvolved.shiny = true
       }
 
-      room.checkEvolutionsAfterItemAcquired(player.id, pokemon)
-      player.updateSynergies()
       return false // prevent default logic after item equipped due to pokemon having evolved
+    })
+  ],
+
+  [Item.STAR_PIECE]: [
+    new OnItemGainedEffect((pokemon) => {
+      pokemon.stars = max(5)(pokemon.stars + 1)
+      if (pokemon.stars === 5 && pokemon.player) {
+        pokemon.player.titles.add(Title.FIVE_STARS)
+      }
+    }),
+    new OnItemLostInCombatEffect((pokemon) => {
+      pokemon.stars = min(1)(pokemon.stars - 1)
     })
   ],
 
@@ -1341,7 +1800,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
       if (FlowerPotMons.includes(pokemon.name)) {
         pokemon.addMaxHP(50)
         pokemon.ap += 30
-        removeInArray(player.items, item)
+        removeFromArray(player.items, item)
       }
       return false // prevent item from being equipped
     })
@@ -1421,5 +1880,415 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
     new OnSimulationStartEffect(({ entity }) => {
       entity.addDodgeChance(0.15, entity, 0, false)
     })
+  ],
+
+  [Item.BALL]: [
+    new OnAbilityCastEffect((pokemon, board) => {
+      // When casting ability, throws the ball to the furthest FIELD ally to grant them the BALL and 50 SHIELD.
+
+      const fieldAllies = board.cells.filter<PokemonEntity>(
+        (p): p is PokemonEntity =>
+          p != null &&
+          p.id !== pokemon.id &&
+          p.team === pokemon.team &&
+          p.items.size < 3 &&
+          p.items.has(Item.BALL) === false &&
+          p.hasSynergy(Synergy.FIELD)
+      )
+
+      let furthestFieldAlly: PokemonEntity | null = null
+      let maxDistance = 0
+      for (const ally of fieldAllies) {
+        const distance = distanceM(
+          ally.positionX,
+          ally.positionY,
+          pokemon.positionX,
+          pokemon.positionY
+        )
+        if (distance > maxDistance) {
+          furthestFieldAlly = ally
+          maxDistance = distance
+        }
+      }
+
+      if (furthestFieldAlly) {
+        const travelTime = Math.round(
+          (maxDistance * 1000) / (4 * (1 + pokemon.speed / 100))
+        )
+        pokemon.broadcastAbility({
+          skill: "BALL",
+          positionX: pokemon.positionX,
+          positionY: pokemon.positionY,
+          targetX: furthestFieldAlly.positionX,
+          targetY: furthestFieldAlly.positionY,
+          delay: travelTime
+        })
+        furthestFieldAlly.commands.push(
+          new DelayedCommand(() => {
+            furthestFieldAlly.addItem(Item.BALL)
+            furthestFieldAlly.addShield(50, pokemon, 0, false)
+          }, 500)
+        )
+        pokemon.removeItem(Item.BALL)
+      } else {
+        // If no FIELD ally with a free item slot at sight, throws the ball to the furthest enemy instead,
+        // dealing [30,SP]% of user's SPEED as PHYSICAL
+
+        const enemies = board.cells.filter<PokemonEntity>(
+          (p): p is PokemonEntity => p != null && p.team !== pokemon.team
+        )
+        let furthestEnemy: PokemonEntity | null = null
+        let maxDistance = 0
+        for (const enemy of enemies) {
+          const distance = distanceM(
+            enemy.positionX,
+            enemy.positionY,
+            pokemon.positionX,
+            pokemon.positionY
+          )
+          if (distance > maxDistance) {
+            furthestEnemy = enemy
+            maxDistance = distance
+          }
+        }
+
+        if (furthestEnemy) {
+          const damage = Math.round(
+            0.3 * pokemon.speed * (1 + pokemon.ap / 100)
+          )
+          const travelTime = Math.round(
+            (maxDistance * 1000) / (4 * (1 + pokemon.speed / 100))
+          )
+          pokemon.broadcastAbility({
+            skill: "BALL",
+            positionX: pokemon.positionX,
+            positionY: pokemon.positionY,
+            targetX: furthestEnemy.positionX,
+            targetY: furthestEnemy.positionY,
+            delay: travelTime
+          })
+          furthestEnemy.commands.push(
+            new DelayedCommand(() => {
+              furthestEnemy.handleDamage({
+                damage,
+                attackType: AttackType.PHYSICAL,
+                attacker: pokemon,
+                board,
+                shouldTargetGainMana: true
+              })
+            }, travelTime)
+          )
+          pokemon.removeItem(Item.BALL)
+        }
+      }
+    })
+  ],
+
+  [Item.Z_RING]: [
+    new OnItemDroppedEffect(({ pokemon, player }) => {
+      if (pokemon.canHoldItems && pokemon.items.size < 3) {
+        player.choices.push(
+          new PlayerChoice({
+            type: "zmoves",
+            items: schemaValues(pokemon.types).map(
+              (type) => ZCrystalsBySynergy[type]
+            )
+          })
+        )
+      }
+      return true
+    }),
+    new OnItemUnequippedEffect(({ pokemon }) => {
+      const baseData = getPokemonData(pokemon.name)
+      pokemon.skill = baseData.skill
+      pokemon.maxPP = baseData.pp
+    })
+  ],
+
+  [Item.GRIP_CLAW]: [
+    new OnAttackEffect(({ pokemon, target }) => {
+      // ON_ATTACK at close range, holder has [30,LK]% chance to inflict LOCKED for 5 seconds to both the attacker and the target.
+      if (
+        target &&
+        chance(0.3, pokemon) &&
+        distanceC(
+          pokemon.positionX,
+          pokemon.positionY,
+          target.positionX,
+          target.positionY
+        ) <= 1
+      ) {
+        target.status.triggerLocked(5000, target)
+        pokemon.status.triggerLocked(5000, pokemon)
+      }
+    })
+  ],
+
+  [Item.LUCKY_PUNCH]: [
+    // ON_ATTACK, holder has [5,LK]% chance to trigger a super attack that can kick the target out of the board.
+    new OnAttackEffect(({ pokemon, target, board }) => {
+      if (!target || !chance(0.05, pokemon)) return
+      let farthestEmptyCell: Cell | null = null
+      let blocked = false
+      effectInOrientation(board, pokemon, target, (cell) => {
+        if (cell.value && cell.value.id !== target.id) {
+          blocked = true
+        } else {
+          farthestEmptyCell = cell
+        }
+      })
+      pokemon.broadcastAbility({ skill: "FOCUS_PUNCH" })
+
+      const canBeMoved = farthestEmptyCell != null && target.canBeMoved
+      const willEject =
+        canBeMoved &&
+        !blocked &&
+        !target.status.resurrection &&
+        !target.status.magicBounce &&
+        !target.status.protect
+
+      if (willEject) {
+        // eject from the board
+        pokemon.broadcastAbility({ skill: "BOARD_EJECT_ORIENTED" })
+        target.cooldown = 9999
+        const { death } = target.handleSpecialDamage(
+          9999,
+          board,
+          AttackType.TRUE,
+          pokemon,
+          false
+        )
+        if (!death) {
+          // force death even with shiny charm
+          pokemon.state.triggerDeath(target, pokemon, board, AttackType.TRUE)
+        }
+      } else {
+        // push as far as possible
+        if (canBeMoved && farthestEmptyCell) {
+          const { x, y } = farthestEmptyCell as Cell
+          const initialTargetX = target.positionX
+          const initialTargetY = target.positionY
+          target.moveTo(x, y, board, true)
+          pokemon.moveTo(initialTargetX, initialTargetY, board, true)
+        }
+      }
+    })
+  ],
+
+  [Item.PROGRESS_DEVICE]: [
+    new OnItemGainedEffect((pokemon) => {
+      pokemon.effectsSet.add(new ProgressDeviceEffect())
+    }),
+    new OnItemLostInCombatEffect((pokemon) => {
+      for (const effect of pokemon.effectsSet) {
+        if (effect instanceof ProgressDeviceEffect) {
+          pokemon.effectsSet.delete(effect)
+          break
+        }
+      }
+    })
+  ],
+
+  [Item.UTILITY_UMBRELLA]: [
+    // Holder is immune to all negative status effects and sandstorm damage. When receiving a hit, the attacker has [5,LK]% chance of being struck by lightning, receiving [100,SP] SPECIAL.
+    new OnItemGainedEffect((pokemon) => {
+      pokemon.effects.add(EffectEnum.IMMUNITY_WEATHER)
+      pokemon.status.triggerSafeguard(60000, pokemon, pokemon)
+    }),
+    new OnItemLostInCombatEffect((pokemon) => {
+      pokemon.effects.delete(EffectEnum.IMMUNITY_WEATHER)
+      pokemon.status.safeguardCooldown = 0
+    }),
+    new OnDamageReceivedEffect(({ pokemon, attacker, board }) => {
+      if (attacker && chance(0.05, pokemon)) {
+        pokemon.broadcastAbility({
+          skill: Ability.THUNDER_SHOCK,
+          targetX: attacker.positionX,
+          targetY: attacker.positionY
+        })
+        attacker.handleSpecialDamage(
+          100,
+          board,
+          AttackType.SPECIAL,
+          pokemon,
+          false
+        )
+      }
+    })
+  ],
+
+  [Item.MEGA_STONE]: [
+    new OnItemDroppedEffect(({ pokemon, player, room, item }) => {
+      let evolutionRule = pokemon.evolutionRule
+      const evolutionContext: EvolutionContext = {
+        type: EvolutionType.MEGA,
+        megaStoneUsed: true
+      }
+      // Glalie is an exception because it has a divergent evo rule that is both a MegaEvolutionRule and a CountBasedEvolutionRule
+      if (pokemon.name === Pkm.GLALIE) {
+        evolutionRule = {
+          ...evolutionRule,
+          type: EvolutionType.MEGA
+        } as MegaEvolutionRule
+      } else if (evolutionRule.type !== EvolutionType.MEGA) {
+        return false
+      }
+      const megaEvoHandler = new MegaEvolutionHandler(evolutionRule)
+      if (
+        room.state.phase === GamePhaseState.PICK &&
+        megaEvoHandler.canEvolve(pokemon, player, evolutionContext)
+      ) {
+        removeFromArray(player.items, item)
+        megaEvoHandler.evolve(pokemon, player, evolutionContext)
+      }
+      return false
+    })
+  ],
+
+  [Item.LOOPLET]: [
+    new OnItemGainedEffect((pokemon) => {
+      if (pokemon.player) {
+        const pinkBuff =
+          pokemon.player.atlasManager.unlockedNodes.has("looplet_pink_buff")
+        const redBuff =
+          pokemon.player.atlasManager.unlockedNodes.has("looplet_red_buff")
+        const goldBuff =
+          pokemon.player.atlasManager.unlockedNodes.has("looplet_gold_buff")
+        const greenBuff =
+          pokemon.player.atlasManager.unlockedNodes.has("looplet_green_buff")
+        const blueBuff =
+          pokemon.player.atlasManager.unlockedNodes.has("looplet_blue_buff")
+
+        if (pinkBuff) {
+          pokemon.addLuck(20, pokemon, 0, false)
+          pokemon.effects.add(EffectEnum.IMMUNITY_CRIT_ATTACKS)
+        }
+        if (redBuff) {
+          pokemon.addAttack(
+            Math.round(pokemon.baseAtk * 0.2),
+            pokemon,
+            0,
+            false
+          )
+          pokemon.effectsSet.add(redBuffOnHitEffect)
+        }
+        if (goldBuff) {
+          pokemon.addSpeed(20, pokemon, 0, false)
+          pokemon.effectsSet.add(goldBuffOnKillEffect)
+        }
+        if (greenBuff) {
+          pokemon.addMaxHP(Math.round(0.2 * pokemon.baseHP), pokemon, 0, false)
+          pokemon.effectsSet.add(greenBuffHealEffect)
+        }
+        if (blueBuff) {
+          pokemon.addPP(20, pokemon, 0, false)
+          pokemon.effectsSet.add(blueBuffOnAttackEffect)
+        }
+        if (pinkBuff && redBuff && goldBuff && greenBuff && blueBuff) {
+          pokemon.status.triggerSafeguard(5000, pokemon, pokemon)
+        }
+      }
+    }),
+    new OnItemLostInCombatEffect((pokemon) => {
+      if (pokemon.player) {
+        const pinkBuff =
+          pokemon.player.atlasManager.unlockedNodes.has("looplet_pink_buff")
+        const redBuff =
+          pokemon.player.atlasManager.unlockedNodes.has("looplet_red_buff")
+        const goldBuff =
+          pokemon.player.atlasManager.unlockedNodes.has("looplet_gold_buff")
+        const greenBuff =
+          pokemon.player.atlasManager.unlockedNodes.has("looplet_green_buff")
+        const blueBuff =
+          pokemon.player.atlasManager.unlockedNodes.has("looplet_blue_buff")
+
+        if (pinkBuff) {
+          pokemon.addLuck(-20, pokemon, 0, false)
+          pokemon.effects.delete(EffectEnum.IMMUNITY_CRIT_ATTACKS)
+        }
+        if (redBuff) {
+          pokemon.addAttack(
+            -Math.round(pokemon.baseAtk * 0.2),
+            pokemon,
+            0,
+            false
+          )
+          pokemon.effectsSet.delete(redBuffOnHitEffect)
+        }
+        if (goldBuff) {
+          pokemon.addSpeed(-20, pokemon, 0, false)
+          pokemon.effectsSet.delete(goldBuffOnKillEffect)
+        }
+        if (greenBuff) {
+          pokemon.addMaxHP(Math.round(-0.2 * pokemon.baseHP), pokemon, 0, false)
+          pokemon.effectsSet.delete(greenBuffHealEffect)
+        }
+        if (blueBuff) {
+          pokemon.addPP(-20, pokemon, 0, false)
+          pokemon.effectsSet.delete(blueBuffOnAttackEffect)
+        }
+      }
+    })
   ]
+}
+
+export function openTreasureChest(
+  player: Player,
+  room: GameRoom,
+  reward: TreasureBoxReward
+) {
+  let rewards: Item[] = []
+  let rewardsIcons: Item[] | undefined
+  switch (reward) {
+    case "sweets":
+      rewardsIcons = [Item.SWEETS]
+      rewards = pickNRandomIn(Sweets, 5)
+      break
+    case "itemComponents":
+      rewards = pickNRandomIn(ItemComponents, 4)
+      break
+    case "componentsAndTickets":
+      rewards = [
+        ...pickNRandomIn(ItemComponentsNoScarf, 2).map((item) =>
+          item === Item.FOSSIL_STONE ? pickRandomIn(FossilStones) : item
+        ),
+        Item.RECYCLE_TICKET,
+        Item.EXCHANGE_TICKET
+      ]
+      break
+    case "craftableItems":
+      rewards = pickNRandomIn(CraftableNoStonesOrScarves, 2)
+      break
+    case "mushrooms":
+      rewardsIcons = [Item.MUSHROOMS]
+      rewards = [Item.TINY_MUSHROOM, Item.BIG_MUSHROOM, Item.BALM_MUSHROOM]
+      break
+    case "goldBow":
+      rewards = [Item.GOLD_BOW]
+      break
+    case "gold":
+    default:
+      rewards = [Item.BIG_NUGGET]
+      break
+  }
+
+  player.spawnWanderingPokemon({
+    pkm: Pkm.XATU,
+    shiny: false,
+    type: WandererType.DIALOG,
+    behavior: WandererBehavior.SPECTATE,
+    data: (rewardsIcons ?? rewards).join(";"),
+    delay: 3000
+  })
+
+  setTimeout(() => {
+    if (rewards[0] === Item.BIG_NUGGET) {
+      const moneyGained = 10
+      player.addMoney(moneyGained, true, null)
+      const client = room.clients.find((cli) => cli.auth.uid === player.id)
+      client?.send(Transfer.PLAYER_INCOME, moneyGained)
+    } else {
+      player.items.push(...rewards)
+    }
+  }, 10000)
 }

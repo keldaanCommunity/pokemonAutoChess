@@ -66,7 +66,7 @@ export default class Tileset {
   }
 
   getTilemapId(terrain: TerrainType, mask: Mask): TileMapping[] {
-    const mappedTile = new Array<TileMapping>()
+    const mappedTile: TileMapping[] = []
     const possibleStaticVariations = this.getPossibleStaticVariations(
       terrain,
       mask
@@ -91,18 +91,22 @@ export default class Tileset {
     terrain: TerrainType,
     mask: Mask
   ): TileMapping[] {
-    const mappedAnimations = new Array<TileMapping>()
-    if (Object.keys(this.metadata).includes(layerId)) {
-      ;(this.metadata[layerId] as DtefTileset).animation.forEach(
-        (animatedFrame) => {
-          if (animatedFrame.maskDefinition[terrain].includes(mask)) {
-            mappedAnimations.push({
-              id: getTileId(terrain, mask, animatedFrame.firstgid),
-              layerId: animatedFrame.name
-            })
-          }
+    const mappedAnimations: TileMapping[] = []
+    const tileset = [
+      this.metadata.tileset_0,
+      this.metadata.tileset_1,
+      this.metadata.tileset_2
+    ].find((candidate) => candidate?.static.name === layerId)
+
+    if (tileset) {
+      tileset.animation.forEach((animatedFrame) => {
+        if (animatedFrame.maskDefinition[terrain].includes(mask)) {
+          mappedAnimations.push({
+            id: getTileId(terrain, mask, animatedFrame.firstgid),
+            layerId: animatedFrame.name
+          })
         }
-      )
+      })
     } else {
       logger.warn("error with layer id", layerId)
     }
@@ -111,7 +115,7 @@ export default class Tileset {
   }
 
   getPossibleStaticVariations(terrain: TerrainType, mask: Mask) {
-    const possibleStaticVariations = new Array<TileMapping>()
+    const possibleStaticVariations: TileMapping[] = []
     ;[
       this.metadata.tileset_0,
       this.metadata.tileset_1,
@@ -143,9 +147,13 @@ export default class Tileset {
   }
 
   exportToTiled() {
-    const tilesets = new Array<TilesetTiled>()
-    for (let i = 0; i < 3; i++) {
-      const t = this.metadata[`tileset_${i}`] as DtefTileset
+    const tilesets: TilesetTiled[] = []
+    for (const t of [
+      this.metadata.tileset_0,
+      this.metadata.tileset_1,
+      this.metadata.tileset_2
+    ]) {
+      if (!t) continue
       tilesets.push(readJsonSync(`${src}/${this.id}/${t.static.name}.json`))
       t.animation.forEach((animatedFrame) => {
         tilesets.push(

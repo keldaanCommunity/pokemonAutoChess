@@ -6,7 +6,12 @@ import { RarityColor } from "../../../../../config"
 import { getPokemonData } from "../../../../../models/precomputed/precomputed-pokemon-data"
 import { PRECOMPUTED_POKEMONS_PER_RARITY } from "../../../../../models/precomputed/precomputed-rarity"
 import { Rarity } from "../../../../../types/enum/Game"
-import { Pkm, PkmFamily, PkmIndex } from "../../../../../types/enum/Pokemon"
+import {
+  NonPkm,
+  Pkm,
+  PkmFamily,
+  PkmIndex
+} from "../../../../../types/enum/Pokemon"
 import type { IPokemonData } from "../../../../../types/interfaces/PokemonData"
 import { groupBy } from "../../../../../utils/array"
 import { getPortraitSrc } from "../../../../../utils/avatar"
@@ -21,17 +26,31 @@ import PokemonPortrait from "../pokemon-portrait"
 import { PokemonTypeahead } from "../typeahead/pokemon-typeahead"
 import WikiPokemonDetail from "./wiki-pokemon-detail"
 
+const tabs = Object.values(Rarity) as Rarity[]
+
 export default function WikiPokemons() {
   const { t } = useTranslation()
-  const tabs = Object.values(Rarity) as Rarity[]
   const [selectedPkm, setSelectedPkm] = useState<Pkm | "">("")
   const [tabIndex, setTabIndex] = useState(0)
+  const [preferences, setPreferences] = usePreferences()
 
   useEffect(() => {
     if (selectedPkm) {
-      setTabIndex(tabs.indexOf(getPokemonData(selectedPkm).rarity))
+      setPreferences({
+        showEvolutions: true,
+        showAltForms: true,
+        showMegaEvolutions: true,
+        showRegularPool: true,
+        showAdditionalPool: true,
+        showRegionalPool: true
+      })
+      if (NonPkm.includes(selectedPkm)) {
+        setTabIndex(tabs.length)
+      } else {
+        setTabIndex(tabs.indexOf(getPokemonData(selectedPkm).rarity))
+      }
     }
-  }, [selectedPkm, tabs])
+  }, [selectedPkm])
 
   return (
     <Tabs
@@ -57,6 +76,9 @@ export default function WikiPokemons() {
             </Tab>
           )
         })}
+        <Tab key="title-not-pokemons" style={{ color: "#999" }}>
+          {t("not_pokemons")}
+        </Tab>
         <Tab key="title-all">{t("all")}</Tab>
       </TabList>
 
@@ -71,6 +93,14 @@ export default function WikiPokemons() {
           </TabPanel>
         )
       })}
+      <TabPanel key="not_pokemons">
+        <WikiPokemon
+          rarity={Rarity.SPECIAL}
+          selected={selectedPkm}
+          onSelect={setSelectedPkm}
+          showsNonPokemons={true}
+        />
+      </TabPanel>
       <TabPanel key="all">
         <WikiAllPokemons />
       </TabPanel>
@@ -82,13 +112,16 @@ export function WikiPokemon(props: {
   rarity: Rarity
   selected: Pkm | ""
   onSelect: (pkm: Pkm) => void
+  showsNonPokemons?: boolean
 }) {
   const [preferences] = usePreferences()
   const pokemons = useMemo(
     () =>
       filterPokemonsAccordingToPreferences(
         PRECOMPUTED_POKEMONS_PER_RARITY[props.rarity],
-        preferences
+        preferences,
+        props.showsNonPokemons,
+        props.showsNonPokemons !== true
       ).sort((a: Pkm, b: Pkm) => {
         return PkmFamily[a] === PkmFamily[b]
           ? getPokemonData(a).stars - getPokemonData(b).stars
@@ -98,10 +131,10 @@ export function WikiPokemon(props: {
       props.rarity,
       preferences.showAdditionalPool,
       preferences.showRegionalPool,
-      preferences.showSpecialPool,
       preferences.showRegularPool,
       preferences.showEvolutions,
-      preferences.showAltForms
+      preferences.showAltForms,
+      preferences.showMegaEvolutions
     ]
   ) as Pkm[]
 
@@ -114,7 +147,7 @@ export function WikiPokemon(props: {
         {pokemons.map((pkm) => {
           return (
             <Tab key={"title-" + pkm} className="react-tabs__tab icon-tab">
-              <PokemonPortrait portrait={PkmIndex[pkm]} />
+              <PokemonPortrait portrait={PkmIndex[pkm]} withPoolIcons={true} />
             </Tab>
           )
         })}

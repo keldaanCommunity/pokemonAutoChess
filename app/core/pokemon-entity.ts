@@ -5,24 +5,26 @@ import {
   DEFAULT_CRIT_POWER,
   ItemStats,
   MAX_SPEED,
-  ON_ATTACK_MANA
+  PP_ON_ATTACK
 } from "../config"
-import { SynergyEffects } from "../config/game/synergies"
+import { EffectConfigs } from "../config/game/effects"
+import { StatusConfigs } from "../config/game/statuses"
+import { SynergyConfigs, SynergyTiers } from "../config/game/synergies"
 import Count from "../models/colyseus-models/count"
 import Player from "../models/colyseus-models/player"
 import { type Pokemon, PokemonClasses } from "../models/colyseus-models/pokemon"
 import Status from "../models/colyseus-models/status"
-import PokemonFactory from "../models/pokemon-factory"
 import { getPokemonData } from "../models/precomputed/precomputed-pokemon-data"
 import {
-  Emotion,
-  type IPokemon,
+  AbsorbedItems,
+  type Emotion,
   type IPokemonEntity,
   Title,
   Transfer
 } from "../types"
+import { EvolutionType } from "../types/EvolutionRules"
 import { Ability } from "../types/enum/Ability"
-import { EffectEnum } from "../types/enum/Effect"
+import { EffectEnum, type EnvironmentalEffect } from "../types/enum/Effect"
 import {
   AttackType,
   Orientation,
@@ -44,10 +46,9 @@ import { SpecialGameRule } from "../types/enum/SpecialGameRule"
 import { Synergy } from "../types/enum/Synergy"
 import { Weather } from "../types/enum/Weather"
 import { count, isIn } from "../utils/array"
-import { isOnBench } from "../utils/board"
 import { distanceC, distanceM } from "../utils/distance"
 import { isPlainFunction } from "../utils/function"
-import { clamp, min, roundToNDigits } from "../utils/number"
+import { clamp, max, min, roundToNDigits } from "../utils/number"
 import { chance, pickNRandomIn } from "../utils/random"
 import { schemaValues } from "../utils/schemas"
 import AttackingState from "./attacking-state"
@@ -60,10 +61,12 @@ import {
   OnDamageDealtEffect,
   OnDamageReceivedEffect,
   OnDeathEffect,
+  OnHealReceivedEffect,
   OnHitEffect,
   OnItemGainedEffect,
-  OnItemRemovedEffect,
+  OnItemLostInCombatEffect,
   OnKillEffect,
+  OnResurrectionEffect,
   OnSpawnEffect
 } from "./effects/effect"
 import { ItemEffects } from "./effects/items"
@@ -73,11 +76,13 @@ import {
   FlyingProtectionEffect,
   MonsterKillEffect
 } from "./effects/synergies"
+import { EvolutionManager } from "./evolution-logic/evolution-manager"
 import { IdleState } from "./idle-state"
 import MovingState from "./moving-state"
 import type PokemonState from "./pokemon-state"
 import type Simulation from "./simulation"
 import { DelayedCommand, type SimulationCommand } from "./simulation-command"
+import { hasSynergy } from "./synergies"
 
 export class PokemonEntity extends Schema implements IPokemonEntity {
   @type("boolean") shiny: boolean
@@ -138,16 +143,17 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
   specialDamageReduced: number
   shieldDamageTaken: number
   shieldDone: number
-  grassHealCooldown = 2000
+  grassHealCooldown = SynergyConfigs.GRASS.healIntervalSeconds * 1000
   sandstormDamageTimer = 0
   fairySplashCooldown = 0
   isSpawn = false
-  refToBoardPokemon: IPokemon
-  commands = new Array<SimulationCommand>()
+  refToBoardPokemon: Pokemon
+  commands = [] as SimulationCommand[]
   effectsSet = new Set<EffectClass>()
-
+  sourcePlayer: Player | undefined = undefined // used to distinguish entities from double up partners joining the board
+  itemStatsStolen = new Set<Item | EffectEnum>() // held items and buffs (Stone Edge) whose stats Spectral Thief took
   constructor(
-    pokemon: IPokemon,
+    pokemon: Pokemon,
     positionX: number,
     positionY: number,
     team: number,
@@ -204,15 +210,16 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     this.shieldDamageTaken = 0
     this.healDone = 0
     this.shieldDone = 0
-    if (this.types.has(Synergy.DARK) && this.range === 1) {
-      this.cooldown = 300 // ensure dark assassins move first
-    } else {
-      this.resetCooldown(500)
-    }
 
     pokemon.types.forEach((type) => {
       this.types.add(type)
     })
+
+    if (this.hasSynergy(Synergy.DARK) && this.range === 1) {
+      this.cooldown = 300 // ensure dark assassins move first
+    } else {
+      this.resetCooldown(500)
+    }
 
     this.passive = Passive.NONE
     this.changePassive(pokemon.passive)
@@ -244,9 +251,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
 
   get canCast(): boolean {
     return (
-      !this.status.silence &&
-      !this.items.has(Item.NULLIFY_BANDANNA) &&
-      !this.effects.has(EffectEnum.TELEPORT_NEXT_ATTACK)
+      !this.status.silence && !this.effects.has(EffectEnum.TELEPORT_NEXT_ATTACK)
     )
   }
 
@@ -259,11 +264,15 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
   }
 
   get canBeCopied(): boolean {
-    return this.passive !== Passive.INANIMATE
+    return (
+      this.passive !== Passive.INANIMATE &&
+      this.passive !== Passive.DESTRUCTION &&
+      this.passive !== Passive.COCOON_OF_DESTRUCTION
+    )
   }
 
   get isGhostOpponent(): boolean {
-    return this.simulation.isGhostBattle && this.team === Team.RED_TEAM
+    return this.simulation.isGhostBattle && this.baseTeam === Team.RED_TEAM
   }
 
   isTargettableBy(
@@ -277,11 +286,12 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
         (targetEnemies && this.team !== attacker.team) ||
         (attacker.effects.has(EffectEnum.MERCILESS) &&
           attacker.id !== this.id &&
-          this.hp <= 0.1 * this.maxHP))
+          this.hp <= EffectConfigs.MERCILESS.allyHpThreshold))
     )
   }
 
   get player(): Player | undefined {
+    if (this.sourcePlayer) return this.sourcePlayer
     const player =
       this.baseTeam === Team.BLUE_TEAM
         ? this.simulation.bluePlayer
@@ -299,22 +309,25 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     const { positionX, positionY } = this.refToBoardPokemon
     return (
       (positionX === lightX && positionY === lightY) ||
-      this.items.has(Item.SHINY_STONE) ||
       (this.passive === Passive.CONVERSION &&
-        this.types.has(Synergy.LIGHT) &&
+        this.hasSynergy(Synergy.LIGHT) &&
         !this.items.has(Item.LIGHT_BALL))
     )
   }
 
+  hasSynergy(synergy: Synergy): boolean {
+    return hasSynergy(this, synergy)
+  }
+
   hasSynergyEffect(synergy: Synergy): boolean {
-    return SynergyEffects[synergy].some((effect) => this.effects.has(effect))
+    return SynergyTiers[synergy].some((effect) => this.effects.has(effect))
   }
 
   resetCooldown(baseDuration: number, speed = this.speed) {
     this.cooldown = Math.round(baseDuration / (0.4 + speed * 0.007))
   }
 
-  setTarget(target: IPokemonEntity | null) {
+  setTarget(target: PokemonEntity | null) {
     if (target) {
       this.targetEntityId = target.id
       this.targetX = target.positionX
@@ -331,6 +344,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     board: Board
     attackType: AttackType
     attacker: PokemonEntity | null
+    effect?: EffectEnum
     shouldTargetGainMana: boolean
     isRetaliation?: boolean
   }) {
@@ -365,7 +379,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
               (this.effects.has(EffectEnum.ABILITY_CRIT) &&
                 chance(this.critChance / 100, this))
             const bounceDamage = Math.round(
-              ([0.5, 1][this.stars - 1] ?? 1) *
+              ([0.5, 1, 2, 4][this.stars - 1] ?? 4) *
                 damage *
                 (1 + this.ap / 100) *
                 (bounceCrit ? this.critPower : 1)
@@ -392,27 +406,35 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     } else {
       let specialDamage =
         damage + (damage * (attacker && apBoost ? attacker.ap : 0)) / 100
-      if (attacker && attacker.effects.has(EffectEnum.DOUBLE_DAMAGE)) {
-        specialDamage *= 2
-        attacker.effects.delete(EffectEnum.DOUBLE_DAMAGE)
-      }
       if (
-        this.effects.has(EffectEnum.STRANGE_STEAM_BOARD_EFFECT) ||
-        (attacker &&
-          attacker.effects.has(EffectEnum.STRANGE_STEAM_BOARD_EFFECT))
-      ) {
-        specialDamage *= 1.2
-      }
-      if (crit && attacker && this.items.has(Item.ROCKY_HELMET) === false) {
-        specialDamage *= attacker.critPower
-      }
-      if (
-        attacker &&
-        attacker.items.has(Item.POKEMONOMICON) &&
+        (this.effects.has(EffectEnum.STRANGE_STEAM) ||
+          (attacker && attacker.effects.has(EffectEnum.STRANGE_STEAM))) &&
         attackType === AttackType.SPECIAL
       ) {
-        this.status.triggerBurn(3000, this, attacker)
-        this.addSpecialDefense(-1, attacker, 0, false)
+        specialDamage *=
+          1 + EffectConfigs.STRANGE_STEAM.damageBonusPercent / 100
+      }
+      if (crit && attacker) {
+        let critReductionFactor = 1.0
+        const hasCritNegation =
+          this.items.has(Item.ROCKY_HELMET) && attackType !== AttackType.TRUE
+
+        if (hasCritNegation) {
+          critReductionFactor = 0
+        } else {
+          this.count.crit++
+        }
+
+        if (attackType !== AttackType.TRUE) {
+          const nbBlackAugurite = this.player
+            ? count(this.player.items, Item.BLACK_AUGURITE)
+            : 0
+          critReductionFactor -= 0.1 * nbBlackAugurite
+        }
+
+        critReductionFactor = min(0)(critReductionFactor)
+
+        specialDamage *= 1 + (attacker.critPower - 1) * critReductionFactor
       }
 
       const damageResult = this.state.handleDamage({
@@ -431,8 +453,10 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
         !attacker.items.has(Item.PROTECTIVE_PADS) &&
         attackType === AttackType.SPECIAL
       ) {
+        const armorFactor =
+          1 - StatusConfigs.ARMOR_BREAK.effectivenessReductionPercent / 100
         const speDef = this.status.armorReduction
-          ? Math.round(this.speDef / 2)
+          ? Math.round(this.speDef * armorFactor)
           : this.speDef
         const damageAfterReduction = specialDamage / (1 + ARMOR_FACTOR * speDef)
         const damageBlocked = min(0)(specialDamage - damageAfterReduction)
@@ -451,11 +475,11 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
 
   handleHeal(
     heal: number,
-    caster: PokemonEntity,
+    origin: PokemonEntity | EnvironmentalEffect,
     apBoost: number,
     crit: boolean
   ) {
-    return this.state.handleHeal(this, heal, caster, apBoost, crit)
+    return this.state.handleHeal(this, heal, origin, apBoost, crit)
   }
 
   changeState(state: PokemonState) {
@@ -480,7 +504,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
 
   addShield(
     value: number,
-    caster: IPokemonEntity,
+    caster: PokemonEntity,
     apBoost: number,
     crit: boolean
   ) {
@@ -490,15 +514,20 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
 
   addPP(
     baseValue: number,
-    caster: IPokemonEntity,
+    caster: PokemonEntity,
     apBoost: number,
     crit: boolean
   ) {
+    const { ppGainReductionPercent } = StatusConfigs.FATIGUE
+    const fatigueFactor =
+      this.status.fatigue && baseValue > 0
+        ? 1 - ppGainReductionPercent / 100
+        : 1
     let value = Math.round(
       baseValue *
         (1 + (apBoost * caster.ap) / 100) *
         (crit ? caster.critPower : 1) *
-        (this.status.fatigue && baseValue > 0 ? 0.5 : 1)
+        fatigueFactor
     )
 
     value = applyTwistBandBuff(this, value, caster)
@@ -516,7 +545,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
 
   addCritChance(
     value: number,
-    caster: IPokemonEntity | "environment",
+    caster: PokemonEntity | "environment",
     apBoost: number,
     crit: boolean
   ) {
@@ -541,7 +570,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
 
   addCritPower(
     value: number,
-    caster: IPokemonEntity | "environment",
+    caster: PokemonEntity | "environment",
     apBoost: number,
     crit: boolean
   ) {
@@ -554,16 +583,17 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     value = applyBigEaterBeltStatBuff(this, value, caster, 2)
     value = applyTwistBandBuff(this, value, caster)
 
-    this.critPower = min(0)(this.critPower + value)
+    this.critPower = min(1)(this.critPower + value)
   }
 
   addMaxHP(
     value: number,
-    caster: IPokemonEntity,
+    caster: PokemonEntity,
     apBoost: number,
     crit: boolean,
     permanent = false
   ) {
+    const previousHP = this.hp
     value = Math.round(
       value * (1 + (apBoost * caster.ap) / 100) * (crit ? caster.critPower : 1)
     )
@@ -573,32 +603,51 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     this.maxHP = min(1)(this.maxHP + value)
     if (this.hp > 0) {
       // careful to not heal a KO pokemon
-      this.hp = clamp(this.hp + value, 1, this.maxHP)
+      if (value > 0) {
+        this.hp = clamp(this.hp + value, 1, this.maxHP)
+      } else {
+        // if maxHP is reduced under current HP, current HP is also reduced to avoid being above maxHP
+        this.hp = max(this.maxHP)(this.hp)
+      }
     }
 
     if (permanent && !this.isGhostOpponent) {
       const boardPokemon = this.refToBoardPokemon as Pokemon
       boardPokemon.addMaxHP(value)
     }
+    if (this.hp > previousHP) {
+      const healReceived = this.hp - previousHP
+      this.getEffects(OnHealReceivedEffect).forEach((effect) => {
+        effect.apply({
+          pokemon: this,
+          healReceived,
+          origin: caster
+        })
+      })
+    }
   }
 
   addDodgeChance(
     value: number,
-    caster: IPokemonEntity,
+    origin: PokemonEntity | "environment",
     apBoost: number,
     crit: boolean
   ) {
-    value =
-      value * (1 + (apBoost * caster.ap) / 100) * (crit ? caster.critPower : 1)
-    value = applyBigEaterBeltStatBuff(this, value, caster)
-    value = applyTwistBandBuff(this, value, caster)
+    if (origin !== "environment") {
+      value =
+        value *
+        (1 + (apBoost * origin.ap) / 100) *
+        (crit ? origin.critPower : 1)
+    }
+    value = applyBigEaterBeltStatBuff(this, value, origin, 3)
+    value = applyTwistBandBuff(this, value, origin)
 
-    this.dodge = clamp(this.dodge + value, 0, 0.9)
+    this.dodge = max(0.9)(this.dodge + value)
   }
 
   addAbilityPower(
     value: number,
-    caster: IPokemonEntity,
+    caster: PokemonEntity,
     apBoost: number,
     crit: boolean,
     permanent = false
@@ -613,12 +662,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
       target.ap = min(-100)(target.ap + value)
     }
 
-    if (this.items.has(Item.NULLIFY_BANDANNA)) {
-      this.addShield(value, caster, 0, false) // AP is gained as shield instead
-    } else {
-      update(this)
-    }
-
+    update(this)
     if (permanent && !this.isGhostOpponent) {
       update(this.refToBoardPokemon)
     }
@@ -626,7 +670,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
 
   addLuck(
     value: number,
-    caster: IPokemonEntity | "environment",
+    caster: PokemonEntity | "environment",
     apBoost: number,
     crit: boolean,
     permanent = false
@@ -651,7 +695,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
 
   addDefense(
     value: number,
-    caster: IPokemonEntity | "environment",
+    caster: PokemonEntity | "environment",
     apBoost: number,
     crit: boolean,
     permanent = false
@@ -677,7 +721,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
 
   addSpecialDefense(
     value: number,
-    caster: IPokemonEntity | "environment",
+    caster: PokemonEntity | "environment",
     apBoost: number,
     crit: boolean,
     permanent = false
@@ -703,7 +747,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
 
   addAttack(
     value: number,
-    caster: IPokemonEntity | "environment",
+    caster: PokemonEntity | "environment",
     apBoost: number,
     crit: boolean,
     permanent = false
@@ -729,7 +773,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
 
   addSpeed(
     value: number,
-    caster: IPokemonEntity | "environment",
+    caster: PokemonEntity | "environment",
     apBoost: number,
     crit: boolean,
     permanent = false
@@ -759,14 +803,18 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
 
   addItem(item: Item, permanent = false) {
     const type = SynergyGivenByItem[item]
-    if (
-      this.items.size >= 3 ||
-      (isIn(SynergyStones, item) && this.types.has(type)) ||
-      ((item === Item.EVIOLITE || item === Item.RARE_CANDY) &&
-        !this.refToBoardPokemon.hasEvolution) ||
-      (item === Item.RARE_CANDY && this.items.has(Item.EVIOLITE))
-    ) {
-      return
+    if (isIn(AbsorbedItems, item)) {
+      if (Array.from(this.items).some((i) => isIn(AbsorbedItems, i))) return // can only absorb one item
+    } else if (this.items.size >= 3) {
+      return // cannot hold more than 3 items
+    }
+
+    if (isIn(SynergyStones, item) && this.hasSynergy(type)) {
+      return // cannot hold a synergy stone of a type already obtained - prevents a noob trap
+    }
+
+    if (item === Item.RARE_CANDY && !this.refToBoardPokemon.hasEvolution) {
+      return // handle cases where rare candy cannot be given
     }
 
     if (this.items.has(item) == false) {
@@ -782,9 +830,18 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
       this.refToBoardPokemon.items.add(item)
     }
 
-    if (type && !this.types.has(type)) {
+    if (type && !this.hasSynergy(type)) {
       if (type === Synergy.DRAGON) {
         this.types = new SetSchema<Synergy>([type, ...this.types]) // dragon always go first synergy
+      } else if (type === Synergy.STELLAR) {
+        // remove native types
+        this.types.clear()
+        this.items.forEach((item) => {
+          const synergyGiven = SynergyGivenByItem[item]
+          if (synergyGiven) {
+            this.types.add(synergyGiven)
+          }
+        })
       } else {
         this.types.add(type)
       }
@@ -792,12 +849,14 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     }
   }
 
-  removeItem(item: Item, permanent = false) {
+  removeItem(item: Item, permanent = false): boolean {
+    if (isIn(AbsorbedItems, item)) return false
     this.items.delete(item)
     this.removeItemEffect(item)
     if (permanent && !this.isGhostOpponent) {
       this.refToBoardPokemon.items.delete(item)
     }
+    return true
   }
 
   applyItemEffect(item: Item) {
@@ -811,8 +870,8 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
         : effectOrEffectFn
       if (effect instanceof OnItemGainedEffect) {
         effect.apply(this, item) // OnItemGainedEffect from ItemEffects are applied immediately and not added to effectsSet
-      } else if (effect instanceof OnItemRemovedEffect) {
-        return // OnItemRemovedEffect from ItemEffects are handled separately in removeItemEffect when removing items and not added to effectsSet
+      } else if (effect instanceof OnItemLostInCombatEffect) {
+        return // OnItemLostInCombatEffect from ItemEffects are handled separately in removeItemEffect when removing items and not added to effectsSet
       } else {
         this.effectsSet.add(effect)
       }
@@ -824,28 +883,43 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
   }
 
   removeItemEffect(item: Item) {
-    Object.entries(ItemStats[item] ?? {}).forEach(([stat, value]) =>
+    const stolen = this.itemStatsStolen.delete(item)
+    Object.entries(ItemStats[item] ?? {}).forEach(([stat, value]) => {
+      // Spectral Thief already took these stats from the unit
+      if (stolen && StatsStolenBySpectralThief.includes(stat as Stat)) return
       this.applyStat(stat as Stat, -value)
-    )
+    })
 
     const type = SynergyGivenByItem[item]
-    const default_types = getPokemonData(this.name).types
-    if (type && !default_types.includes(type)) {
+    const nativeTypes = getPokemonData(this.name).types
+    if (
+      type &&
+      !nativeTypes.includes(type) &&
+      !schemaValues(this.items).some(
+        (heldItem) => SynergyGivenByItem[heldItem] === type && heldItem !== item
+      )
+    ) {
       this.types.delete(type)
-      SynergyEffects[type].forEach((effectName) => {
+      SynergyTiers[type].forEach((effectName) => {
         this.effects.delete(effectName)
         this.effectsSet.forEach((effect) => {
           if (effect.origin === effectName) this.effectsSet.delete(effect)
         })
       })
+      if (type === Synergy.STELLAR) {
+        this.types = new SetSchema([
+          ...nativeTypes,
+          ...schemaValues(this.types)
+        ])
+      }
     }
 
     ItemEffects[item]?.forEach((effectOrEffectFn) => {
       const effect: Effect = isPlainFunction(effectOrEffectFn)
         ? effectOrEffectFn()
         : effectOrEffectFn
-      if (effect instanceof OnItemRemovedEffect)
-        effect.apply(this, item) // OnItemRemovedEffect from ItemEffects are applied here because they are not added to effectsSet
+      if (effect instanceof OnItemLostInCombatEffect)
+        effect.apply(this, item) // OnItemLostInCombatEffect from ItemEffects are applied here because they are not added to effectsSet
       else if (effectOrEffectFn instanceof EffectClass)
         this.effectsSet.delete(effect)
       else if (isPlainFunction(effectOrEffectFn)) {
@@ -859,8 +933,8 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
       }
     })
 
-    // apply the other OnItemRemovedEffects that could be present from other sources (passives, synergies, ...)
-    this.getEffects(OnItemRemovedEffect).forEach((effect) => {
+    // apply the other OnItemLostInCombatEffect that could be present from other sources (passives, synergies, ...)
+    this.getEffects(OnItemLostInCombatEffect).forEach((effect) => {
       effect.apply(this, item)
     })
   }
@@ -893,6 +967,8 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     specialDamage,
     trueDamage,
     totalDamage,
+    totalTakenDamage,
+    isAttackSuccessful,
     isTripleAttack,
     hasAttackKilled,
     crit
@@ -903,11 +979,13 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     specialDamage: number
     trueDamage: number
     totalDamage: number
+    totalTakenDamage: number
+    isAttackSuccessful: boolean
     isTripleAttack: boolean
     hasAttackKilled: boolean
     crit: boolean
   }) {
-    this.addPP(ON_ATTACK_MANA, this, 0, false)
+    this.addPP(PP_ON_ATTACK, this, 0, false)
 
     if (target.effects.has(EffectEnum.OBSTRUCT)) {
       this.addDefense(-2, target, 0, false)
@@ -922,6 +1000,8 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
         specialDamage,
         trueDamage,
         totalDamage,
+        totalTakenDamage,
+        isAttackSuccessful,
         isTripleAttack,
         hasAttackKilled,
         crit
@@ -965,7 +1045,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
       }
     }
 
-    if (target.passive === Passive.PSYDUCK && chance(0.1, this)) {
+    if (target.passive === Passive.PSYDUCK && chance(0.1, target)) {
       target.status.triggerConfusion(3000, target, target)
     }
 
@@ -1003,63 +1083,65 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
       })
     })
 
-    if (this.hasSynergyEffect(Synergy.ICE) && this.types.has(Synergy.ICE)) {
+    if (this.hasSynergyEffect(Synergy.ICE) && this.hasSynergy(Synergy.ICE)) {
+      const { freezeChance, freezeDurationSeconds } = SynergyConfigs.ICE
       const nbIcyRocks =
         this.player && this.simulation.weather === Weather.SNOW
           ? count(this.player.items, Item.ICY_ROCK)
           : 0
 
-      const freezeChance = 0.2 + nbIcyRocks * 0.05
-      if (chance(freezeChance, this)) {
-        target.status.triggerFreeze(2000, target, this)
+      const chanceToFreeze = freezeChance.value / 100 + nbIcyRocks * 0.05
+      if (chance(chanceToFreeze, this)) {
+        target.status.triggerFreeze(freezeDurationSeconds * 1000, target, this)
       }
     }
 
     if (this.hasSynergyEffect(Synergy.FIRE)) {
-      const burnChance = 0.3
-      if (chance(burnChance, this)) {
-        target.status.triggerBurn(3000, target, this)
-      }
-    }
-
-    if (this.hasSynergyEffect(Synergy.MONSTER)) {
-      const flinchChance = 0.3
-      if (chance(flinchChance, this)) {
-        target.status.triggerFlinch(3000, target, this)
+      const { burnChance, burnDurationSeconds } = EffectConfigs.FLAME_BODY
+      if (chance(burnChance.value / 100, this)) {
+        target.status.triggerBurn(burnDurationSeconds * 1000, target, this)
       }
     }
 
     if (this.hasSynergyEffect(Synergy.GHOST)) {
-      const silenceChance = 0.15
-      if (chance(silenceChance, this)) {
-        target.status.triggerSilence(2000, target, this)
+      const { effectChance, silenceDurationSeconds } = SynergyConfigs.GHOST
+      if (chance(effectChance.value / 100, this)) {
+        target.status.triggerSilence(
+          silenceDurationSeconds * 1000,
+          target,
+          this
+        )
       }
     }
 
     if (this.hasSynergyEffect(Synergy.POISON)) {
       let poisonChance = 0
       if (this.effects.has(EffectEnum.POISONOUS)) {
-        poisonChance = 0.3
+        poisonChance = EffectConfigs.POISONOUS.poisonChance.value / 100
       }
       if (this.effects.has(EffectEnum.VENOMOUS)) {
-        poisonChance = 0.6
+        poisonChance = EffectConfigs.VENOMOUS.poisonChance.value / 100
       }
       if (this.effects.has(EffectEnum.TOXIC)) {
-        poisonChance = 1.0
+        poisonChance = EffectConfigs.TOXIC.poisonChance.value / 100
       }
-      if (target.player) {
+      if (this.simulation.weather === Weather.SMOG && target.player) {
         const nbSmellyClays = count(target.player.items, Item.SMELLY_CLAY)
         poisonChance -= nbSmellyClays * 0.15
       }
       if (poisonChance > 0 && chance(poisonChance, this)) {
-        target.status.triggerPoison(4000, target, this)
+        target.status.triggerPoison(
+          SynergyConfigs.POISON.poisonDurationSeconds * 1000,
+          target,
+          this
+        )
       }
     }
 
     if (this.hasSynergyEffect(Synergy.WILD)) {
-      const woundChance = 0.25
-      if (chance(woundChance, this)) {
-        target.status.triggerWound(3000, target, this)
+      const { woundChance, woundDurationSeconds } = SynergyConfigs.WILD
+      if (chance(woundChance.value / 100, this)) {
+        target.status.triggerWound(woundDurationSeconds * 1000, target, this)
       }
     }
 
@@ -1084,8 +1166,8 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     ) {
       const crit =
         target.effects.has(EffectEnum.ABILITY_CRIT) &&
-        chance(target.critChance / 100, this)
-      const defFactor = [0.6, 0.8, 1][target.stars - 1] ?? 1
+        chance(target.critChance / 100, target)
+      const defFactor = [0.6, 0.8, 1, 2][target.stars - 1] ?? 2
       const damage = Math.round(
         target.def *
           defFactor *
@@ -1107,7 +1189,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
       const cells = board.getAdjacentCells(target.positionX, target.positionY)
       const crit =
         target.effects.has(EffectEnum.ABILITY_CRIT) &&
-        chance(target.critChance / 100, this)
+        chance(target.critChance / 100, target)
       target.effects.delete(EffectEnum.SHELL_TRAP)
       target.broadcastAbility({ skill: "SHELL_TRAP_trigger" })
       cells.forEach((cell) => {
@@ -1188,12 +1270,12 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
 
     // Reduce sleep duration
     if (this.status.sleepCooldown > 0) {
-      this.status.sleepCooldown -= 300
+      this.status.sleepCooldown -= StatusConfigs.SLEEP.damageDurationReductionMs
     }
 
     // Reduce charm duration
     if (this.status.charmCooldown > 0 && attacker === this.status.charmOrigin) {
-      this.status.charmCooldown -= 500
+      this.status.charmCooldown -= StatusConfigs.CHARM.damageDurationReductionMs
     }
 
     // Other effects
@@ -1301,7 +1383,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
   flyAway(
     board: Board,
     shouldSkydive = this.effects.has(EffectEnum.SKYDIVE),
-    shouldProtect = this.effects.has(EffectEnum.FEATHER_DANCE) ||
+    shouldDodge = this.effects.has(EffectEnum.FEATHER_DANCE) ||
       this.effects.has(EffectEnum.SKYDIVE) ||
       this.effects.has(EffectEnum.MAX_AIRSTREAM)
   ): { x: number; y: number; target: PokemonEntity } | null {
@@ -1325,7 +1407,10 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
         })
     }
 
-    if (shouldProtect) this.status.triggerProtect(2000)
+    if (shouldDodge) {
+      const { flyawayDodgeDurationSeconds } = EffectConfigs.FEATHER_DANCE
+      this.status.triggerFlyawayDodge(flyawayDodgeDurationSeconds * 1000)
+    }
     if (shouldSkydive && flyAwayCell?.target) {
       this.broadcastAbility({
         skill: "FLYING_TAKEOFF",
@@ -1349,7 +1434,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
         new DelayedCommand(() => {
           if (flyAwayCell.target?.hp > 0) {
             flyAwayCell.target.handleSpecialDamage(
-              1.5 * this.atk,
+              (EffectConfigs.SKYDIVE.landingDamagePercent / 100) * this.atk,
               board,
               AttackType.PHYSICAL,
               this,
@@ -1415,15 +1500,20 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
   }
 
   resurrect() {
+    this.itemStatsStolen.clear()
     // Recalculate stats as it was at the start of the battle
     const cloneReference = new PokemonEntity(
       this.refToBoardPokemon,
       this.refToBoardPokemon.positionX,
-      this.refToBoardPokemon.positionY - 1,
+      this.team === Team.BLUE_TEAM
+        ? this.refToBoardPokemon.positionY - 1
+        : 5 - (this.refToBoardPokemon.positionY - 1),
       this.team,
       this.simulation
     )
     this.simulation.applySynergyEffects(cloneReference)
+    // Get the items from the actual Pokemon entity to avoid Wonder Box rerolls after resurrecting
+    cloneReference.items = this.items
     this.simulation.applyItemsEffects(cloneReference)
     cloneReference.getEffects(OnSpawnEffect).forEach((effect) => {
       effect.apply(cloneReference, this.player, this.isSpawn)
@@ -1448,67 +1538,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     this.count.upgradeCount = 0
     this.count.soundCryCount = 0
 
-    if (this.items.has(Item.SACRED_ASH)) {
-      const team =
-        this.team === Team.BLUE_TEAM
-          ? this.simulation.blueTeam
-          : this.simulation.redTeam
-      if (!team) return
-      const alliesAlive: IPokemonEntity[] = schemaValues(team).filter(
-        (e) => e.hp > 0 || e.status.resurrecting
-      )
-      let koAllies: Pokemon[] = []
-      if (this.player) {
-        koAllies = schemaValues(this.player.board).filter(
-          (p) =>
-            p.id !== this.refToBoardPokemon.id &&
-            !isOnBench(p) &&
-            !alliesAlive.some((ally) => ally.refToBoardPokemon.id === p.id) &&
-            !(
-              p.name === Pkm.COMFEY &&
-              alliesAlive.some((ally) => ally.items.has(Item.COMFEY))
-            ) // don't respawn comfey if an ally has it
-        )
-      } else if (this.name === Pkm.HO_OH) {
-        // HoOh marowak pve round
-        koAllies = alliesAlive.some((p) => p.name === Pkm.LUGIA)
-          ? []
-          : [
-              PokemonFactory.createPokemonFromName(Pkm.LUGIA, {
-                shiny: this.shiny,
-                emotion: Emotion.ANGRY
-              })
-            ]
-      }
-
-      const spawns = pickNRandomIn(koAllies, 3)
-      spawns.forEach((spawn) => {
-        const coord = this.simulation.getClosestFreeCellToPokemonEntity(this)
-        if (!coord) return
-        const mon = PokemonFactory.createPokemonFromName(spawn.name, {
-          emotion: spawn.emotion,
-          shiny: spawn.shiny
-        })
-        const spawnedEntity = this.simulation.addPokemon(
-          mon,
-          coord.x,
-          coord.y,
-          this.team,
-          true
-        )
-        spawnedEntity.shield = 0 // remove existing shield
-        spawnedEntity
-          .getEffects(FlyingProtectionEffect)
-          .forEach((effect: FlyingProtectionEffect) => {
-            effect.flyingProtection = 0 // prevent flying effects twice
-          })
-        SynergyEffects[Synergy.FOSSIL].forEach((e) =>
-          spawnedEntity.effects.delete(e)
-        )
-      })
-    }
-
-    const removedItems = [Item.DYNAMAX_BAND, Item.SACRED_ASH, Item.MAX_REVIVE]
+    const removedItems = [Item.DYNAMAX_BAND, Item.MAX_REVIVE]
 
     removedItems.forEach((item) => {
       if (this.items.has(item)) {
@@ -1533,14 +1563,18 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
 
     this.status.clearAllStatus(this)
     // copy statuses applied from item effects
-    this.status.runeProtect = cloneReference.status.runeProtect // from safety goggles
-    this.status.runeProtectCooldown = cloneReference.status.runeProtectCooldown
+    this.status.safeguard = cloneReference.status.safeguard // from safety goggles
+    this.status.safeguardCooldown = cloneReference.status.safeguardCooldown
     this.status.burn = cloneReference.status.burn // from flame orb
     this.status.burnCooldown = cloneReference.status.burnCooldown
 
     this.hp = this.maxHP
     this.pp = 0
     this.shield = 0
+
+    this.getEffects(OnResurrectionEffect).forEach((effect) =>
+      effect.apply({ pokemon: this, board: this.simulation.board })
+    )
   }
 
   eatBerry(
@@ -1606,7 +1640,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
       case Item.LUM_BERRY:
         heal(50)
         this.status.clearNegativeStatus(this, this)
-        this.status.triggerRuneProtect(5000, this, this)
+        this.status.triggerSafeguard(5000, this, this)
         break
       case Item.ORAN_BERRY:
         heal(50)
@@ -1614,7 +1648,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
         break
       case Item.PECHA_BERRY:
         heal(100)
-        this.status.poisonOrigin = undefined
+        this.status.poisonOrigin = null
         this.status.poisonStacks = 0
         this.status.poisonDamageCooldown = 0
         this.effects.add(EffectEnum.IMMUNITY_POISON)
@@ -1689,13 +1723,17 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
 
     if (this.passive === Passive.GLUTTON) {
       this.applyStat(Stat.HP, 10, true)
-      if (this.refToBoardPokemon.hp > 750) {
+      if (!this.isGhostOpponent && this.refToBoardPokemon.hp > 750) {
         this.player?.titles.add(Title.GLUTTON)
       }
     }
 
     if (this.effects.has(EffectEnum.BERRY_JUICE)) {
       this.addShield(100, this, 0, false)
+    }
+
+    if (this.effects.has(EffectEnum.OVERGROW)) {
+      this.addAbilityPower(EffectConfigs.OVERGROW.abilityPower, this, 0, false)
     }
   }
 
@@ -1707,16 +1745,18 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     orientation = this.orientation,
     targetX = this.targetX,
     targetY = this.targetY,
-    delay
+    delay,
+    data
   }: {
     skill?: Ability | string
     ap?: number
     positionX?: number
     positionY?: number
-    orientation?: Orientation | number
+    orientation?: Orientation
     targetX?: number
     targetY?: number
     delay?: number
+    data?: { [key: string]: any }
   } = {}) {
     if (!this.simulation || !this.simulation.room) {
       return
@@ -1730,7 +1770,8 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
       orientation,
       targetX,
       targetY,
-      delay
+      delay,
+      data
     })
   }
 
@@ -1745,6 +1786,12 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
       oldPassiveEffects.forEach((effect) => {
         if (effect instanceof EffectClass) {
           this.effectsSet.delete(effect)
+        } else if (isPlainFunction(effect)) {
+          // effects declared as functions have their own class, see removeItemEffect
+          const effectClass = effect().constructor
+          this.effectsSet.forEach((e) => {
+            if (e.constructor === effectClass) this.effectsSet.delete(e)
+          })
         }
       })
     }
@@ -1775,11 +1822,15 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     this.refToBoardPokemon.stacks += amount
     this.stacks = this.refToBoardPokemon.stacks
     //logger.debug(`${this.name} gained a stack (${this.stacks}/${this.stacksRequired})`)
-    if (this.stacks === this.stacksRequired) {
-      const pokemonEvolved = this.refToBoardPokemon.evolutionRule.tryEvolve(
+    if (
+      this.refToBoardPokemon.evolutionRule.type === EvolutionType.STACK &&
+      this.stacksRequired > 0 &&
+      this.stacks === this.stacksRequired
+    ) {
+      const pokemonEvolved = EvolutionManager.tryEvolve(
         this.refToBoardPokemon as Pokemon,
         this.player,
-        this.simulation.stageLevel
+        { type: EvolutionType.STACK }
       )
       if (pokemonEvolved) {
         // evolve mid-fight ; does not gain immediately the new stats, this will be done at the end of the fight
@@ -1803,17 +1854,33 @@ export function canSell(
   return new PokemonClasses[pkm](pkm).canBeSold
 }
 
+// the stats Spectral Thief takes, see spectral-thief.ts
+const StatsStolenBySpectralThief = [
+  Stat.ATK,
+  Stat.SPEED,
+  Stat.DEF,
+  Stat.SPE_DEF,
+  Stat.AP,
+  Stat.HP,
+  Stat.CRIT_CHANCE,
+  Stat.CRIT_POWER,
+  Stat.LUCK
+]
+
 function applyBigEaterBeltStatBuff(
   pokemon: PokemonEntity,
   value: number,
-  caster: IPokemonEntity | "environment",
+  caster: PokemonEntity | "environment",
   nbDigits: number = 0
 ) {
   const isBuffOrBuffLost =
     value > 0 ||
     (value < 0 && caster !== "environment" && caster.team === pokemon.team)
   if (isBuffOrBuffLost && pokemon.items.has(Item.BIG_EATER_BELT)) {
-    value = roundToNDigits(value * 1.25, nbDigits, "down")
+    // round the size of the change down, so a buff and its removal stay equal
+    value =
+      Math.sign(value) *
+      roundToNDigits(Math.abs(value) * 1.25, nbDigits, "down")
   }
   return value
 }
@@ -1821,7 +1888,7 @@ function applyBigEaterBeltStatBuff(
 function applyTwistBandBuff(
   pokemon: PokemonEntity,
   value: number,
-  caster: IPokemonEntity | "environment"
+  caster: PokemonEntity | "environment"
 ) {
   if (
     value < 0 &&

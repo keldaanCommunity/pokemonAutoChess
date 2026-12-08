@@ -102,9 +102,11 @@ export enum LocalStoreKeys {
   TEAM_PLANNER = "team_planner",
   TIER_LIST = "tier_list",
   LAST_PATCH_READ = "last_patch_read",
+  ANNOUNCEMENTS_READ = "announcements_read",
   COLLECTION_FILTER = "collection_filter",
   TRANSLATION_EDITS = "translation_edits",
-  LAST_TAB_OPENED_PICKER = "last_tab_opened_picker"
+  LAST_TAB_OPENED_PICKER = "last_tab_opened_picker",
+  LAST_TAB_OPENED_WIKI = "last_tab_opened_wiki"
 }
 
 export const localStore = new LocalStore<LocalStoreKeys>()

@@ -1,0 +1,617 @@
+import Phaser, { type GameObjects } from "phaser"
+import { AbilityConfigs } from "../../../../../config/game/abilities"
+import { CELL_HEIGHT, CELL_WIDTH } from "../../../../../config/game/board"
+import type {
+  AbilityAnimation,
+  AbilityAnimationArgs
+} from "../../../../../types/Animation"
+import { Ability } from "../../../../../types/enum/Ability"
+import { angleBetween } from "../../../../../utils/number"
+import { transformEntityCoordinates } from "../../../pages/utils/utils"
+import { DEPTH } from "../../depths"
+import {
+  drawGlaciateCasterWind,
+  drawIceShard,
+  drawSmokeCloud,
+  drawSnowflake,
+  drawWavyGust,
+  GROUND_EFFECT_HEIGHT_RATIO,
+  getGlaciateCrystalFrames,
+  isBoardCell
+} from "./helpers"
+
+const CAST_DURATION = 1000
+const GUST_TRAVEL_DURATION = AbilityConfigs[Ability.GLACIATE].impactDelay
+const GUST_AFTER_ARRIVAL_DURATION = 500
+const GUST_PARTICLE_TRAVEL_DURATION = 500
+const CRYSTAL_FALL_DURATION = 300
+const CRYSTAL_STAGGER = 14
+const CRYSTAL_SHATTER_DURATION = 320
+const IMPACT_DURATION =
+  CRYSTAL_FALL_DURATION + 8 * CRYSTAL_STAGGER + CRYSTAL_SHATTER_DURATION
+const GUST_DURATION = GUST_TRAVEL_DURATION + GUST_AFTER_ARRIVAL_DURATION
+const GUST_FADE_DURATION = 180
+const CAST_FADE_DURATION = 180
+const WAVE_EXPANSION_DURATION = 420
+const WAVE_FADE_DURATION = 160
+const ICE = 0x9deaff
+const PALE_ICE = 0xd9fbff
+const BLUE = 0x51b9e8
+const LANCE_TINT = 0xbce5ea
+const LANCE_FRAMES = Array.from(
+  { length: 6 },
+  (_, index) => `GLACIAL_LANCE/${index.toString().padStart(3, "0")}.png`
+)
+const WAVE_CRYSTAL_COUNT = 8
+const WAVE_SNOWFLAKE_COUNT = 20
+const SHATTER_SHARD_COUNT = 7
+const LANCE_FALL_HEIGHT = CELL_HEIGHT * 1.15
+const LANCE_SIDE_ENTRY_DISTANCE = CELL_WIDTH * 0.8
+const { Clamp } = Phaser.Math
+
+function getGlacialLanceFrames(scene: AbilityAnimationArgs["scene"]) {
+  if (!scene.textures.exists("abilities")) return []
+  const texture = scene.textures.get("abilities")
+  return LANCE_FRAMES.filter((frame) => texture.has(frame))
+}
+
+function fadeOut(time: number, endTime: number, duration: number) {
+  const progress = Clamp((time - (endTime - duration)) / duration, 0, 1)
+  return 1 - Phaser.Math.Easing.Sine.InOut(progress)
+}
+
+function getColdWaveShape(centerX: number, centerY: number, expansion: number) {
+  const radiusX = CELL_WIDTH * 1.5 * expansion
+  return {
+    x: centerX,
+    y: centerY,
+    radiusX,
+    radiusY: radiusX * GROUND_EFFECT_HEIGHT_RATIO
+  }
+}
+
+function drawSnowClouds(
+  graphics: GameObjects.Graphics,
+  centerX: number,
+  centerY: number,
+  radiusX: number,
+  radiusY: number,
+  time: number,
+  alpha: number
+) {
+  const reveal = Clamp(time / 60, 0, 1)
+  const cloudAlpha = alpha * reveal * 0.34
+  for (let index = 0; index < 8; index++) {
+    const angle =
+      index * 2.399963229728653 + Math.sin(index * 2.1) * 0.08 + time * 0.0004
+    const puffSize = 17 + (index % 4) * 4
+    const distance = radiusX + 10 + (index % 3) * 7
+    const puffX =
+      centerX + Math.cos(angle) * distance + Math.sin(time * 0.008 + index) * 2
+    const puffY =
+      centerY +
+      Math.sin(angle) *
+        (radiusY + (8 + (index % 3) * 4) * GROUND_EFFECT_HEIGHT_RATIO) -
+      time * 0.004
+
+    drawSmokeCloud(
+      graphics,
+      puffX,
+      puffY,
+      puffSize,
+      puffSize * 0.68,
+      index % 2 === 0 ? 0x83bfd2 : 0xb7dfe9,
+      cloudAlpha,
+      index * 1.3 + time * 0.009
+    )
+    drawSnowflake(
+      graphics,
+      puffX + Math.sin(time * 0.01 + index) * 3,
+      puffY - puffSize * 0.12,
+      1.8 + (index % 2) * 0.6,
+      cloudAlpha * 0.95,
+      PALE_ICE
+    )
+  }
+}
+
+function drawCrystalShatter(
+  smoke: GameObjects.Graphics,
+  fragments: GameObjects.Graphics,
+  x: number,
+  y: number,
+  time: number,
+  impactIndex: number
+) {
+  const progress = Clamp(time / CRYSTAL_SHATTER_DURATION, 0, 1)
+  const spread = Phaser.Math.Easing.Quadratic.Out(progress)
+  const alpha =
+    Clamp(time / 18, 0, 1) *
+    (1 -
+      Phaser.Math.Easing.Sine.InOut(
+        Clamp(time / CRYSTAL_SHATTER_DURATION, 0, 1)
+      ))
+  const radius = 20 + spread * 38
+
+  for (let puff = 0; puff < 2; puff++) {
+    const angle = impactIndex * 1.7 + puff * Math.PI
+    const puffX = x + Math.cos(angle) * radius * 0.28
+    const puffY = y + Math.sin(angle) * radius * 0.14 - spread * (8 + puff * 4)
+    const size = 17 + puff * 3 + spread * 7
+    drawSmokeCloud(
+      smoke,
+      puffX,
+      puffY,
+      size,
+      size * 0.72,
+      puff === 0 ? 0x83bfd2 : 0xb7dfe9,
+      alpha * (0.68 - puff * 0.1),
+      impactIndex + puff * 1.9 + time * 0.009
+    )
+  }
+
+  drawSnowflake(
+    fragments,
+    x + Math.sin(time * 0.012 + impactIndex) * 4,
+    y - 12 - spread * 25,
+    4 + spread * 2,
+    alpha,
+    PALE_ICE
+  )
+
+  for (let index = 0; index < SHATTER_SHARD_COUNT; index++) {
+    const angle = (index / SHATTER_SHARD_COUNT) * Math.PI * 2 + impactIndex
+    const distance = radius * (0.45 + (index % 3) * 0.18)
+    const shardX = x + Math.cos(angle) * distance * spread
+    const shardY =
+      y +
+      Math.sin(angle) * distance * GROUND_EFFECT_HEIGHT_RATIO * spread -
+      spread * (5 + (index % 2) * 3)
+    drawIceShard(
+      fragments,
+      shardX,
+      shardY,
+      angle + time * (index % 2 === 0 ? 0.002 : -0.002),
+      12 + (index % 3) * 4,
+      4 + (index % 2) * 2,
+      alpha * (0.88 + (index % 3) * 0.04),
+      PALE_ICE,
+      ICE
+    )
+  }
+}
+
+function updateWaveCrystals(
+  crystals: GameObjects.Image[],
+  centerX: number,
+  centerY: number,
+  radiusX: number,
+  radiusY: number,
+  time: number,
+  alpha: number
+) {
+  const reveal = Clamp(time / 30, 0, 1)
+
+  crystals.forEach((crystal, index) => {
+    if (!crystal.active) return
+
+    const angle =
+      (index / crystals.length) * Math.PI * 2 +
+      Math.sin(index * 2.7) * 0.06 +
+      time * (index % 2 === 0 ? 0.0007 : -0.0008)
+    crystal
+      .setPosition(
+        centerX + Math.cos(angle) * radiusX,
+        centerY + Math.sin(angle) * radiusY
+      )
+      .setRotation(angle + time * (index % 2 === 0 ? 0.002 : -0.002))
+      .setAlpha(alpha * reveal * (0.68 + (index % 3) * 0.07))
+  })
+}
+
+function drawColdWave(
+  graphics: GameObjects.Graphics,
+  x: number,
+  y: number,
+  time: number,
+  expansion: number,
+  alpha: number
+) {
+  const shape = getColdWaveShape(x, y, expansion)
+  const { x: centerX, y: centerY, radiusX, radiusY } = shape
+  const outer = Array.from({ length: 49 }, (_, index) => {
+    const angle = (index / 48) * Math.PI * 2
+    const irregularity =
+      1 +
+      Math.sin(angle * 5 - time * 0.012) * 0.07 +
+      Math.sin(angle * 9 + time * 0.008) * 0.035
+    return new Phaser.Math.Vector2(
+      centerX + Math.cos(angle) * radiusX * irregularity,
+      centerY + Math.sin(angle) * radiusY * irregularity
+    )
+  })
+  graphics.fillStyle(BLUE, alpha * 0.22)
+  graphics.fillPoints(outer, true)
+  graphics.lineStyle(8, BLUE, alpha * 0.28)
+  graphics.strokePoints(outer, false)
+  graphics.lineStyle(2.5, ICE, alpha * 0.88)
+  graphics.strokePoints(outer, false)
+
+  drawSnowClouds(graphics, centerX, centerY, radiusX, radiusY, time, alpha)
+
+  for (let index = 0; index < WAVE_SNOWFLAKE_COUNT; index++) {
+    const angle =
+      index * 2.399963229728653 + time * 0.0007 + Math.sin(index * 2.1) * 0.08
+    const bandPosition = 0.62 + (index % 3) * 0.12
+    const irregularity = 1 + Math.sin(angle * 5 - time * 0.01) * 0.05
+    const flakeX =
+      centerX + Math.cos(angle) * radiusX * bandPosition * irregularity
+    const flakeY =
+      centerY +
+      Math.sin(angle) * radiusY * bandPosition * irregularity +
+      Math.sin(time * 0.012 + index) * 2
+    drawSnowflake(
+      graphics,
+      flakeX,
+      flakeY,
+      2.8 + (index % 4) * 0.7,
+      alpha * (0.62 + (index % 4) * 0.11),
+      PALE_ICE
+    )
+  }
+  return shape
+}
+
+function drawGust(
+  graphics: GameObjects.Graphics,
+  start: { x: number; y: number },
+  end: { x: number; y: number },
+  time: number
+) {
+  const gust = drawWavyGust(
+    graphics,
+    start,
+    end,
+    time,
+    GUST_TRAVEL_DURATION,
+    GUST_DURATION,
+    GUST_FADE_DURATION,
+    [BLUE, ICE, PALE_ICE],
+    PALE_ICE
+  )
+  if (!gust) return
+
+  for (let index = 0; index < 20; index++) {
+    const fraction =
+      ((index + 0.5) / 20 + time / GUST_PARTICLE_TRAVEL_DURATION) % 1
+    const drift =
+      Math.sin(time * 0.014 + index * 2.4) * (8 + (index % 3) * 4) +
+      Math.sin(index * 3.7) * 5
+    drawSnowflake(
+      graphics,
+      start.x +
+        gust.directionX * gust.reach * fraction -
+        gust.directionY * drift,
+      start.y +
+        gust.directionY * gust.reach * fraction +
+        gust.directionX * drift,
+      2 + (index % 3) * 0.7,
+      gust.fade * 0.68 * gust.endpointOpacity(fraction),
+      PALE_ICE
+    )
+  }
+}
+
+function updateGustCrystals(
+  crystals: GameObjects.Image[],
+  start: { x: number; y: number },
+  end: { x: number; y: number },
+  time: number
+) {
+  const dx = end.x - start.x
+  const dy = end.y - start.y
+  const distance = Math.hypot(dx, dy)
+  if (distance < 1) return
+
+  const progress = Clamp(time / GUST_TRAVEL_DURATION, 0, 1)
+  const reach = distance * Phaser.Math.Easing.Quadratic.Out(progress)
+  const fade =
+    Clamp(time / 35, 0, 1) * fadeOut(time, GUST_DURATION, GUST_FADE_DURATION)
+  const directionX = dx / distance
+  const directionY = dy / distance
+  const normalX = -directionY
+  const normalY = directionX
+
+  crystals.forEach((crystal, index) => {
+    if (!crystal.active) return
+    const fraction =
+      ((index + 0.5) / crystals.length + time / GUST_PARTICLE_TRAVEL_DURATION) %
+      1
+    const reveal = Clamp(time / 60, 0, 1)
+    const edgeFade =
+      Clamp(fraction / 0.12, 0, 1) * Clamp((1 - fraction) / 0.12, 0, 1)
+    const envelope = Math.sin(fraction * Math.PI)
+    const along = reach * fraction + Math.sin(time * 0.01 + index) * 5
+    const drift =
+      Math.sin(time * 0.014 + index * 2.7) * (8 + envelope * 38) +
+      Math.sin(index * 3.1) * 5
+    crystal
+      .setPosition(
+        start.x + directionX * along + normalX * drift,
+        start.y + directionY * along + normalY * drift
+      )
+      .setRotation(time * 0.001 * (index % 2 === 0 ? 1 : -1) + index * 0.73)
+      .setAlpha(fade * reveal * edgeFade * (0.62 + (index % 3) * 0.08))
+  })
+}
+
+export const glaciateAnimation: AbilityAnimation = (args) => {
+  const { scene, positionX, positionY, targetX, targetY, flip } = args
+  if (!isBoardCell(positionX, positionY)) return
+
+  const casterCell = transformEntityCoordinates(positionX, positionY, flip)
+  const targetCell = isBoardCell(targetX, targetY)
+    ? transformEntityCoordinates(targetX, targetY, flip)
+    : null
+  const casterSprite = args.pokemonsOnBoard.find(
+    (pokemon) =>
+      pokemon.positionX === positionX && pokemon.positionY === positionY
+  )
+  const targetSprite = isBoardCell(targetX, targetY)
+    ? args.pokemonsOnBoard.find(
+        (pokemon) =>
+          pokemon.positionX === targetX && pokemon.positionY === targetY
+      )
+    : undefined
+  const crystalFrames = getGlaciateCrystalFrames(scene)
+  const gustCrystals =
+    targetCell && crystalFrames.length > 0
+      ? Array.from({ length: 12 }, (_, index) => {
+          const crystal = scene.add
+            .image(
+              casterCell[0],
+              casterCell[1],
+              "abilities",
+              crystalFrames[(index * 7) % crystalFrames.length]
+            )
+            .setOrigin(0.5)
+            .setDepth(DEPTH.PROJECTILE)
+            .setScale(0.68 + (index % 3) * 0.12)
+            .setAlpha(0)
+          scene.abilitiesVfxGroup?.add(crystal)
+          return crystal
+        })
+      : []
+  const back = scene.add.graphics().setDepth(DEPTH.ABILITY_BELOW_POKEMON)
+  const front = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
+  const gust = scene.add.graphics().setDepth(DEPTH.PROJECTILE)
+  scene.abilitiesVfxGroup?.add(back)
+  scene.abilitiesVfxGroup?.add(front)
+  scene.abilitiesVfxGroup?.add(gust)
+
+  let completed = false
+  const tween = scene.tweens.addCounter({
+    from: 0,
+    to: CAST_DURATION,
+    duration: CAST_DURATION,
+    delay: Math.max(0, args.delay ?? 0),
+    onUpdate: (counter) => {
+      if (!back.active || !front.active || !gust.active) return
+      const time = counter.getValue() ?? 0
+      const casterPosition = casterSprite?.active
+        ? casterSprite.getWorldTransformMatrix().transformPoint(0, -22)
+        : { x: casterCell[0], y: casterCell[1] - 22 }
+      const targetPosition = targetSprite?.active
+        ? targetSprite.getWorldTransformMatrix().transformPoint(0, -18)
+        : targetCell
+          ? { x: targetCell[0], y: targetCell[1] - 18 }
+          : null
+
+      back.clear()
+      front.clear()
+      gust.clear()
+      drawGlaciateCasterWind(
+        back,
+        casterPosition.x,
+        casterPosition.y,
+        time,
+        false,
+        CAST_DURATION,
+        CAST_FADE_DURATION
+      )
+      drawGlaciateCasterWind(
+        front,
+        casterPosition.x,
+        casterPosition.y,
+        time,
+        true,
+        CAST_DURATION,
+        CAST_FADE_DURATION
+      )
+      if (targetPosition && time <= GUST_DURATION) {
+        drawGust(gust, casterPosition, targetPosition, time)
+        updateGustCrystals(gustCrystals, casterPosition, targetPosition, time)
+      }
+    },
+    onComplete: () => {
+      completed = true
+      back.destroy()
+      front.destroy()
+      gust.destroy()
+      gustCrystals.forEach((crystal) => crystal.destroy())
+    }
+  })
+  for (const effect of [back, front, gust]) {
+    effect.once(Phaser.GameObjects.Events.DESTROY, () => {
+      if (!completed) tween.stop()
+    })
+  }
+}
+
+export const glaciateHitAnimation: AbilityAnimation = (args) => {
+  const { scene, targetX, targetY, flip } = args
+  if (!isBoardCell(targetX, targetY)) return
+  const waveFrames = getGlaciateCrystalFrames(scene)
+  const lanceFrames = getGlacialLanceFrames(scene)
+
+  const [x, y] = transformEntityCoordinates(targetX, targetY, flip)
+  const animationDelay = Math.max(0, args.delay ?? 0)
+  const centerY = y + 16
+  const impactCells = Array.from({ length: 9 }, (_, index) => ({
+    x: targetX + (index % 3) - 1,
+    y: targetY + Math.floor(index / 3) - 1,
+    index
+  }))
+    .filter((cell) => isBoardCell(cell.x, cell.y))
+    .map((cell) => {
+      const [cellX, cellY] = transformEntityCoordinates(cell.x, cell.y, flip)
+      const impactX = cellX
+      const impactY = cellY + 16
+      const radialX = impactX - x
+      const radialY = impactY - centerY
+      const radialLength = Math.hypot(radialX, radialY)
+      const entryX =
+        radialLength > 0
+          ? (radialX / radialLength) * LANCE_SIDE_ENTRY_DISTANCE
+          : 0
+      const entryY =
+        radialLength > 0
+          ? (radialY / radialLength) * LANCE_SIDE_ENTRY_DISTANCE
+          : 0
+      const launchX = impactX + entryX
+      const launchY = impactY + entryY - LANCE_FALL_HEIGHT
+
+      return {
+        x: impactX,
+        y: impactY,
+        launchX,
+        launchY,
+        rotation:
+          angleBetween([launchX, launchY], [impactX, impactY]) - Math.PI / 2,
+        index: cell.index
+      }
+    })
+  const waveCrystals = waveFrames.length
+    ? Array.from({ length: WAVE_CRYSTAL_COUNT }, (_, index) => {
+        const crystal = scene.add
+          .image(
+            x,
+            centerY,
+            "abilities",
+            waveFrames[(index * 2) % waveFrames.length]
+          )
+          .setOrigin(0.5)
+          .setDepth(DEPTH.PROJECTILE)
+          .setScale(1.25 + (index % 3) * 0.12)
+          .setAlpha(0)
+        scene.abilitiesVfxGroup?.add(crystal)
+        return crystal
+      })
+    : []
+  const fallingCrystals = lanceFrames.length
+    ? impactCells.map((cell, index) => {
+        const crystal = scene.add
+          .image(cell.launchX, cell.launchY, "abilities", lanceFrames[0])
+          .setOrigin(0.5)
+          .setDepth(DEPTH.PROJECTILE)
+          .setScale(1.65)
+          .setTint(LANCE_TINT)
+          .setAlpha(0)
+        scene.abilitiesVfxGroup?.add(crystal)
+        return { crystal, cell, index }
+      })
+    : []
+  const wave = scene.add.graphics().setDepth(DEPTH.HIT_FX_BELOW_POKEMON)
+  const smoke = scene.add.graphics().setDepth(DEPTH.HIT_FX_BELOW_POKEMON)
+  const fragments = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
+  scene.abilitiesVfxGroup?.add(wave)
+  scene.abilitiesVfxGroup?.add(smoke)
+  scene.abilitiesVfxGroup?.add(fragments)
+
+  const effects = [
+    wave,
+    smoke,
+    fragments,
+    ...waveCrystals,
+    ...fallingCrystals.map(({ crystal }) => crystal)
+  ]
+
+  let completed = false
+  const tween = scene.tweens.addCounter({
+    from: 0,
+    to: IMPACT_DURATION,
+    duration: IMPACT_DURATION,
+    delay: animationDelay,
+    onUpdate: (counter) => {
+      if (!wave.active || !smoke.active || !fragments.active) return
+      const time = counter.getValue() ?? 0
+      const expansion = Clamp(time / WAVE_EXPANSION_DURATION, 0, 1)
+      const alpha =
+        Clamp(time / 25, 0, 1) *
+        Clamp((IMPACT_DURATION - time) / WAVE_FADE_DURATION, 0, 1)
+      wave.clear()
+      smoke.clear()
+      fragments.clear()
+      const shape = drawColdWave(wave, x, centerY, time, expansion, alpha)
+      updateWaveCrystals(
+        waveCrystals,
+        shape.x,
+        shape.y,
+        shape.radiusX,
+        shape.radiusY,
+        time,
+        alpha
+      )
+
+      for (const { crystal, cell, index } of fallingCrystals) {
+        if (!crystal.active) continue
+        const flightTime = time - index * CRYSTAL_STAGGER
+        if (flightTime < 0) {
+          crystal.setAlpha(0)
+          continue
+        }
+
+        const progress = Clamp(flightTime / CRYSTAL_FALL_DURATION, 0, 1)
+        const fall = Phaser.Math.Easing.Quadratic.In(progress)
+        const frameIndex = Math.min(
+          lanceFrames.length - 1,
+          Math.floor(progress * lanceFrames.length)
+        )
+        crystal
+          .setFrame(lanceFrames[frameIndex])
+          .setPosition(
+            Phaser.Math.Linear(cell.launchX, cell.x, fall),
+            Phaser.Math.Linear(cell.launchY, cell.y, fall)
+          )
+          .setScale(1.55 + fall * 0.2)
+          .setRotation(cell.rotation)
+          .setAlpha(
+            Clamp(flightTime / 30, 0, 1) *
+              (flightTime < CRYSTAL_FALL_DURATION ? 1 : 0)
+          )
+
+        const impactTime = flightTime - CRYSTAL_FALL_DURATION
+        if (impactTime >= 0 && impactTime <= CRYSTAL_SHATTER_DURATION) {
+          drawCrystalShatter(
+            smoke,
+            fragments,
+            cell.x,
+            cell.y,
+            impactTime,
+            index
+          )
+        }
+      }
+    },
+    onComplete: () => {
+      completed = true
+      effects.forEach((effect) => effect.destroy())
+    }
+  })
+
+  effects.forEach((effect) => {
+    effect.once(Phaser.GameObjects.Events.DESTROY, () => {
+      if (!completed) tween.stop()
+    })
+  })
+}
