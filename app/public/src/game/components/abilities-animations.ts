@@ -115,6 +115,7 @@ import {
   powderAnimation,
   powerWhipAnimation,
   precipiceBladesAnimation,
+  prismaticLaserAnimation,
   psychicSurgeAnimation,
   psystrikeAnimation,
   pummelingPaybackAnimation,
@@ -1452,12 +1453,7 @@ export const AbilitiesAnimations: {
     tweenProps: { scale: 2 },
     hitAnim: onTarget({ ability: "FLAME_HIT", scale: 2 })
   }),
-  [Ability.PRISMATIC_LASER]: (args) =>
-    projectile({
-      startCoords: [args.targetX, args.flip ? BOARD_HEIGHT : 0, args.flip],
-      endCoords: [args.targetX, args.flip ? 0 : BOARD_HEIGHT, args.flip],
-      scale: 5
-    })(args),
+  [Ability.PRISMATIC_LASER]: prismaticLaserAnimation,
   ["GULP_MISSILE/pikachu"]: (args) =>
     projectile({
       duration:
