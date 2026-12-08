@@ -1,22 +1,14 @@
 import Phaser, { type GameObjects } from "phaser"
-import { BOARD_HEIGHT, BOARD_WIDTH } from "../../../../../config"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { addAbilitySprite } from "./helpers"
+import {
+  addAbilitySprite,
+  GROUND_EFFECT_HEIGHT_RATIO,
+  isBoardCell
+} from "./helpers"
 
 const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
-
-function isBoardCell(x: number, y: number) {
-  return (
-    Number.isInteger(x) &&
-    Number.isInteger(y) &&
-    x >= 0 &&
-    x < BOARD_WIDTH &&
-    y >= 0 &&
-    y < BOARD_HEIGHT
-  )
-}
 
 function drawLeaf(
   graphics: GameObjects.Graphics,
@@ -111,14 +103,25 @@ export const powerWhipAnimation: AbilityAnimation = ({
 
       const aura = clamp(time / 130) * clamp((duration - time) / 300)
       ground.fillStyle(0x7dff36, aura * 0.24)
-      ground.fillEllipse(casterX, casterY + 6, 105, 50)
+      ground.fillEllipse(
+        casterX,
+        casterY + 6,
+        105,
+        105 * GROUND_EFFECT_HEIGHT_RATIO
+      )
       ground.lineStyle(3, 0xb5ff69, aura * 0.75)
-      ground.strokeEllipse(casterX, casterY + 6, 96, 42)
+      ground.strokeEllipse(
+        casterX,
+        casterY + 6,
+        96,
+        96 * GROUND_EFFECT_HEIGHT_RATIO
+      )
       ground.lineStyle(2, 0x8bef38, aura * 0.8)
       for (let i = 0; i < 10; i++) {
         const angle = (i * Math.PI * 2) / 10
         const x = casterX + Math.cos(angle) * 44
-        const y = casterY + 6 + Math.sin(angle) * 18
+        const y =
+          casterY + 6 + Math.sin(angle) * 44 * GROUND_EFFECT_HEIGHT_RATIO
         ground.lineBetween(x, y, x + Math.cos(angle) * 4, y - 7 - (i % 3) * 3)
       }
       for (let i = 0; i < 12; i++) {

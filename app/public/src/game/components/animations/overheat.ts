@@ -1,14 +1,13 @@
 import Phaser from "phaser"
-import {
-  BOARD_HEIGHT,
-  BOARD_WIDTH,
-  CELL_HEIGHT,
-  CELL_WIDTH
-} from "../../../../../config"
+import { CELL_WIDTH } from "../../../../../config"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getImpactCells } from "./helpers"
+import {
+  GROUND_EFFECT_HEIGHT_RATIO,
+  getImpactCells,
+  isBoardCell
+} from "./helpers"
 
 const EXPANSION_DURATION = 650
 const DURATION = 1100
@@ -24,15 +23,7 @@ export const overheatAnimation: AbilityAnimation = ({
   delay = 0,
   data
 }) => {
-  if (
-    !Number.isInteger(positionX) ||
-    !Number.isInteger(positionY) ||
-    positionX < 0 ||
-    positionX >= BOARD_WIDTH ||
-    positionY < 0 ||
-    positionY >= BOARD_HEIGHT
-  )
-    return
+  if (!isBoardCell(positionX, positionY)) return
 
   const [x, y] = transformEntityCoordinates(positionX, positionY, flip)
   const effect = scene.add.container(0, 0).setDepth(DEPTH.ABILITY_BELOW_POKEMON)
@@ -79,19 +70,24 @@ export const overheatAnimation: AbilityAnimation = ({
         x,
         y,
         radius * CELL_WIDTH * 2,
-        radius * CELL_HEIGHT * 2
+        radius * CELL_WIDTH * 2 * GROUND_EFFECT_HEIGHT_RATIO
       )
       graphics.lineStyle(4, 0xffc72b, alpha * 0.8)
       graphics.strokeEllipse(
         x,
         y,
         radius * CELL_WIDTH * 2,
-        radius * CELL_HEIGHT * 2
+        radius * CELL_WIDTH * 2 * GROUND_EFFECT_HEIGHT_RATIO
       )
 
       for (const flame of flames) {
         const fx = x + Math.cos(flame.angle) * radius * CELL_WIDTH
-        const fy = y + Math.sin(flame.angle) * radius * CELL_HEIGHT
+        const fy =
+          y +
+          Math.sin(flame.angle) *
+            radius *
+            CELL_WIDTH *
+            GROUND_EFFECT_HEIGHT_RATIO
         const height =
           flame.height *
           (0.85 + 0.15 * Math.sin(time / 85 + flame.phase)) *

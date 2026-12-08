@@ -2412,7 +2412,7 @@
 		"MOUNTAIN_GALE": "Lança [1,3,5,10] pedaços gigantes de gelo aleatoriamente no alvo e em inimigos ADJACENT, aplicando FLINCH por 3 segundos então [40,SP] de SPECIAL por projétil. Se o usuário tiver algum Bergmite nas costas, ele também será lançada, causando o mesmo dano.",
 		"TWINEEDLE": "Causa [25,50,80,160,SP] de SPECIAL ao alvo duas vezes. O primeiro golpe pode ser crítico por padrão, e o segundo golpe tem [50,LK]% de chance de aplicar POISONED por 4 segundos.",
 		"ROCK_WRECKER": "Lança uma enorme pedra no alvo, aplicando FLINCH por 2 segundos e depois [80,160,320,640,SP] de SPECIAL. Em seguida, o usuário recebe FATIGUE por 4 segundos.",
-		"DEFAULT": " ",
+		"DEFAULT": "",
 		"MYSTICAL_FIRE": "Causa [20,40,80,150,300,SP] SPECIAL ao alvo e reduz o AP do alvo em em [15,20,25,50,100,SP].",
 		"DISABLE": "Causa [15,25,50,100,200,SP] SPECIAL ao alvo e e aos inimigos ADJACENT e SILENCE nos alvos em [2,3,4,8,15] segundos. ",
 		"APPLE_ACID": "Causa [15,30,50,100,SP] SPECIAL aos 3 Pokémon inimigos à frente causa dano em dobro se a SPE_DEF do alvo for 0",

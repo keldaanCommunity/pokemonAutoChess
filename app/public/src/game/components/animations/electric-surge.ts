@@ -1,5 +1,4 @@
 import Phaser from "phaser"
-import { BOARD_HEIGHT, BOARD_WIDTH } from "../../../../../config"
 import type {
   AbilityAnimation,
   AbilityAnimationArgs
@@ -7,53 +6,13 @@ import type {
 import { distanceE } from "../../../../../utils/distance"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
+import { GROUND_EFFECT_HEIGHT_RATIO, getSurgeAllies } from "./helpers"
 
 const CASTER_DURATION = 900
 const ALLY_DURATION = 760
-const MAX_ALLIES = 48
 const GROUND_Y = 8
 
 const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
-
-function isBoardCell(cell: unknown): cell is { x: number; y: number } {
-  if (!cell || typeof cell !== "object" || !("x" in cell && "y" in cell)) {
-    return false
-  }
-  const { x, y } = cell
-  return (
-    typeof x === "number" &&
-    Number.isInteger(x) &&
-    typeof y === "number" &&
-    Number.isInteger(y) &&
-    x >= 0 &&
-    x < BOARD_WIDTH &&
-    y >= 0 &&
-    y < BOARD_HEIGHT
-  )
-}
-
-function getAllies(
-  data: AbilityAnimationArgs["data"],
-  casterX: number,
-  casterY: number
-) {
-  const cells: unknown = data.allies
-  if (!Array.isArray(cells)) return []
-
-  const seen = new Set<number>()
-  const allies: { x: number; y: number }[] = []
-  for (const cell of cells.slice(0, BOARD_WIDTH * BOARD_HEIGHT)) {
-    if (!isBoardCell(cell) || (cell.x === casterX && cell.y === casterY)) {
-      continue
-    }
-    const key = cell.y * BOARD_WIDTH + cell.x
-    if (seen.has(key)) continue
-    seen.add(key)
-    allies.push({ x: cell.x, y: cell.y })
-    if (allies.length >= MAX_ALLIES) break
-  }
-  return allies
-}
 
 function drawElectricArc(
   graphics: Phaser.GameObjects.Graphics,
@@ -190,11 +149,26 @@ function addElectricPulse(
       const groundScale = (0.72 + bloom * 0.28) * breathing
 
       ground.fillStyle(0x986a08, alpha * 0.2)
-      ground.fillEllipse(-4, GROUND_Y + 2, 60 * groundScale, 22 * groundScale)
+      ground.fillEllipse(
+        -4,
+        GROUND_Y + 2,
+        60 * groundScale,
+        60 * groundScale * GROUND_EFFECT_HEIGHT_RATIO
+      )
       ground.fillStyle(0xf0b916, alpha * 0.22)
-      ground.fillEllipse(2, GROUND_Y, 42 * groundScale, 16 * groundScale)
+      ground.fillEllipse(
+        2,
+        GROUND_Y,
+        42 * groundScale,
+        42 * groundScale * GROUND_EFFECT_HEIGHT_RATIO
+      )
       ground.fillStyle(0xffe677, alpha * 0.18)
-      ground.fillEllipse(0, GROUND_Y - 1, 22 * groundScale, 9 * groundScale)
+      ground.fillEllipse(
+        0,
+        GROUND_Y - 1,
+        22 * groundScale,
+        22 * groundScale * GROUND_EFFECT_HEIGHT_RATIO
+      )
 
       const ringCount = isCaster ? 2 : 1
       for (let ring = 0; ring < ringCount; ring++) {
@@ -203,9 +177,19 @@ function addElectricPulse(
         const ringAlpha = Math.sin(Math.PI * progress) * alpha
         const radius = 12 + progress * (isCaster ? 40 : 33)
         ground.lineStyle(3, 0xf2bc24, ringAlpha * 0.65)
-        ground.strokeEllipse(0, GROUND_Y, radius * 2, radius * 0.62)
+        ground.strokeEllipse(
+          0,
+          GROUND_Y,
+          radius * 2,
+          radius * 2 * GROUND_EFFECT_HEIGHT_RATIO
+        )
         ground.lineStyle(1.2, 0xfff3a0, ringAlpha * 0.8)
-        ground.strokeEllipse(0, GROUND_Y, radius * 1.72, radius * 0.48)
+        ground.strokeEllipse(
+          0,
+          GROUND_Y,
+          radius * 1.72,
+          radius * 1.72 * GROUND_EFFECT_HEIGHT_RATIO
+        )
       }
 
       if (isCaster) drawCasterDischarge(ground, time)
@@ -264,7 +248,7 @@ export const electricSurgeAnimation: AbilityAnimation = ({
   )
   addElectricPulse(scene, casterX, casterY, baseDelay, CASTER_DURATION, true, 0)
 
-  getAllies(data, positionX, positionY).forEach((ally, index) => {
+  getSurgeAllies(data, positionX, positionY).forEach((ally, index) => {
     const [allyX, allyY] = transformEntityCoordinates(ally.x, ally.y, flip)
     const wave = Math.min(
       160,

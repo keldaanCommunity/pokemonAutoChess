@@ -1,4 +1,5 @@
 import Phaser from "phaser"
+import pkg from "../../../../../package.json"
 import {
   BOARD_HEIGHT,
   BOARD_WIDTH,
@@ -8,6 +9,7 @@ import {
   RegionDetails
 } from "../../../../config"
 import { AbilityConfigs } from "../../../../config/game/abilities"
+import { StatusConfigs } from "../../../../config/game/statuses"
 import type { DesignTiled } from "../../../../core/design"
 import PokemonFactory from "../../../../models/pokemon-factory"
 import {
@@ -19,9 +21,10 @@ import {
 import { Ability } from "../../../../types/enum/Ability"
 import type { DungeonPMDO } from "../../../../types/enum/Dungeon"
 import { Orientation, Stat } from "../../../../types/enum/Game"
-import { Pkm, PkmByIndex } from "../../../../types/enum/Pokemon"
+import { Pkm, PkmByIndex, PkmIndex } from "../../../../types/enum/Pokemon"
 import { Status } from "../../../../types/enum/Status"
 import { Weather } from "../../../../types/enum/Weather"
+import { getPortraitSrc } from "../../../../utils/avatar"
 import { logger } from "../../../../utils/logger"
 import { max } from "../../../../utils/number"
 import { OrientationVector } from "../../../../utils/orientation"
@@ -43,10 +46,27 @@ import {
   displayAbility,
   displayHit
 } from "../components/abilities-animations"
+import { AQUA_RING_DURATION } from "../components/animations/aqua-ring"
+import {
+  ERUPTION_SHOT_DURATION,
+  ERUPTION_SHOT_INTERVAL,
+  eruptionCastDuration
+} from "../components/animations/eruption"
+import { FLOWER_TRICK_EXPLOSION_DURATION } from "../components/animations/flower-trick"
 import { FUTURE_SIGHT_TIMING } from "../components/animations/future-sight-cast"
 import { GEOMANCY_DURATION } from "../components/animations/geomancy"
 import { MIST_BALL_RETURN_IMPACT_DURATION } from "../components/animations/mist-ball"
 import { STORED_POWER_TIMING } from "../components/animations/stored-power"
+import {
+  createAutoAttackProjectile,
+  getAutoAttackProjectileRotation
+} from "../components/auto-attack-projectiles"
+import {
+  type AutoAttackProjectileCurve,
+  createAutoAttackProjectileCurve,
+  getAutoAttackProjectilePosition,
+  getAutoAttackProjectileRotationRange
+} from "../components/auto-attack-projectiles/trajectory"
 import LoadingManager from "../components/loading-manager"
 import {
   DEFAULT_POKEMON_ANIMATION_CONFIG,
@@ -82,18 +102,29 @@ export class DebugScene extends Phaser.Scene {
   private previewStatus: PreviewStatus = ""
   private frameDelta = 0
   private hasSeekBaseline = false
+  private previewPortraitLoads = new Map<string, Promise<void>>()
+  private damageTick?: {
+    popup: Phaser.GameObjects.Container
+    hit?: Phaser.GameObjects.Sprite | null
+  }
   private attackEffect?: {
-    sprite: Phaser.GameObjects.Sprite
+    sprite: Phaser.GameObjects.Sprite | Phaser.GameObjects.Container
     animation: AttackSprite
     ranged: boolean
+    animationFrameRate: number
     shootTime: number
     travelTime: number
     startX: number
     startY: number
     targetX: number
     targetY: number
+    projectileCurve: AutoAttackProjectileCurve
+    projectileRotationStart: number
+    projectileRotationEnd: number
     launched: boolean
     hit: boolean
+    impactShown: boolean
+    animationCompletionObservedAt?: number
   }
 
   static readonly VIEW_WIDTH = (BOARD_WIDTH + 1) * CELL_WIDTH
@@ -144,6 +175,7 @@ export class DebugScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
+    this.pokemonSprite?.updateBodyAttachments()
     if (this.previewElapsed === null || !this.pokemonSprite) return
 
     const elapsed = Math.min(this.previewElapsed + delta, this.previewDuration)
@@ -169,7 +201,7 @@ export class DebugScene extends Phaser.Scene {
           ? Math.max(250, travelTime)
           : 0
         return (
-          Math.max(attackDuration, delayBeforeShoot + visualTravelTime) + 400
+          Math.max(attackDuration, delayBeforeShoot + visualTravelTime) + 100
         )
       }
       return 2000
@@ -177,7 +209,25 @@ export class DebugScene extends Phaser.Scene {
 
     const ability =
       this.abilityPreview?.ability ?? this.pokemonSprite?.pokemon.skill
+    if (ability === Ability.AQUA_RING) return AQUA_RING_DURATION + 2600
+    if (ability === Ability.FLOWER_TRICK)
+      return (
+        AbilityConfigs[Ability.FLOWER_TRICK].explosionDelay +
+        FLOWER_TRICK_EXPLOSION_DURATION +
+        100
+      )
     if (ability === Ability.FUTURE_SIGHT) return FUTURE_SIGHT_TIMING.replay
+    if (ability === Ability.ERUPTION) {
+      const shots =
+        [20, 30, 45, 60][(this.pokemonSprite?.pokemon.stars ?? 1) - 1] ?? 60
+      const lastShotDelay = (shots - 1) * ERUPTION_SHOT_INTERVAL
+      return (
+        Math.max(
+          eruptionCastDuration(lastShotDelay),
+          lastShotDelay + ERUPTION_SHOT_DURATION
+        ) + 100
+      )
+    }
     if (ability === Ability.GEOMANCY) return GEOMANCY_DURATION + 100
     if (ability === Ability.MIST_BALL || ability === Ability.LUSTER_PURGE)
       return (
@@ -227,6 +277,7 @@ export class DebugScene extends Phaser.Scene {
           shadow?.anims.restart(false, true)
         }
         this.replayPreview()
+        this.pokemonSprite.updateBodyAttachments()
         this.hasSeekBaseline = true
         currentFrame = 0
       }
@@ -252,6 +303,11 @@ export class DebugScene extends Phaser.Scene {
     this.abilityPreview = preview
     this.previewAnimationType = animationType
     this.previewStatus = status
+    const needsPortrait = animationType === "Attack" && preview?.target != null
+    const portraitReady = needsPortrait
+      ? this.loadPreviewPortrait(PkmIndex[pkm])
+      : Promise.resolve()
+    this.clearDamageTick()
     if (this.pokemonSprite) {
       this.pokemonSprite.destroy()
     }
@@ -282,7 +338,6 @@ export class DebugScene extends Phaser.Scene {
     this.pokemonSprite.orientation = orientation
     this.pokemonSprite.pokemon.positionX = caster.x
     this.pokemonSprite.pokemon.positionY = caster.y
-
     this.pokemonSprite.sprite.setTint(
       getRegionTint(this.mapName, preference("colorblindMode"))
     )
@@ -318,7 +373,8 @@ export class DebugScene extends Phaser.Scene {
       animationName = anims.eat
     }
 
-    this.pokemonSprite.once("loaded", () => {
+    const casterSprite = this.pokemonSprite
+    casterSprite.once("loaded", () => {
       try {
         this.animationManager?.play(this.pokemonSprite!, animationName, {
           flip,
@@ -339,21 +395,57 @@ export class DebugScene extends Phaser.Scene {
       }
       this.applyStatusAnimation(status)
       if (!onPreviewReady && animationType === "Ability") this.replayAbility()
-      if (!onPreviewReady && animationType === "Attack") this.replayAttack()
-    })
-    if (onPreviewReady) {
-      const casterSprite = this.pokemonSprite
-      const sprites = [casterSprite, ...this.previewTargets]
-      if (this.target) sprites.push(this.target)
-      let remaining = sprites.length
-      for (const sprite of sprites) {
-        sprite.once("loaded", () => {
-          if (--remaining === 0 && this.pokemonSprite === casterSprite) {
-            onPreviewReady()
-          }
+      if (!onPreviewReady && animationType === "Attack") {
+        portraitReady.then(() => {
+          if (this.pokemonSprite === casterSprite) this.replayAttack()
         })
       }
+    })
+    if (onPreviewReady) {
+      const sprites = [casterSprite, ...this.previewTargets]
+      if (this.target) sprites.push(this.target)
+      let remaining = sprites.length + Number(needsPortrait)
+      const markReady = () => {
+        if (--remaining === 0 && this.pokemonSprite === casterSprite) {
+          onPreviewReady()
+        }
+      }
+      for (const sprite of sprites) {
+        sprite.once("loaded", markReady)
+      }
+      if (needsPortrait) portraitReady.then(markReady)
     }
+  }
+
+  private loadPreviewPortrait(index: string) {
+    const key = `portrait-${index}`
+    if (this.textures.exists(key)) return Promise.resolve()
+
+    const existingLoad = this.previewPortraitLoads.get(key)
+    if (existingLoad) return existingLoad
+
+    const portraitLoad = new Promise<void>((resolve) => {
+      const finish = (error?: Phaser.Loader.File) => {
+        this.load.off(`filecomplete-image-${key}`, onComplete)
+        this.load.off("loaderror", onError)
+        this.previewPortraitLoads.delete(key)
+        if (error) {
+          logger.error(`Unable to load preview portrait ${index}`, error)
+        }
+        resolve()
+      }
+      const onComplete = () => finish()
+      const onError = (file: Phaser.Loader.File) => {
+        if (file.key === key) finish(file)
+      }
+
+      this.load.once(`filecomplete-image-${key}`, onComplete)
+      this.load.on("loaderror", onError)
+      this.load.image(key, getPortraitSrc(index))
+      if (!this.load.isLoading()) this.load.start()
+    })
+    this.previewPortraitLoads.set(key, portraitLoad)
+    return portraitLoad
   }
 
   updateMap(mapName: DungeonPMDO | "town", preview = false): Promise<void> {
@@ -375,7 +467,7 @@ export class DebugScene extends Phaser.Scene {
       })
     }
 
-    return fetch(`/tilemap/${mapName}`)
+    return fetch(`/tilemap/${mapName}?v=${pkg.assetsVersion}`)
       .then((res) => {
         if (!res.ok)
           throw new Error(`Failed to load map ${mapName}: ${res.status}`)
@@ -398,7 +490,7 @@ export class DebugScene extends Phaser.Scene {
             //logger.debug(`loading tileset ${t.image}`)
             this.load.image(
               mapName + "/" + t.name,
-              "/assets/tilesets/" + mapName + "/" + t.image
+              `/assets/tilesets/${mapName}/${t.image}?v=${pkg.assetsVersion}`
             )
           })
           this.load.tilemapTiledJSON(mapName, tilemap)
@@ -523,7 +615,7 @@ export class DebugScene extends Phaser.Scene {
       this.pokemonSprite.removeBlinded()
       this.pokemonSprite.removeArmorReduction()
       this.pokemonSprite.removeCharm()
-      this.pokemonSprite.removeRuneProtect()
+      this.pokemonSprite.removeSafeguard()
       this.pokemonSprite.removePossessed()
       this.pokemonSprite.removeReflectShieldAnim()
       this.pokemonSprite.removeFlinch()
@@ -532,6 +624,7 @@ export class DebugScene extends Phaser.Scene {
       this.pokemonSprite.removePsychicField()
       this.pokemonSprite.removeGrassField()
       this.pokemonSprite.removeFairyField()
+      this.pokemonSprite.removeStellarEffect()
 
       if (status === Status.POISONED) {
         this.pokemonSprite.addPoison(1)
@@ -588,7 +681,7 @@ export class DebugScene extends Phaser.Scene {
         this.pokemonSprite.addCurse()
       }
       if (status == Status.SAFEGUARD) {
-        this.pokemonSprite.addRuneProtect()
+        this.pokemonSprite.addSafeguard()
       }
       if (status == Status.RAGE) {
         this.pokemonSprite.addRageEffect()
@@ -625,6 +718,9 @@ export class DebugScene extends Phaser.Scene {
       }
       if (status === "BALM_MUSHROOM") {
         this.pokemonSprite.addBalmMushroomEffect()
+      }
+      if (status === "STELLAR") {
+        this.pokemonSprite.addStellarEffect()
       }
       if (status === "BOOST/ATK") {
         this.pokemonSprite.displayBoost(Stat.ATK, true)
@@ -748,6 +844,7 @@ export class DebugScene extends Phaser.Scene {
     const target = this.target
     const input = this.getAttackTimingInput()
     this.hasSeekBaseline = false
+    this.clearDamageTick()
     this.time.clearPendingEvents().removeAllEvents()
     this.abilitiesVfxGroup?.getChildren().forEach((effect) => {
       this.tweens.killTweensOf(effect)
@@ -770,9 +867,17 @@ export class DebugScene extends Phaser.Scene {
         )
       }
     )
-    const { delayBeforeShoot, travelTime } = getAttackTimings(input)
+    const { delayBeforeShoot, travelTime, attackDuration } =
+      getAttackTimings(input)
     const targetX = sprite.targetX ?? target.pokemon.positionX
     const targetY = sprite.targetY ?? target.pokemon.positionY
+    if (!sprite.attackSprite.endsWith("/range")) {
+      sprite.playMeleeLunge(targetX, targetY, delayBeforeShoot, attackDuration)
+      this.time.delayedCall(Math.max(0, delayBeforeShoot - 20), () =>
+        this.displayDamageTick(sprite)
+      )
+      return
+    }
     const ranged = sprite.attackSprite.endsWith("/range")
     let attackSprite = sprite.attackSprite
     let scale = AttackSpriteScale[attackSprite]
@@ -782,40 +887,96 @@ export class DebugScene extends Phaser.Scene {
       scale = [1.5, 1.5]
       tint = 0x80ff60
     }
-    const [startX, startY] = transformEntityCoordinates(
-      ranged ? sprite.positionX : targetX,
-      ranged ? sprite.positionY : targetY,
-      sprite.flip
-    )
     const [endX, endY] = transformEntityCoordinates(
       targetX,
       targetY,
       sprite.flip
     )
-    const effect = this.add
-      .sprite(startX, startY - 10, "attacks", `${attackSprite}/000.png`)
-      .setScale(scale[0], scale[1])
-      .setTint(tint)
-      .setDepth(DEPTH.PROJECTILE)
-      .setVisible(false)
+    const bodyCenter = ranged ? sprite.getBodyWorldCenter() : undefined
+    const customProjectile =
+      bodyCenter &&
+      createAutoAttackProjectile(
+        this,
+        sprite.attackSprite,
+        bodyCenter.x,
+        bodyCenter.y,
+        endX,
+        endY
+      )
+    const visualTravelTime = ranged ? Math.max(250, travelTime) : 0
+    let animationFrameRate = 0
+    if (ranged && !customProjectile) {
+      const animation = this.anims.get(attackSprite)
+      if (!animation) {
+        throw new Error(`Missing attack animation: ${attackSprite}`)
+      }
+      animationFrameRate =
+        attackSprite === AttackSprite.FIRE_RANGE
+          ? animation.frameRate
+          : animation.getTotalFrames() / (visualTravelTime / 1000)
+    }
+    const [boardStartX, boardStartY] = transformEntityCoordinates(
+      ranged ? sprite.positionX : targetX,
+      ranged ? sprite.positionY : targetY,
+      sprite.flip
+    )
+    const startX = customProjectile && bodyCenter ? bodyCenter.x : boardStartX
+    const startY =
+      customProjectile && bodyCenter ? bodyCenter.y : boardStartY - 10
+    const effect =
+      customProjectile ??
+      this.add
+        .sprite(startX, startY, "attacks", `${attackSprite}/000.png`)
+        .setScale(scale[0], scale[1])
+        .setTint(tint)
+        .setDepth(DEPTH.PROJECTILE)
+        .setVisible(false)
+    if (!customProjectile) {
+      const projectileRotation = getAutoAttackProjectileRotation(
+        attackSprite,
+        startX,
+        startY,
+        endX,
+        endY
+      )
+      if (projectileRotation !== undefined) {
+        effect.setRotation(projectileRotation)
+      }
+    }
     this.abilitiesVfxGroup?.add(effect)
-    if (!ranged) {
+    if (!ranged && "anims" in effect) {
       effect.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () =>
         effect.setVisible(false)
       )
+    }
+    const projectileCurve = createAutoAttackProjectileCurve(
+      startX,
+      startY,
+      endX,
+      endY
+    )
+    const projectileRotation =
+      getAutoAttackProjectileRotationRange(projectileCurve)
+    if (customProjectile) {
+      customProjectile.setRotation(projectileRotation.start)
     }
     this.attackEffect = {
       sprite: effect,
       animation: attackSprite,
       ranged,
+      animationFrameRate,
       shootTime: Math.max(0, delayBeforeShoot - 20),
-      travelTime: ranged ? Math.max(250, travelTime) : 0,
+      travelTime: visualTravelTime,
       startX,
-      startY: startY - 10,
+      startY,
       targetX: endX,
       targetY: endY,
+      projectileCurve,
+      projectileRotationStart: projectileRotation.start,
+      projectileRotationEnd: projectileRotation.end,
       launched: false,
-      hit: false
+      hit: false,
+      impactShown: false
     }
   }
 
@@ -826,30 +987,160 @@ export class DebugScene extends Phaser.Scene {
     if (!effect.launched) {
       effect.launched = true
       effect.sprite.setVisible(true)
-      effect.sprite.anims.play(effect.animation)
+      if ("anims" in effect.sprite) {
+        effect.sprite.anims.play(
+          effect.ranged
+            ? {
+                key: effect.animation,
+                frameRate: effect.animationFrameRate,
+                repeat: effect.animation === AttackSprite.FIRE_RANGE ? -1 : 0
+              }
+            : effect.animation
+        )
+      } else {
+        effect.sprite.emit("launch")
+      }
     }
     const progress =
       effect.travelTime === 0
         ? 1
         : Math.min(1, (elapsed - effect.shootTime) / effect.travelTime)
     if (effect.ranged) {
-      effect.sprite.setPosition(
-        Phaser.Math.Linear(effect.startX, effect.targetX, progress),
-        Phaser.Math.Linear(effect.startY, effect.targetY, progress)
+      const position = getAutoAttackProjectilePosition(
+        effect.projectileCurve,
+        progress
       )
+      effect.sprite.setPosition(position.x, position.y)
+      if (!("anims" in effect.sprite)) {
+        effect.sprite.setRotation(
+          effect.projectileRotationStart +
+            (effect.projectileRotationEnd - effect.projectileRotationStart) *
+              progress
+        )
+      }
     }
     if (progress >= 1 && !effect.hit) {
       effect.hit = true
-      if (effect.ranged) effect.sprite.setVisible(false)
-      displayHit(
-        this,
-        PokemonAnimations[PkmByIndex[caster.pokemon.index]]?.hitSprite ??
-          DEFAULT_POKEMON_ANIMATION_CONFIG.hitSprite,
-        effect.targetX,
-        effect.targetY,
-        caster.flip
+      if (
+        effect.animation === AttackSprite.FIRE_RANGE &&
+        "anims" in effect.sprite
+      ) {
+        effect.sprite.anims.stop()
+      }
+    }
+    if (
+      effect.ranged &&
+      "anims" in effect.sprite &&
+      effect.hit &&
+      !effect.sprite.anims.isPlaying &&
+      effect.animationCompletionObservedAt === undefined
+    ) {
+      effect.animationCompletionObservedAt = elapsed
+    }
+    const showImpact = () => {
+      if (effect.impactShown) return
+      effect.impactShown = true
+      this.displayDamageTick(caster)
+    }
+    if (!effect.ranged && effect.hit) {
+      showImpact()
+    }
+    if (
+      effect.ranged &&
+      !("anims" in effect.sprite) &&
+      effect.hit &&
+      !effect.impactShown
+    ) {
+      effect.sprite.emit("impact")
+      effect.sprite.setVisible(false)
+      showImpact()
+    }
+    if (
+      effect.ranged &&
+      effect.animationCompletionObservedAt !== undefined &&
+      elapsed > effect.animationCompletionObservedAt
+    ) {
+      effect.sprite.setVisible(false)
+      showImpact()
+    }
+  }
+
+  private displayDamageTick(caster: PokemonSprite) {
+    const target = this.target
+    if (!target) return
+
+    this.clearDamageTick()
+    const amount = Math.max(1, Math.round(caster.pokemon.atk))
+    const color = "#e76e55"
+    const fontSize =
+      amount < 10
+        ? "20px"
+        : amount < 20
+          ? "25px"
+          : amount < 30
+            ? "30px"
+            : amount < 50
+              ? "35px"
+              : "40px"
+    const text = this.add
+      .text(25, 0, amount.toFixed(0), {
+        fontSize,
+        fontFamily: "Verdana",
+        color,
+        align: "center",
+        strokeThickness: 2,
+        stroke: "#000"
+      })
+      .setDepth(DEPTH.DAMAGE_TEXT)
+    const children: Phaser.GameObjects.GameObject[] = [text]
+    const textureKey = `portrait-${caster.pokemon.index}`
+    if (this.textures.exists(textureKey)) {
+      children.push(
+        this.add
+          .image(0, 0, textureKey)
+          .setOrigin(0, 0)
+          .setScale(0.5)
+          .setDepth(DEPTH.DAMAGE_PORTRAIT)
       )
     }
+
+    const popup = this.add.container(
+      target.x + 30,
+      target.y + Math.round(50 * (Math.random() - 0.5)),
+      children
+    )
+    this.abilitiesVfxGroup?.add(popup)
+    this.tweens.add({
+      targets: popup,
+      ease: "Linear",
+      duration: 1500,
+      x: popup.x + Math.random() * 50,
+      y: popup.y + Math.random() * 50,
+      scale: 0.5,
+      alpha: { value: 0, delay: 800 },
+      onComplete: () => popup.destroy()
+    })
+
+    const hitPosition = target.getBodyWorldCenter()
+    const hit = displayHit(
+      this,
+      // The preview target is a Substitute, so preview the selected Pokemon's hit effect.
+      PokemonAnimations[PkmByIndex[caster.pokemon.index]]?.hitSprite ??
+        DEFAULT_POKEMON_ANIMATION_CONFIG.hitSprite,
+      hitPosition.x,
+      hitPosition.y,
+      target.flip,
+      caster.orientation
+    )
+    this.damageTick = { popup, hit }
+  }
+
+  private clearDamageTick() {
+    if (!this.damageTick) return
+    this.tweens.killTweensOf(this.damageTick.popup)
+    this.damageTick.popup.destroy()
+    this.damageTick.hit?.destroy()
+    this.damageTick = undefined
   }
 
   replayAbility() {
@@ -859,6 +1150,14 @@ export class DebugScene extends Phaser.Scene {
     this.time.clearPendingEvents().removeAllEvents()
     this.previewElapsed = 0
     const caster = this.pokemonSprite
+    caster.moveManager.stop()
+    const origin = this.abilityPreview?.caster
+    if (origin) {
+      const [x, y] = transformEntityCoordinates(origin.x, origin.y, caster.flip)
+      caster.setPosition(x, y)
+      caster.pokemon.positionX = origin.x
+      caster.pokemon.positionY = origin.y
+    }
     const animation =
       PokemonAnimations[caster.name]?.ability ??
       DEFAULT_POKEMON_ANIMATION_CONFIG.ability
@@ -886,9 +1185,40 @@ export class DebugScene extends Phaser.Scene {
         targetY: caster.targetY ?? -1,
         flip: caster.flip,
         ap: 0,
-        data: this.abilityPreview?.data ?? {}
+        data:
+          (this.abilityPreview?.ability ?? caster.pokemon.skill) ===
+          Ability.AQUA_RING
+            ? {
+                ...this.abilityPreview?.data,
+                casterId: caster.id,
+                destination: this.abilityPreview?.dash ?? undefined
+              }
+            : (this.abilityPreview?.data ?? {})
       }
-      if (args.ability === Ability.HYPER_BEAM) {
+      if (args.ability === Ability.ERUPTION) {
+        const shots = [20, 30, 45, 60][caster.pokemon.stars - 1] ?? 60
+        displayAbility({
+          ...args,
+          targetX: -1,
+          targetY: -1,
+          data: {
+            ...args.data,
+            lastShotDelay: (shots - 1) * ERUPTION_SHOT_INTERVAL
+          }
+        })
+        const hasTarget = isPreviewCell({ x: args.targetX, y: args.targetY })
+        for (let i = 0; i < shots; i++) {
+          const aimAtTarget = hasTarget && i % 7 === 0
+          displayAbility({
+            ...args,
+            targetX: aimAtTarget ? args.targetX : (i * 5 + 2) % BOARD_WIDTH,
+            targetY: aimAtTarget
+              ? args.targetY
+              : (i * 3 + 1 + Math.floor(i / BOARD_WIDTH)) % BOARD_HEIGHT,
+            delay: i * ERUPTION_SHOT_INTERVAL
+          })
+        }
+      } else if (args.ability === Ability.HYPER_BEAM) {
         displayAbility({ ...args, ability: "HYPER_BEAM_CHARGE" })
         displayAbility({
           ...args,
@@ -907,6 +1237,37 @@ export class DebugScene extends Phaser.Scene {
         displayAbility({ ...args, data: {} })
       } else {
         displayAbility(args)
+      }
+      if (args.ability === Ability.FLOWER_TRICK) {
+        const target = { x: args.targetX, y: args.targetY }
+        const cells = Array.isArray(args.data.targets)
+          ? args.data.targets
+          : [target]
+        if (isPreviewCell(target)) {
+          const enemies = cells
+            .filter(isPreviewCell)
+            .filter(
+              (cell) =>
+                Math.abs(cell.x - target.x) <= 1 &&
+                Math.abs(cell.y - target.y) <= 1 &&
+                (cell.x !== args.positionX || cell.y !== args.positionY)
+            )
+            .filter(
+              (cell, index, list) =>
+                list.findIndex(
+                  (other) => other.x === cell.x && other.y === cell.y
+                ) === index
+            )
+          if (enemies.length > 0) {
+            displayAbility({
+              ...args,
+              ability: "FLOWER_TRICK_EXPLOSION",
+              positionX: target.x,
+              positionY: target.y,
+              delay: AbilityConfigs[Ability.FLOWER_TRICK].explosionDelay
+            })
+          }
+        }
       }
       if (
         args.ability === Ability.MIST_BALL ||
@@ -957,6 +1318,24 @@ export class DebugScene extends Phaser.Scene {
           delay: timing.chargeDuration + timing.flightDuration
         })
       }
+      if (args.ability === Ability.BLUE_FLARE) {
+        displayAbility({
+          ...args,
+          ability: "BLUE_FLARE_HIT",
+          delay: AbilityConfigs[Ability.BLUE_FLARE].impactDelay
+        })
+      }
+      if (args.ability === Ability.GLACIATE) {
+        displayAbility({
+          ...args,
+          ability: "GLACIATE_HIT",
+          delay: AbilityConfigs[Ability.GLACIATE].impactDelay,
+          data: {
+            ...args.data,
+            targets: Array.isArray(args.data.targets) ? args.data.targets : []
+          }
+        })
+      }
       if (args.ability === Ability.FUTURE_SIGHT) {
         displayAbility({
           ...args,
@@ -1001,6 +1380,23 @@ export class DebugScene extends Phaser.Scene {
       }
     }
     showAbilityAnim()
+    const dash = this.abilityPreview?.dash
+    if (dash && origin && (dash.x !== origin.x || dash.y !== origin.y)) {
+      const [x, y] = transformEntityCoordinates(dash.x, dash.y, caster.flip)
+      const speed =
+        caster.pokemon.speed *
+        (this.previewStatus === Status.PARALYSIS
+          ? 1 - StatusConfigs.PARALYSIS.speedReductionPercent / 100
+          : 1)
+      caster.moveManager.setSpeed(
+        2 *
+          (0.5 + speed / 100) *
+          Math.max(Math.abs(caster.x - x), Math.abs(caster.y - y))
+      )
+      caster.moveManager.moveTo(x, y)
+      caster.pokemon.positionX = dash.x
+      caster.pokemon.positionY = dash.y
+    }
   }
 
   shakeCamera(options?: { intensity?: number; duration?: number }) {

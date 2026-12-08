@@ -1,8 +1,12 @@
 import Phaser, { type GameObjects } from "phaser"
-import { BOARD_HEIGHT, BOARD_WIDTH } from "../../../../../config"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
+import {
+  drawEllipseArc,
+  GROUND_EFFECT_HEIGHT_RATIO,
+  isBoardCell
+} from "./helpers"
 
 const SPIN_DURATION = 650
 const FIRST_STRIKE_START = 150
@@ -137,41 +141,6 @@ function createIronFist(scene: Phaser.Scene, parent: GameObjects.Container) {
   return graphics
 }
 
-function isBoardCell(x: number, y: number) {
-  return (
-    Number.isInteger(x) &&
-    Number.isInteger(y) &&
-    x >= 0 &&
-    x < BOARD_WIDTH &&
-    y >= 0 &&
-    y < BOARD_HEIGHT
-  )
-}
-
-function drawEllipseArc(
-  graphics: GameObjects.Graphics,
-  x: number,
-  y: number,
-  radiusX: number,
-  radiusY: number,
-  startAngle: number,
-  endAngle: number,
-  color: number,
-  alpha: number,
-  width: number
-) {
-  graphics.lineStyle(width, color, alpha)
-  graphics.beginPath()
-  for (let step = 0; step <= 20; step++) {
-    const angle = startAngle + ((endAngle - startAngle) * step) / 20
-    const pointX = x + Math.cos(angle) * radiusX
-    const pointY = y + Math.sin(angle) * radiusY
-    if (step === 0) graphics.moveTo(pointX, pointY)
-    else graphics.lineTo(pointX, pointY)
-  }
-  graphics.strokePath()
-}
-
 function drawSpin(
   ground: GameObjects.Graphics,
   behind: GameObjects.Graphics,
@@ -188,15 +157,22 @@ function drawSpin(
   const rotation = elapsed * 0.019
   const radiusX = (112 + Math.sin(progress * Math.PI) * 10) * SPIN_SCALE
   const radiusY = (48 + Math.sin(progress * Math.PI) * 5) * SPIN_SCALE
+  const groundRadiusX = radiusX * 0.92
+  const groundRadiusY = groundRadiusX * GROUND_EFFECT_HEIGHT_RATIO
 
   ground.fillStyle(0xc9a960, alpha * 0.14)
-  ground.fillEllipse(casterX, casterY + 7, radiusX * 1.85, radiusY * 1.4)
+  ground.fillEllipse(
+    casterX,
+    casterY + 7,
+    radiusX * 1.85,
+    radiusX * 1.85 * GROUND_EFFECT_HEIGHT_RATIO
+  )
   drawEllipseArc(
     ground,
     casterX,
     casterY + 7,
-    radiusX * 0.92,
-    radiusY * 0.68,
+    groundRadiusX,
+    groundRadiusY,
     Math.PI * 0.1 + rotation,
     Math.PI * 1.55 + rotation,
     0xe7d5a5,

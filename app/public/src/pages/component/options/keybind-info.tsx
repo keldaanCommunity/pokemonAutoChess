@@ -133,6 +133,11 @@ export default function KeybindInfo() {
         <dd>{t("options.key_description.board_return")}</dd>
 
         <dt>
+          <RemappableKey keyId="atlas" />
+        </dt>
+        <dd>{t("options.key_description.atlas")}</dd>
+
+        <dt>
           <RemappableKey keyId="wiki" />
         </dt>
         <dd>{t("options.key_description.wiki")}</dd>

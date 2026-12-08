@@ -233,7 +233,8 @@ const ACTION_CAT: Record<string, Category> = {
   town: "flow",
   region: "flow",
   rule: "flow",
-  scarf: "items",
+  atlas: "flow",
+  emera: "economy",
   weather: "combat", // fight property (owner-tagged), grouped under combat not synergy
   berries: "synergy",
   status: "status",

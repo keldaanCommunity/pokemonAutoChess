@@ -2,10 +2,12 @@ import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
 import {
   ArtificialItems,
+  AtlasItems,
   Berries,
   BuriedTrash,
   BuriedTreasures,
   Dishes,
+  DubiousGadgets,
   FishingRods,
   Gifts,
   Item,
@@ -13,17 +15,18 @@ import {
   ItemRecipe,
   MemoryDiscs,
   Mulches,
-  ShinyItems,
   SpecialItems,
   SynergyGems,
   SynergyGemsBuried,
+  TeraShards,
   TMsBronze,
   TMsGold,
   TMsSilver,
   Tools,
   TownItems,
   Wands,
-  WeatherRocks
+  WeatherRocks,
+  ZCrystals
 } from "../../../../../types/enum/Item"
 import { Synergy } from "../../../../../types/enum/Synergy"
 import { isIn } from "../../../../../utils/array"
@@ -53,7 +56,6 @@ export default function WikiItems() {
       ...FishingRods,
       ...Mulches,
       Item.CHEF_HAT,
-      Item.FIRE_SHARD,
       Item.CELL_BATTERY
     ]
     return SpecialItems.filter((i) => !specialItemsToExclude.includes(i))
@@ -140,10 +142,10 @@ export default function WikiItems() {
         </table>
       </article>
       <article>
-        <h2>{t("shiny_items")}</h2>
-        <p>{addIconsToDescription(t("wiki.items.shiny_items_description"))}</p>
+        <h2>{t("atlas_items")}</h2>
+        <p>{addIconsToDescription(t("wiki.items.atlas_items_description"))}</p>
         <ul className="shiny">
-          <ItemList items={ShinyItems} />
+          <ItemList items={AtlasItems} />
         </ul>
 
         <h2>{t("wiki.items.town_items")}</h2>
@@ -179,7 +181,7 @@ export default function WikiItems() {
               >
                 +
               </td>
-              {[...components, Item.SILK_SCARF].map((i) => {
+              {components.map((i) => {
                 return (
                   <th
                     key={i}
@@ -204,7 +206,7 @@ export default function WikiItems() {
                   className="item"
                 ></img>
               </td>
-              {[...components, Item.SILK_SCARF].map((j) => {
+              {components.map((j) => {
                 let tier2Item
                 Object.keys(ItemRecipe).forEach((recipeName) => {
                   if (
@@ -218,7 +220,7 @@ export default function WikiItems() {
                 })
                 return (
                   <td
-                    key={"td-" + Item.SILK_SCARF + "-" + j}
+                    key={`td-${Item.SILK_SCARF}-${j}`}
                     data-tooltip-id="item-detail-tooltip"
                     data-tooltip-content={tier2Item}
                   >
@@ -245,6 +247,12 @@ export default function WikiItems() {
           <ItemList
             items={Tools.filter((i) => isIn(ArtificialItems, i) === false)}
           />
+        </ul>
+        <p>
+          {addIconsToDescription(t("wiki.items.dubious_gadgets_description"))}
+        </p>
+        <ul>
+          <ItemList items={DubiousGadgets} />
         </ul>
 
         <h3>
@@ -360,11 +368,11 @@ export default function WikiItems() {
         </ul>
 
         <h3>
-          <SynergyIcon type={Synergy.FIRE} /> {t("item.FIRE_SHARD")}
+          <SynergyIcon type={Synergy.STELLAR} /> {t("wiki.items.tera_shards")}
         </h3>
-        <p>{addIconsToDescription(t("wiki.items.fire_shard_description"))}</p>
+        <p>{addIconsToDescription(t("wiki.items.tera_shards_description"))}</p>
         <ul>
-          <ItemList items={[Item.FIRE_SHARD]} />
+          <ItemList items={TeraShards} />
         </ul>
       </article>
 
@@ -373,6 +381,14 @@ export default function WikiItems() {
         <p>{t("wiki.items.gifts_description")}</p>
         <ul className="gifts">
           <ItemList items={Gifts} />
+        </ul>
+      </article>
+
+      <article className="z-crystals">
+        <h2>{t("wiki.items.z_crystals")}</h2>
+        <p>{addIconsToDescription(t("wiki.items.z_crystals_description"))}</p>
+        <ul>
+          <ItemList items={ZCrystals} />
         </ul>
       </article>
 

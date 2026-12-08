@@ -1,10 +1,20 @@
 import { Ability } from "../../types/enum/Ability"
+import { ZMoves } from "../../types/enum/ZMoves"
 import { EffectConfigs } from "./effects"
 
 const unownSTidalWaveLevel = 2
 const tidalWave = EffectConfigs.TIDAL_WAVE
 
 export const AbilityConfigs = {
+  [Ability.BLUE_FLARE]: {
+    impactDelay: 250
+  },
+  [Ability.GLACIATE]: {
+    impactDelay: 300
+  },
+  [Ability.FLOWER_TRICK]: {
+    explosionDelay: 3000
+  },
   [Ability.MIST_BALL]: {
     returnDelay: 1000
   },
@@ -75,5 +85,7 @@ export const InimitableAbilities: Ability[] = [
   Ability.SKILL_SWAP,
   Ability.SWARM,
   Ability.TRANSE,
-  Ability.UNBOUND
+  Ability.UNBOUND,
+  Ability.TERA_SHIFT,
+  ...ZMoves
 ]

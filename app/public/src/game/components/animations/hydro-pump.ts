@@ -1,10 +1,4 @@
 import Phaser from "phaser"
-import {
-  BOARD_HEIGHT,
-  BOARD_WIDTH,
-  CELL_HEIGHT,
-  CELL_WIDTH
-} from "../../../../../config"
 import type {
   AbilityAnimation,
   AbilityAnimationArgs
@@ -12,7 +6,12 @@ import type {
 import { randomBetween } from "../../../../../utils/random"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getImpactCells } from "./helpers"
+import {
+  GROUND_EFFECT_HEIGHT_RATIO,
+  getBoardBounds,
+  getImpactCells,
+  getShadowLocalCenter
+} from "./helpers"
 
 const HydroPumpTravelDuration = 300
 
@@ -65,16 +64,12 @@ function hydroPumpLine({
   const directionX = dx / length
   const directionY = dy / length
   let visibleLength = Infinity
-  const [left, firstRow] = transformEntityCoordinates(0, 0, flip)
-  const [right, lastRow] = transformEntityCoordinates(
-    BOARD_WIDTH - 1,
-    BOARD_HEIGHT - 1,
-    flip
-  )
-  const minX = left - CELL_WIDTH / 2
-  const maxX = right + CELL_WIDTH / 2
-  const minY = Math.min(firstRow, lastRow) - CELL_HEIGHT / 2
-  const maxY = Math.max(firstRow, lastRow) + CELL_HEIGHT / 2
+  const {
+    left: minX,
+    right: maxX,
+    top: minY,
+    bottom: maxY
+  } = getBoardBounds(flip)
   if (directionX > 0)
     visibleLength = Math.min(visibleLength, (maxX - casterX) / directionX)
   if (directionX < 0)
@@ -185,24 +180,15 @@ function hydroPumpSplashAnimation(
     targetSprite.addAt(puddle, targetSprite.getIndex(targetSprite.sprite))
   }
   puddle.fillStyle(0x6abfce, 0.4)
-  puddle.fillEllipse(0, 0, 26, 20)
+  puddle.fillEllipse(0, 0, 26, 26 * GROUND_EFFECT_HEIGHT_RATIO)
   puddle.lineStyle(2, 0xaddfe5, 0.65)
-  puddle.strokeEllipse(0, 0, 30, 23)
+  puddle.strokeEllipse(0, 0, 30, 30 * GROUND_EFFECT_HEIGHT_RATIO)
   scene.abilitiesVfxGroup?.add(puddle)
   const alignPuddle = () => {
     const shadow = targetSprite?.shadow
     if (!shadow || !puddle.active) return
-    const frame = shadow.frame
-    puddle.setPosition(
-      shadow.x +
-        (frame.x + frame.width / 2 - shadow.displayOriginX) *
-          shadow.scaleX *
-          (shadow.flipX ? -1 : 1),
-      shadow.y +
-        (frame.y + frame.height / 2 - shadow.displayOriginY) *
-          shadow.scaleY *
-          (shadow.flipY ? -1 : 1)
-    )
+    const center = getShadowLocalCenter(shadow)
+    puddle.setPosition(center.x, center.y)
   }
   alignPuddle()
 

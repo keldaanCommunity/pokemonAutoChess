@@ -1,14 +1,13 @@
 import Phaser from "phaser"
-import {
-  BOARD_HEIGHT,
-  BOARD_WIDTH,
-  CELL_HEIGHT,
-  CELL_WIDTH
-} from "../../../../../config"
+import { CELL_HEIGHT, CELL_WIDTH } from "../../../../../config"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getImpactCells } from "./helpers"
+import {
+  GROUND_EFFECT_HEIGHT_RATIO,
+  getImpactCells,
+  isBoardCell
+} from "./helpers"
 
 const DURATION = 600
 const WAVE_TRAVEL = 360
@@ -24,15 +23,7 @@ export const boomburstAnimation: AbilityAnimation = ({
   delay = 0,
   data
 }) => {
-  if (
-    !Number.isInteger(positionX) ||
-    !Number.isInteger(positionY) ||
-    positionX < 0 ||
-    positionX >= BOARD_WIDTH ||
-    positionY < 0 ||
-    positionY >= BOARD_HEIGHT
-  )
-    return
+  if (!isBoardCell(positionX, positionY)) return
 
   const [x, y] = transformEntityCoordinates(positionX, positionY, flip)
   const burstY = y - 8
@@ -111,14 +102,14 @@ export const boomburstAnimation: AbilityAnimation = ({
           x,
           y,
           radius * CELL_WIDTH * 2,
-          radius * CELL_HEIGHT * 2
+          radius * CELL_WIDTH * 2 * GROUND_EFFECT_HEIGHT_RATIO
         )
         waves.lineStyle(1.7, i === 1 ? 0xffc478 : 0xe7ffad, alpha * 0.9)
         waves.strokeEllipse(
           x,
           y,
           radius * CELL_WIDTH * 2,
-          radius * CELL_HEIGHT * 2
+          radius * CELL_WIDTH * 2 * GROUND_EFFECT_HEIGHT_RATIO
         )
       }
 

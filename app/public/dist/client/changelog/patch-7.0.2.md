@@ -1,0 +1,2 @@
+- In Double Up Mode, Atlas Items can no longer be traded.
+- In Double Up Mode, Regirock and Celebi atlas nodes now give half their HP

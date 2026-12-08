@@ -1,6 +1,6 @@
 import Phaser from "phaser"
 import { useCallback, useEffect, useState } from "react"
-import { removeInArray } from "../../utils/array"
+import { removeFromArray } from "../../utils/array"
 import { LocalStoreKeys, localStore } from "./pages/utils/store"
 
 // To allow a smooth transition to "uncapped", we save the FPS cap as this value + 1, despite Phaser definining uncapped as 0
@@ -22,6 +22,7 @@ export type Keybindings = {
   wiki: string
   team_planner: string
   meta_report: string
+  atlas: string
 }
 export interface IPreferencesState {
   musicVolume: number
@@ -35,6 +36,7 @@ export interface IPreferencesState {
   showDamageNumbers: boolean
   showEvolutions: boolean
   showAltForms: boolean
+  showMegaEvolutions: boolean
   showRegularPool: boolean
   showAdditionalPool: boolean
   showRegionalPool: boolean
@@ -49,6 +51,7 @@ export interface IPreferencesState {
   colorblindMode: boolean
   recordReplays: boolean
   keepReplays: number
+  compressReplayDownloads: boolean
   theme: string
   fpsLimit: number
 }
@@ -67,6 +70,7 @@ const defaultPreferences: IPreferencesState = {
   showDamageNumbers: true,
   showEvolutions: true,
   showAltForms: true,
+  showMegaEvolutions: true,
   showRegularPool: true,
   showAdditionalPool: true,
   showRegionalPool: true,
@@ -80,6 +84,7 @@ const defaultPreferences: IPreferencesState = {
   colorblindMode: false,
   recordReplays: true,
   keepReplays: 5,
+  compressReplayDownloads: false,
   theme: "default",
   fpsLimit: MAX_CONFIG_FPS + 1,
   keybindings: {
@@ -89,7 +94,7 @@ const defaultPreferences: IPreferencesState = {
     lock: "R",
     camera_lock: "L",
     switch: "SPACE",
-    emote: "A",
+    emote: "Q",
     prev_player: "PAGE_UP",
     next_player: "PAGE_DOWN",
     prev_player_by_rank: "UP",
@@ -97,7 +102,8 @@ const defaultPreferences: IPreferencesState = {
     board_return: "HOME",
     wiki: "W",
     meta_report: "M",
-    team_planner: "T"
+    team_planner: "T",
+    atlas: "A"
   }
 }
 
@@ -186,7 +192,7 @@ export function subscribeToPreference<T extends keyof IPreferencesState>(
 }
 
 export function unsubscribeToPreferences(fn: Subscription) {
-  removeInArray(subscriptions, fn)
+  removeFromArray(subscriptions, fn)
 }
 
 export function preference<T extends keyof IPreferencesState>(

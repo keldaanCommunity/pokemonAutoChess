@@ -1,12 +1,16 @@
 import Phaser from "phaser"
-import { BOARD_HEIGHT, BOARD_WIDTH } from "../../../../../config"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
+import {
+  GROUND_EFFECT_HEIGHT_RATIO,
+  getQuadraticBezierPoint,
+  isBoardCell,
+  isBoardCellObject
+} from "./helpers"
 
 type Point = { x: number; y: number }
 type ChainLink = Point & { angle: number }
-type TargetCell = { x: number; y: number }
 type ImpactPath = {
   start: Point
   control: Point
@@ -16,26 +20,7 @@ type ImpactPath = {
   travelDuration: number
 }
 type ImpactCurve = Pick<ImpactPath, "start" | "control" | "end">
-
 const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
-
-function isBoardCell(x: number, y: number) {
-  return (
-    Number.isInteger(x) &&
-    Number.isInteger(y) &&
-    x >= 0 &&
-    x < BOARD_WIDTH &&
-    y >= 0 &&
-    y < BOARD_HEIGHT
-  )
-}
-
-function isTargetCell(value: unknown): value is TargetCell {
-  if (!value || typeof value !== "object" || !("x" in value) || !("y" in value))
-    return false
-  const { x, y } = value
-  return typeof x === "number" && typeof y === "number" && isBoardCell(x, y)
-}
 
 function makeChainLinks(caster: Point, target: Point): ChainLink[] {
   const casterLoop = { x: caster.x, y: caster.y + 7 }
@@ -208,23 +193,9 @@ function drawSecondaryImpact(
   }
 }
 
-function getImpactPathPoint(path: ImpactCurve, t: number): Point {
-  const inverse = 1 - t
-  return {
-    x:
-      inverse ** 2 * path.start.x +
-      2 * inverse * t * path.control.x +
-      t ** 2 * path.end.x,
-    y:
-      inverse ** 2 * path.start.y +
-      2 * inverse * t * path.control.y +
-      t ** 2 * path.end.y
-  }
-}
-
 function makeImpactChainLinks(path: ImpactCurve): ChainLink[] {
   const points = Array.from({ length: 17 }, (_, i) =>
-    getImpactPathPoint(path, i / 16)
+    getQuadraticBezierPoint(path, i / 16)
   )
   const distances = [0]
   for (let i = 1; i < points.length; i++) {
@@ -293,7 +264,7 @@ function drawImpactTravel(
     drawSecondaryChainLink(graphics, path.chainLinks[i], i, alpha * 0.72)
   }
 
-  const head = getImpactPathPoint(path, easedProgress)
+  const head = getQuadraticBezierPoint(path, easedProgress)
   graphics.fillStyle(0xe848bd, alpha * 0.42)
   graphics.fillCircle(head.x, head.y, 6)
   graphics.fillStyle(0xffe6fb, alpha * 0.8)
@@ -384,7 +355,7 @@ export const fairyLockAnimation: AbilityAnimation = ({
   const target = { x: targetScreenX, y: targetScreenY + 7 }
   const adjacentTargets: Point[] = Array.isArray(data.targets)
     ? data.targets
-        .filter(isTargetCell)
+        .filter(isBoardCellObject)
         .filter(({ x, y }) => x !== targetX || y !== targetY)
         .map(({ x, y }) => {
           const [screenX, screenY] = transformEntityCoordinates(x, y, flip)
@@ -437,9 +408,19 @@ export const fairyLockAnimation: AbilityAnimation = ({
       for (const center of [caster, target]) {
         const glow = clamp(time / 100) * opacity
         ground.fillStyle(0xe848bd, glow * 0.24)
-        ground.fillEllipse(center.x, center.y, 74, 34)
+        ground.fillEllipse(
+          center.x,
+          center.y,
+          74,
+          74 * GROUND_EFFECT_HEIGHT_RATIO
+        )
         ground.lineStyle(2, 0xff9be8, glow * 0.85)
-        ground.strokeEllipse(center.x, center.y, 58, 24)
+        ground.strokeEllipse(
+          center.x,
+          center.y,
+          58,
+          58 * GROUND_EFFECT_HEIGHT_RATIO
+        )
       }
 
       const visibleLinks = Math.floor(links.length * progress)

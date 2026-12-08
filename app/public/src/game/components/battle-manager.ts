@@ -4,7 +4,7 @@ import {
   BOARD_WIDTH,
   MaxTroopersPerPkm
 } from "../../../../config"
-import { getAttackTimings } from "../../../../core/attacking-state"
+import { getAttackTimings } from "../../../../core/attack-timings"
 import { getMoveSpeed } from "../../../../core/move-speed"
 import type Simulation from "../../../../core/simulation"
 import type Count from "../../../../models/colyseus-models/count"
@@ -52,6 +52,7 @@ export default class BattleManager {
   player: Player
   boardEventSprites: GameObjects.Sprite[][]
   pokemonSprites: Map<string, PokemonSprite> = new Map()
+  attackProjectiles: GameObjects.Group
 
   constructor(
     scene: GameScene,
@@ -62,6 +63,7 @@ export default class BattleManager {
   ) {
     this.group = group
     this.scene = scene
+    this.attackProjectiles = scene.add.group()
     this.animationManager = animationManager
     this.player = player
     this.boardEventSprites = Array.from(
@@ -74,6 +76,14 @@ export default class BattleManager {
 
   get flip() {
     return this.player.id !== this.simulation?.bluePlayerId
+  }
+
+  updateBodyAttachments() {
+    for (const pokemon of this.pokemonSprites.values()) {
+      if (pokemon.active && pokemon.sprite.scene) {
+        pokemon.updateBodyAttachments()
+      }
+    }
   }
 
   buildPokemons() {
@@ -146,6 +156,10 @@ export default class BattleManager {
   }
 
   clear() {
+    this.attackProjectiles.getChildren().forEach((projectile) => {
+      this.scene.tweens.killTweensOf(projectile)
+    })
+    this.attackProjectiles.clear(true, true)
     this.group.clear(true, true)
     this.boardEventSprites = Array.from(
       { length: BOARD_WIDTH * BOARD_HEIGHT },
@@ -334,11 +348,11 @@ export default class BattleManager {
         } else {
           pkm.removeFlinch()
         }
-      } else if (field === "runeProtect") {
-        if (pokemon.status.runeProtect) {
-          pkm.addRuneProtect()
+      } else if (field === "safeguard") {
+        if (pokemon.status.safeguard) {
+          pkm.addSafeguard()
         } else {
-          pkm.removeRuneProtect()
+          pkm.removeSafeguard()
         }
       } else if (field === "curse") {
         if (pokemon.status.curse) {
@@ -408,7 +422,7 @@ export default class BattleManager {
         if (pokemon.status.enraged) {
           pkm.addRageEffect()
         } else if (previousValue === true) {
-          pkm.removeRageEffect(pokemon.items.has(Item.BERSERK_GENE))
+          pkm.removeRageEffect()
         }
       }
     }
@@ -474,10 +488,6 @@ export default class BattleManager {
         if (value > 0) {
           pkm.itemsContainer.updateCount(Item.AMULET_COIN, value)
         }
-      } else if (field === "bottleCapCount") {
-        if (value > 0) {
-          pkm.itemsContainer.updateCount(Item.GOLD_BOTTLE_CAP, value)
-        }
       } else if (field === "attackCount") {
         if (value !== 0) {
           if (
@@ -485,12 +495,28 @@ export default class BattleManager {
             pkm.targetX !== null &&
             pkm.targetY !== null
           ) {
-            const { delayBeforeShoot, travelTime } = getAttackTimings(pokemon)
+            let targetPokemon: PokemonSprite | undefined
+            for (const candidate of this.pokemonSprites.values()) {
+              if (
+                candidate.id !== pkm.id &&
+                candidate.positionX === pokemon.targetX &&
+                candidate.positionY === pokemon.targetY
+              ) {
+                targetPokemon = candidate
+                break
+              }
+            }
+            const { delayBeforeShoot, travelTime, attackDuration } =
+              getAttackTimings(pokemon)
             pkm.attackAnimation(
               pokemon.targetX,
               pokemon.targetY,
               delayBeforeShoot,
-              travelTime
+              travelTime,
+              attackDuration,
+              undefined,
+              this.attackProjectiles,
+              targetPokemon
             )
           }
         }
@@ -1205,7 +1231,8 @@ export default class BattleManager {
     amount,
     type,
     index,
-    id
+    id,
+    attackerOrientation
   }: {
     x: number
     y: number
@@ -1213,6 +1240,7 @@ export default class BattleManager {
     type: AttackType
     index: string
     id: string
+    attackerOrientation?: Orientation
   }) {
     if (this.simulation?.id === id) {
       const coordinates = transformEntityCoordinates(x, y, this.flip)
@@ -1227,13 +1255,21 @@ export default class BattleManager {
       const textureKey = isEffectIcon ? `effect-${index}` : `portrait-${index}`
 
       this.displayTween(color, coordinates, textureKey, amount, isEffectIcon)
+      let hitPosition = { x: coordinates[0], y: coordinates[1] }
+      for (const pokemonSprite of this.pokemonSprites.values()) {
+        if (pokemonSprite.positionX === x && pokemonSprite.positionY === y) {
+          hitPosition = pokemonSprite.getBodyWorldCenter()
+          break
+        }
+      }
       displayHit(
         this.scene,
         PokemonAnimations[PkmByIndex[index]]?.hitSprite ??
           DEFAULT_POKEMON_ANIMATION_CONFIG.hitSprite,
-        coordinates[0],
-        coordinates[1],
-        this.flip
+        hitPosition.x,
+        hitPosition.y,
+        this.flip,
+        attackerOrientation
       )
     }
   }

@@ -47,6 +47,7 @@ export class SunsteelStrikeStrategy extends AbilityStrategy {
             targetX: mostSurroundedCoordinate.x,
             targetY: mostSurroundedCoordinate.y
           })
+          pokemon.status.skydiving = false // ensure skydiving status is disabled to allow retalation damage
 
           cells.forEach((cell) => {
             if (cell.value && cell.value.team !== pokemon.team) {

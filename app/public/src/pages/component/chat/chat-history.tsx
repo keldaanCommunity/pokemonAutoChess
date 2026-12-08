@@ -10,6 +10,7 @@ import ChatMessage from "./chat-message"
 export default function ChatHistory(props: {
   messages: IChatV2[]
   source: ChatRoom
+  unreadIds?: string[]
 }) {
   const [readMessages, setReadMessages] = useState<IChatV2[]>([])
   const domRef = useRef<HTMLDivElement>(null)
@@ -75,6 +76,7 @@ export default function ChatHistory(props: {
                   key={index}
                   message={message}
                   source={props.source}
+                  isNew={props.unreadIds?.includes(message.id) ?? false}
                 />
               )
             })}

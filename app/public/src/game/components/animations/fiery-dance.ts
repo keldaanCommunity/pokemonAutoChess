@@ -1,5 +1,4 @@
 import Phaser, { type GameObjects } from "phaser"
-import { BOARD_HEIGHT, BOARD_WIDTH } from "../../../../../config"
 import { AbilityConfigs } from "../../../../../config/game/abilities"
 import type {
   AbilityAnimation,
@@ -8,6 +7,7 @@ import type {
 import { Ability } from "../../../../../types/enum/Ability"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
+import { GROUND_EFFECT_HEIGHT_RATIO, isBoardCell } from "./helpers"
 
 const { Clamp, Linear } = Phaser.Math
 const { chargeDuration, flightDuration } = AbilityConfigs[Ability.FIERY_DANCE]
@@ -16,17 +16,6 @@ const contact = chargeDuration + flightDuration
 function strandFade(u: number) {
   const t = Clamp(Math.min(u, 1 - u) / 0.2, 0, 1)
   return t * t * (3 - 2 * t)
-}
-
-function isCell(x: number, y: number) {
-  return (
-    Number.isInteger(x) &&
-    Number.isInteger(y) &&
-    x >= 0 &&
-    x < BOARD_WIDTH &&
-    y >= 0 &&
-    y < BOARD_HEIGHT
-  )
 }
 
 function findSprite(args: AbilityAnimationArgs, role: "caster" | "target") {
@@ -73,7 +62,7 @@ function flame(
 }
 
 export const fieryDanceAnimation: AbilityAnimation = (args) => {
-  if (!isCell(args.positionX, args.positionY)) return
+  if (!isBoardCell(args.positionX, args.positionY)) return
   const { scene, flip } = args
   const caster = findSprite(args, "caster")
   const target = findSprite(args, "target")
@@ -82,7 +71,7 @@ export const fieryDanceAnimation: AbilityAnimation = (args) => {
     args.positionY,
     flip
   )
-  const hasTarget = isCell(args.targetX, args.targetY)
+  const hasTarget = isBoardCell(args.targetX, args.targetY)
   const [targetX, targetY] = hasTarget
     ? transformEntityCoordinates(args.targetX, args.targetY, flip)
     : [casterX, casterY]
@@ -114,17 +103,17 @@ export const fieryDanceAnimation: AbilityAnimation = (args) => {
         Clamp((chargeDuration + 120 - time) / 170, 0, 1)
 
       ground.fillStyle(0xf45a08, envelope * 0.16)
-      ground.fillEllipse(x, y + 22, 104, 39)
+      ground.fillEllipse(x, y + 22, 104, 104 * GROUND_EFFECT_HEIGHT_RATIO)
       ground.fillStyle(0xff9a18, envelope * 0.12)
-      ground.fillEllipse(x, y + 22, 88, 27)
+      ground.fillEllipse(x, y + 22, 88, 88 * GROUND_EFFECT_HEIGHT_RATIO)
       ground.lineStyle(4, 0xe94b08, envelope * 0.55)
-      ground.strokeEllipse(x, y + 22, 92, 29)
+      ground.strokeEllipse(x, y + 22, 92, 92 * GROUND_EFFECT_HEIGHT_RATIO)
       ground.lineStyle(2, 0xffc42c, envelope * 0.8)
-      ground.strokeEllipse(x, y + 22, 88, 26)
+      ground.strokeEllipse(x, y + 22, 88, 88 * GROUND_EFFECT_HEIGHT_RATIO)
       for (let strand = 0; strand < 2; strand++) {
         const phase = time * 0.009 + strand * Math.PI
         const baseX = x + Math.cos(phase) * 44
-        const baseY = y + 22 + Math.sin(phase) * 13
+        const baseY = y + 22 + Math.sin(phase) * 44 * GROUND_EFFECT_HEIGHT_RATIO
         ground.fillStyle(0xffdf55, envelope * 0.85)
         ground.fillCircle(baseX, baseY, 3)
       }
@@ -212,7 +201,7 @@ export const fieryDanceAnimation: AbilityAnimation = (args) => {
 }
 
 export const fieryDanceHitAnimation: AbilityAnimation = (args) => {
-  if (!isCell(args.targetX, args.targetY)) return
+  if (!isBoardCell(args.targetX, args.targetY)) return
   const { scene } = args
   const target = findSprite(args, "target")
   const [x, y] = transformEntityCoordinates(

@@ -9,6 +9,7 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { OrientationVector } from "../../../../../utils/orientation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
+import { GROUND_EFFECT_HEIGHT_RATIO, isBoardCellObject } from "./helpers"
 
 const DURATION = 850
 const CYAN = 0x8febf8
@@ -56,23 +57,6 @@ function drawRibbon(
     }
     fx.strokePath()
   }
-}
-
-function isBoardCell(cell: unknown): cell is { x: number; y: number } {
-  if (!cell || typeof cell !== "object" || !("x" in cell && "y" in cell)) {
-    return false
-  }
-  const { x, y } = cell
-  return (
-    typeof x === "number" &&
-    typeof y === "number" &&
-    Number.isInteger(x) &&
-    Number.isInteger(y) &&
-    x >= 0 &&
-    x < BOARD_WIDTH &&
-    y >= 0 &&
-    y < BOARD_HEIGHT
-  )
 }
 
 function drawCrystal(
@@ -219,13 +203,19 @@ function drawAllyArch(
   const radius = 19 + 17 * open
   const height = Math.min(46, y - topEdge - 3) * (0.62 + 0.38 * open)
   const groundWidth = 2 * radius
-  const groundHeight = groundWidth * 0.3
+  const groundHeight = groundWidth * GROUND_EFFECT_HEIGHT_RATIO
   fx.lineStyle(6, INDIGO, alpha * 0.42)
   fx.strokeEllipse(x, y + 7, groundWidth, groundHeight, 32)
   fx.lineStyle(2.4, CYAN, alpha * 0.92)
   fx.strokeEllipse(x, y + 7, groundWidth, groundHeight, 32)
   fx.lineStyle(1.2, LILAC, alpha * 0.7)
-  fx.strokeEllipse(x, y + 7, groundWidth - 8, groundHeight - 4, 32)
+  fx.strokeEllipse(
+    x,
+    y + 7,
+    groundWidth - 8,
+    (groundWidth - 8) * GROUND_EFFECT_HEIGHT_RATIO,
+    32
+  )
 
   drawAuroraBands(
     fx,
@@ -283,7 +273,7 @@ export const auroraVeilAnimation: AbilityAnimation = ({
   if (Array.isArray(cells)) {
     const seen = new Set([positionX + positionY * BOARD_WIDTH])
     for (const cell of cells.slice(0, BOARD_WIDTH * BOARD_HEIGHT)) {
-      if (!isBoardCell(cell)) continue
+      if (!isBoardCellObject(cell)) continue
       const key = cell.x + cell.y * BOARD_WIDTH
       if (seen.has(key)) continue
       seen.add(key)

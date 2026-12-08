@@ -13,7 +13,7 @@ export async function computeElo(
 ) {
   const averageElo = await getAverageElo()
   const eloEngine = new EloEngine()
-  const eloGains = new Array<number>()
+  const eloGains: number[] = []
   //logger.debug("computing elo for", player.name, "rank", rank, "elo", previousElo)
   players.forEach((plyr) => {
     if (player.id !== plyr.id) {
@@ -56,7 +56,7 @@ export async function computeElo(
   const gain = newElo - previousElo
   if (!isBot && gain > 0) {
     const correction = clamp(
-      (TARGETED_ELO_AVERAGE - averageElo) / TARGETED_ELO_AVERAGE,
+      5 * (TARGETED_ELO_AVERAGE - averageElo) / TARGETED_ELO_AVERAGE,
       -MAX_ELO_CORRECTION,
       MAX_ELO_CORRECTION
     )

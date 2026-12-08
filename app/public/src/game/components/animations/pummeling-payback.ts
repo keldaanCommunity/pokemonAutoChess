@@ -1,19 +1,12 @@
 import Phaser from "phaser"
-import { BOARD_HEIGHT, BOARD_WIDTH } from "../../../../../config"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-
-function isBoardCell(x: number, y: number) {
-  return (
-    Number.isInteger(x) &&
-    Number.isInteger(y) &&
-    x >= 0 &&
-    x < BOARD_WIDTH &&
-    y >= 0 &&
-    y < BOARD_HEIGHT
-  )
-}
+import {
+  GROUND_EFFECT_HEIGHT_RATIO,
+  getShadowWorldCenter,
+  isBoardCell
+} from "./helpers"
 
 type Point = { x: number; y: number }
 
@@ -76,14 +69,7 @@ export const pummelingPaybackAnimation: AbilityAnimation = ({
   )
   const shadow = casterSprite?.shadow
   const shadowCenter = shadow
-    ? shadow
-        .getWorldTransformMatrix()
-        .transformPoint(
-          (shadow.frame.x + shadow.frame.width / 2 - shadow.displayOriginX) *
-            (shadow.flipX ? -1 : 1),
-          (shadow.frame.y + shadow.frame.height / 2 - shadow.displayOriginY) *
-            (shadow.flipY ? -1 : 1)
-        )
+    ? getShadowWorldCenter(shadow)
     : {
         x: casterSprite?.x ?? casterX,
         y: (casterSprite?.y ?? casterY) + 5
@@ -303,9 +289,21 @@ export const pummelingPaybackAnimation: AbilityAnimation = ({
 
       const groundAlpha = fade * pulse
       recovery.fillStyle(0xd8a568, groundAlpha * 0.28)
-      recovery.fillEllipse(0, 4, 56 + progress * 20, 19 + progress * 9)
+      const groundWidth = 56 + progress * 20
+      recovery.fillEllipse(
+        0,
+        4,
+        groundWidth,
+        groundWidth * GROUND_EFFECT_HEIGHT_RATIO
+      )
       recovery.lineStyle(3, 0xc99761, groundAlpha * 0.85)
-      recovery.strokeEllipse(0, 4, 47 + progress * 26, 16 + progress * 10)
+      const groundRingWidth = 47 + progress * 26
+      recovery.strokeEllipse(
+        0,
+        4,
+        groundRingWidth,
+        groundRingWidth * GROUND_EFFECT_HEIGHT_RATIO
+      )
 
       const gathering = Phaser.Math.Clamp(progress / 0.5, 0, 1)
       const gatheringAlpha =
@@ -333,9 +331,21 @@ export const pummelingPaybackAnimation: AbilityAnimation = ({
       recovery.fillStyle(0x9fffc5, 0.24 * healingAlpha * pulse)
       recovery.fillEllipse(0, healingY, 24 + progress * 14, 17 + progress * 10)
       recovery.lineStyle(3, 0xbfff7d, 0.92 * healingAlpha)
-      recovery.strokeEllipse(0, 3, 32 + progress * 32, 16 + progress * 10)
+      const healingRingWidth = 32 + progress * 32
+      recovery.strokeEllipse(
+        0,
+        3,
+        healingRingWidth,
+        healingRingWidth * GROUND_EFFECT_HEIGHT_RATIO
+      )
       recovery.lineStyle(2, 0x7dffcf, 0.85 * healingAlpha)
-      recovery.strokeEllipse(0, 3, 23 + progress * 25, 11 + progress * 8)
+      const innerHealingRingWidth = 23 + progress * 25
+      recovery.strokeEllipse(
+        0,
+        3,
+        innerHealingRingWidth,
+        innerHealingRingWidth * GROUND_EFFECT_HEIGHT_RATIO
+      )
       recovery.fillStyle(0xe4fff0, 0.82 * healingAlpha)
       recovery.fillEllipse(0, healingY, 9 + progress * 4, 6 + progress * 3)
 

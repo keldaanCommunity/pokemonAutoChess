@@ -1,17 +1,16 @@
 import Phaser, { type GameObjects } from "phaser"
-import {
-  BOARD_HEIGHT,
-  BOARD_WIDTH,
-  CELL_HEIGHT,
-  CELL_WIDTH
-} from "../../../../../config"
+import { CELL_WIDTH } from "../../../../../config"
 import type {
   AbilityAnimation,
   AbilityAnimationArgs
 } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getImpactCells } from "./helpers"
+import {
+  GROUND_EFFECT_HEIGHT_RATIO,
+  getImpactCells,
+  isBoardCell
+} from "./helpers"
 
 const DURATION = 1420
 const DOME_BURST = 260
@@ -28,17 +27,6 @@ const CYAN = 0x60ffe0
 const PALE_GREEN = 0xe7ffad
 
 const { Clamp } = Phaser.Math
-
-function isBoardCell(x: number, y: number) {
-  return (
-    Number.isInteger(x) &&
-    Number.isInteger(y) &&
-    x >= 0 &&
-    x < BOARD_WIDTH &&
-    y >= 0 &&
-    y < BOARD_HEIGHT
-  )
-}
 
 function drawArc(
   graphics: GameObjects.Graphics,
@@ -221,7 +209,7 @@ function drawWaves(
     const rise = Clamp(progress * 5, 0, 1)
     const fade = rise * Clamp((1 - progress) * 4, 0, 1)
     const radiusX = radius * CELL_WIDTH
-    const radiusY = radius * CELL_HEIGHT
+    const radiusY = radiusX * GROUND_EFFECT_HEIGHT_RATIO
     const centerY = GROUND_Y
     const phase = wave * 0.86 + progress * 0.34
 
@@ -392,12 +380,14 @@ export const seedFlareAnimation: AbilityAnimation = (args) => {
         Clamp(time / WAVE_START, 0, 1) * Clamp((1120 - time) / 280, 0, 1)
       if (imprintAlpha > 0) {
         const radius = WAVE_RADIUS * firstWave
+        const radiusX = radius * CELL_WIDTH
+        const radiusY = radiusX * GROUND_EFFECT_HEIGHT_RATIO
         drawArc(
           graphics,
           0,
           GROUND_Y,
-          radius * CELL_WIDTH,
-          radius * CELL_HEIGHT,
+          radiusX,
+          radiusY,
           0,
           Math.PI * 2,
           CYAN,
@@ -408,8 +398,8 @@ export const seedFlareAnimation: AbilityAnimation = (args) => {
           graphics,
           0,
           GROUND_Y,
-          radius * CELL_WIDTH,
-          radius * CELL_HEIGHT,
+          radiusX,
+          radiusY,
           0,
           Math.PI * 2,
           GREEN,

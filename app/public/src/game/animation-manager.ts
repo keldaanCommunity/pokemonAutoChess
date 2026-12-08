@@ -1,5 +1,5 @@
 import { getPokemonData } from "../../../models/precomputed/precomputed-pokemon-data"
-import { AnimationOriented, AnimationType } from "../../../types/Animation"
+import { AnimationType } from "../../../types/Animation"
 import delays from "../../../types/delays.json"
 import {
   Orientation,
@@ -13,10 +13,12 @@ import { Passive } from "../../../types/enum/Passive"
 import { PkmByIndex, PkmIndex } from "../../../types/enum/Pokemon"
 import { logger } from "../../../utils/logger"
 import { fpsToDuration } from "../../../utils/number"
+import { OrientationArray } from "../../../utils/orientation"
 import atlas from "../assets/atlas.json"
 import durations from "../assets/pokemons/durations.json"
 import {
   DEFAULT_POKEMON_ANIMATION_CONFIG,
+  isAnimationOriented,
   PokemonAnimations
 } from "./components/pokemon-animations"
 import type PokemonSprite from "./components/pokemon-sprite"
@@ -26,15 +28,16 @@ import type GameScene from "./scenes/game-scene"
 const FPS_EFFECTS = 20
 const FPS_POKEMON_ANIMS = 36
 
-export const isAnimationOriented = (action: AnimationType, index: string) => {
-  const defaultsOverrides =
-    PokemonAnimations[PkmByIndex[index]]?.animationsOriented
-  if (AnimationOriented[action] === false) {
-    return defaultsOverrides?.[action] === true
-  } else {
-    return defaultsOverrides?.[action] !== false
-  }
+export function getPokemonSpriteTint(
+  index: string,
+  shiny: boolean
+): PokemonTint {
+  return shiny && !PokemonAnimations[PkmByIndex[index]]?.shinyUnavailable
+    ? PokemonTint.SHINY
+    : PokemonTint.NORMAL
 }
+
+export { isAnimationOriented } from "./components/pokemon-animations"
 
 export default class AnimationManager {
   game: GameScene | DebugScene
@@ -98,7 +101,7 @@ export default class AnimationManager {
         : [SpriteType.ANIM, SpriteType.SHADOW]
       spriteTypes.forEach((mode) => {
         const directionArray = isAnimationOriented(action, index)
-          ? Object.values(Orientation)
+          ? OrientationArray
           : [Orientation.DOWN]
         directionArray.forEach((direction) => {
           const durationArray: number[] =
@@ -178,7 +181,7 @@ export default class AnimationManager {
         : [SpriteType.ANIM, SpriteType.SHADOW]
       spriteTypes.forEach((mode) => {
         const directionArray = isAnimationOriented(action, index)
-          ? Object.values(Orientation)
+          ? OrientationArray
           : [Orientation.DOWN]
         directionArray.forEach((direction) => {
           this.game.anims.remove(
@@ -337,7 +340,8 @@ export default class AnimationManager {
     pokemonSprite: PokemonSprite,
     action: PokemonActionState,
     flip: boolean,
-    loop: boolean = true
+    loop: boolean = true,
+    animConfig: Partial<Phaser.Types.Animations.PlayAnimationConfig> = {}
   ) {
     let animation = this.convertPokemonActionStateToAnimationType(
       action,
@@ -368,10 +372,11 @@ export default class AnimationManager {
       pokemonSprite.orientation = Orientation.DOWN
     }
 
+    const { index, shiny } = pokemonSprite.pokemon
     if (
       action === PokemonActionState.EAT &&
       this.game.anims.exists(
-        `${pokemonSprite.pokemon.index}/${pokemonSprite.pokemon.shiny ? PokemonTint.SHINY : PokemonTint.NORMAL}/${animation}/${SpriteType.ANIM}/${Orientation.DOWN}`
+        `${index}/${getPokemonSpriteTint(index, shiny)}/${animation}/${SpriteType.ANIM}/${Orientation.DOWN}`
       ) === false
     ) {
       // fallback to sleep animation if eat animation doesn't exist
@@ -386,7 +391,8 @@ export default class AnimationManager {
         flip,
         lock: shouldLock,
         repeat: loop ? -1 : 0,
-        timeScale
+        timeScale,
+        animConfig
       })
     } catch (err) {
       logger.warn(
@@ -398,7 +404,7 @@ export default class AnimationManager {
     if (pokemonSprite.troopers) {
       pokemonSprite.troopers.forEach((trooper) => {
         trooper.orientation = pokemonSprite.orientation
-        this.animatePokemon(trooper, action, flip, loop)
+        this.animatePokemon(trooper, action, flip, loop, animConfig)
       })
     }
 
@@ -420,10 +426,15 @@ export default class AnimationManager {
       repeat?: number
       lock?: boolean
       timeScale?: number
+      animConfig?: Partial<Phaser.Types.Animations.PlayAnimationConfig>
     } = {}
   ) {
     if (pkmSprite.animationLocked || !pkmSprite.sprite?.anims) return
-    if (pkmSprite.sprite.texture.key === "loading_pokeball") return // still loading the actual pokemon textures
+    if (pkmSprite.sprite.texture.key === "loading_pokeball") {
+      // still loading the actual pokemon textures, wait for it to load before playing the animation
+      pkmSprite.once("loaded", () => this.play(pkmSprite, animation, config))
+      return
+    }
 
     let orientation = config.flip
       ? OrientationFlip[pkmSprite.orientation]
@@ -438,11 +449,10 @@ export default class AnimationManager {
       pkmSprite.scene.textures.exists(pkmSprite.pokemon.index)
         ? pkmSprite.pokemon.index
         : "0000"
-    const tint =
-      pkmSprite.pokemon.shiny &&
-      !PokemonAnimations[PkmByIndex[pkmSprite.pokemon.index]].shinyUnavailable
-        ? PokemonTint.SHINY
-        : PokemonTint.NORMAL
+    const tint = getPokemonSpriteTint(
+      pkmSprite.pokemon.index,
+      pkmSprite.pokemon.shiny
+    )
     const animKey = `${textureIndex}/${tint}/${animation}/${SpriteType.ANIM}/${orientation}`
     const shadowKey = `${textureIndex}/${tint}/${animation}/${SpriteType.SHADOW}/${orientation}`
 
@@ -457,13 +467,15 @@ export default class AnimationManager {
     pkmSprite.sprite.anims.play({
       key: animKey,
       repeat: config.repeat,
-      timeScale: config.timeScale
+      timeScale: config.timeScale,
+      ...config.animConfig
     })
     if (pkmSprite.shadow) {
       pkmSprite.shadow.anims.play({
         key: shadowKey,
         repeat: config.repeat,
-        timeScale: config.timeScale
+        timeScale: config.timeScale,
+        ...config.animConfig
       })
     }
     if (config.lock) {

@@ -1,14 +1,20 @@
 import { SetSchema } from "@colyseus/schema"
-import Phaser, { GameObjects, Geom } from "phaser"
+import Phaser, { GameObjects } from "phaser"
 import type MoveTo from "phaser4-rex-plugins/plugins/moveto"
 import type MoveToPlugin from "phaser4-rex-plugins/plugins/moveto-plugin"
 import pkg from "../../../../../package.json"
 import {
+  CELL_HEIGHT,
   CELL_VISUAL_HEIGHT,
   CELL_VISUAL_WIDTH,
+  CELL_WIDTH,
   getRegionTint,
   ItemStats
 } from "../../../../config"
+import {
+  SYNERGY_COLORS,
+  SynergyTiersThresholds
+} from "../../../../config/game/synergies"
 import {
   FLOWER_POTS_POSITIONS_BLUE,
   FLOWER_POTS_POSITIONS_RED,
@@ -22,12 +28,14 @@ import {
 } from "../../../../types"
 import {
   type AbilityAnimationArgs,
+  AnimationType,
   AttackSprite,
   AttackSpriteScale
 } from "../../../../types/Animation"
 import { Ability } from "../../../../types/enum/Ability"
 import {
   Orientation,
+  OrientationFlip,
   PokemonActionState,
   PokemonTint,
   Stat,
@@ -36,6 +44,7 @@ import {
 import { Item } from "../../../../types/enum/Item"
 import { Passive } from "../../../../types/enum/Passive"
 import { Pkm, PkmByIndex } from "../../../../types/enum/Pokemon"
+import { Synergy } from "../../../../types/enum/Synergy"
 import { min } from "../../../../utils/number"
 import {
   OrientationArray,
@@ -49,7 +58,13 @@ import {
   transformEntityCoordinates
 } from "../../pages/utils/utils"
 import { preference } from "../../preferences"
+import { getPokemonSpriteTint } from "../animation-manager"
+import {
+  bodyReferenceDirection,
+  getSpriteBodyOffsetDisplacement
+} from "../body-offset-displacement"
 import { DEPTH } from "../depths"
+import { getMeleeContactGap, getMeleeLungeOffset } from "../melee-lunge"
 import { isReplayRoom } from "../replay-room-id"
 import type { DebugScene } from "../scenes/debug-scene"
 import type GameScene from "../scenes/game-scene"
@@ -58,6 +73,15 @@ import {
   displayAbility,
   displayBoost
 } from "./abilities-animations"
+import { drawFourPointStar } from "./animations/helpers"
+import {
+  createAutoAttackProjectile,
+  getAutoAttackProjectileRotation
+} from "./auto-attack-projectiles"
+import {
+  createAutoAttackProjectileCurve,
+  getAutoAttackProjectileRotationRange
+} from "./auto-attack-projectiles/trajectory"
 import DraggableObject from "./draggable-object"
 import { EmoteBubble } from "./emote-bubble"
 import type { GameDialog } from "./game-dialog"
@@ -65,10 +89,17 @@ import ItemsContainer from "./items-container"
 import Lifebar from "./life-bar"
 import {
   DEFAULT_POKEMON_ANIMATION_CONFIG,
+  isAnimationOriented,
   PokemonAnimations
 } from "./pokemon-animations"
 
 const spriteCountPerPokemon = new Map<string, number>()
+const STELLAR_PARTICLE_TEXTURE = "stellar-star-particle"
+const POKEMON_SHADOW_Y_OFFSET = 5
+const MELEE_LUNGE_IMPACT_HOLD = 40
+const animationTypes = new Map<string, AnimationType>(
+  Object.values(AnimationType).map((type) => [type, type])
+)
 
 export function resetSpriteCounts() {
   spriteCountPerPokemon.clear()
@@ -77,6 +108,14 @@ export function resetSpriteCounts() {
 
 const isGameScene = (scene: Phaser.Scene): scene is GameScene =>
   "lastPokemonDetail" in scene
+
+function generateStellarParticleTexture(scene: Phaser.Scene) {
+  if (scene.textures.exists(STELLAR_PARTICLE_TEXTURE)) return
+  const graphics = scene.make.graphics()
+  drawFourPointStar(graphics, 8, 8, 7, 0xffffff, 1)
+  graphics.generateTexture(STELLAR_PARTICLE_TEXTURE, 16, 16)
+  graphics.destroy()
+}
 
 export default class PokemonSprite extends DraggableObject {
   scene: GameScene | DebugScene
@@ -114,12 +153,13 @@ export default class PokemonSprite extends DraggableObject {
   poison: GameObjects.Sprite | undefined
   protect: GameObjects.Sprite | undefined
   resurrection: GameObjects.Sprite | undefined
-  runeProtect: GameObjects.Sprite | undefined
+  safeguard: GameObjects.Sprite | undefined
   reflectShield: GameObjects.Sprite | undefined
   electricField: GameObjects.Sprite | undefined
   psychicField: GameObjects.Sprite | undefined
   grassField: GameObjects.Sprite | undefined
   fairyField: GameObjects.Sprite | undefined
+  stellarParticles: GameObjects.Particles.ParticleEmitter | undefined
   curseVulnerability: GameObjects.Sprite | undefined
   curseWeakness: GameObjects.Sprite | undefined
   curseTorment: GameObjects.Sprite | undefined
@@ -139,6 +179,7 @@ export default class PokemonSprite extends DraggableObject {
   troopers?: PokemonSprite[]
   isTeleporting: boolean = false
   emoteBubble: EmoteBubble | null
+  private readonly bodyContainer: GameObjects.Container
 
   constructor(
     scene: GameScene | DebugScene,
@@ -218,7 +259,12 @@ export default class PokemonSprite extends DraggableObject {
 
     const hasShadow = PokemonAnimations[pokemon.name]?.noShadow !== true
     if (hasShadow) {
-      this.shadow = new GameObjects.Sprite(scene, 0, 5, textureIndex)
+      this.shadow = new GameObjects.Sprite(
+        scene,
+        0,
+        POKEMON_SHADOW_Y_OFFSET,
+        textureIndex
+      )
       this.shadow
         .setVisible(false)
         .setScale(2, 2)
@@ -235,19 +281,22 @@ export default class PokemonSprite extends DraggableObject {
       this.add(this.shadow)
     }
     this.add(this.sprite)
+    this.bodyContainer = new GameObjects.Container(scene)
+    this.add(this.bodyContainer)
 
     if (isEntity(pokemon)) {
       this.addStatusEffectsSprites(pokemon)
-    } else {
-      if (pokemon.items.has(Item.SHINY_STONE)) {
-        this.addLight()
-      }
     }
     if (pokemon.items.has(Item.BERSERK_GENE)) {
-      this.addBerserkEffect()
+      this.changeSkinColor(Item.BERSERK_GENE)
+    } else if (pokemon.items.has(Item.DIRE_HIT)) {
+      this.changeSkinColor(Item.DIRE_HIT)
     }
     if (pokemon.items.has(Item.AIR_BALLOON)) {
       this.addFloatingAnimation()
+    }
+    if (pokemon.types.has(Synergy.STELLAR)) {
+      this.addStellarEffect()
     }
     this.add(this.itemsContainer)
 
@@ -297,6 +346,31 @@ export default class PokemonSprite extends DraggableObject {
     })
   }
 
+  private addBodyAttachment(object: GameObjects.GameObject) {
+    this.bodyContainer.add(object)
+    this.bringToTop(this.bodyContainer)
+  }
+
+  updateBodyAttachments(follow = true) {
+    const fallbackDirection = this.flip
+      ? OrientationFlip[this.orientation]
+      : this.orientation
+    const frameName = this.sprite.frame.name
+    const action =
+      typeof frameName === "string"
+        ? animationTypes.get(frameName.split("/")[1])
+        : undefined
+    const direction = bodyReferenceDirection(
+      frameName,
+      fallbackDirection,
+      action !== undefined && isAnimationOriented(action, this.pokemon.index)
+    )
+    const displacement = follow
+      ? getSpriteBodyOffsetDisplacement(this.scene, this.sprite, direction)
+      : { x: 0, y: 0 }
+    this.bodyContainer.setPosition(displacement.x, displacement.y)
+  }
+
   get positionX(): number {
     return this.pokemon.positionX
   }
@@ -305,23 +379,25 @@ export default class PokemonSprite extends DraggableObject {
     return this.pokemon.positionY
   }
 
+  getBodyWorldCenter() {
+    return this.bodyContainer.getWorldTransformMatrix().transformPoint(0, 0)
+  }
+
   lazyLoadAnimations(scene: GameScene | DebugScene): Promise<void> {
     return new Promise((resolve) => {
-      const tint = this.pokemon.shiny ? PokemonTint.SHINY : PokemonTint.NORMAL
-      const pokemonSpriteKey = `${this.pokemon.index}/${tint}`
+      const { index, shiny } = this.pokemon
+      const tint = getPokemonSpriteTint(index, shiny)
+      const pokemonSpriteKey = `${index}/${tint}`
       const loadAnimations = () => {
-        scene.animationManager?.createPokemonAnimations(
-          this.pokemon.index,
-          tint
-        )
+        scene.animationManager?.createPokemonAnimations(index, tint)
         resolve()
       }
 
       let spriteCount = spriteCountPerPokemon.get(pokemonSpriteKey) ?? 0
       if (spriteCount === 0 && scene?.animationManager) {
-        if (scene.textures.exists(this.pokemon.index) === false) {
+        if (scene.textures.exists(index) === false) {
           // needs to load the atlas & textures first
-          loadCompressedAtlas(scene, this.pokemon.index).then(loadAnimations)
+          loadCompressedAtlas(scene, index).then(loadAnimations)
         } else {
           loadAnimations()
         }
@@ -343,14 +419,15 @@ export default class PokemonSprite extends DraggableObject {
     indexToUnload: string,
     tintToUnload: PokemonTint
   ) {
-    const pokemonSpriteKey = `${indexToUnload}/${tintToUnload}`
+    const tint = getPokemonSpriteTint(
+      indexToUnload,
+      tintToUnload === PokemonTint.SHINY
+    )
+    const pokemonSpriteKey = `${indexToUnload}/${tint}`
     let spriteCount = spriteCountPerPokemon.get(pokemonSpriteKey) ?? 0
     spriteCount = min(0)(spriteCount - 1)
     if (spriteCount === 0 && scene?.animationManager) {
-      scene.animationManager?.unloadPokemonAnimations(
-        indexToUnload,
-        tintToUnload
-      )
+      scene.animationManager?.unloadPokemonAnimations(indexToUnload, tint)
     }
     spriteCountPerPokemon.set(pokemonSpriteKey, spriteCount)
   }
@@ -489,9 +566,44 @@ export default class PokemonSprite extends DraggableObject {
     targetY: number,
     delayBeforeShoot: number,
     travelTime: number,
-    onComplete?: () => void
+    attackDuration: number,
+    onComplete?: () => void,
+    projectiles?: GameObjects.Group,
+    targetPokemon?: PokemonSprite
   ) {
+    const scene = this.scene
     const isRange = this.attackSprite.endsWith("/range")
+    if (!isRange) {
+      const targetIsLungingBack =
+        targetPokemon?.action === PokemonActionState.ATTACK &&
+        !targetPokemon.attackSprite.endsWith("/range") &&
+        targetPokemon.targetX === this.positionX &&
+        targetPokemon.targetY === this.positionY
+      const minimumTargetGap = targetPokemon
+        ? getMeleeContactGap(
+            { x: this.x, y: this.y },
+            { x: targetPokemon.x, y: targetPokemon.y },
+            {
+              width: this.sprite.displayWidth,
+              height: this.sprite.displayHeight
+            },
+            {
+              width: targetPokemon.sprite.displayWidth,
+              height: targetPokemon.sprite.displayHeight
+            }
+          )
+        : 0
+      this.playMeleeLunge(
+        targetX,
+        targetY,
+        delayBeforeShoot,
+        attackDuration,
+        minimumTargetGap,
+        targetIsLungingBack
+      )
+      onComplete?.()
+      return
+    }
     const startX = isRange ? this.positionX : targetX
     const startY = isRange ? this.positionY : targetY
     const LATENCY_COMPENSATION = 20
@@ -500,26 +612,102 @@ export default class PokemonSprite extends DraggableObject {
 
     if (startX != null && startY != null) {
       const coordinates = transformEntityCoordinates(startX, startY, this.flip)
-      let scale = AttackSpriteScale[attackSprite]
+      const scale = AttackSpriteScale[attackSprite]
 
       if (attackSprite === AttackSprite.DRAGON_GREEN_RANGE) {
         attackSprite = AttackSprite.DRAGON_RANGE
-        scale = [1.5, 1.5]
         tint = 0x80ff60
       }
 
-      const projectile = this.scene.add.sprite(
-        coordinates[0],
-        coordinates[1] - 10,
+      const coordinatesTarget = transformEntityCoordinates(
+        targetX,
+        targetY,
+        this.flip
+      )
+      const bodyCenter = isRange ? this.getBodyWorldCenter() : undefined
+      const customProjectile =
+        bodyCenter &&
+        createAutoAttackProjectile(
+          scene,
+          attackSprite,
+          bodyCenter.x,
+          bodyCenter.y,
+          coordinatesTarget[0],
+          coordinatesTarget[1]
+        )
+
+      if (customProjectile) {
+        projectiles?.add(customProjectile)
+        const projectileDuration = min(250)(travelTime)
+        const projectileTargetX = coordinatesTarget[0] + randomBetween(-5, 5)
+        const projectileTargetY = coordinatesTarget[1] + randomBetween(-5, 5)
+        const projectileCurve = createAutoAttackProjectileCurve(
+          bodyCenter.x,
+          bodyCenter.y,
+          projectileTargetX,
+          projectileTargetY,
+          coordinatesTarget[0],
+          coordinatesTarget[1]
+        )
+        const projectileRotation =
+          getAutoAttackProjectileRotationRange(projectileCurve)
+        customProjectile.setRotation(projectileRotation.start)
+        let completionTimer: Phaser.Time.TimerEvent | undefined
+        scene.tweens.add({
+          targets: customProjectile,
+          x: projectileCurve.x,
+          y: projectileCurve.y,
+          rotation: projectileRotation.end,
+          interpolation: "bezier",
+          ease: "Linear",
+          duration: projectileDuration,
+          delay: delayBeforeShoot - LATENCY_COMPENSATION,
+          onComplete: () => {
+            customProjectile.emit("impact")
+            completionTimer = scene.time.delayedCall(1000 / 60, () => {
+              if (!customProjectile.active) return
+              customProjectile.destroy()
+              onComplete?.()
+            })
+          },
+          onStop: () => {
+            completionTimer?.remove()
+            customProjectile.destroy()
+          },
+          onStart: () => {
+            customProjectile.setVisible(true)
+            customProjectile.emit("launch")
+          }
+        })
+        return
+      }
+
+      const projectileStartX = coordinates[0]
+      const projectileStartY = coordinates[1] - 10
+      const projectile = scene.add.sprite(
+        projectileStartX,
+        projectileStartY,
         "attacks",
         `${attackSprite}/000.png`
       )
+      projectiles?.add(projectile)
 
       projectile
         .setScale(scale[0], scale[1])
         .setTint(tint)
         .setDepth(DEPTH.PROJECTILE)
         .setVisible(false)
+
+      const projectileRotation = getAutoAttackProjectileRotation(
+        attackSprite,
+        projectileStartX,
+        projectileStartY,
+        coordinatesTarget[0],
+        coordinatesTarget[1]
+      )
+      if (projectileRotation !== undefined) {
+        projectile.setRotation(projectileRotation)
+      }
 
       if (!isRange) {
         projectile.anims.play({
@@ -532,31 +720,161 @@ export default class PokemonSprite extends DraggableObject {
         )
         onComplete?.()
       } else {
-        projectile.anims.play({ key: attackSprite })
+        const projectileDuration = min(250)(travelTime)
+        const projectileAnimation = scene.anims.get(attackSprite)
+        if (!projectileAnimation) {
+          throw new Error(`Missing attack animation: ${attackSprite}`)
+        }
+        const loopsAnimationUntilArrival =
+          attackSprite === AttackSprite.FIRE_RANGE
+        const projectileFrameRate = loopsAnimationUntilArrival
+          ? projectileAnimation.frameRate
+          : projectileAnimation.getTotalFrames() / (projectileDuration / 1000)
         const coordinatesTarget = transformEntityCoordinates(
           targetX,
           targetY,
           this.flip
         )
+        let projectileArrived = false
+        let animationCompleted = false
+        let completionTimer: Phaser.Time.TimerEvent | undefined
+        const projectileTargetX = coordinatesTarget[0] + randomBetween(-5, 5)
+        const projectileTargetY = coordinatesTarget[1] + randomBetween(-5, 5)
+        const projectileCurve = createAutoAttackProjectileCurve(
+          projectileStartX,
+          projectileStartY,
+          projectileTargetX,
+          projectileTargetY,
+          coordinatesTarget[0],
+          coordinatesTarget[1]
+        )
+        const completeIfReady = () => {
+          if (!projectileArrived || !animationCompleted || completionTimer) {
+            return
+          }
+
+          completionTimer = scene.time.delayedCall(1000 / 60, () => {
+            if (!projectile.active) {
+              return
+            }
+
+            projectile.destroy()
+            onComplete?.()
+          })
+        }
+
+        projectile.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+          animationCompleted = true
+          completeIfReady()
+        })
+        projectile.once(Phaser.GameObjects.Events.DESTROY, () => {
+          completionTimer?.remove()
+        })
 
         /*logger.debug(
           `Shooting a projectile to (${this.targetX},${this.targetY}) travel time ${travelTime}ms delay ${delayBeforeShoot}ms`
         )*/
-        this.scene.tweens.add({
+        scene.tweens.add({
           targets: projectile,
-          x: coordinatesTarget[0] + randomBetween(-5, 5),
-          y: coordinatesTarget[1] + randomBetween(-5, 5),
+          x: projectileCurve.x,
+          y: projectileCurve.y,
+          interpolation: "bezier",
           ease: "Linear",
-          duration: min(250)(travelTime),
+          duration: projectileDuration,
           delay: delayBeforeShoot - LATENCY_COMPENSATION,
           onComplete: () => {
-            projectile.destroy()
-            onComplete?.()
+            projectileArrived = true
+            if (loopsAnimationUntilArrival) {
+              projectile.anims.stop()
+              animationCompleted = true
+            }
+            completeIfReady()
           },
-          onStop: () => projectile.destroy(),
-          onStart: () => projectile.setVisible(true)
+          onStop: () => {
+            completionTimer?.remove()
+            projectile.destroy()
+          },
+          onStart: () => {
+            projectile.setVisible(true)
+            projectile.anims.play({
+              key: attackSprite,
+              frameRate: projectileFrameRate,
+              repeat: loopsAnimationUntilArrival ? -1 : 0
+            })
+          }
         })
       }
+    }
+  }
+
+  playMeleeLunge(
+    targetX: number,
+    targetY: number,
+    hitTime: number,
+    attackDuration: number,
+    minimumTargetGap = 0,
+    targetIsLungingBack = false
+  ) {
+    const visuals: {
+      target: GameObjects.Sprite
+      x: number
+      y: number
+    }[] = [{ target: this.sprite, x: 0, y: 0 }]
+    if (this.shadow) {
+      visuals.push({
+        target: this.shadow,
+        x: 0,
+        y: POKEMON_SHADOW_Y_OFFSET
+      })
+    }
+    for (const { target, x, y } of visuals) {
+      this.scene.tweens.killTweensOf(target)
+      target.setPosition(x, y)
+    }
+
+    const [targetScreenX, targetScreenY] = transformEntityCoordinates(
+      targetX,
+      targetY,
+      this.flip
+    )
+    const lunge = getMeleeLungeOffset(
+      { x: this.x, y: this.y },
+      { x: targetScreenX, y: targetScreenY },
+      Math.hypot(CELL_WIDTH / 2, CELL_HEIGHT / 2),
+      minimumTargetGap,
+      targetIsLungingBack
+    )
+    if (lunge.x === 0 && lunge.y === 0) return
+
+    const recoveryDuration = Math.max(1, attackDuration - hitTime)
+    const impactHoldDuration = Math.min(
+      MELEE_LUNGE_IMPACT_HOLD,
+      recoveryDuration / 2
+    )
+    for (const { target, x, y } of visuals) {
+      this.scene.tweens.chain({
+        targets: target,
+        tweens: [
+          {
+            x: x + lunge.x,
+            y: y + lunge.y,
+            duration: Math.max(1, hitTime),
+            ease: "Sine.easeOut"
+          },
+          {
+            x: x + lunge.x,
+            y: y + lunge.y,
+            duration: impactHoldDuration,
+            ease: "Linear"
+          },
+          {
+            x,
+            y,
+            duration: Math.max(1, recoveryDuration - impactHoldDuration),
+            ease: "Sine.easeIn"
+          }
+        ]
+      })
     }
   }
 
@@ -643,7 +961,7 @@ export default class PokemonSprite extends DraggableObject {
       targetY: this.targetY ?? -1,
       flip: this.flip,
       ap: this.pokemon.ap,
-      data: {},
+      data: args.data ?? {},
       ...args
     })
   }
@@ -1009,8 +1327,8 @@ export default class PokemonSprite extends DraggableObject {
     if (pokemon.status.resurrection) {
       this.addResurrection()
     }
-    if (pokemon.status.runeProtect && pokemon.passive !== Passive.INANIMATE) {
-      this.addRuneProtect()
+    if (pokemon.status.safeguard && pokemon.passive !== Passive.INANIMATE) {
+      this.addSafeguard()
     }
     if (pokemon.status.spikeArmor) {
       this.addReflectShieldAnim()
@@ -1053,13 +1371,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -30, "status", "WOUND/000.png")
         .setScale(2)
       this.wound.anims.play("WOUND")
-      this.add(this.wound)
+      this.addBodyAttachment(this.wound)
     }
   }
 
   removeWound() {
     if (this.wound) {
-      this.remove(this.wound, true)
+      this.bodyContainer.remove(this.wound, true)
       this.wound = undefined
     }
   }
@@ -1070,13 +1388,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -30, "status", "BURN/000.png")
         .setScale(2)
       this.burn.anims.play("BURN")
-      this.add(this.burn)
+      this.addBodyAttachment(this.burn)
     }
   }
 
   removeBurn() {
     if (this.burn) {
-      this.remove(this.burn, true)
+      this.bodyContainer.remove(this.burn, true)
       this.burn = undefined
     }
   }
@@ -1087,13 +1405,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -30, "status", "SLEEP/000.png")
         .setScale(2)
       this.sleep.anims.play("SLEEP")
-      this.add(this.sleep)
+      this.addBodyAttachment(this.sleep)
     }
   }
 
   removeSleep() {
     if (this.sleep) {
-      this.remove(this.sleep, true)
+      this.bodyContainer.remove(this.sleep, true)
       this.sleep = undefined
     }
   }
@@ -1104,13 +1422,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -30, "status", "SILENCE/000.png")
         .setScale(2)
       this.silence.anims.play("SILENCE")
-      this.add(this.silence)
+      this.addBodyAttachment(this.silence)
     }
   }
 
   removeSilence() {
     if (this.silence) {
-      this.remove(this.silence, true)
+      this.bodyContainer.remove(this.silence, true)
       this.silence = undefined
     }
   }
@@ -1121,13 +1439,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -10, "status", "FATIGUE/000.png")
         .setScale(2)
       this.fatigue.anims.play("FATIGUE")
-      this.add(this.fatigue)
+      this.addBodyAttachment(this.fatigue)
     }
   }
 
   removeFatigue() {
     if (this.fatigue) {
-      this.remove(this.fatigue, true)
+      this.bodyContainer.remove(this.fatigue, true)
       this.fatigue = undefined
     }
   }
@@ -1138,13 +1456,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, 0, "status", "FREEZE/000.png")
         .setScale(2)
       this.freeze.anims.play("FREEZE")
-      this.add(this.freeze)
+      this.addBodyAttachment(this.freeze)
     }
   }
 
   removeFreeze() {
     if (this.freeze) {
-      this.remove(this.freeze, true)
+      this.bodyContainer.remove(this.freeze, true)
       this.freeze = undefined
     }
   }
@@ -1155,13 +1473,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -30, "status", "CONFUSION/000.png")
         .setScale(2)
       this.confusion.anims.play("CONFUSION")
-      this.add(this.confusion)
+      this.addBodyAttachment(this.confusion)
     }
   }
 
   removeConfusion() {
     if (this.confusion) {
-      this.remove(this.confusion, true)
+      this.bodyContainer.remove(this.confusion, true)
       this.confusion = undefined
     }
   }
@@ -1172,13 +1490,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -30, "status", "PARALYSIS/000.png")
         .setScale(2)
       this.paralysis.anims.play("PARALYSIS")
-      this.add(this.paralysis)
+      this.addBodyAttachment(this.paralysis)
     }
   }
 
   removeParalysis() {
     if (this.paralysis) {
-      this.remove(this.paralysis, true)
+      this.bodyContainer.remove(this.paralysis, true)
       this.paralysis = undefined
     }
   }
@@ -1189,13 +1507,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -50, "status", "POKERUS/000.png")
         .setScale(2)
       this.pokerus.anims.play("POKERUS")
-      this.add(this.pokerus)
+      this.addBodyAttachment(this.pokerus)
     }
   }
 
   removePokerus() {
     if (this.pokerus) {
-      this.remove(this.pokerus, true)
+      this.bodyContainer.remove(this.pokerus, true)
       this.pokerus = undefined
     }
   }
@@ -1207,7 +1525,7 @@ export default class PokemonSprite extends DraggableObject {
         .setScale(2)
       this.possessed.anims.play("POSSESSED")
       this.sprite.setTint(0xff50ff)
-      this.add(this.possessed)
+      this.addBodyAttachment(this.possessed)
       //this.bringToTop(this.sprite)
     }
   }
@@ -1215,7 +1533,7 @@ export default class PokemonSprite extends DraggableObject {
   removePossessed() {
     if (this.possessed) {
       this.sprite.clearTint()
-      this.remove(this.possessed, true)
+      this.bodyContainer.remove(this.possessed, true)
       this.possessed = undefined
     }
   }
@@ -1226,13 +1544,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -30, "status", "LOCKED/000.png")
         .setScale(2)
       this.locked.anims.play("LOCKED")
-      this.add(this.locked)
+      this.addBodyAttachment(this.locked)
     }
   }
 
   removeLocked() {
     if (this.locked) {
-      this.remove(this.locked, true)
+      this.bodyContainer.remove(this.locked, true)
       this.locked = undefined
     }
   }
@@ -1243,13 +1561,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -30, "status", "BLINDED/000.png")
         .setScale(3)
       this.blinded.anims.play("BLINDED")
-      this.add(this.blinded)
+      this.addBodyAttachment(this.blinded)
     }
   }
 
   removeBlinded() {
     if (this.blinded) {
-      this.remove(this.blinded, true)
+      this.bodyContainer.remove(this.blinded, true)
       this.blinded = undefined
     }
   }
@@ -1260,13 +1578,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -40, "status", "ARMOR_BREAK/000.png")
         .setScale(2)
       this.armorReduction.anims.play("ARMOR_BREAK")
-      this.add(this.armorReduction)
+      this.addBodyAttachment(this.armorReduction)
     }
   }
 
   removeArmorReduction() {
     if (this.armorReduction) {
-      this.remove(this.armorReduction, true)
+      this.bodyContainer.remove(this.armorReduction, true)
       this.armorReduction = undefined
     }
   }
@@ -1277,13 +1595,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -40, "status", "CHARM/000.png")
         .setScale(2)
       this.charm.anims.play("CHARM")
-      this.add(this.charm)
+      this.addBodyAttachment(this.charm)
     }
   }
 
   removeCharm() {
     if (this.charm) {
-      this.remove(this.charm, true)
+      this.bodyContainer.remove(this.charm, true)
       this.charm = undefined
     }
   }
@@ -1294,13 +1612,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -40, "status", "FLINCH/000.png")
         .setScale(2)
       this.flinch.anims.play("FLINCH")
-      this.add(this.flinch)
+      this.addBodyAttachment(this.flinch)
     }
   }
 
   removeFlinch() {
     if (this.flinch) {
-      this.remove(this.flinch, true)
+      this.bodyContainer.remove(this.flinch, true)
       this.flinch = undefined
     }
   }
@@ -1311,13 +1629,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -65, "status", "CURSE/000.png")
         .setScale(1.5)
       this.curse.anims.play("CURSE")
-      this.add(this.curse)
+      this.addBodyAttachment(this.curse)
     }
   }
 
   removeCurse() {
     if (this.curse) {
-      this.remove(this.curse, true)
+      this.bodyContainer.remove(this.curse, true)
       this.curse = undefined
     }
   }
@@ -1328,7 +1646,7 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, 15, "abilities", "CURSE_OF_VULNERABILITY/000.png")
         .setScale(1)
       this.curseVulnerability.anims.play("CURSE_OF_VULNERABILITY")
-      this.add(this.curseVulnerability)
+      this.addBodyAttachment(this.curseVulnerability)
     }
   }
 
@@ -1338,7 +1656,7 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(-30, -15, "abilities", "CURSE_OF_WEAKNESS/000.png")
         .setScale(1)
       this.curseWeakness.anims.play("CURSE_OF_WEAKNESS")
-      this.add(this.curseWeakness)
+      this.addBodyAttachment(this.curseWeakness)
     }
   }
 
@@ -1348,7 +1666,7 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(30, -15, "abilities", "CURSE_OF_TORMENT/000.png")
         .setScale(1)
       this.curseTorment.anims.play("CURSE_OF_TORMENT")
-      this.add(this.curseTorment)
+      this.addBodyAttachment(this.curseTorment)
     }
   }
 
@@ -1358,7 +1676,7 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -45, "abilities", "CURSE_OF_FATE/000.png")
         .setScale(1)
       this.curseFate.anims.play("CURSE_OF_FATE")
-      this.add(this.curseFate)
+      this.addBodyAttachment(this.curseFate)
     }
   }
 
@@ -1369,7 +1687,7 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -30, "status", `${poisonTexture}/000.png`)
         .setScale(2)
       this.poison.anims.play(poisonTexture)
-      this.add(this.poison)
+      this.addBodyAttachment(this.poison)
     } else if (this.poison.anims.currentAnim?.key !== poisonTexture) {
       this.poison.setTexture("status", `${poisonTexture}/000.png`)
       this.poison.anims.play(poisonTexture)
@@ -1378,7 +1696,7 @@ export default class PokemonSprite extends DraggableObject {
 
   removePoison() {
     if (this.poison) {
-      this.remove(this.poison, true)
+      this.bodyContainer.remove(this.poison, true)
       this.poison = undefined
     }
   }
@@ -1389,13 +1707,13 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -30, "status", "PROTECT/000.png")
         .setScale(2)
       this.protect.anims.play("PROTECT")
-      this.add(this.protect)
+      this.addBodyAttachment(this.protect)
     }
   }
 
   removeProtect() {
     if (this.protect) {
-      this.remove(this.protect, true)
+      this.bodyContainer.remove(this.protect, true)
       this.protect = undefined
     }
   }
@@ -1437,31 +1755,31 @@ export default class PokemonSprite extends DraggableObject {
         .sprite(0, -45, "status", "RESURRECTION/000.png")
         .setScale(2)
       this.resurrection.anims.play("RESURRECTION")
-      this.add(this.resurrection)
+      this.addBodyAttachment(this.resurrection)
     }
   }
 
   removeResurrection() {
     if (this.resurrection) {
-      this.remove(this.resurrection, true)
+      this.bodyContainer.remove(this.resurrection, true)
       this.resurrection = undefined
     }
   }
 
-  addRuneProtect() {
-    if (!this.runeProtect) {
-      this.runeProtect = this.scene.add
+  addSafeguard() {
+    if (!this.safeguard) {
+      this.safeguard = this.scene.add
         .sprite(0, -40, "status", "SAFEGUARD/000.png")
         .setScale(2)
-      this.runeProtect.anims.play("SAFEGUARD")
-      this.add(this.runeProtect)
+      this.safeguard.anims.play("SAFEGUARD")
+      this.addBodyAttachment(this.safeguard)
     }
   }
 
-  removeRuneProtect() {
-    if (this.runeProtect) {
-      this.remove(this.runeProtect, true)
-      this.runeProtect = undefined
+  removeSafeguard() {
+    if (this.safeguard) {
+      this.bodyContainer.remove(this.safeguard, true)
+      this.safeguard = undefined
     }
   }
 
@@ -1472,13 +1790,13 @@ export default class PokemonSprite extends DraggableObject {
         .setScale(2)
         .setTint(colorVariation)
       this.reflectShield.anims.play(Ability.REFLECT)
-      this.add(this.reflectShield)
+      this.addBodyAttachment(this.reflectShield)
     }
   }
 
   removeReflectShieldAnim() {
     if (this.reflectShield) {
-      this.remove(this.reflectShield, true)
+      this.bodyContainer.remove(this.reflectShield, true)
       this.reflectShield = undefined
     }
   }
@@ -1597,19 +1915,107 @@ export default class PokemonSprite extends DraggableObject {
     })
   }
 
-  removeRageEffect(hasBerserkGene: boolean = false) {
-    if (hasBerserkGene) {
-      this.addBerserkEffect()
-    } else {
-      this.sprite.clearTint()
+  getStellarParticleColors() {
+    const synergies =
+      this.scene && isGameScene(this.scene)
+        ? this.scene.room?.state.players.get(this.playerId)?.synergies
+        : undefined
+    const activeSynergies: Synergy[] = []
+    synergies?.forEach((value, synergy) => {
+      if (
+        value >= SynergyTiersThresholds[synergy][0] &&
+        synergy !== Synergy.STELLAR
+      ) {
+        activeSynergies.push(synergy)
+      }
+    })
+    if (!activeSynergies?.length) {
+      return [Number.parseInt(SYNERGY_COLORS[Synergy.STELLAR].slice(1), 16)]
+    }
+    return activeSynergies.map((synergy) =>
+      Number.parseInt(SYNERGY_COLORS[synergy].slice(1), 16)
+    )
+  }
+
+  addStellarEffect() {
+    if (this.stellarParticles) return
+    let i = 0
+    const particleColors = this.getStellarParticleColors()
+    let particleColorKey = particleColors.join(",")
+    const hsv = Phaser.Display.Color.HSVColorWheel(0.3, 1)
+    const updateStellarEffect = () => {
+      const top = hsv[i].color
+      const bottom = hsv[359 - i].color
+      this.sprite.setTint(top, top, bottom, bottom)
+      i = (i + 1) % 360
+      const colors = this.getStellarParticleColors()
+      const colorKey = colors.join(",")
+      if (colorKey !== particleColorKey) {
+        particleColors.splice(0, particleColors.length, ...colors)
+        particleColorKey = colorKey
+      }
+    }
+    this.scene.events.on("update", updateStellarEffect)
+    this.sprite.once("destroy", () => {
+      this.scene.events.off("update", updateStellarEffect)
+    })
+    this.sprite.once("remove-stellar", () => {
+      this.scene.events.off("update", updateStellarEffect)
+    })
+    this.sprite.enableFilters()
+    this.sprite.filters?.internal.addGlow(0xffffff, 2, 0, 0.4)
+    if (!this.stellarParticles) {
+      generateStellarParticleTexture(this.scene)
+      this.stellarParticles = this.scene.add.particles(
+        0,
+        0,
+        STELLAR_PARTICLE_TEXTURE,
+        {
+          x: { min: -24, max: 24 },
+          y: { min: -5, max: 20 },
+          speedX: { min: -8, max: 8 },
+          speedY: { min: -50, max: -30 },
+          lifespan: { min: 900, max: 1500 },
+          alpha: { start: 1, end: 0.5 },
+          scale: { start: 0.5, end: 0.15 },
+          rotate: { min: 0, max: 360 },
+          frequency: 130,
+          maxAliveParticles: 18,
+          tint: particleColors
+        }
+      )
+      this.stellarParticles.setDepth(DEPTH.BOARD_EFFECT_AIR_LEVEL)
+      this.addAt(this.stellarParticles, this.getIndex(this.sprite) + 1)
     }
   }
 
-  addBerserkEffect() {
-    this.sprite.setTint(0x00ff00)
+  removeStellarEffect() {
+    this.sprite.emit("remove-stellar")
+    if (this.stellarParticles) {
+      this.remove(this.stellarParticles, true)
+      delete this.stellarParticles
+    }
   }
 
-  removeBerserkEffect() {
+  removeRageEffect() {
+    if (this.pokemon.items.has(Item.BERSERK_GENE)) {
+      this.changeSkinColor(Item.BERSERK_GENE)
+    } else if (this.pokemon.items.has(Item.DIRE_HIT)) {
+      this.changeSkinColor(Item.DIRE_HIT)
+    } else {
+      this.removeSkinColorChange()
+    }
+  }
+
+  changeSkinColor(item: Item) {
+    if (item === Item.BERSERK_GENE) this.sprite.setTint(0x00ff00)
+    else if (item === Item.DIRE_HIT) {
+      const randomColor = Phaser.Display.Color.RandomRGB(128, 255).color
+      this.sprite.setTint(randomColor)
+    }
+  }
+
+  removeSkinColorChange() {
     this.sprite.clearTint()
   }
 
@@ -1629,44 +2035,6 @@ export default class PokemonSprite extends DraggableObject {
       this.floatingTween.stop()
       this.floatingTween = undefined
     }
-  }
-
-  addFlowerTrick() {
-    const flowerTrick = this.scene.add.container()
-
-    for (let i = 0; i < 5; i++) {
-      const flowerSprite = this.scene.add
-        .sprite(0, 0, "abilities", `${Ability.FLOWER_TRICK}/000.png`)
-        .setScale(2)
-      flowerSprite.anims.play({
-        key: Ability.FLOWER_TRICK,
-        frameRate: 7,
-        repeat: -1
-      })
-      flowerTrick.add(flowerSprite)
-    }
-    const circle = new Geom.Circle(0, 0, 48)
-    Phaser.Actions.PlaceOnCircle(flowerTrick.getAll(), circle)
-
-    this.add(flowerTrick)
-
-    this.scene.tweens.add({
-      targets: circle,
-      radius: 50,
-      ease: Phaser.Math.Easing.Quartic.Out,
-      duration: 3000,
-      onUpdate: function (tween) {
-        Phaser.Actions.RotateAroundDistance(
-          flowerTrick.getAll(),
-          { x: 0, y: 0 },
-          0.08,
-          circle.radius
-        )
-      },
-      onComplete: function () {
-        flowerTrick.destroy(true)
-      }
-    })
   }
 
   displayBoost(stat: Stat, debug?: boolean) {
@@ -1798,7 +2166,7 @@ export function loadCompressedAtlas(
           delete lazyLoadingRequests[index]
           resolve(index)
         })
-        // @ts-ignore: there is an error in phaser types, the second parameter can be an object
+        // @ts-expect-error: there is an error in phaser types, the second parameter can be an object
         scene.load.multiatlas(index, multiatlas, "/assets/pokemons").start()
       }
     )
