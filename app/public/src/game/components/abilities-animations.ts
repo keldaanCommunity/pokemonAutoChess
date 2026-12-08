@@ -22,7 +22,6 @@ import {
   SpriteType,
   Stat
 } from "../../../../types/enum/Game"
-import { Sweets } from "../../../../types/enum/Item"
 import { Pkm, PkmIndex } from "../../../../types/enum/Pokemon"
 import { range } from "../../../../utils/array"
 import { distanceE, distanceM } from "../../../../utils/distance"
@@ -57,6 +56,7 @@ import {
   closeCombatAnimation,
   crabHammerAnimation,
   darkAuraAnimation,
+  decorateAnimation,
   diamondStormAnimation,
   dizzyPunchAnimation,
   doubleIronBashAnimation,
@@ -2214,38 +2214,7 @@ export const AbilitiesAnimations: {
     })
   },
 
-  [Ability.DECORATE]: ({ scene, targetX, targetY, flip, ap }) => {
-    const decorateGroup = scene.add.group()
-    const [x, y] = transformEntityCoordinates(targetX, targetY, flip)
-
-    Sweets.forEach((sweet) => {
-      const sweetSprite = scene.add
-        .sprite(0, 0, "item", `${sweet}.png`)
-        ?.setScale(0.3 * (1 + max(1000)(ap) / 200))
-      decorateGroup.add(sweetSprite)
-    })
-
-    const circle = new Phaser.Geom.Circle(x, y, 30)
-    Phaser.Actions.PlaceOnCircle(decorateGroup.getChildren(), circle)
-
-    scene.tweens.add({
-      targets: circle,
-      radius: 60,
-      ease: Phaser.Math.Easing.Quartic.Out,
-      duration: 1000,
-      onUpdate: (_tween) => {
-        Phaser.Actions.RotateAroundDistance(
-          decorateGroup.getChildren(),
-          { x, y },
-          0.08,
-          circle.radius
-        )
-      },
-      onComplete: () => {
-        decorateGroup.destroy(true, true)
-      }
-    })
-  },
+  [Ability.DECORATE]: decorateAnimation,
 
   ["HAIL_PROJECTILE"]: projectile({
     startCoords: "target",
