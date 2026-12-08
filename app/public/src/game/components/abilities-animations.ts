@@ -22,7 +22,6 @@ import {
   SpriteType,
   Stat
 } from "../../../../types/enum/Game"
-import { Sweets } from "../../../../types/enum/Item"
 import { Pkm, PkmIndex } from "../../../../types/enum/Pokemon"
 import { range } from "../../../../utils/array"
 import { distanceE, distanceM } from "../../../../utils/distance"
@@ -55,7 +54,9 @@ import {
   bugBuzzAnimation,
   bulldozeAnimation,
   closeCombatAnimation,
+  crabHammerAnimation,
   darkAuraAnimation,
+  decorateAnimation,
   diamondStormAnimation,
   dizzyPunchAnimation,
   doubleIronBashAnimation,
@@ -111,6 +112,7 @@ import {
   originPulseAnimation,
   overheatAnimation,
   paydayAnimation,
+  powderAnimation,
   powerWhipAnimation,
   precipiceBladesAnimation,
   psychicSurgeAnimation,
@@ -119,6 +121,7 @@ import {
   schoolingAnimation,
   searingShotAnimation,
   seedFlareAnimation,
+  sheerColdAnimation,
   shellSmashAnimation,
   shoreUpAnimation,
   snipeShotAnimation,
@@ -329,7 +332,7 @@ export const AbilitiesAnimations: {
   [Ability.LEECH_LIFE]: onTargetScale2,
   [Ability.THIEF]: onTargetScale2,
   [Ability.STUN_SPORE]: onTargetScale2,
-  [Ability.CRABHAMMER]: onTargetScale2,
+  [Ability.CRABHAMMER]: crabHammerAnimation,
   [Ability.JAW_LOCK]: onTarget({
     ability: Ability.ICE_FANG,
     scale: 2,
@@ -410,7 +413,7 @@ export const AbilitiesAnimations: {
   [Ability.SPITE]: onTarget({ ability: Ability.ACID_SPRAY, scale: 2 }),
   [Ability.SPIRIT_BREAK]: spiritBreakAnimation,
   [Ability.PSYSHOCK]: onTargetScale2,
-  [Ability.SHEER_COLD]: onTargetScale2,
+  [Ability.SHEER_COLD]: sheerColdAnimation,
   [Ability.COTTON_SPORE]: onTargetScale2,
   [Ability.CEASELESS_EDGE]: onTargetScale2,
   [Ability.RETALIATE]: onTargetScale2,
@@ -1206,10 +1209,7 @@ export const AbilitiesAnimations: {
     positionOffset: [0, -36],
     scale: [4, 2]
   }),
-  [Ability.POWDER]: onCaster({
-    ability: "PUFF_PINK",
-    scale: 3
-  }),
+  [Ability.POWDER]: powderAnimation,
   [Ability.ORIGIN_PULSE]: originPulseAnimation,
   ["SCALE_SHOT_CHARGE"]: (args) =>
     projectile({
@@ -2214,38 +2214,7 @@ export const AbilitiesAnimations: {
     })
   },
 
-  [Ability.DECORATE]: ({ scene, targetX, targetY, flip, ap }) => {
-    const decorateGroup = scene.add.group()
-    const [x, y] = transformEntityCoordinates(targetX, targetY, flip)
-
-    Sweets.forEach((sweet) => {
-      const sweetSprite = scene.add
-        .sprite(0, 0, "item", `${sweet}.png`)
-        ?.setScale(0.3 * (1 + max(1000)(ap) / 200))
-      decorateGroup.add(sweetSprite)
-    })
-
-    const circle = new Phaser.Geom.Circle(x, y, 30)
-    Phaser.Actions.PlaceOnCircle(decorateGroup.getChildren(), circle)
-
-    scene.tweens.add({
-      targets: circle,
-      radius: 60,
-      ease: Phaser.Math.Easing.Quartic.Out,
-      duration: 1000,
-      onUpdate: (_tween) => {
-        Phaser.Actions.RotateAroundDistance(
-          decorateGroup.getChildren(),
-          { x, y },
-          0.08,
-          circle.radius
-        )
-      },
-      onComplete: () => {
-        decorateGroup.destroy(true, true)
-      }
-    })
-  },
+  [Ability.DECORATE]: decorateAnimation,
 
   ["HAIL_PROJECTILE"]: projectile({
     startCoords: "target",
