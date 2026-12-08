@@ -6,18 +6,23 @@ import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import { drawFourPointStar, getImpactCells, isBoardCell } from "./helpers"
 
-const SWEEP = 250
-const FADE_START = 700
-const DURATION = 1100
-const ORB = 350
+const SWEEP = 220
+const FADE_START = 480
+const DURATION = 800
+const ORB = 300
 const ORB_LIFT = 30
 const STRANDS_PER_COLUMN = 3
 const FRONT_TRAIL = 44
 const FRONT_FADE = 120
-const PRISM_COLORS = [
-  0xff2fb4, 0xff7a1a, 0xffd21f, 0x2ee866, 0x1fb4ff, 0x8a4dff
-] as const
+const STRAND_WIDTH = 0.58
 const { Clamp, FloatBetween, Linear } = Phaser.Math
+
+/** Visible-light spectrum, red (0) to violet (1), as a prism disperses white light. */
+function spectrumColor(p: number) {
+  return Phaser.Display.Color.HSVToRGB(Clamp(p, 0, 1) * 0.78, 0.85, 1)
+    .color as number
+}
+const SPECTRUM = Array.from({ length: 7 }, (_, i) => spectrumColor(i / 6))
 
 type Sparkle = {
   x: number
@@ -129,7 +134,7 @@ function createOrbSparks(): OrbSpark[] {
   return Array.from({ length: 10 }, (_, i) => ({
     angle: (i / 10) * Math.PI * 2 + FloatBetween(-0.2, 0.2),
     reach: FloatBetween(34, 56),
-    color: PRISM_COLORS[i % 6]
+    color: spectrumColor(i / 9)
   }))
 }
 
@@ -144,8 +149,8 @@ function drawPrismOrb(
 ) {
   const orbAlpha = Math.min(1, p * 4) * (1 - Math.max(0, p - 0.75) * 4)
   const r = 6 + 6 * Math.min(1, p * 2)
-  for (const [i, color] of PRISM_COLORS.entries()) {
-    const a = (i / 6) * Math.PI * 2 + t / 90
+  for (const [i, color] of SPECTRUM.entries()) {
+    const a = (i / SPECTRUM.length) * Math.PI * 2 + t / 90
     g.fillStyle(color, 0.45 * orbAlpha)
     g.fillCircle(x + Math.cos(a) * 3, y + Math.sin(a) * 3, r + 3)
   }
@@ -222,18 +227,27 @@ export const prismaticLaserAnimation: AbilityAnimation = ({
     if (column >= 0 && column < BOARD_WIDTH) columns.push(column)
   }
   const strandSpacing = CELL_WIDTH / STRANDS_PER_COLUMN
-  const strands = columns.flatMap((column, columnIndex) => {
-    const [cellX] = transformEntityCoordinates(column, 0, flip)
-    return Array.from({ length: STRANDS_PER_COLUMN }, (_, i) => {
-      const index = columnIndex * STRANDS_PER_COLUMN + i
-      return {
-        x: cellX + (i - (STRANDS_PER_COLUMN - 1) / 2) * strandSpacing,
-        width: strandSpacing * 0.72,
-        color: PRISM_COLORS[(column * STRANDS_PER_COLUMN + i) % 6],
-        phase: index * 1.7
-      }
+  const strandXs = columns
+    .flatMap((column) => {
+      const [cellX] = transformEntityCoordinates(column, 0, flip)
+      return Array.from(
+        { length: STRANDS_PER_COLUMN },
+        (_, i) => cellX + (i - (STRANDS_PER_COLUMN - 1) / 2) * strandSpacing
+      )
     })
-  })
+    .sort((a, b) => a - b)
+  // Spread the spectrum across the band in screen order, red on the left to violet on the right.
+  const strands = strandXs.map((x, index) => ({
+    x,
+    width: strandSpacing * STRAND_WIDTH,
+    color: spectrumColor(index / Math.max(1, strandXs.length - 1)),
+    phase: index * 1.7
+  }))
+  // Sparkles take the color of the strand of light they fall from.
+  const strandColorAt = (x: number) =>
+    strands.reduce((best, strand) =>
+      Math.abs(strand.x - x) < Math.abs(best.x - x) ? strand : best
+    ).color
   const canvas = scene.renderer.type === Phaser.CANVAS
 
   const cells = columns.flatMap((column) =>
@@ -243,14 +257,17 @@ export const prismaticLaserAnimation: AbilityAnimation = ({
     })
   )
   const sparkles: Sparkle[] = cells.flatMap((cell) =>
-    Array.from({ length: 2 }, () => ({
-      x: cell.x + FloatBetween(-CELL_WIDTH / 2, CELL_WIDTH / 2),
-      y: cell.y + FloatBetween(-50, 10),
-      boardY: cell.boardY,
-      drift: FloatBetween(-24, 24),
-      size: FloatBetween(1.5, 3),
-      color: PRISM_COLORS[Math.floor(FloatBetween(0, 6)) % 6]
-    }))
+    Array.from({ length: 2 }, () => {
+      const x = cell.x + FloatBetween(-CELL_WIDTH / 2, CELL_WIDTH / 2)
+      return {
+        x,
+        y: cell.y + FloatBetween(-50, 10),
+        boardY: cell.boardY,
+        drift: FloatBetween(-24, 24),
+        size: FloatBetween(1.5, 3),
+        color: strandColorAt(x)
+      }
+    })
   )
 
   // One contact orb per enemy the server hit, timed to when the sweep reaches its row.
