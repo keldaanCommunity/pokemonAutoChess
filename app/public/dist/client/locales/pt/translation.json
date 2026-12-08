@@ -632,7 +632,9 @@
 		"KNOWLEDGE_IS_POWER": "Sabedoria é Poder",
 		"TERA_BLAST": "Tera Explosão",
 		"TERA_SHIFT": "Mudança Tera",
-		"TERA_STARSTORM": "Chuva de Estrelas Tera"
+		"TERA_STARSTORM": "Chuva de Estrelas Tera",
+		"INFERNO_X": "Inferno X",
+		"EXPLOSION_Y": "Explosão Y"
 	},
 	"pkm": {
 		"DEFAULT": "MissingNo.",
@@ -2460,7 +2462,10 @@
 		"ACID_DOWNPOUR": "Uma chuva ácida de [20, 30, 45, 60, 75,SP] gotas caem sobre o tabuleiro inteiro em células aleatórias. Cada gota aplica o máximo de cargas de POISON, inflige 30 SPECIAL e reduz a SPEED em 5.",
 		"GIANT_RAFFLESIA": "Cria uma planta carnívora gigante no meio do time inimigo. Ela ataca 5 vezes todos os inimigos ADJACENT causando [15, 25, 40, 60, 100,SP] SPECIAL e arremessa projéteis a inimigos aleatórios, causando [20, 40, 80, 120, 180,SP] SPECIAL e PARALYSIS por 5s.",
 		"SUPERSONIC_SKYSTRIKE": "Mergulha dos céus no meio do time inimigo causando [50, 100, 150, 200, 300,SP] SPECIAL em um raio de 4 células e o usuário recebe PROTECT por 2s. O dano é reduzido em 20% para cada célula de distancia do centro do impacto.",
-		"FOOD_FIGHT": "Arremessa [6, 8, 10, 16, 24,SP] pratos aleatórios pelos próximos 3s em aliados e inimigos aleatórios. Aliados acertados recebem 50 HP e o efeito do prato, enquanto inimigos recebem 50 SPECIAL"
+		"FOOD_FIGHT": "Arremessa [6, 8, 10, 16, 24,SP] pratos aleatórios pelos próximos 3s em aliados e inimigos aleatórios. Aliados acertados recebem 50 HP e o efeito do prato, enquanto inimigos recebem 50 SPECIAL",
+		"TWINKLE_TACKLE": "Uma zona mágica ao redor do conjurador deixa todos os inimigos com CHARM por 2s. Então, depois de 2s uma atinge todos os inimigos ADJACENT causando [100, 200, 300, 400, 800,SP] SPECIAL e os empurra com [30,LK]% de chance de empurra-los para fora do tabuleiro.",
+		"BLOOM_DOOM": "Uma explosão de pétalas atinge todos os inimigos num raio de 2 células ao redor do alvo, causando [50, 100, 150, 200, 300,SP] SPECIAL. Os aliados na área são curados [50, 100, 150, 200, 300,SP] HP.",
+		"TERA_SHIFT": "Se transforma permanentemente em sua forma Stellar"
 	},
 	"effect": {
 		"STAMINA": "Vigor",
@@ -2589,7 +2594,10 @@
 		"STEALTH_ROCKS": "Rochas Furtivas",
 		"SPIKES": "Espinhos",
 		"HAIL": "Nevasca",
-		"EMBER": "Brasa"
+		"EMBER": "Brasa",
+		"TERASTAL": "Terastal",
+		"TERA_RAID": "",
+		"TERASTAL_FESTIVAL": "Festival Terastal"
 	},
 	"effect_description": {
 		"STAMINA": "Ganhe {{shield}} de SHIELD. Receba um SILK_SCARF",
@@ -2716,7 +2724,12 @@
 		"STEALTH_ROCKS": "Causa {{damagePerSecond}} de PHYSICAL por segundo e infringe WOUND por {{durationSeconds}} s ao Pokémon sobre ele. (Pokémon do tipo ROCK são imune)",
 		"SPIKES": "Causa {{damagePerSecond}} de TRUE por segundo e infringe ARMOR_BREAK por {{durationSeconds}} s ao Pokémon sobre ele. (Pokémon do tipo STEEL e FLYING são imune)",
 		"HAIL": "Causa {{damage}} de SPECIAL e infringe FREEZE por {{durationSeconds}} s ao Pokémon sobre aquele espaço. (Pokémon do tipo ICE são imune)",
-		"EMBER": "causa {{damagePerSecond}} de SPECIAL por segundo e infringe BURN ao Pokémon sobre aquele espaço. (Pokémon do tipo FIRE e FLYING são imunes)"
+		"EMBER": "causa {{damagePerSecond}} de SPECIAL por segundo e infringe BURN ao Pokémon sobre aquele espaço. (Pokémon do tipo FIRE e FLYING são imunes)",
+		"FEATHER_DANCE": "Recebe 100% chance de esquivar de ataques por {{flyawayDodgeDurationSeconds}} depois de FLY_AWAY",
+		"TERASTAL": "+1 nível para todas as sinergias ativas",
+		"TERA_RAID": "+2 níveis para todas as sinergias ativas",
+		"TERASTAL_FESTIVAL": "Ativa todas as sinergias em seu potencial máximo",
+		"DESOLATE_LAND": "+{{attackPerHit}} ATK ON_ATTACK. Depois de 10s, o tabuleiro inteiro é incendiado e aplica BURN em todos os Pokémon, aliados e inimigos, e seus Pokémon do tipo FIRE recebem {{speedBuff}} SPEED."
 	},
 	"item": {
 		"FOSSIL_STONE": "Pedra Fóssil",
@@ -3071,7 +3084,90 @@
 		"PURPLE_NECTAR": "Néctar Púrpura",
 		"YELLOW_NECTAR": "Néctar Amarelo",
 		"RED_NECTAR": "Néctar Vermelho",
-		"LUCKY_EGG": "Ovo da sorte"
+		"LUCKY_EGG": "Ovo da sorte",
+		"ENERGY_ROOT": "Raiz de Energia",
+		"TERA_ORB": "Orbe Tera",
+		"LOOPLET": "Argolinha",
+		"MEGA_STONE": "Mega Pedra de Evolução",
+		"AWAKENING_EMERA": "Emera Despertada",
+		"NORMAL_SHARD": "Fragmento Tera de Normal",
+		"WATER_SHARD": "Fragmento Tera de Água",
+		"GRASS_SHARD": "Fragmento Tera de Grama",
+		"ELECTRIC_SHARD": "Fragmento Tera Elétrico",
+		"ICE_SHARD": "Fragmento Tera de Gelo",
+		"FIGHTING_SHARD": "Fragmento Tera de Lutador",
+		"POISON_SHARD": "Fragmento Tera de Veneno",
+		"GROUND_SHARD": "Fragmento Tera de Terra",
+		"FLYING_SHARD": "Fragmento Tera de Voador",
+		"PSYCHIC_SHARD": "Fragmento Tera de Psíquico",
+		"BUG_SHARD": "Fragmento Tera de Inseto",
+		"ROCK_SHARD": "Fragmento Tera de Pedra",
+		"GHOST_SHARD": "Fragmento Tera de Fantasma",
+		"DRAGON_SHARD": "Fragmento Tera de Dragão",
+		"DARK_SHARD": "Fragmento Tera de Sombrio",
+		"STEEL_SHARD": "Fragmento Tera de Aço",
+		"FAIRY_SHARD": "Fragmento Tera de Fada",
+		"FIELD_SHARD": "Fragmento Tera de Campo",
+		"MONSTER_SHARD": "Fragmento Tera de Monstro",
+		"HUMAN_SHARD": "Fragmento Tera de Humano",
+		"AQUATIC_SHARD": "Fragmento Tera de Aquático",
+		"FLORA_SHARD": "Fragmento Tera de Floral",
+		"WILD_SHARD": "Fragmento Tera de Selvagem",
+		"AMORPHOUS_SHARD": "Fragmento Tera de Amorfo",
+		"ARTIFICIAL_SHARD": "Fragmento Tera de Artificial",
+		"LIGHT_SHARD": "Fragmento Tera de Luz",
+		"GOURMET_SHARD": "Fragmento Tera de Gourmet",
+		"BABY_SHARD": "Fragmento Tera de Bebê",
+		"FOSSIL_SHARD": "Fragmento Tera de Fóssil",
+		"SOUND_SHARD": "Fragmento Tera de Som",
+		"STELLAR_SHARD": "Fragmento Tera de Stellar",
+		"RAINBOW_BEAN": "Feijão Arco-Íris",
+		"MISSION_ORDER_BLACK": "Ordem da Última Missão",
+		"Z_RING": "Anel Z",
+		"ALUMINIUM_Z": "Aluminium Z",
+		"ANTHROPIUM_Z": "Anthropium Z",
+		"AQUARIUM_Z": "Aquarium Z",
+		"BUGINIUM_Z": "Bugnium Z",
+		"COLOSSIUM_Z": "Colossium Z",
+		"CONCERTIUM_Z": "Concertium Z",
+		"DARKIUM_Z": "Darkium Z",
+		"DELICIUM_Z": "Delicium Z",
+		"DIAPERIUM_Z": "Diaperium Z",
+		"DRAGONIUM_Z": "Dragonium Z",
+		"ELECTRIUM_Z": "Electrium Z",
+		"FAIRIUM_Z": "Fairium Z",
+		"FERALIUM_Z": "Feralium Z",
+		"FIELDIUM_Z": "Fieldium Z",
+		"FIGHTIUM_Z": "Fightium Z",
+		"FIRIUM_Z": "Firium Z",
+		"FLYNIUM_Z": "Flynium Z",
+		"GHOSTIUM_Z": "Ghostium Z",
+		"GRASSIUM_Z": "Grassium Z",
+		"GROUNDIUM_Z": "Groundium Z",
+		"ICIUM_Z": "Icium Z",
+		"NORMALIUM_Z": "Normalium Z",
+		"PETALIUM_Z": "Petalium Z",
+		"PETROLIUM_Z": "Petrolium Z",
+		"PHOTONIUM_Z": "Photonium Z",
+		"POISONIUM_Z": "Poisonium Z",
+		"PSYCHIUM_Z": "Psychium Z",
+		"ROCKIUM_Z": "Rockium Z",
+		"SLIMIUM_Z": "Slimium Z",
+		"STELLARIUM_Z": "Stellarium Z",
+		"STEELIUM_Z": "Steelium Z",
+		"WATERIUM_Z": "Waterium Z",
+		"EMERA": "Emera",
+		"GOLDEN_EMERA": "Emera Dourada",
+		"ARMOR_FOSSIL": "Fóssil Armadura",
+		"CLAW_FOSSIL": "Fóssil Garra",
+		"COVER_FOSSIL": "Fóssil Abrigo",
+		"DOME_FOSSIL": "Fóssil Cúpula",
+		"HELIX_FOSSIL": "Fóssil Espiral",
+		"JAW_FOSSIL": "Fóssil Mandibula",
+		"PLUME_FOSSIL": "Fóssil Pena",
+		"ROOT_FOSSIL": "Fóssil Raiz",
+		"SAIL_FOSSIL": "Fóssil Barbatana",
+		"SKULL_FOSSIL": "Fóssil Caveira"
 	},
 	"item_description": {
 		"FOSSIL_STONE": "Um fóssil de um Pokémon que viveu em tempos pré-históricos",
@@ -3469,7 +3565,48 @@
 		"FOSSIL_SHARD": "Dê o sinergia FOSSIL ao Pokémon. Consumido imediatamente quando usado",
 		"SOUND_SHARD": "Dê o sinergia SOUND ao Pokémon. Consumido imediatamente quando usado",
 		"STELLAR_SHARD": "Dê o sinergia STELLAR ao Pokémon. Consumido imediatamente quando usado",
-		"RAINBOW_BEAN": "Tem um efeito específico para cada sinergia ativa e todos os efeitos se acumulam"
+		"RAINBOW_BEAN": "Tem um efeito específico para cada sinergia ativa e todos os efeitos se acumulam",
+		"LOOPLET": "Cada EMERA selada na argolinha pelo Atlas garante status adicionais e efeitos ao portador. Se completamente selado, ativa SAFEGUARD por 5s quando o combate começa.",
+		"MEGA_STONE": "Permite mega evoluir um pokémon",
+		"AWAKENING_EMERA": "Permite que o jogador alcance o nível 10",
+		"TERA_ORB": "O portador troca a sua sinergia base por STELLAR",
+		"RED_SCALE": "Você ainda pode sentir o poder da criatura de onde veio isso",
+		"EMERA": "+1 EMERA quando obtido",
+		"GOLDEN_EMERA": "+3 EMERA quando obtido",
+		"MISSION_ORDER_BLACK": "Complete essa missão para receber 30 GOLD:\nSeja um dos 2 últimos jogadores restantes.",
+		"Z_RING": "Permite que o portador equipar Cristais Z e coletar Poder Z, que é usado para realizar Movimentos Z",
+		"ALUMINIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.GIZMOS_AND_GADGETS)",
+		"ANTHROPIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.KNOWLEDGE_IS_POWER)",
+		"AQUARIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.STOKED_SPARKSURFER)",
+		"BUGINIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.SAVAGE_SPIN_OUT)",
+		"COLOSSIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.KAIJU_ATTACK)",
+		"CONCERTIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.OCEANIC_OPERETTA)",
+		"DARKIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.BLACK_HOLE_ECLIPSE)",
+		"DELICIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.FOOD_FIGHT)",
+		"DIAPERIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.BABY_BOOM)",
+		"DRAGONIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.DEVASTATING_DRAKE)",
+		"ELECTRIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.GIGAVOLT_HAVOC)",
+		"FAIRIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.TWINKLE_TACKLE)",
+		"FERALIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.CALL_OF_THE_WILD)",
+		"FIELDIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.FURIOUS_STAMPEDE)",
+		"FIGHTIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.ALL_OUT_PUMMELING)",
+		"FIRIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.INFERNO_OVERDRIVE)",
+		"FLYNIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.SUPERSONIC_SKYSTRIKE)",
+		"GHOSTIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.NEVER_ENDING_NIGHTMARE)",
+		"GRASSIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.BLOOM_DOOM)",
+		"GROUNDIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.TECTONIC_RAGE)",
+		"ICIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.SUBZERO_SLAMMER)",
+		"NORMALIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.BREAKNECK_BLITZ)",
+		"PETALIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.GIANT_RAFFLESIA)",
+		"PETROLIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.PALAEO_COLLAPSE)",
+		"PHOTONIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.LIGHT_THAT_BURNS_THE_SKY)",
+		"POISONIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.ACID_DOWNPOUR)",
+		"PSYCHIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.SHATTERED_PSYCHE)",
+		"ROCKIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.CONTINENTAL_CRUSH)",
+		"SLIMIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.PURPLE_RAIN)",
+		"STELLARIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.TERA_BLAST)",
+		"STEELIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.CORKSCREW_CRASH)",
+		"WATERIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.HYDRO_VORTEX)"
 	},
 	"passive_description": {
 		"NONE": "Sem passiva",
@@ -4218,7 +4355,9 @@
 		"increase_level_hint": "Aumente seu nível para aumentar suas chances de obter Pokémon de nível superior.",
 		"passive_income_hint": "A cada estágio, ganhe 5 OURO + 1 OURO extra se você vencer a batalha anterior.",
 		"streak_income_hint": "Ganhe 1 bônus de OURO para cada vitória ou derrota consecutiva, até 5 bônus de OURO.",
-		"additional_income_hint": "Ganhe 1 GOLD bônus a cada 10 GOLD economizados, até {{maxInterest}} bônus de renda por {{maxInterestGolds}} GOLD economizados."
+		"additional_income_hint": "Ganhe 1 GOLD bônus a cada 10 GOLD economizados, até {{maxInterest}} bônus de renda por {{maxInterestGolds}} GOLD economizados.",
+		"income": "Juros",
+		"connection_orb_hint": "Use o poder da Emera para restaurar todas as conexões do Atlas"
 	},
 	"game_stats": {
 		"damage_dealt": "Dano Causado",
@@ -4248,7 +4387,8 @@
 		"maxShield": "SHIELD máximo obtido em um combate",
 		"maxHeal": "Máximo de HP curado em um combate",
 		"maxWinStreak": "Sequência de vitórias mais longa na partida",
-		"dittosUsed": "Quantidade de Dittos usados na partida"
+		"dittosUsed": "Quantidade de Dittos usados na partida",
+		"total_interests_earned": "Total de dinheiro adquirido por juros durante o jogo"
 	},
 	"lvl": "Lvl",
 	"leave_game": "Deixar a partida",
@@ -4302,7 +4442,9 @@
 		},
 		"record_replays": "Gravar replays das partidas automaticamente em segundo plano",
 		"theme": "Tema",
-		"theme_info": "Alguns temas podem ser obtidos ao desbloquear títulos específicos."
+		"theme_info": "Alguns temas podem ser obtidos ao desbloquear títulos específicos.",
+		"fps_limit_unlimited": "Ilimitado",
+		"fps_limit": "Limite de FPS"
 	},
 	"jukebox": {
 		"music_volume": "Volume da Música",
@@ -4323,7 +4465,9 @@
 		"choose_wand": "Escolha uma varinha para dar efeitos adicionais aos ataques dos seus Pokémon do tipo Fada",
 		"choose_gift": "Escolha um presente para enviar ao seu parceiro",
 		"more_choices": "Mais {{count}} escolha(s) depois desta!",
-		"cost_amount": "Custo: {{cost}} GOLD"
+		"cost_amount": "Custo: {{cost}} GOLD",
+		"choose_zmove": "Escolha um Movimento Z para seu Pokémon",
+		"choose_form": "Escolha uma forma para seu Pokémon"
 	},
 	"hide": "Esconder",
 	"show": "Mostrar",
@@ -4499,7 +4643,8 @@
 			"max_elo_reached": "Maior Elo alcançado",
 			"elo_decay_info": "Se você não jogar pelo menos 3 partidas nos últimos 20 dias (partidas Classificatórias caso esteja no rank Ultra Ball ou superior), seu elo começará a decair (-{{eloLoss}} elo/dia).",
 			"elo_decay_active": "Seu elo está atualmente decaindo",
-			"elo_decay_inactive": "Seu elo começará a decair em {{time}}"
+			"elo_decay_inactive": "Seu elo começará a decair em {{time}}",
+			"elo_decay_disabled": "Degradação de Elo está atualmente desativada no servidor"
 		}
 	},
 	"game-reconnect-modal-title": "Reconecte-se ao jogo",
@@ -4792,7 +4937,15 @@
 		"KINGAMBIT": "Kingambit deu ao jogador em primeiro lugar o LEADERS_CREST. Derrote-o em batalha para ganhar GOLD extra!",
 		"LAPRAS": "Lapras oferece transporte para ir a uma região diferente.",
 		"LUDICOLO": "Ludicolo celebra o carnaval e oferece instrumentos para participar das festividades.",
-		"CHIMECHO": "Chimecho pode convocar uma assembleia com o SOOTHE_BELL"
+		"CHIMECHO": "Chimecho pode convocar uma assembleia com o SOOTHE_BELL",
+		"GROVYLE": "Grovyle roubou as Engrenagens Temporais! Os próximos 2 turnos serão pulados",
+		"DUSKNOIR": "Dusknoir fica com todas as EMERA que você receber nos próximos 2 turnos",
+		"OMANYTE": "Omanyte cavou alguns fósseis antigos",
+		"AMPHAROS": "Pra onde foi todo mundo? Ampharos te da uma Orbe de Conexão para ajudar a achar seus amigos",
+		"AZURILL": "Azurill tem um irmão mais velho para cuidar dele. Quando escolher um inicial você também recebe a sua evolução",
+		"BIDOOF": "Yup yup! Bidoof traz iniciais Incomuns ao jogo!",
+		"LOUDRED": "ACORDA! Os iniciais dessa partida são Raros",
+		"SPOINK": "Spoink perdeu sua Pérola! Ache ela atualizando a loja para receber 20 GOLD"
 	},
 	"loading_hints": {
 		"tab_out": "Não saia da tela! O carregamento é pausado quando esta janela do navegador está inativa.",
@@ -4820,7 +4973,8 @@
 			"town_label": "Cidade",
 			"dungeon_label": "Regiões",
 			"data_label": "Dados",
-			"glossary_label": "Glossário"
+			"glossary_label": "Glossário",
+			"atlas_label": "Atlas"
 		},
 		"faq": {
 			"official_game": "Isso é um jogo oficial?",
@@ -4917,7 +5071,13 @@
 			"buried_items_description": "Pokémon do tipo GROUND podem encontrar alguns itens cavando no solo",
 			"buried_treasures_description": "1 tesouro entre:",
 			"z_crystals": "Cristais Z",
-			"z_crystals_description": "Os Cristais Z podem ser selados em um Z_RING para mudar a habilidade do portador para um Movimento Z específico."
+			"z_crystals_description": "Os Cristais Z podem ser selados em um Z_RING para mudar a habilidade do portador para um Movimento Z específico.",
+			"atlas_items_description": "Esses poderosos itens podem ser obtidos no Atlas:",
+			"dubious_gadgets_description": "Finalmente, essas ferramentas são desprezíveis e foram retiradas do mercado:",
+			"buried_trash_description": "4 itens lixo entre:",
+			"gems_buried_description": "3 gemas que aumentam os níveis de sinergia:",
+			"tera_shards": "Fragmentos Tera",
+			"tera_shards_description": "Fragmentos Tera podem ser recolhidos com certas habilidades Tera. Eles permitem que o Pokémon receba um novo tipo de sinergia sem consumir um espaço de item"
 		},
 		"statistics": {
 			"stat_description": {
@@ -4958,7 +5118,8 @@
 			"additional_description": "Escolha uma escolha adicional e um componente de item entre 3 propostas. Escolhas adicionais são Pokémon de evolução de 2 estágios que podem ser encontrados em todas as lojas dos jogadores após serem escolhidos.",
 			"battle_description": "Estágio de batalha regular onde você luta contra outros jogadores ou bots.",
 			"starter_pick": "Escolha do Inicial",
-			"atlas_open": "Abertura do Atlas"
+			"atlas_open": "Abertura do Atlas",
+			"gift_shop_description": "Turnos de Loja de Presentes onde você pode presentear seu parceiro no modo de Duplas. São 3 categorias de presentes disponíveis, do mais barato ao mais caro:"
 		},
 		"town": {
 			"town_encounters_hint": "Você pode encontrar moradores da cidade nos estágios de carrossel na Cidade do Tesouro. Eles podem vender itens especiais ou ativar eventos especiais.",
@@ -5013,6 +5174,14 @@
 		"status": {
 			"board_effects": "Efeito de Tabuleiro",
 			"statuses": "Status"
+		},
+		"abilities": {
+			"zmove": "Movimento Z",
+			"zmove_description": "Movimentos Z são habilidades poderosas que são desbloqueadas com os Anéis Z",
+			"learned_ability_description": "Essa habilidade foi aprendida pelo Pokémon. Você pode retornar a habilidade padrão deixando este Pokémon no banco"
+		},
+		"atlas": {
+			"atlas_hint": "O Atlas é desbloqueado no turno 20 ao receber a Orbe de Conexão, permitindo que use EMERA para desbloquear grandes recompensas e chamar os Pokémon da Cidade dos Tesouros para lhe ajudar. Cada ponto no Atlas é ativado ao selar uma EMERA. Depois do turno 20, uma EMERA é dada para cada luta de PVP"
 		}
 	},
 	"errors": {
@@ -5061,7 +5230,11 @@
 		"FLY_AWAY": "voar para longe",
 		"INIMITABLE": "Inimitável",
 		"ON_HIT": "ao acertar",
-		"ON_ATTACK": "ao atacar"
+		"ON_ATTACK": "ao atacar",
+		"BASE": "base",
+		"DASH": "salto",
+		"DAMAGE_REDUCTION_OVER_DISTANCE": "redução de dano pela distancia",
+		"ON_CAST": "ao conjurar"
 	},
 	"technical_terms_definitions": {
 		"STRONGEST": "O mais forte é definido como, por ordem de prioridade: 1. Número de itens segurados, 2. Nível da unidade, 3. Raridade da unidade.",
@@ -5102,7 +5275,8 @@
 		"carousel": "Carrossel de itens",
 		"portal": "Carrossel de portais",
 		"additional": "Escolha adicional",
-		"battle": "Batalha de jogadores"
+		"battle": "Batalha de jogadores",
+		"gift": "Loja de Presentes"
 	},
 	"tier_list": {
 		"add_row": "Adicionar Linha",
@@ -5488,7 +5662,8 @@
 		"zengarden": "Jardim Zen",
 		"redsea": "Mar Vermelho",
 		"deerling": "Deerling",
-		"origin": "Origem"
+		"origin": "Origem",
+		"gliscor": "Gliscor"
 	},
 	"history": "Histórico",
 	"sprite_tracker": {
@@ -5556,5 +5731,77 @@
 	"last_updated": "Atualizado por último",
 	"player_rank_distribution": "Distribuição de Rank de Jogadores",
 	"total_players": "Total de jogadores",
-	"confirm_leave_game": "Deseja sair do jogo?"
+	"confirm_leave_game": "Deseja sair do jogo?",
+	"portal_stages": "Turnos com Portais",
+	"sort_by_author": "Sortear por autor",
+	"search_by_name_or_author": "Procurar por nome ou autor",
+	"atlas": {
+		"atlas": "Atlas",
+		"emera": "Emera",
+		"encounter": {
+			"KECLEON": "Selecione 1 das 3 pedras de sinergia",
+			"CHANSEY": "Todos os seus Pokémon chocados recebem 50 HP, 5 ATK e 30 AP",
+			"ELECTIVIRE": "Escolha 1 das 3 ferramentas duvidosas",
+			"XATU": "Ganhe uma recomepnsa aleatória da TREASURE_BOX",
+			"KANGASKHAN": "Escolha 1 dos 3 itens básicos",
+			"DUSKULL": "Ganha 1 GOLD para cada 5 GOLD que conseguiu até agora com os juros nessa partida",
+			"MEOWTH": "Ganhe 10 GOLD",
+			"MAROWAK": "Batalhas PvE são mais difíceis mas dão recompensas melhores se você ganhar",
+			"WOBBUFFET": "Ganhe 2 RECYCLE_TICKET",
+			"SPINDA": "Receba uma recompensa aleatória dentro do Atlas",
+			"REGIROCK": "Cura 15 HP do jogador",
+			"MUNCHLAX": "Ganhe 5 pratos para usar quando quiser",
+			"SABLEYE": "Escolha 1 das 3 gemas de sinergia",
+			"CELEBI": "Volte no tempo para restaurar o HP que o jogador tinha no começo do turno passado",
+			"MAKUHITA": "Ganhe um SILVER_DOJO_TICKET. Os Pokémon agora ficam 1 turno a menos no dojo antes de voltar",
+			"CROAGUNK": "Ganhe 2 EXCHANGE_TICKET",
+			"AMPHAROS": "No começo das lutas, seus Pokémons ganham 10 SHIELD por ponto ativado no Atlas, incluindo este",
+			"WIGGLYTUFF": "Complete essa última missão para ganhar 30 GOLD: Seja um dos 2 últimos jogadores restantes",
+			"CINCCINO": "Escolha 1 dos 3 itens feitos com SILK_SCARF",
+			"CHIMECHO": "Ganhe um SOOTHE_BELL",
+			"KINGAMBIT": "Ganhe 5 GOLD, ou 15 GOLD e um LEADERS_CREST se você estiver na liderança",
+			"LAPRAS": "Ganhe um LAPRAS_PASSPORT. Suas opções de lendários serão trocadas baseadas na nova região que você for",
+			"LUDICOLO": "Ludicolo anima seu time com sua música. Todos os seus Pokémon ganham 1 SPEED a cada segundo de luta",
+			"MAGNEZONE": "Aumenta o dano infligido a jogador em 3 a cada vitória",
+			"GROVYLE": "Em 2 turnos ganhe 2 EMERA adicionais. Se estiver abaixo de 20 HP, ganhe no próximo turno",
+			"OMANYTE": "Escolha 1 dos 3 fósseis e ganhe 1 Ditto",
+			"AZURILL": "Todos os seus Pokémon Comuns Ganham 30 HP, 3 ATK e 10 AP por STAR ",
+			"BIDOOF": "Todos os seus Pokémon Incomuns ganham 30 HP, 3 ATK e 10 AP por STAR",
+			"LOUDRED": "Todos os seus Pokémon Raros ganham 30 HP, 3 ATK e 10 AP por STAR",
+			"DUSKNOIR": "Remove todas as conexões do Atlas, podendo ativá-las novamente",
+			"SPOINK": "Ganhe mais 1 EMERA para cada 80 vezes que atualizou a loja, desde o começo da partida"
+		},
+		"encounter_dialog": {
+			"KECLEON": "Tamo pros negócios!",
+			"CHANSEY": "Pode deixar que vou cuidar do seu time depois da batalha",
+			"SPOINK": "Vai quicando!"
+		},
+		"keystone": {
+			"gigantamax": "Emera Gigantamax",
+			"stellar": "Emera Terastal",
+			"legendary": "Emera Lendária",
+			"awakening": "Emera Despertada"
+		},
+		"buff": {
+			"looplet": "Efeitos adicionais no LOOPLET: ",
+			"pink": "$t(atlas.buff.looplet)Ganhe 20 LUCK. Previne que o portador receba ataques críticos",
+			"red": "$t(atlas.buff.looplet)Ganhe 20% ATK base. Ataques infligem BURN por 3s ON_HIT",
+			"yellow": "$t(atlas.buff.looplet)Ganhe 20 SPEED. +1 GOLD para cada oponente que o portador nocautear",
+			"green": "$t(atlas.buff.looplet)Ganhe 20% HP máximo base. O portador cura 20% de todo o dano causado",
+			"blue": "$t(atlas.buff.looplet)Ganhe 20 PP. O portador restaura 5 PP adicional ON_ATTACK"
+		},
+		"connection_orb": "Orbe de Conexão",
+		"connection_orb_description": "O começo de sua jornada. Você só pode ativar pontos conectados com pontos que já foram ativados",
+		"keystone_description": {
+			"legendary": "Um lendário aleatório será colocado neste ponto, baseado no portal que você escolheu no turno 20, sua região e suas sinergias dominantes",
+			"awakening": "Permite alcançar o nível 10. Todos os Pokémon comuns e incomuns no seu tabuleiro evoluem imediatamente, se puderem",
+			"gigantamax": "Pokémon que podem assumir a forma Gigantamax e carregam aa DYNAMAX_BAND aumentam seu HP em 400% em vez de 200%"
+		},
+		"condition": {
+			"mega": "Este ponto está bloqueado até que algum Pokémon em seu tabuleiro possa mega evoluir",
+			"gigantamax": "Este ponto está bloqueado até que algum Pokémon em seu tabuleiro possa assumir a forma Gigantamax",
+			"keystone": "Este ponto está bloqueado até que consiga alcançar seu primeiro grande ponto, às beiras do Atlas",
+			"unlocked": "Este ponto agora está desbloqueado e pode ser selado com uma EMERA"
+		}
+	}
 }
