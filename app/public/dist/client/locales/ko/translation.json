@@ -2751,7 +2751,8 @@
 		"TERASTAL": "모든 시너지 레벨 1 증가",
 		"TERA_RAID": "모든 시너지 레벨 2 증가",
 		"TERASTAL_FESTIVAL": "모든 시너지가 최대 효과로 발동",
-		"DESOLATE_LAND": "ON_ATTACK일 때마다 ATK이 {{attackPerHit}} 증가\n10초가 지나면 보드에 불이 붙어 모든 포켓몬이 BURN 상태가 되며\n같은 편 FIRE 포켓몬의 SPEED가 {{speedBuff}} 증가"
+		"DESOLATE_LAND": "ON_ATTACK일 때마다 ATK이 {{attackPerHit}} 증가, \n10초가 지나면 보드에 불이 붙어 모든 포켓몬이 BURN 상태가 되며\n같은 편 FIRE 포켓몬의 SPEED가 {{speedBuff}} 증가",
+		"FEATHER_DANCE": "FLY_AWAY친 다음 {{flyawayDodgeDurationSeconds}}초 동안 공격을 100%의 확률로 회피할 수 있음"
 	},
 	"item": {
 		"FOSSIL_STONE": "평범한화석",
@@ -5633,7 +5634,8 @@
 			"empty_off": "기록 기능이 꺼져 있습니다. 상단의 체크박스를 체크하여 활성화하세요.",
 			"loading": "저장된 리플레이를 불러오는 중...",
 			"keep_after": "개의 게임을 저장하기",
-			"keep_before": "가장 최근의"
+			"keep_before": "가장 최근의",
+			"compress_downloads": "압축 다운로드(.paczd)"
 		},
 		"about": {
 			"title": "브라우저에 저장된 리플레이",
@@ -5753,6 +5755,9 @@
 			"version": "이 리플레이는 {{recorded}} 버전에서 기록되었습니다. 현재 버전은 {{running}}입니다. 재생에 문제가 있을 수 있습니다.",
 			"serializer": "이 리플레이는 다른 포맷으로 기록되었습니다 ({{recorded}} vs {{running}}). 재생에 문제가 있을 수 있습니다.",
 			"build": "이 리플레이는 {{version}}의 다른 빌드에서 기록되었습니다 ({{recorded}} vs {{running}}). 재생에 문제가 있을 수 있습니다."
+		},
+		"paczd": {
+			"unreadable": "이 .paczd 파일을 열 수 없습니다."
 		}
 	},
 	"gift": "선물",
