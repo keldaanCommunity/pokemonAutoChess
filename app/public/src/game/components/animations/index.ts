@@ -1,4 +1,5 @@
 export { accelerockAnimation } from "./accelerock"
+export { afterYouAnimation } from "./after-you"
 export { aquaJetAnimation } from "./aqua-jet"
 export { aquaRingAnimation } from "./aqua-ring"
 export { aquaSwirlAnimation } from "./aqua-swirl"

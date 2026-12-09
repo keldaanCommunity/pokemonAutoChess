@@ -41,6 +41,7 @@ import type GameScene from "../scenes/game-scene"
 
 import {
   accelerockAnimation,
+  afterYouAnimation,
   aquaJetAnimation,
   aquaRingAnimation,
   aquaSwirlAnimation,
@@ -2006,7 +2007,7 @@ export const AbilitiesAnimations: {
     onTarget({ positionOffset: [-96, +96], origin: [0, 0.5], delay: 200 })
   ],
   [Ability.FOLLOW_ME]: poppingIcon({ maxScale: 1, tweenProps: { yoyo: true } }),
-  [Ability.AFTER_YOU]: poppingIcon({ maxScale: 1, tweenProps: { yoyo: true } }),
+  [Ability.AFTER_YOU]: afterYouAnimation,
 
   [Ability.HYPERSPACE_FURY]: (args) => {
     let nbHits = args.data.nbHits
