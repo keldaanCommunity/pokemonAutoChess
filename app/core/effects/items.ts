@@ -1759,13 +1759,13 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
       ) {
         return false // prevent item from being equipped
       }
+      pokemon.items.add(item)
+      removeFromArray(player.items, item)
       const pokemonEvolved = EvolutionManager.evolve(
         pokemon,
         player,
         evolutionContext
       )
-      pokemonEvolved.items.add(item)
-      removeFromArray(player.items, item)
       if (pokemonEvolved.items.has(Item.SHINY_CHARM)) {
         pokemonEvolved.shiny = true
       }
