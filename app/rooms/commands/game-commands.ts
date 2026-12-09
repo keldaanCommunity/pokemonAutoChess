@@ -8,11 +8,9 @@ import {
   FIGHTING_PHASE_DURATION,
   GiftShopStages,
   GOLDEN_BERRY_TREE_TYPES,
-  getAltFormForPlayer,
   ITEM_CAROUSEL_BASE_DURATION,
   ItemCarouselStages,
   ItemSellPricesAtTown,
-  MAX_PLAYERS_PER_GAME,
   OUTLAW_GOLD_REWARD,
   PkmsWithAltForms,
   PORTAL_CAROUSEL_BASE_DURATION,
@@ -24,15 +22,27 @@ import {
   TREASURE_BOX_LIFE_THRESHOLD,
   UNOWN_ENCOUNTER_CHANCE
 } from "../../config"
+import {
+  SPOINK_REROLLS_PER_EMERA,
+  STAGE_ATLAS_UNLOCKED
+} from "../../config/game/atlas"
+import { EffectConfigs } from "../../config/game/effects"
 import { AbilityStrategies } from "../../core/abilities/abilities"
 import { castAbility } from "../../core/abilities/cast"
+import { getAltFormForPlayer } from "../../core/alt-form-logic"
 import {
   OnChangePositionEffect,
   OnItemDroppedEffect,
   OnSpotlightChangeEffect,
   OnStageStartEffect
 } from "../../core/effects/effect"
-import { ItemEffects } from "../../core/effects/items"
+import {
+  equipItem,
+  equipItems,
+  ItemEffects,
+  openTreasureChest,
+  unequipItems
+} from "../../core/effects/items"
 import { PassiveEffects } from "../../core/effects/passives"
 import { SynergyEffects } from "../../core/effects/synergies"
 import { giveRandomEgg } from "../../core/eggs"
@@ -41,6 +51,7 @@ import { getFlowerPotsUnlocked } from "../../core/flower-pots"
 import { selectDoubleUpMatchups, selectMatchups } from "../../core/matchmaking"
 import { canSell, PokemonEntity } from "../../core/pokemon-entity"
 import Simulation from "../../core/simulation"
+import { getSynergyTier } from "../../core/synergies"
 import { getLevelUpCost } from "../../models/colyseus-models/experience-manager"
 import type Player from "../../models/colyseus-models/player"
 import {
@@ -51,7 +62,6 @@ import {
   type Pokemon,
   PokemonClasses
 } from "../../models/colyseus-models/pokemon"
-import { getSynergyTier } from "../../models/colyseus-models/synergies"
 import UserMetadata from "../../models/mongo-models/user-metadata"
 import PokemonFactory, {
   getPokemonBaseline
@@ -62,8 +72,8 @@ import { getBuyPrice, getSellPrice } from "../../models/shop"
 import { updatePlayerTitlesAfterFight } from "../../models/titles"
 import { openGift } from "../../services/gift-shop"
 import {
-  Emotion,
   FlowerPot,
+  FossilStones,
   type IClient,
   type IDragDropCombineMessage,
   type IDragDropItemMessage,
@@ -74,7 +84,7 @@ import {
   TMPerAbility,
   Transfer
 } from "../../types"
-import { EvolutionRuleType } from "../../types/EvolutionRules"
+import { EvolutionType } from "../../types/EvolutionRules"
 import { Ability } from "../../types/enum/Ability"
 import { DungeonPMDO } from "../../types/enum/Dungeon"
 import { EffectEnum } from "../../types/enum/Effect"
@@ -87,9 +97,7 @@ import {
   Team
 } from "../../types/enum/Game"
 import {
-  type Gift,
   GiftShopPrices,
-  Gifts,
   GiftsTier1,
   GiftsTier2,
   GiftsTier3
@@ -99,6 +107,8 @@ import {
   CraftableItemsNoScarves,
   CraftableNoStonesOrScarves,
   Dishes,
+  type Gift,
+  Gifts,
   Item,
   ItemComponents,
   ItemComponentsNoFossilOrScarf,
@@ -107,7 +117,6 @@ import {
   ItemsSoldAtTown,
   Mulches,
   Scarves,
-  Sweets,
   SynergyGivenByItem,
   SynergyStones,
   Tools,
@@ -126,9 +135,9 @@ import { Synergy } from "../../types/enum/Synergy"
 import { TownEncounters } from "../../types/enum/TownEncounter"
 import { TradeStatus } from "../../types/enum/TradeStatus"
 import { WandererBehavior, WandererType } from "../../types/enum/Wanderer"
-import type { IDetailledPokemon } from "../../types/models/bot-v2"
+import type { IDetailledPokemon } from "../../types/interfaces/IDetailledPokemon"
 import type { DisplayText } from "../../types/strings/DisplayText"
-import { isIn, removeInArray } from "../../utils/array"
+import { isIn, removeFromArray } from "../../utils/array"
 import { getAvatarString } from "../../utils/avatar"
 import {
   getFirstAvailablePositionInBench,
@@ -168,12 +177,12 @@ export class OnBuyPokemonCommand extends Command<
       return
     const player = this.state.players.get(playerId)
     const name = player?.shop[index]
-    if (!player || !player.alive || !name || name === Pkm.DEFAULT) return
+    if (!player?.alive || !name || name === Pkm.DEFAULT) return
 
     const pokemon = PokemonFactory.createPokemonFromName(name, player)
     const isEvolution =
       pokemon.evolutionRule &&
-      pokemon.evolutionRule.type === EvolutionRuleType.COUNT &&
+      pokemon.evolutionRule.type === EvolutionType.COUNT &&
       EvolutionManager.canEvolveIfGettingOne(pokemon, player)
 
     const cost = getBuyPrice(name, this.state.specialGameRule)
@@ -258,23 +267,14 @@ export class OnPokemonCatchCommand extends Command<
         const shardsGained = wanderer.shiny
           ? SHARDS_PER_SHINY_UNOWN_WANDERER
           : SHARDS_PER_UNOWN_WANDERER
-        const u = await UserMetadata.findOne({ uid: client.auth.uid })
-        if (u) {
-          const c = u.pokemonCollection.get(unownIndex)
-          if (c) {
-            c.dust += shardsGained
-          } else {
-            u.pokemonCollection.set(unownIndex, {
-              id: unownIndex,
-              unlocked: Buffer.alloc(5, 0),
-              dust: shardsGained,
-              selectedEmotion: Emotion.NORMAL,
-              selectedShiny: false,
-              played: 0
-            })
-          }
-          u.save()
-        }
+        // $inc instead of loading the whole user document to read dust, add to it and
+        // save it back. It cannot lose a concurrent update, it transfers nothing, and it
+        // creates a thin { dust } entry for a pokemon the user does not own yet - which
+        // the collection readers treat as 0 dust and no unlocked emotion.
+        await UserMetadata.updateOne(
+          { uid: client.auth.uid },
+          { $inc: { [`pokemonCollection.${unownIndex}.dust`]: shardsGained } }
+        )
       }
     } else if (wanderer.type === WandererType.CATCHABLE) {
       const pokemon = PokemonFactory.createPokemonFromName(wanderer.pkm, player)
@@ -282,7 +282,7 @@ export class OnPokemonCatchCommand extends Command<
       const hasSpaceOnBench =
         freeSpaceOnBench > 0 ||
         (pokemon.evolutionRule &&
-          pokemon.evolutionRule.type === EvolutionRuleType.COUNT &&
+          pokemon.evolutionRule.type === EvolutionType.COUNT &&
           EvolutionManager.canEvolveIfGettingOne(pokemon, player))
 
       if (hasSpaceOnBench) {
@@ -292,10 +292,12 @@ export class OnPokemonCatchCommand extends Command<
         player.board.set(pokemon.id, pokemon)
         pokemon.onAcquired(player)
         this.room.checkEvolutionsAfterPokemonAcquired(playerId)
+      } else {
+        this.state.shop.releasePokemon(wanderer.pkm, player, this.state)
       }
     } else if (wanderer.type === WandererType.OUTLAW) {
       player.addMoney(OUTLAW_GOLD_REWARD, true, null)
-      removeInArray(player.items, Item.WANTED_NOTICE)
+      removeFromArray(player.items, Item.WANTED_NOTICE)
     }
   }
 }
@@ -452,6 +454,7 @@ export class OnDragDropPokemonCommand extends Command<
       }
 
       if (success) {
+        this.room.givePendingPokemons(player)
         player.updateSynergies()
         player.boardSize = this.room.getTeamSize(player.board)
       }
@@ -463,26 +466,25 @@ export class OnDragDropPokemonCommand extends Command<
 
   swapPokemonPositions(player: Player, pokemon: Pokemon, x: number, y: number) {
     const pokemonToSwap = player.getPokemonAt(x, y)
+    const oldX = pokemon.positionX
+    const oldY = pokemon.positionY
+    // move both units before any hook runs: a hook can evolve a Mantyke, which needs the final cells
+    pokemon.positionX = x
+    pokemon.positionY = y
     if (pokemonToSwap) {
-      const oldX = pokemonToSwap.positionX
-      const oldY = pokemonToSwap.positionY
-      pokemonToSwap.positionX = pokemon.positionX
-      pokemonToSwap.positionY = pokemon.positionY
+      pokemonToSwap.positionX = oldX
+      pokemonToSwap.positionY = oldY
       onPokemonChangePosition({
         pokemon: pokemonToSwap,
-        newX: pokemon.positionX,
-        newY: pokemon.positionY,
-        oldX,
-        oldY,
+        newX: oldX,
+        newY: oldY,
+        oldX: x,
+        oldY: y,
         player,
         state: this.state,
         room: this.room
       })
     }
-    const oldX = pokemon.positionX
-    const oldY = pokemon.positionY
-    pokemon.positionX = x
-    pokemon.positionY = y
     onPokemonChangePosition({
       pokemon,
       newX: x,
@@ -568,6 +570,7 @@ export class OnSwitchBenchAndBoardCommand extends Command<
       }
     }
 
+    this.room.givePendingPokemons(player)
     player.updateSynergies()
     player.boardSize = this.room.getTeamSize(player.board)
   }
@@ -616,11 +619,14 @@ export class OnDragDropCombineCommand extends Command<
       }
     }
 
-    let result: Item | undefined = undefined
+    let result: Item | undefined
 
     if (itemA === Item.EXCHANGE_TICKET || itemB === Item.EXCHANGE_TICKET) {
       const exchangedItem = itemA === Item.EXCHANGE_TICKET ? itemB : itemA
-      if (ItemComponentsNoScarf.includes(exchangedItem)) {
+      if (
+        ItemComponentsNoFossilOrScarf.includes(exchangedItem) ||
+        FossilStones.includes(exchangedItem)
+      ) {
         result = pickRandomIn(
           ItemComponentsNoFossilOrScarf.filter((i) => i !== exchangedItem)
         )
@@ -642,21 +648,23 @@ export class OnDragDropCombineCommand extends Command<
         return
       }
       if (Scarves.includes(recycledItem)) {
-        removeInArray(player.scarvesItems, recycledItem)
+        removeFromArray(player.scarvesItems, recycledItem)
       }
-      removeInArray(player.items, itemA)
-      removeInArray(player.items, itemB)
+      removeFromArray(player.items, itemA)
+      removeFromArray(player.items, itemB)
       player.items.push(recipe[0])
       player.items.push(recipe[1])
       player.updateSynergies()
       return
     } else {
       // find recipe result
+      const _itemA = isIn(FossilStones, itemA) ? Item.FOSSIL_STONE : itemA
+      const _itemB = isIn(FossilStones, itemB) ? Item.FOSSIL_STONE : itemB
       const recipes = Object.entries(ItemRecipe) as [Item, Item[]][]
       for (const [key, value] of recipes) {
         if (
-          (value[0] == itemA && value[1] == itemB) ||
-          (value[0] == itemB && value[1] == itemA)
+          (value[0] == _itemA && value[1] == _itemB) ||
+          (value[0] == _itemB && value[1] == _itemA)
         ) {
           result = key
           break
@@ -679,8 +687,8 @@ export class OnDragDropCombineCommand extends Command<
       }
 
       player.items.push(result)
-      removeInArray(player.items, itemA)
-      removeInArray(player.items, itemB)
+      removeFromArray(player.items, itemA)
+      removeFromArray(player.items, itemB)
     }
 
     player.updateSynergies()
@@ -747,7 +755,7 @@ export class OnDragDropItemCommand extends Command<
         )
         potEvolution.action = PokemonActionState.SLEEP
         player.flowerPots[index] = potEvolution
-        removeInArray(player.items, item)
+        removeFromArray(player.items, item)
         client.send(Transfer.DRAG_DROP_CANCEL, message)
 
         if (potEvolution.evolution === Pkm.DEFAULT) {
@@ -773,7 +781,7 @@ export class OnDragDropItemCommand extends Command<
 
       if (item === Item.RICH_MULCH && index < nbTrees) {
         player.berryTreesStages[index] = 3
-        removeInArray(player.items, item)
+        removeFromArray(player.items, item)
       } else if (item === Item.AMAZE_MULCH && index < nbTrees) {
         player.berryTreesType[index] = pickRandomIn(
           GOLDEN_BERRY_TREE_TYPES.filter(
@@ -781,7 +789,7 @@ export class OnDragDropItemCommand extends Command<
           )
         )
         player.berryTreesStages[index] = 3
-        removeInArray(player.items, item)
+        removeFromArray(player.items, item)
       }
       client.send(Transfer.DRAG_DROP_CANCEL, message)
       return
@@ -792,6 +800,13 @@ export class OnDragDropItemCommand extends Command<
     }
 
     if (!pokemon) {
+      client.send(Transfer.DRAG_DROP_CANCEL, message)
+      return
+    }
+
+    if (!isOnBench(pokemon) && this.room.state.phase === GamePhaseState.FIGHT) {
+      // with the latency, user can time precisely to drop the item when fight is already started
+      // this can give some advantages like dojo ticket or perishable items, so we prevent that
       client.send(Transfer.DRAG_DROP_CANCEL, message)
       return
     }
@@ -825,7 +840,7 @@ export class OnDragDropItemCommand extends Command<
       if (pokemon.canEat && !pokemon.dishes.has(item)) {
         pokemon.dishes.add(item)
         pokemon.action = PokemonActionState.EAT
-        removeInArray(player.items, item)
+        removeFromArray(player.items, item)
         client.send(Transfer.DRAG_DROP_CANCEL, message)
         pokemon.items.add(item) // add the item just in time for the evolution
         const pokemonEvolved = this.room.checkEvolutionsAfterItemAcquired(
@@ -892,10 +907,14 @@ export class OnDragDropItemCommand extends Command<
     }
 
     if (isBasicItem && existingBasicItemToCombine) {
+      const itemA = isIn(FossilStones, item) ? Item.FOSSIL_STONE : item
+      const itemB = isIn(FossilStones, existingBasicItemToCombine)
+        ? Item.FOSSIL_STONE
+        : existingBasicItemToCombine
       const recipe = Object.entries(ItemRecipe).find(
         ([_result, recipe]) =>
-          (recipe[0] === existingBasicItemToCombine && recipe[1] === item) ||
-          (recipe[0] === item && recipe[1] === existingBasicItemToCombine)
+          (recipe[0] === itemA && recipe[1] === itemB) ||
+          (recipe[0] === itemB && recipe[1] === itemA)
       )
 
       if (!recipe) {
@@ -916,7 +935,7 @@ export class OnDragDropItemCommand extends Command<
       }
 
       pokemon.items.delete(existingBasicItemToCombine)
-      removeInArray(player.items, item)
+      removeFromArray(player.items, item)
 
       if (pokemon.items.has(itemCombined)) {
         // pokemon already has the combined item so the second one pops off and go to player inventory
@@ -924,24 +943,24 @@ export class OnDragDropItemCommand extends Command<
       } else if (
         (isIn(SynergyStones, itemCombined) ||
           itemCombined === Item.FRIEND_BOW) &&
-        pokemon.types.has(SynergyGivenByItem[itemCombined])
+        pokemon.hasSynergy(SynergyGivenByItem[itemCombined])
       ) {
         // combining into a synergy stone on a pokemon that already has this synergy makes the stone pops off and go to player inventory
         player.items.push(itemCombined)
       } else {
-        pokemon.addItem(itemCombined, player)
+        equipItem(pokemon, itemCombined, player)
       }
     } else {
       if (
         isIn(SynergyStones, item) &&
-        pokemon.types.has(SynergyGivenByItem[item])
+        pokemon.hasSynergy(SynergyGivenByItem[item])
       ) {
         // prevent combining into a synergy stone on a pokemon that already has this synergy
         client.send(Transfer.DRAG_DROP_CANCEL, message)
         return
       }
-      pokemon.addItem(item, player)
-      removeInArray(player.items, item)
+      equipItem(pokemon, item, player)
+      removeFromArray(player.items, item)
     }
 
     if (pokemon.items.has(Item.SHINY_CHARM)) {
@@ -994,10 +1013,15 @@ export class OnSellPokemonCommand extends Command<
     pokemon.items.forEach((it) => {
       player.items.push(it)
     })
+    if (pokemon.tm && TMPerAbility.has(pokemon.tm)) {
+      // give back the TM, as when moving the pokemon to the bench
+      player.items.push(TMPerAbility.get(pokemon.tm)!)
+    }
 
     player.updateSynergies()
     player.boardSize = this.room.getTeamSize(player.board)
     pokemon.afterSell(player)
+    this.room.givePendingPokemons(player)
 
     if (
       player.doubleUpPartnerId &&
@@ -1032,12 +1056,12 @@ export class OnUseItemCommand extends Command<
     let used = false
 
     if (isIn(Gifts, item)) {
-      openGift(item, player, fromPlayer)
+      openGift(item, player, fromPlayer, this.room)
       used = true
     }
 
     if (used) {
-      removeInArray(player.items, item)
+      removeFromArray(player.items, item)
     }
   }
 }
@@ -1051,17 +1075,23 @@ export class OnShopRerollCommand extends Command<GameRoom, string> {
 
     if (canRoll) {
       player.gameStats.rerollCount++
+      player.gameStats.rerollCountSinceLastDitto++
       player.money -= rollCost
       if (player.shopFreeRolls > 0) {
         player.shopFreeRolls--
       } else {
-        const repeatBallHolders = schemaValues(player.board).filter((p) =>
-          p.items.has(Item.REPEAT_BALL)
+        const repeatBalls = schemaValues(player.items).filter(
+          (i) => i === Item.REPEAT_BALL
         )
-        if (repeatBallHolders.length > 0)
-          player.shopFreeRolls += repeatBallHolders.length
+        if (repeatBalls.length > 0) player.shopFreeRolls += repeatBalls.length
       }
       this.state.shop.assignShop(player, true, this.state)
+      if (
+        player.gameStats.rerollCount % SPOINK_REROLLS_PER_EMERA === 0 &&
+        player.atlasManager.unlockedNodes.has("spoink")
+      ) {
+        player.atlasManager.emera += 1
+      }
     }
   }
 }
@@ -1133,20 +1163,17 @@ export class OnJoinCommand extends Command<GameRoom, { client: Client }> {
       //logger.debug("onJoin", client.auth.uid)
       if (!client.userData) client.userData = {}
       client.userData.spectatedPlayerId = client.auth.uid
+      // a reconnecting client comes back with its previous view, which is replaced here
+      this.room.views.get(client.sessionId)?.dispose()
       client.view = new StateView()
       const players = schemaValues(this.state.players)
       const connectedPlayer = players.find((p) => p.id === client.auth.uid)
       if (connectedPlayer) {
         /*logger.info(
-          `${client.auth.displayName} (${client.id}) joined game room ${this.room.roomId}`
+          `${client.auth.displayName} (${client.sessionId}) joined game room ${this.room.roomId}`
         )*/
         client.view.add(connectedPlayer)
-        if (this.state.players.size >= MAX_PLAYERS_PER_GAME) {
-          const humanPlayers = players.filter((p) => !p.isBot)
-          if (humanPlayers.length === 1) {
-            humanPlayers[0].titles.add(Title.LONE_WOLF)
-          }
-        }
+        this.room.views.set(client.sessionId, client.view)
       } else {
         this.state.spectators.add(client.auth.uid)
       }
@@ -1266,12 +1293,14 @@ export class OnUpdateCommand extends Command<
       // negative status effects are not carried over, therefore do not bring over (most) positive status effects
       // positive effects we ignore: spikeArmor, magigBounce, reflect, pokerus, rage
 
-      // bring over light status and exception for these two positive status effects: runeProtect, resurrection
+      // bring over light status and exception for these two positive status effects: safeguard, resurrection
       reinforcement.status.light = entity.status.light
       reinforcement.status.resurrection = entity.status.resurrection
-      reinforcement.status.runeProtect = entity.status.runeProtect
-      reinforcement.status.runeProtectCooldown =
-        entity.status.runeProtectCooldown
+      reinforcement.status.safeguard = entity.status.safeguard
+      reinforcement.status.safeguardCooldown = entity.status.safeguardCooldown
+
+      // bring other tree status
+      reinforcement.status.tree = entity.status.tree
 
       // bring over current active fields (debatable, since technically positie status in wiki)
       reinforcement.status.grassField = entity.status.grassField
@@ -1296,7 +1325,6 @@ export class OnUpdateCommand extends Command<
       reinforcement.pp = 0
 
       // bring over item stack counts to prevent double-stacking from current stats
-      // TODO: after merge, add JAC specifig item counts: WIDE_LENS, GRIP_CLAW, EXP_CHARM
       reinforcement.count.muscleBandCount = entity.count.muscleBandCount
       reinforcement.count.machRibbonCount = entity.count.machRibbonCount
       reinforcement.count.upgradeCount = entity.count.upgradeCount
@@ -1335,7 +1363,9 @@ export class OnUpdateCommand extends Command<
 export class OnUpdatePhaseCommand extends Command<GameRoom> {
   execute() {
     this.state.updatePhaseNeeded = false
-    if (this.state.phase == GamePhaseState.TOWN) {
+    if (this.state.phase === null) {
+      this.initializeTownPhase()
+    } else if (this.state.phase == GamePhaseState.TOWN) {
       this.stopTownPhase()
       /* Normally Stage level is bumped after a fighting phase, but since magikarp is round 1, we need to increase stage level from 0 -> 1 to avoid a PVP round 1. There is probably a better solution*/
       if (this.state.stageLevel === 0) {
@@ -1397,6 +1427,14 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
       return true
     }
 
+    if (playersAlive.length <= 2) {
+      playersAlive.forEach((player) => {
+        if (player.items.includes(Item.MISSION_ORDER_BLACK)) {
+          player.completeMissionOrder(Item.MISSION_ORDER_BLACK)
+        }
+      })
+    }
+
     return false
   }
 
@@ -1434,21 +1472,20 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
           schemaValues(player.board).filter((pokemon) =>
             pokemon.items.has(Item.AMULET_COIN)
           ).length
-        const nbRedScales = player.items.filter(
-          (item) => item === Item.RED_SCALE
-        ).length
         player.maxInterest = 5 + nbGimmighoulCoins - nbAmuletCoins
         if (specialGameRule !== SpecialGameRule.BLOOD_MONEY) {
           player.interest = max(player.maxInterest)(
             Math.floor(player.money / 10)
           )
           income += player.interest
+          if (player.interest > 0) {
+            player.gameStats.totalInterestsEarned += player.interest
+          }
         }
         if (!isPVE) {
           income += max(5)(player.streak)
         }
         income += 5
-        income += nbRedScales * 5
         player.addMoney(income, true, null)
         if (income > 0) {
           const client = this.room.clients.find(
@@ -1529,7 +1566,9 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
       let remainingAddPicks = 8
       this.state.players.forEach((player: Player) => {
         if (!player.isBot) {
-          const items = pickNRandomIn(ItemComponentsNoScarf, 3)
+          const items = pickNRandomIn(ItemComponentsNoScarf, 3).map((item) =>
+            item === Item.FOSSIL_STONE ? pickRandomIn(FossilStones) : item
+          )
           const pokemons: Pkm[] = []
           for (let i = 0; i < 3; i++) {
             const p = pool.pop()
@@ -1600,13 +1639,28 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
       givers.forEach((p) => {
         const giftChoices: [Gift, Gift, Gift] = [
           pickRandomIn(
-            GiftsTier1.filter((gift) => !p.giftsGiven.includes(gift))
+            GiftsTier1.filter(
+              (gift) =>
+                !p.giftsGiven.includes(gift) &&
+                (gift !== Item.EMERA ||
+                  this.state.stageLevel > STAGE_ATLAS_UNLOCKED)
+            )
           ),
           pickRandomIn(
-            GiftsTier2.filter((gift) => !p.giftsGiven.includes(gift))
+            GiftsTier2.filter(
+              (gift) =>
+                !p.giftsGiven.includes(gift) &&
+                (gift !== Item.GOLDEN_EMERA ||
+                  this.state.stageLevel > STAGE_ATLAS_UNLOCKED)
+            )
           ),
           pickRandomIn(
-            GiftsTier3.filter((gift) => !p.giftsGiven.includes(gift))
+            GiftsTier3.filter(
+              (gift) =>
+                !p.giftsGiven.includes(gift) &&
+                (gift !== Item.DELUXE_BOX ||
+                  this.state.stageLevel > STAGE_ATLAS_UNLOCKED)
+            )
           )
         ]
 
@@ -1620,7 +1674,7 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
       })
     }
 
-    const commands = new Array<Command>()
+    const commands: Command[] = []
 
     this.state.players.forEach((p) => this.updatePlayerBetweenStages(p))
 
@@ -1630,7 +1684,6 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
     const pveStage = PVEStages[this.state.stageLevel]
     if (pveStage) {
       this.state.shinyEncounter =
-        this.state.townEncounter === TownEncounters.CELEBI ||
         (this.state.specialGameRule === SpecialGameRule.SHINY_HUNTER &&
           pveStage.shinyChance !== undefined) ||
         chance(pveStage.shinyChance ?? 0)
@@ -1640,6 +1693,7 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
   }
 
   updatePlayerBetweenStages(player: Player) {
+    player.lifeByStage[this.room.state.stageLevel] = player.life
     const board = schemaValues(player.board)
 
     // Encounter effects
@@ -1647,62 +1701,12 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
       player.items.includes(Item.TREASURE_BOX) &&
       player.life <= TREASURE_BOX_LIFE_THRESHOLD
     ) {
-      removeInArray(player.items, Item.TREASURE_BOX)
-
-      let rewards: Item[] = []
-      let rewardsIcons: Item[] | undefined = undefined
-      switch (this.state.treasureBoxRewardGiven) {
-        case "sweets":
-          rewardsIcons = [Item.SWEETS]
-          rewards = pickNRandomIn(Sweets, 5)
-          break
-        case "itemComponents":
-          rewards = pickNRandomIn(ItemComponents, 4)
-          break
-        case "componentsAndTickets":
-          rewards = [
-            ...pickNRandomIn(ItemComponents, 2),
-            Item.RECYCLE_TICKET,
-            Item.EXCHANGE_TICKET
-          ]
-          break
-        case "craftableItems":
-          rewards = pickNRandomIn(CraftableNoStonesOrScarves, 2)
-          break
-        case "mushrooms":
-          rewardsIcons = [Item.MUSHROOMS]
-          rewards = [Item.TINY_MUSHROOM, Item.BIG_MUSHROOM, Item.BALM_MUSHROOM]
-          break
-        case "goldBow":
-          rewards = [Item.GOLD_BOW]
-          break
-        case "gold":
-        default:
-          rewards = [Item.BIG_NUGGET]
-          break
-      }
-
-      player.spawnWanderingPokemon({
-        pkm: Pkm.XATU,
-        shiny: false,
-        type: WandererType.DIALOG,
-        behavior: WandererBehavior.SPECTATE,
-        data: (rewardsIcons ?? rewards).join(";"),
-        delay: 3000
-      })
-
-      setTimeout(() => {
-        if (rewards[0] === Item.BIG_NUGGET) {
-          const moneyGained = 10
-          player.addMoney(moneyGained, true, null)
-          const client = this.room.clients.find(
-            (cli) => cli.auth.uid === player.id
-          )
-          client?.send(Transfer.PLAYER_INCOME, moneyGained)
-        } else {
-          player.items.push(...rewards)
-        }
-      }, 10000)
+      removeFromArray(player.items, Item.TREASURE_BOX)
+      openTreasureChest(
+        player,
+        this.room,
+        this.room.state.treasureBoxRewardGiven
+      )
     }
 
     const rottingItems: Map<Item, Item> = new Map([
@@ -1741,11 +1745,11 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
 
     if (
       player.pokemonsTrainingInDojo.some(
-        (p) => p.returnStage === this.state.stageLevel
+        (p) => p.returnStage <= this.state.stageLevel
       )
     ) {
       const returningPokemons = player.pokemonsTrainingInDojo.filter(
-        (p) => p.returnStage === this.state.stageLevel
+        (p) => p.returnStage <= this.state.stageLevel
       )
       returningPokemons.forEach((p) => {
         const substitute = schemaValues(player.board).find(
@@ -1766,7 +1770,7 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
         /* Set schemas needs to be reset to fix reactivity issues ; bug on Colyseus Schema ? */
         p.pokemon.types = new SetSchema<Synergy>(schemaValues(p.pokemon.types))
         p.pokemon.items = new SetSchema<Item>()
-        p.pokemon.addItems(schemaValues(substitute.items), player)
+        equipItems(p.pokemon, schemaValues(substitute.items), player)
         substitute.items.clear()
         this.room.checkEvolutionsAfterPokemonAcquired(player.id)
         player.pokemonsTrainingInDojo.splice(
@@ -1804,11 +1808,16 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
       )
 
       // Condition based evolutions on stage start
-      if (
-        pokemon.evolutionRule.type === EvolutionRuleType.STATE ||
-        pokemon.evolutionRule.type === EvolutionRuleType.STACK
-      ) {
-        EvolutionManager.tryEvolve(pokemon, player, this.state)
+      if (pokemon.evolutionRule.type === EvolutionType.STACK) {
+        EvolutionManager.tryEvolve(pokemon, player, {
+          type: EvolutionType.STACK
+        })
+      }
+      if (pokemon.evolutionRule.type === EvolutionType.STATE) {
+        EvolutionManager.tryEvolve(pokemon, player, {
+          type: EvolutionType.STATE,
+          state: this.state
+        })
       }
     })
 
@@ -1839,7 +1848,7 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
           if (pokemon) {
             const coordinates = getFirstAvailablePositionOnBoard(
               player.board,
-              pokemon.types.has(Synergy.DARK) && pokemon.range === 1
+              pokemon.hasSynergy(Synergy.DARK) && pokemon.range === 1
                 ? 3
                 : pokemon.range
             )
@@ -1885,12 +1894,19 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
         .forEach((choice) => {
           const randomPick = randomBetween(
             0,
-            choice.pokemons
+            choice.pokemons.length > 0
               ? choice.pokemons.length - 1
               : choice.items.length - 1
           )
-          this.room.pickChoice(player.id, choice.id, randomPick, true)
+          this.room.pickChoice(player.id, choice.id, randomPick)
         })
+
+      player.board.forEach((pokemon) => {
+        if (pokemon.cook) {
+          pokemon.cook.cookingProcess?.clear()
+          delete pokemon.cook
+        }
+      })
     })
   }
 
@@ -1927,9 +1943,18 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
 
     if (!isGameFinished) {
       this.state.stageLevel += 1
-      this.room.setMetadata({ stageLevel: this.state.stageLevel })
+      this.room.setMetadata({
+        ...this.room.metadata,
+        stageLevel: this.state.stageLevel
+      })
       this.computeIncome(isPVE, this.state.specialGameRule)
       this.state.players.forEach((player: Player) => {
+        // catchables were drawn from the pool when they spawned
+        player.wanderers.forEach((wanderer) => {
+          if (wanderer.type === WandererType.CATCHABLE) {
+            this.state.shop.releasePokemon(wanderer.pkm, player, this.state)
+          }
+        })
         player.wanderers.clear()
         if (player.alive) {
           // Fake bots XP bar
@@ -1957,18 +1982,44 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
             }
           }
 
+          if (this.state.stageLevel > STAGE_ATLAS_UNLOCKED && !isPVE) {
+            if (
+              !(
+                this.state.townEncounter === TownEncounters.DUSKNOIR &&
+                this.state.stageLevel <= 24
+              )
+            ) {
+              player.atlasManager.emera += 1
+            }
+          }
+          if (
+            player.atlasManager.unlockedNodes.has("grovyle") &&
+            player.atlasManager.grovyleRewardStage === this.state.stageLevel
+          ) {
+            player.atlasManager.emera += 2
+          }
+
           this.spawnBabyEggs(player, isPVE)
 
           // Update Pokémon that have special effects between stages
           player.board.forEach((pokemon, key) => {
-            if (pokemon.evolutionRule?.type === EvolutionRuleType.HATCH) {
+            if (pokemon.evolutionRule?.type === EvolutionType.HATCH) {
               EvolutionManager.updateHatch(pokemon, player)
             }
 
             if (pokemon.action === PokemonActionState.TRAINING) {
-              pokemon.addAttack(4)
-              pokemon.addMaxHP(Math.ceil(0.1 * getPokemonData(pokemon.name).hp))
+              const { trainingAttack, trainingMaxHpPercent } =
+                EffectConfigs.COACHING
+              pokemon.addAttack(trainingAttack)
+              pokemon.addMaxHP(
+                Math.ceil(
+                  (trainingMaxHpPercent / 100) * getPokemonData(pokemon.name).hp
+                )
+              )
               pokemon.action = PokemonActionState.IDLE
+              if (pokemon.atk >= pokemon.baseAtk + 40) {
+                player.titles.add(Title.BODYBUILDER)
+              }
             }
           })
 
@@ -1993,9 +2044,10 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
         }
       })
       // Update Bots after unown deletion so unown in bot boards are not deleted
-      this.state.botManager.updateBots()
+      this.state.botManager.updateBots(this.room)
     }
   }
+
   applyDoubleUpRoundDamage() {
     this.state.simulations.forEach((sim) => {
       if (sim.isGhostBattle) return
@@ -2006,12 +2058,14 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
       if (!loserIsBlue && !loserIsRed) return // draw
 
       const losingPlayer = loserIsBlue ? sim.bluePlayer : sim.redPlayer
+      const winningPlayer = loserIsBlue ? sim.redPlayer : sim.bluePlayer
       const winningTeam = loserIsBlue ? sim.redTeam : sim.blueTeam
-      if (!losingPlayer || !losingPlayer.alive) return
+      if (!losingPlayer?.alive) return
 
       const damage = this.room.computeRoundDamage(
         winningTeam,
-        this.state.stageLevel
+        this.state.stageLevel,
+        winningPlayer
       )
       losingPlayer.life -= damage
       if (damage > 0) {
@@ -2042,6 +2096,9 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
     this.room.miniGame.stop(this.room.state)
     this.state.players.forEach((player: Player) => {
       player.wanderers.clear()
+      if (this.state.stageLevel === STAGE_ATLAS_UNLOCKED) {
+        player.atlasManager.emera += 1 // only for the stage 20, gives the first emera when town phase ends and not fighting phase
+      }
     })
   }
 
@@ -2073,7 +2130,7 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
         itemsToSell.forEach((item) => {
           player.money += ItemSellPricesAtTown[item] ?? 0
           totalMoneyGained += ItemSellPricesAtTown[item] ?? 0
-          removeInArray<Item>(player.items, item)
+          removeFromArray<Item>(player.items, item)
         })
         if (totalMoneyGained > 0) {
           const client = this.room.clients.find(
@@ -2128,7 +2185,8 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
           const pveBoard = PokemonFactory.makePveBoard(
             pveStage,
             this.state.shinyEncounter,
-            this.state.townEncounter
+            this.state.townEncounter === TownEncounters.MAROWAK ||
+              player.atlasManager.unlockedNodes.has("marowak")
           )
           const weather = getWeather(player, null, pveBoard)
           const simulation = new Simulation(
@@ -2294,7 +2352,7 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
               }
             }
           } else if (this.state.stageLevel > this.state.outlawStage) {
-            removeInArray(player.items, Item.WANTED_NOTICE)
+            removeFromArray(player.items, Item.WANTED_NOTICE)
           }
         }
 
@@ -2329,26 +2387,22 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
       player.effects.has(EffectEnum.GOLDEN_EGGS)
     const hasLostLastBattle =
       player.history.at(-1)?.result === BattleResult.DEFEAT
-    const eggsOnBench = schemaValues(player.board).filter(
-      (p) => p.name === Pkm.EGG
-    )
-    const nbOfGoldenEggsOnBench = eggsOnBench.filter((p) => p.shiny).length
     let nbEggsFound = 0
     let goldenEggFound = false
 
     if (hasLostLastBattle && hasBabyActive) {
-      const EGG_CHANCE = 0.1
-      const GOLDEN_EGG_CHANCE = 0.05
+      const EGG_CHANCE = EffectConfigs.HATCHER.eggChance.value / 100
+      const GOLDEN_EGG_CHANCE =
+        EffectConfigs.GOLDEN_EGGS.goldenEggChance.value / 100
       const playerEggChanceStacked = player.eggChance
       const playerGoldenEggChanceStacked = player.goldenEggChance
       const babies = schemaValues(player.board).filter(
-        (p) => !isOnBench(p) && p.types.has(Synergy.BABY)
+        (p) => !isOnBench(p) && p.hasSynergy(Synergy.BABY)
       )
 
       for (const baby of babies) {
         if (
           player.effects.has(EffectEnum.GOLDEN_EGGS) &&
-          nbOfGoldenEggsOnBench === 0 &&
           chance(GOLDEN_EGG_CHANCE, baby)
         ) {
           nbEggsFound++
@@ -2358,15 +2412,13 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
         }
         if (player.effects.has(EffectEnum.GOLDEN_EGGS) && !goldenEggFound) {
           player.goldenEggChance += max(0.1)(
-            Math.pow(GOLDEN_EGG_CHANCE, 1 - baby.luck / 200)
+            GOLDEN_EGG_CHANCE ** (1 - baby.luck / 200)
           )
         } else if (
           player.effects.has(EffectEnum.HATCHER) &&
           nbEggsFound === 0
         ) {
-          player.eggChance += max(0.2)(
-            Math.pow(EGG_CHANCE, 1 - baby.luck / 100)
-          )
+          player.eggChance += max(0.2)(EGG_CHANCE ** (1 - baby.luck / 100))
         }
       }
 
@@ -2382,7 +2434,6 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
       if (
         goldenEggFound === false &&
         player.effects.has(EffectEnum.GOLDEN_EGGS) &&
-        nbOfGoldenEggsOnBench === 0 &&
         chance(playerGoldenEggChanceStacked)
       ) {
         goldenEggFound = true
@@ -2402,8 +2453,7 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
 
     for (let i = 0; i < nbEggsFound; i++) {
       if (getFreeSpaceOnBench(player.board) === 0) continue
-      const isGoldenEgg =
-        goldenEggFound && i === 0 && nbOfGoldenEggsOnBench === 0
+      const isGoldenEgg = goldenEggFound && i === 0
       giveRandomEgg(player, isGoldenEgg)
       if (player.effects.has(EffectEnum.HATCHER)) {
         player.eggChance = 0 // getting an egg resets the stacked egg chance
@@ -2430,8 +2480,9 @@ export class OnOverwriteBoardCommand extends Command<GameRoom> {
       const pokemon = PokemonFactory.createPokemonFromName(p.name, p)
       pokemon.positionX = p.x
       pokemon.positionY = p.y
-      pokemon.addItems(p.items, player)
+      equipItems(pokemon, p.items, player)
       player.board.set(pokemon.id, pokemon)
+      pokemon.onAcquired(player)
     })
     player.updateSynergies()
     player.boardSize = this.room.getTeamSize(player.board)
@@ -2478,9 +2529,16 @@ export function onPokemonChangePosition({
       )
     })
     player.items.push(...itemsToRemove)
-    pokemon.removeItems(itemsToRemove, player)
+    unequipItems(pokemon, itemsToRemove, player)
 
-    if (pokemon.tm && TMPerAbility.has(pokemon.tm)) {
+    if (
+      pokemon.items.has(Item.Z_RING) &&
+      pokemon.tm === Ability.KNOWLEDGE_IS_POWER
+    ) {
+      pokemon.skill = Ability.KNOWLEDGE_IS_POWER
+    }
+
+    if (pokemon.tm !== Ability.DEFAULT && TMPerAbility.has(pokemon.tm)) {
       player.items.push(TMPerAbility.get(pokemon.tm)!)
       pokemon.tm = Ability.DEFAULT
       pokemon.skill = pokemon.baseSkill
@@ -2491,9 +2549,7 @@ export function onPokemonChangePosition({
   if (pokemon.passive !== Passive.NONE) {
     const hasLight = player.synergies.hasSynergyActive(Synergy.LIGHT)
     const inSpotlight =
-      hasLight &&
-      ((newX === player.lightX && newY === player.lightY) ||
-        pokemon.items.has(Item.SHINY_STONE))
+      hasLight && newX === player.lightX && newY === player.lightY
 
     PassiveEffects[pokemon.passive]?.forEach((effect) => {
       if (effect instanceof OnChangePositionEffect) {
@@ -2523,7 +2579,10 @@ export function onPokemonChangePosition({
     // can't be done as an OnChangePositionEffect because of circular dependency with evolution manager, so we do it here manually
     for (const pokemon of player.board.values()) {
       if (pokemon.name === Pkm.MANTYKE) {
-        EvolutionManager.tryEvolve(pokemon, player, player.board)
+        EvolutionManager.tryEvolve(pokemon, player, {
+          type: EvolutionType.PLACEMENT,
+          board: player.board
+        })
       }
     }
   }

@@ -8,7 +8,7 @@ import {
   type SynergyTier,
   SynergyTiers
 } from "../../../../../config/game/synergies"
-import { getWildChance } from "../../../../../models/colyseus-models/synergies"
+import { getWildChance } from "../../../../../core/synergies"
 import { getPokemonData } from "../../../../../models/precomputed/precomputed-pokemon-data"
 import { PRECOMPUTED_POKEMONS_PER_TYPE_AND_CATEGORY } from "../../../../../models/precomputed/precomputed-types-and-categories"
 import type { IPlayer } from "../../../../../types"
@@ -24,6 +24,7 @@ import { isOnBench } from "../../../../../utils/board"
 import { roundToNDigits } from "../../../../../utils/number"
 import { schemaValues } from "../../../../../utils/schemas"
 import { selectSpectatedPlayer, useAppSelector } from "../../../hooks"
+import { getDescriptionConfig } from "../../utils/description-config"
 import { addIconsToDescription } from "../../utils/descriptions"
 import { cc } from "../../utils/jsx"
 import { getCachedPortrait } from "../game/game-pokemon-portrait"
@@ -77,13 +78,13 @@ export default function SynergyDetailComponent(props: {
     )
   ).map((p) => getPokemonData(p as Pkm))
 
-  const uniques = keepFirstOfFamily(
-    PRECOMPUTED_POKEMONS_PER_TYPE_AND_CATEGORY[props.type].uniquePokemons
-  ).map((p) => getPokemonData(p as Pkm))
+  const uniques = PRECOMPUTED_POKEMONS_PER_TYPE_AND_CATEGORY[
+    props.type
+  ].uniquePokemons.map((p) => getPokemonData(p as Pkm))
 
-  const legendaries = keepFirstOfFamily(
-    PRECOMPUTED_POKEMONS_PER_TYPE_AND_CATEGORY[props.type].legendaryPokemons
-  ).map((p) => getPokemonData(p as Pkm))
+  const legendaries = PRECOMPUTED_POKEMONS_PER_TYPE_AND_CATEGORY[
+    props.type
+  ].legendaryPokemons.map((p) => getPokemonData(p as Pkm))
 
   const specials = keepFirstOfFamily(
     PRECOMPUTED_POKEMONS_PER_TYPE_AND_CATEGORY[props.type].specialPokemons
@@ -115,7 +116,9 @@ export default function SynergyDetailComponent(props: {
         const totalDragonStars = schemaValues(spectatedPlayer.board).reduce(
           (acc, pokemon) =>
             acc +
-            (pokemon.types.has(Synergy.DRAGON) && !isOnBench(pokemon)
+            ((pokemon.types.has(Synergy.DRAGON) ||
+              pokemon.types.has(Synergy.STELLAR)) &&
+            !isOnBench(pokemon)
               ? pokemon.stars
               : 0),
           0
@@ -156,7 +159,8 @@ export default function SynergyDetailComponent(props: {
       </div>
       <p style={{ whiteSpace: "pre-wrap" }}>
         {addIconsToDescription(
-          t(`synergy_description.${props.type}`, { additionalInfo })
+          t(`synergy_description.${props.type}`, { additionalInfo }),
+          { config: getDescriptionConfig(`synergy_description.${props.type}`) }
         )}
       </p>
 
@@ -228,8 +232,8 @@ function PokemonPortraitList(props: {
     props.player == null
       ? []
       : schemaValues(props.player.board)
-          .filter((x) => x.types.has(props.type))
-          .map((x) => PkmFamily[x.name])
+          .filter((p) => p.types.has(props.type))
+          .map((p) => PkmFamily[p.name])
   )
 
   return (

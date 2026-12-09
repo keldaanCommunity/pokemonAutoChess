@@ -2,14 +2,15 @@ import { t } from "i18next"
 import type React from "react"
 import { Tab, TabList, TabPanel, Tabs } from "react-tabs"
 import { Dishes, type PkmWithCustom } from "../../../../../types"
-import { Gifts } from "../../../../../types/enum/GiftShop"
 import {
+  AtlasItems,
   Berries,
   CraftableItems,
+  DubiousGadgets,
+  Gifts,
   Item,
-  ItemComponents,
+  ItemComponentsSingleFossil,
   MemoryDiscs,
-  ShinyItems,
   TMs,
   Tools,
   UnholdableItems,
@@ -39,7 +40,11 @@ export default function ItemPicker(props: {
     items: readonly (Item | TierListSymbol)[]
     hidden?: boolean
   }[] = [
-    { label: t("components"), key: "components", items: ItemComponents },
+    {
+      label: t("components"),
+      key: "components",
+      items: ItemComponentsSingleFossil
+    },
     { label: t("craftable_items"), key: "craftable", items: CraftableItems },
     {
       label: t("food"),
@@ -47,11 +52,11 @@ export default function ItemPicker(props: {
       items: [Item.CHEF_HAT, ...Berries, ...Dishes]
     },
 
-    { label: t("tools"), key: "tools", items: Tools },
+    { label: t("tools"), key: "tools", items: [...Tools, ...DubiousGadgets] },
     {
-      label: t("shiny_items"),
-      key: "shiny_items",
-      items: ShinyItems
+      label: t("atlas_items"),
+      key: "atlas_items",
+      items: AtlasItems
     },
     {
       label: t("tm_short"),
@@ -74,6 +79,7 @@ export default function ItemPicker(props: {
       label: t("special_items"),
       key: "special_items",
       items: [
+        Item.TRASH,
         Item.RUSTED_SWORD,
         Item.TEAL_MASK,
         Item.WELLSPRING_MASK,

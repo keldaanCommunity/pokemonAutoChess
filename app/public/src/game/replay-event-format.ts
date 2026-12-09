@@ -1,12 +1,16 @@
 // render-time localization of event-log row content. the index + combat scan emit structured descriptors
 // ({ type, a, key }) of raw game-data values (enum names) + numbers, localized here. word order + plurals live in
 // the replay.eventlog.row.* templates; game-data nouns route through the game's own locale keys, so a bump needs no new strings for them
-import type { TFunction } from "i18next"
+import { exists, type TFunction } from "i18next"
+import { AtlasTree } from "../../../config/game/atlas"
 import { Transfer } from "../../../types"
+import type { TAtlasTree } from "../../../types/atlas"
+import { EnvironmentalEffects } from "../../../types/enum/Effect"
 import { AttackType, HealType, Stat } from "../../../types/enum/Game"
 import { PkmByIndex } from "../../../types/enum/Pokemon"
 import { Status } from "../../../types/enum/Status"
 import { getRankLabel } from "../../../types/strings/Strings"
+import { isIn } from "../../../utils/array"
 import { statusName } from "./replay-combat-scan"
 
 // SCREAMING_SNAKE enum value to Title Case (ICE_SPINNER becomes "Ice Spinner"); derived so it survives a bump
@@ -33,8 +37,13 @@ const typedT = (t: TFunction): TD => t as unknown as TD
 
 export const pkmName = (t: TFunction, v: string): string =>
   typedT(t)(`pkm.${v}`)
+// effect-only casts (GREEN_ORB, GROUND_GROW) have no ability string, and some are items
 const abilityName = (t: TFunction, v: string): string =>
-  typedT(t)(`ability.${v}`)
+  exists(`ability.${v}`)
+    ? typedT(t)(`ability.${v}`)
+    : exists(`item.${v}`)
+      ? typedT(t)(`item.${v}`)
+      : prettyName(v)
 export const itemName = (t: TFunction, v: string): string =>
   typedT(t)(`item.${v}`)
 export const mapName = (t: TFunction, v: string): string =>
@@ -53,14 +62,14 @@ const damageType = (t: TFunction, n: number | undefined): string =>
   typedT(t)(`damage.${AttackType[n ?? AttackType.PHYSICAL] ?? "PHYSICAL"}`)
 
 // camelCase status field to the game's Status enum value (also its status.* label key); typed to Status so a renamed
-// member fails tsc. names diverge from fields (armorReduction is ARMOR_BREAK, poisonStacks is POISONNED, enraged is
+// member fails tsc. names diverge from fields (armorReduction is ARMOR_BREAK, poisonStacks is POISONED, enraged is
 // RAGE). the other ~11 fields have no status.* label key (some, like spikeArmor/magicBounce/reflect, have a Status
 // member but no label string) and fall back to statusName()
 const STATUS_LOCALE_KEY: Record<string, Status> = {
   burn: Status.BURN,
   silence: Status.SILENCE,
   fatigue: Status.FATIGUE,
-  poisonStacks: Status.POISONNED,
+  poisonStacks: Status.POISONED,
   freeze: Status.FREEZE,
   protect: Status.PROTECT,
   sleep: Status.SLEEP,
@@ -73,7 +82,7 @@ const STATUS_LOCALE_KEY: Record<string, Status> = {
   locked: Status.LOCKED,
   blinded: Status.BLINDED,
   armorReduction: Status.ARMOR_BREAK,
-  runeProtect: Status.SAFEGUARD,
+  safeguard: Status.SAFEGUARD,
   charm: Status.CHARM,
   flinch: Status.FLINCH,
   electricField: Status.ELECTRIC_FIELD,
@@ -179,9 +188,6 @@ function formatReplayEventRow(
     }
     case "region":
       return t(`${ROW_KEY}.region`, { region: mapName(t, String(a.map)) })
-    // a Normal-synergy scarf grant reads like any bench pickup, so reuse the shared "Got {{item}}" copy
-    case "scarf":
-      return t(`${ROW_KEY}.got_item`, { item: itemName(t, String(a.item)) })
     case "hatch":
       return t(`${ROW_KEY}.hatch`, { pkm: pkmName(t, String(a.pkm)) })
     case "evolve":
@@ -238,6 +244,13 @@ function formatReplayEventRow(
       const c0 = itemName(t, String(a.c0))
       const c1 = itemName(t, String(a.c1))
       const result = itemName(t, String(a.result))
+      if (a.pop)
+        return t(`${ROW_KEY}.craft_pop`, {
+          c0,
+          c1,
+          result,
+          unit: pkmName(t, String(a.unit))
+        })
       return a.unit != null
         ? t(`${ROW_KEY}.craft_on`, {
             c0,
@@ -287,10 +300,48 @@ function formatReplayEventRow(
       const alts = options
         .filter((_, i) => i !== idx)
         .map((o) => pickOption(t, o))
+      if (a.zmove) {
+        const unit = pkmName(t, String(a.unit))
+        return alts.length
+          ? t(`${ROW_KEY}.pick_zmove_over`, {
+              chosen,
+              unit,
+              alternatives: alts.join(", ")
+            })
+          : t(`${ROW_KEY}.pick_zmove`, { chosen, unit })
+      }
       return alts.length
         ? t(`${ROW_KEY}.pick_over`, { chosen, alternatives: alts.join(", ") })
         : t(`${ROW_KEY}.pick`, { chosen })
     }
+    case "atlas": {
+      const node = (AtlasTree.nodes as TAtlasTree["nodes"])[String(a.node)]
+      if (node?.type === "condition")
+        return t(`${ROW_KEY}.atlas_condition`, {
+          condition: prettyName(node.condition)
+        })
+      if (node?.type === "buff")
+        return t(`${ROW_KEY}.atlas_buff`, { color: prettyName(node.buff) })
+      // named as the atlas panel titles these nodes
+      const legendary = (a.legendary as string[] | undefined) ?? []
+      const name =
+        node?.type === "encounter"
+          ? pkmName(t, node.encounter)
+          : node?.type === "item"
+            ? itemName(t, node.item)
+            : node?.type === "keystone"
+              ? typedT(t)(`atlas.keystone.${node.emera}`)
+              : node?.type === "legendary"
+                ? legendary.length
+                  ? legendary.map((p) => pkmName(t, p)).join(" + ")
+                  : t("atlas.keystone.legendary")
+                : prettyName(String(a.node))
+      return a.spinda
+        ? t(`${ROW_KEY}.atlas_spinda`, { node: name })
+        : t(`${ROW_KEY}.atlas_node`, { node: name })
+    }
+    case "emera":
+      return t(`${ROW_KEY}.emera`, { count: Number(a.count) })
     case "town":
       return t(`${ROW_KEY}.town`, { npc: prettyName(String(a.npc)) })
     case "rule":
@@ -374,7 +425,11 @@ export function formatMessageRow(
           x?: number
           y?: number
         }
-        const src = o?.index ? pkmName(t, PkmByIndex[o.index]) : "?"
+        const src = isIn(EnvironmentalEffects, o.index)
+          ? t(`effect.${o.index}`)
+          : o?.index
+            ? pkmName(t, PkmByIndex[o.index])
+            : "?"
         const target = info?.target
           ? pkmName(t, info.target)
           : `(${o?.x},${o?.y})`
@@ -393,7 +448,11 @@ export function formatMessageRow(
           x?: number
           y?: number
         }
-        const src = o?.index ? pkmName(t, PkmByIndex[o.index]) : "?"
+        const src = isIn(EnvironmentalEffects, o.index)
+          ? t(`effect.${o.index}`)
+          : o?.index
+            ? pkmName(t, PkmByIndex[o.index])
+            : "?"
         const target = info?.target
           ? pkmName(t, info.target)
           : `(${o?.x},${o?.y})`
@@ -474,10 +533,15 @@ export function formatMessageRow(
         return t(`${ROW_KEY}.dig`, { where, found })
       }
       case Transfer.NPC_DIALOG: {
-        const o = p as { npc?: string; dialog?: string }
+        const o = p as { npc?: string; dialog?: string; price?: number }
         return t(`${ROW_KEY}.npc_dialog`, {
           npc: prettyName(String(o?.npc)),
-          dialog: o?.dialog ?? ""
+          dialog: o?.dialog
+            ? typedT(t)(`npc_dialog.${o.dialog}`, {
+                price: o.price,
+                defaultValue: prettyName(o.dialog)
+              })
+            : ""
         }).trim()
       }
       case Transfer.SHOW_EMOTE:

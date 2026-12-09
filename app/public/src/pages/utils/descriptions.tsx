@@ -1,5 +1,8 @@
 import { t } from "i18next"
-import React, { type ReactElement } from "react"
+import React, { type ReactNode } from "react"
+import { getWeatherConfig } from "../../../../config/game/weathers"
+import type { EffectConfig } from "../../../../types/EffectConfig"
+import { BoardEffects } from "../../../../types/enum/Effect"
 import { Damage, Stat } from "../../../../types/enum/Game"
 import { Item } from "../../../../types/enum/Item"
 import {
@@ -9,16 +12,20 @@ import {
 } from "../../../../types/enum/Status"
 import { Synergy } from "../../../../types/enum/Synergy"
 import { Weather } from "../../../../types/enum/Weather"
-import { TechnicalTerms } from "../../../../types/strings/TechnicalTerm"
+import {
+  TechnicalTerms,
+  TechnicalTermsWithoutIcons
+} from "../../../../types/strings/TechnicalTerm"
 import { isIn } from "../../../../utils/array"
 import { max, roundToNDigits } from "../../../../utils/number"
 import { keys } from "../../../../utils/object"
 import SynergyIcon from "../component/icons/synergy-icon"
+import { getDescriptionConfig, placeholderRegExp } from "./description-config"
 import { cc } from "./jsx"
 
 const DamageTypes = keys(Damage)
 const Stats = keys(Stat)
-const Weathers = keys(Weather)
+const Weathers = Object.values(Weather)
 const Synergies = keys(Synergy)
 const Items = keys(Item)
 
@@ -27,64 +34,99 @@ export const iconRegExp = new RegExp(
     ...DamageTypes,
     ...Stats,
     ...DocumentedStatuses,
+    ...BoardEffects,
     ...Weathers,
     ...Synergies,
     ...Items,
     ...TechnicalTerms,
     "GOLD",
     "STAR",
-    "XP"
+    "XP",
+    "EMERA"
   ].join("|")}|\\[[^\\]]+\\])(?=\\W|$)`,
   "g"
 )
 
+const descriptionPattern = `${placeholderRegExp.source}|${iconRegExp.source}`
+const descriptionRegExp = new RegExp(descriptionPattern, "g")
+
 export function addIconsToDescription(
   description: string,
   params?: {
-    ap: number
-    luck: number
-    stars: number
+    ap?: number
+    luck?: number
+    stars?: number
     stages?: number
     showAbilityTiers?: boolean
+    config?: EffectConfig
   }
 ) {
-  const matchIcon = description.match(iconRegExp)
+  const pattern = params?.config ? descriptionRegExp : iconRegExp
+  const matchIcon = description.match(pattern)
   if (matchIcon === null) return description
-  const descriptionParts = description.split(iconRegExp)
+  const descriptionParts = description.split(pattern)
+  const capitalize = (str) => str[0].toUpperCase() + str.substring(1)
   return descriptionParts.map((part, i) => {
     const token = matchIcon![i - 1]
-    let icon: ReactElement | null = null
+    let replacement: ReactNode = null
     const isAtStartOfSentence =
-      i === 0 || descriptionParts[i - 1].trim().endsWith(".")
-    const capitalize = (s: string) =>
-      isAtStartOfSentence ? s.charAt(0).toUpperCase() + s.slice(1) : s
+      i === 0 ||
+      descriptionParts[i - 1].trim().endsWith(".") ||
+      descriptionParts[i - 1].length === 0
 
     if (token) {
-      if (token === "GOLD") {
-        icon = (
+      if (token.startsWith("{{")) {
+        const key = token.slice(2, -2).trim()
+        const config = params?.config
+        const value =
+          config && Object.hasOwn(config, key) ? config[key] : undefined
+        if (typeof value === "number") {
+          replacement = value
+        } else if (value) {
+          const values: (number | string)[] = value.valuePerTier
+            ? [...value.valuePerTier]
+            : [value.value]
+          if (value.apScaling !== undefined)
+            values.push(`SP=${value.apScaling}`)
+          else if (value.luckScaling) values.push("LK")
+          if (value.nbDecimals !== undefined)
+            values.push(`ND=${value.nbDecimals}`)
+          replacement = addIconsToDescription(`[${values.join(",")}]`, params)
+        } else {
+          replacement = token
+        }
+      } else if (token === "GOLD") {
+        replacement = (
           <img
             className="description-icon icon-money"
             src="/assets/icons/money.svg"
-            alt="$"
+            alt="💲"
           />
         )
       } else if (token === "STAR") {
-        icon = (
+        replacement = (
           <img
             className="description-icon icon-star"
             src="/assets/ui/star.svg"
             alt="⭐"
           />
         )
+      } else if (token === "EMERA") {
+        replacement = (
+          <span className="description-icon icon-emera">
+            <img src="/assets/atlas/BLANK_EMERA.png" alt="💎" />
+            <span className="item-label">{t(`atlas.emera`)}</span>
+          </span>
+        )
       } else if (token === "XP") {
-        icon = (
+        replacement = (
           <span className="description-icon stat">
             <img src={`assets/icons/${token}.png`} />
             <span className="stat-label">{t(`stat.${token}`)}</span>
           </span>
         )
       } else if (isIn(DamageTypes, token)) {
-        icon = (
+        replacement = (
           <span
             className={
               token === Damage.PHYSICAL
@@ -98,17 +140,18 @@ export function addIconsToDescription(
           </span>
         )
       } else if (isIn(Stats, token)) {
-        icon = (
+        replacement = (
           <span className="description-icon stat">
             <img src={`assets/icons/${token}.png`} />
             <span className="stat-label">{t(`stat.${token}`)}</span>
           </span>
         )
       } else if (isIn(DocumentedStatuses, token)) {
-        icon = (
+        const path = `status_description.${token}` as const
+        replacement = (
           <span
             className="description-icon status"
-            title={t(`status_description.${token}`)}
+            title={t(path, getDescriptionConfig(path))}
           >
             <img src={`assets/icons/${token}.svg`} />
             <span
@@ -120,42 +163,56 @@ export function addIconsToDescription(
             </span>
           </span>
         )
+      } else if (isIn(BoardEffects, token)) {
+        const path = `effect_description.${token}` as const
+        const title = t(path, getDescriptionConfig(path))
+        replacement = (
+          <span className="description-icon board-effect" title={title}>
+            <img src={`assets/icons/effects/${token}.svg`} />
+            <span className="board-effect-label">{t(`effect.${token}`)}</span>
+          </span>
+        )
       } else if (isIn(Weathers, token)) {
-        icon = (
+        replacement = (
           <span
             className="description-icon weather"
-            title={t(`weather_description.${token}`)}
+            title={t(`weather_description.${token}`, getWeatherConfig(token))}
           >
             <img src={`assets/icons/weather/${token.toLowerCase()}.svg`} />
             <span className="weather-label">{t(`weather.${token}`)}</span>
           </span>
         )
       } else if (isIn(Items, token)) {
-        icon = (
+        const path = `item_description.${token}` as const
+        replacement = (
           <span
             className="description-icon item"
-            title={t(`item_description.${token}`)}
+            title={t(path, getDescriptionConfig(path))}
           >
             <img src={`assets/item/${token}.png`} />
             <span className="item-label">{t(`item.${token}`)}</span>
           </span>
         )
       } else if (isIn(Synergies, token)) {
-        icon = (
+        replacement = (
           <span className="description-icon synergy">
             <SynergyIcon type={token as Synergy} size="1.5em" />
             <span className="synergy-label">{t(`synergy.${token}`)}</span>
           </span>
         )
       } else if (isIn(TechnicalTerms, token)) {
-        icon = (
+        replacement = (
           <span
             className="description-icon technical-term"
             title={t(`technical_terms_definitions.${token}`)}
           >
-            <img src={`assets/ui/${token.toLowerCase()}.svg`} />
+            {TechnicalTermsWithoutIcons.includes(token) ? null : (
+              <img src={`assets/ui/${token.toLowerCase()}.svg`} />
+            )}
             <i className="technical-term-label">
-              {capitalize(t(`technical_terms.${token}`))}
+              {isAtStartOfSentence
+                ? capitalize(t(`technical_terms.${token}`))
+                : t(`technical_terms.${token}`)}
             </i>
           </span>
         )
@@ -178,11 +235,11 @@ export function addIconsToDescription(
         const tier = params?.stars
         const maxTier = params?.stages ? params.stages + 1 : 5
         const tierValues =
-          params?.stars && !params?.showAbilityTiers
+          params?.stars && !params?.showAbilityTiers && array.length > 1
             ? [array[params.stars - 1]] // only show relevant tier
             : array.slice(0, maxTier) // show tier scaling
 
-        icon = (
+        replacement = (
           <span
             className={cc("description-icon", {
               "scales-ap": scaleType === "AP",
@@ -217,8 +274,7 @@ export function addIconsToDescription(
               } else if (scaleType === "LUCK") {
                 value = roundToNDigits(
                   max(100)(
-                    Math.pow(Number(v) / 100, 1 - (params?.luck ?? 0) / 100) *
-                      100
+                    (Number(v) / 100) ** (1 - (params?.luck ?? 0) / 100) * 100
                   ),
                   nbDigits
                 )
@@ -257,7 +313,7 @@ export function addIconsToDescription(
 
     return (
       <React.Fragment key={i}>
-        {icon}
+        {replacement}
         {content}
       </React.Fragment>
     )
@@ -294,6 +350,8 @@ export function addIconsToHtml(
         } else if (token === "STAR") {
           iconHTML =
             '<img class="description-icon icon-star" src="/assets/ui/star.svg" alt="⭐" />'
+        } else if (token === "EMERA") {
+          iconHTML = `<span class="description-icon icon-emera"><img src="/assets/atlas/BLANK_EMERA.png" alt="💎" /><span class="item-label">${t(`atlas.emera`)}</span></span>`
         } else if (token === "XP") {
           iconHTML = `<span className="description-icon stat">
             <img src={${`assets/icons/${token}.png`}} />
@@ -314,17 +372,26 @@ export function addIconsToHtml(
           </span>`
         } else if (isIn(DocumentedStatuses, token)) {
           const isPositive = PositiveStatuses.includes(token as Status)
-          iconHTML = `<span class="description-icon status" title="${t(`status_description.${token}`)}">
+          const path = `status_description.${token}` as const
+          iconHTML = `<span class="description-icon status" title="${t(path, getDescriptionConfig(path))}">
             <img src="assets/icons/${token}.svg" />
             <span class="status-label${isPositive ? " positive" : ""}">${t(`status.${token}`)}</span>
           </span>`
+        } else if (isIn(BoardEffects, token)) {
+          const path = `effect_description.${token}` as const
+          const title = t(path, getDescriptionConfig(path))
+          iconHTML = `<span class="description-icon board-effect" title="${title}">
+            <img src="assets/icons/effects/${token}.svg" />
+            <span class="board-effect-label">${t(`effect.${token}`)}</span>
+          </span>`
         } else if (isIn(Weathers, token)) {
-          iconHTML = `<span class="description-icon weather" title="${t(`weather_description.${token}`)}">
+          iconHTML = `<span class="description-icon weather" title="${t(`weather_description.${token}`, getWeatherConfig(token))}">
             <img src="assets/icons/weather/${token.toLowerCase()}.svg" />
             <span class="weather-label">${t(`weather.${token}`)}</span>
           </span>`
         } else if (isIn(Items, token)) {
-          iconHTML = `<span class="description-icon item" title="${t(`item_description.${token}`)}" data-tooltip-id="item-detail-tooltip" data-tooltip-content="${token}">
+          const path = `item_description.${token}` as const
+          iconHTML = `<span class="description-icon item" title="${t(path, getDescriptionConfig(path))}" data-tooltip-id="item-detail-tooltip" data-tooltip-content="${token}">
             <img src="assets/item/${token}.png" />
             <span class="item-label">${t(`item.${token}`)}</span>
           </span>`
@@ -386,7 +453,7 @@ export function addIconsToHtml(
             } else if (scaleType === "LUCK") {
               value = roundToNDigits(
                 max(100)(
-                  Math.pow(Number(v) / 100, 1 - (stats?.luck ?? 0) / 100) * 100
+                  (Number(v) / 100) ** (1 - (stats?.luck ?? 0) / 100) * 100
                 ),
                 nbDigits
               )

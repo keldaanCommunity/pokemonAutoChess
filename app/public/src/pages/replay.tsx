@@ -6,9 +6,9 @@ import { flushSync } from "react-dom"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
 import pkg from "../../../../package.json"
-import { FIREBASE_CONFIG } from "../../../config"
 import type GameState from "../../../rooms/states/game-state"
-import { GamePhaseState } from "../../../types/enum/Game"
+import { GameMode, GamePhaseState } from "../../../types/enum/Game"
+import { initializeFirebase } from "../firebase"
 import {
   deleteStoredReplay,
   downloadStoredReplay,
@@ -17,6 +17,7 @@ import {
   type ReplayFileInfo,
   replaysSupported
 } from "../game/recorder"
+import { isPackedReplay, unpackReplayFile } from "../game/replay-codec"
 import {
   detectBuildSkew,
   loadReplay,
@@ -38,11 +39,13 @@ import { usePreference, usePreferences } from "../preferences"
 import { leaveGame, setPlayer } from "../stores/GameStore"
 import { logIn } from "../stores/NetworkStore"
 import { Checkbox } from "./component/checkbox/checkbox"
+import { GameModeIcon } from "./component/icons/game-mode-icon"
 import PokemonPortrait from "./component/pokemon-portrait"
 import ReplayControls from "./component/replay/replay-controls"
 import ReplayErrorBoundary from "./component/replay/replay-error-boundary"
 import ReplayEventLog from "./component/replay/replay-event-log"
 import Game, { getGameContainer, reattachReplayRoom } from "./game"
+import { cc } from "./utils/jsx"
 import "./component/replay/replay-readonly.css"
 import "./component/replay/replay-ui.css" // all the viewer's UI styles (controls/overlays/library), imported once here for the replay tree
 
@@ -113,9 +116,7 @@ export default function Replay() {
   useEffect(() => {
     // a cold page load at /replay skips the login/auth flow, so nothing has initialized the firebase app
     // yet; init it here (no sign-in) or any firebase.auth() access while watching throws app-compat/no-app
-    if (!firebase.apps.length) {
-      firebase.initializeApp(FIREBASE_CONFIG)
-    }
+    initializeFirebase()
     // re-arm on (re)mount: StrictMode's setup/cleanup/setup sets aliveRef false and refs persist, so without this every deferred buildAndBoot bails
     aliveRef.current = true
     return () => {
@@ -336,7 +337,11 @@ export default function Replay() {
         if (!r.ok) throw new Error(`failed to load ${file}: ${r.status}`)
         return r.arrayBuffer() // bytes, not .json(); loadReplay decodes the CLRP binary container
       })
-      .then((buf) => loadManifest(loadReplay(buf)))
+      .then(async (buf) => {
+        const b = new Uint8Array(buf)
+        return isPackedReplay(b) ? await unpackReplayFile(b) : b
+      })
+      .then((b) => loadManifest(loadReplay(b)))
       .catch((e) => setError(String(e?.message ?? e)))
   }, [])
 
@@ -528,6 +533,10 @@ function RowSummary({ summary }: { summary: ReplaySummary }) {
   )
 }
 
+// summaries are read from files, so the value can be anything
+const isGameMode = (m: unknown): m is GameMode =>
+  (Object.values(GameMode) as unknown[]).includes(m)
+
 // one recording's summary, shown the same in a library row and the file-picker preview; only the actions differ (passed as `actions`)
 function RecordingSummary({
   name,
@@ -552,10 +561,12 @@ function RecordingSummary({
 }) {
   const { t } = useTranslation()
   const skew = game ? detectBuildSkew(game, RUNNING_BUILD) : null
+  const gameMode = summary?.gameMode
   return (
     <div className="replay-row my-box">
       {/* team portraits go on their own full-width line below so they don't compete with the actions for width */}
       <div className="replay-row-top">
+        {isGameMode(gameMode) && <GameModeIcon gameMode={gameMode} />}
         <div className="replay-row-info">
           {typeof name === "string" && name && (
             <span className="replay-row-name">{name}</span>
@@ -599,7 +610,7 @@ function ReplayLibrary({
   const navigate = useNavigate()
   const [preferences, setPreferences] = usePreferences()
   const [files, setFiles] = useState<ReplayFileInfo[] | null>(null) // null while still listing
-  const [busy, setBusy] = useState(false) // a watch/download is in flight; disable row actions
+  const [busy, setBusy] = useState<Set<string>>(new Set()) // roomIds being packed; only their Download waits
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null) // roomId pending inline confirm
   const [over, setOver] = useState(false) // drag-over highlight for the external-file dropzone
   // two-step external open: choosing/dropping decodes the file (loadReplay) and holds the manifest for a preview; Play then boots it
@@ -613,6 +624,8 @@ function ReplayLibrary({
   const [keep, setKeep] = usePreference("keepReplays")
   const [recording] = usePreference("recordReplays")
   const fail = (e: unknown) => onError(String((e as Error)?.message ?? e))
+  // every open takes the next value, so a slower open that settles later is dropped
+  const openToken = useRef(0)
 
   const refresh = () =>
     listReplays()
@@ -623,15 +636,21 @@ function ReplayLibrary({
   }, [])
 
   const watchStored = (roomId: string) => {
+    openToken.current++
     onLoadStart()
     loadStoredReplay(roomId).then(onManifest).catch(fail)
   }
   const previewFile = (f: File) => {
+    const token = ++openToken.current
+    setPreview(null)
     setReading(true)
     f.arrayBuffer()
-      .then((b) => {
+      .then(async (buf) => {
+        const b = new Uint8Array(buf)
+        const raw = isPackedReplay(b) ? await unpackReplayFile(b) : b
+        if (token !== openToken.current) return
         setPreview({
-          manifest: loadReplay(b),
+          manifest: loadReplay(raw),
           name: f.name,
           size: f.size,
           lastModified: f.lastModified
@@ -639,20 +658,31 @@ function ReplayLibrary({
         setReading(false)
       })
       .catch((e) => {
+        if (token !== openToken.current) return
         setReading(false)
         fail(e)
       })
   }
   const playPreview = () => {
     if (!preview) return
+    openToken.current++
     onLoadStart()
     onManifest(preview.manifest)
   }
   const download = (f: ReplayFileInfo) => {
-    setBusy(true)
-    downloadStoredReplay(f.roomId, f.recordedAt)
+    const compress = preferences.compressReplayDownloads
+    // busy only if this download packs: even a few ms of busy paints a disabled frame
+    if (compress) setBusy((b) => new Set(b).add(f.roomId))
+    downloadStoredReplay(f.roomId, f.recordedAt, compress)
       .catch(fail)
-      .finally(() => setBusy(false))
+      .finally(() => {
+        if (compress)
+          setBusy((b) => {
+            const next = new Set(b)
+            next.delete(f.roomId)
+            return next
+          })
+      })
   }
   const remove = (roomId: string) => {
     setConfirmDelete(null)
@@ -685,12 +715,22 @@ function ReplayLibrary({
           <div className="replay-overlay-title">
             {t("replay.library.title")}
           </div>
-          <Checkbox
-            isDark
-            checked={preferences.recordReplays}
-            onToggle={(checked) => setPreferences({ recordReplays: checked })}
-            label={t("options.record_replays")}
-          />
+          <div className="replay-landing-settings">
+            <Checkbox
+              isDark
+              checked={preferences.recordReplays}
+              onToggle={(checked) => setPreferences({ recordReplays: checked })}
+              label={t("options.record_replays")}
+            />
+            <Checkbox
+              isDark
+              checked={preferences.compressReplayDownloads}
+              onToggle={(checked) =>
+                setPreferences({ compressReplayDownloads: checked })
+              }
+              label={t("replay.library.compress_downloads")}
+            />
+          </div>
         </div>
 
         <div className="replay-landing-cols">
@@ -767,7 +807,6 @@ function ReplayLibrary({
                             <>
                               <button
                                 className="bubbly blue replay-row-btn"
-                                disabled={busy}
                                 onClick={() => watchStored(f.roomId)}
                               >
                                 <img
@@ -779,8 +818,11 @@ function ReplayLibrary({
                                 {t("replay.library.watch")}
                               </button>
                               <button
-                                className="bubbly replay-row-btn"
-                                disabled={busy}
+                                className={cc(
+                                  "bubbly replay-row-btn",
+                                  busy.has(f.roomId) ? "loading" : ""
+                                )}
+                                disabled={busy.has(f.roomId)}
                                 title={t("replay.library.download_tip")}
                                 onClick={() => download(f)}
                               >
@@ -864,7 +906,7 @@ function ReplayLibrary({
                     ) : (
                       <>
                         {t("replay.library.dropzone_pre")}{" "}
-                        <code>.colreplay</code>{" "}
+                        <code>.colreplay</code> / <code>.paczd</code>{" "}
                         {t("replay.library.dropzone_post")}
                       </>
                     )}
@@ -873,7 +915,7 @@ function ReplayLibrary({
                     {t("replay.library.choose_file")}
                     <input
                       type="file"
-                      accept=".json,.colreplay,application/json"
+                      accept=".json,.colreplay,.paczd,application/json"
                       onChange={(e) => {
                         const f = e.target.files?.[0]
                         if (f) previewFile(f)

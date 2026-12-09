@@ -11,7 +11,7 @@ export class PresentStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit)
-    const chance = Math.pow(Math.random(), 1 - pokemon.luck / 100)
+    const chance = Math.random() ** (1 - pokemon.luck / 100)
     /* 80 damage: 40%
        150 damage: 30%
        300 damage: 20%
@@ -23,11 +23,29 @@ export class PresentStrategy extends AbilityStrategy {
     if (chance < 0.1) {
       target.handleHeal(50, pokemon, 0, false)
     } else if (chance < 0.5) {
-      target.handleSpecialDamage(dmg80, board, AttackType.SPECIAL, pokemon, crit)
+      target.handleSpecialDamage(
+        dmg80,
+        board,
+        AttackType.SPECIAL,
+        pokemon,
+        crit
+      )
     } else if (chance < 0.8) {
-      target.handleSpecialDamage(dmg150, board, AttackType.SPECIAL, pokemon, crit)
+      target.handleSpecialDamage(
+        dmg150,
+        board,
+        AttackType.SPECIAL,
+        pokemon,
+        crit
+      )
     } else {
-      target.handleSpecialDamage(dmg300, board, AttackType.SPECIAL, pokemon, crit)
+      target.handleSpecialDamage(
+        dmg300,
+        board,
+        AttackType.SPECIAL,
+        pokemon,
+        crit
+      )
     }
   }
 }

@@ -1,14 +1,21 @@
 import type Phaser from "phaser"
 import { GameObjects } from "phaser"
-import { useMemo } from "react"
+import React, { useMemo } from "react"
 import ReactDOM from "react-dom/client"
 import { useTranslation } from "react-i18next"
 import { Tooltip } from "react-tooltip"
 import { ItemStats, RarityColor } from "../../../../../config"
 import { InimitableAbilities } from "../../../../../config/game/abilities"
 import { DishByPkm } from "../../../../../config/game/dishes"
+import {
+  canMegaEvolve,
+  hasMegaEvolution,
+  isMegaPokemon
+} from "../../../../../core/evolution-logic/mega-evolution"
+import { hasSynergy } from "../../../../../core/synergies"
 import PokemonFactory from "../../../../../models/pokemon-factory"
 import { getPokemonData } from "../../../../../models/precomputed/precomputed-pokemon-data"
+import { precomputedPokemons } from "../../../../../models/precomputed/precomputed-pokemons"
 import type { Emotion, IPokemon, IPokemonEntity } from "../../../../../types"
 import { Ability } from "../../../../../types/enum/Ability"
 import { Stat } from "../../../../../types/enum/Game"
@@ -19,13 +26,19 @@ import {
   TMsGold
 } from "../../../../../types/enum/Item"
 import { Passive } from "../../../../../types/enum/Passive"
-import { Pkm, PkmIndex } from "../../../../../types/enum/Pokemon"
+import { Pkm, PkmFamily, PkmIndex } from "../../../../../types/enum/Pokemon"
 import { Synergy } from "../../../../../types/enum/Synergy"
+import { ZMoves } from "../../../../../types/enum/ZMoves"
+import { isIn } from "../../../../../utils/array"
 import { getPortraitSrc } from "../../../../../utils/avatar"
 import { roundToNDigits } from "../../../../../utils/number"
 import { schemaValues } from "../../../../../utils/schemas"
+import { isEntity } from "../../../game/components/pokemon-sprite"
+import { getGameScene } from "../../game"
+import { getDescriptionConfig } from "../../utils/description-config"
 import { addIconsToDescription } from "../../utils/descriptions"
 import { cc } from "../../utils/jsx"
+import { useKeyPress } from "../../utils/keyboard"
 import { AbilityTooltip } from "../ability/ability-tooltip"
 import SynergyIcon from "../icons/synergy-icon"
 import PokemonPortrait from "../pokemon-portrait"
@@ -51,11 +64,13 @@ export function GamePokemonDetail(props: {
     | "patchnotes"
     | "after"
     | "history"
+    | "atlas"
   shiny?: boolean
   emotion?: Emotion
   isAlly?: boolean
 }) {
   const { t } = useTranslation()
+  const ctrlKeyPressed = useKeyPress("Ctrl")
   const pokemon = useMemo<IPokemon | IPokemonEntity | null>(() => {
     if (!props.pokemon) {
       return null
@@ -134,9 +149,6 @@ export function GamePokemonDetail(props: {
     props.origin
   ])
 
-  const isEntity = (
-    obj: IPokemonEntity | IPokemon | Pkm | null | undefined
-  ): obj is IPokemonEntity => obj != null && obj.hasOwnProperty("simulation")
   const isInFight = isEntity(props.pokemon)
 
   const getStatWithItemBonus = (stat: Stat): number | undefined => {
@@ -144,9 +156,11 @@ export function GamePokemonDetail(props: {
   }
 
   let dish = pokemon ? DishByPkm[pokemon.name] : undefined
-  if (pokemon && !dish && pokemon.types.has(Synergy.GOURMET)) {
+  if (pokemon && !dish && hasSynergy(pokemon, Synergy.GOURMET)) {
     if (pokemon.items.has(Item.COOKING_POT)) {
       dish = Item.HEARTY_STEW
+    } else if (pokemon.types.has(Synergy.STELLAR)) {
+      dish = Item.RAINBOW_BEAN
     } else if (dish !== null) {
       dish = Item.SANDWICH
     }
@@ -191,6 +205,11 @@ export function GamePokemonDetail(props: {
 
   let name = pokemon ? t(`pkm.${pokemon.name}`) : ""
   if (
+    pokemon?.name === Pkm.GLISCOR &&
+    getGameScene()?.spectatedPlayerId === "rruvEEcT4WXSN549WufnfBVdwQe2"
+  )
+    name = "Io" // secret santa
+  if (
     pokemon &&
     pokemon.index === PkmIndex[Pkm.SUBSTITUTE] &&
     "evolution" in pokemon &&
@@ -218,6 +237,7 @@ export function GamePokemonDetail(props: {
         src={icon}
         className="game-pokemon-detail-ability-icon"
         alt={t("tm")}
+        title={t("wiki.abilities.learned_ability_description")}
       />
     )
   }, [pokemon?.tm, pokemon?.skill])
@@ -235,12 +255,29 @@ export function GamePokemonDetail(props: {
     ) : null
   }, [pokemon?.tm, pokemon?.skill])
 
+  const zmoveIcon = useMemo(() => {
+    if (!pokemon) return null
+    return isIn(ZMoves, pokemon.skill) ? (
+      <img
+        src="assets/item/Z_RING.png"
+        className="game-pokemon-detail-ability-icon"
+        alt={t("wiki.abilities.zmove")}
+        title={t("wiki.abilities.zmove_description")}
+      />
+    ) : null
+  }, [pokemon?.skill])
+
   if (!pokemon) {
     return null
   }
 
   const stars =
     pokemon.stars + (pokemon.items.has(Item.STAR_PIECE) && !isInFight ? 1 : 0)
+  const passivePath = `passive_description.${pokemon.passive}` as const
+
+  const pokemonData = getPokemonData(pokemon.name)
+  const { stages, regional } = pokemonData
+  const mega = isMegaPokemon(pokemon.name)
 
   return (
     <div className="game-pokemon-detail">
@@ -254,7 +291,14 @@ export function GamePokemonDetail(props: {
             emotion: props.emotion ?? pokemon.emotion
           }}
         />
-        {getPokemonData(pokemon.name).regional && (
+        {mega && (
+          <img
+            src="assets/ui/mega.png"
+            alt=""
+            className="game-pokemon-detail-mega-icon"
+          />
+        )}
+        {regional && (
           <img
             src="assets/ui/pinpoint.svg"
             alt=""
@@ -285,21 +329,20 @@ export function GamePokemonDetail(props: {
           {t(`rarity.${pokemon.rarity}`)}
         </p>
         <p className="game-pokemon-detail-entry-tier">
-          {Array.from({ length: stars }, (_, index) => (
-            <img key={index} src="assets/ui/star.svg" height="16"></img>
-          ))}
-          {Array.from(
-            { length: getPokemonData(pokemon.name).stages - stars },
-            (_, index) => (
-              <img key={index} src="assets/ui/star_empty.svg" height="16"></img>
-            )
-          )}
+          <PokemonStars stars={stars} stages={stages} pokemon={pokemon.name} />
         </p>
       </div>
-      <div className="game-pokemon-detail-types">
-        {Array.from(pokemon.types.values()).map((type) => (
-          <SynergyIcon type={type} key={type} />
-        ))}
+      <div className="game-pokemon-detail-icons">
+        <div className="game-pokemon-detail-types">
+          {Array.from(pokemon.types.values()).map((type) => (
+            <SynergyIcon type={type} key={type} />
+          ))}
+        </div>
+        {canMegaEvolve(pokemonData) && (
+          <div className="game-pokemon-detail-mega-evolution">
+            <img src="/assets/item/MEGA_STONE.png" alt="MEGA" height="24" />
+          </div>
+        )}
       </div>
       <div className="game-pokemon-detail-bars">
         <GameTooltipBar
@@ -335,34 +378,20 @@ export function GamePokemonDetail(props: {
           </div>
         ))}
       </div>
-      {dish && (
-        <div className="game-pokemon-detail-dish">
-          <div className="game-pokemon-detail-dish-name">
-            <img src="assets/ui/dish.svg" className="dish-icon" />
-            <i>{t("signature_dish")}:</i> {t(`item.${dish}`)}
-          </div>
-          <img
-            src={`assets/item/${dish}.png`}
-            className="game-pokemon-detail-dish-icon"
-            alt={dish}
-            title={t(`item.${dish}`)}
-          />
-          <p>{addIconsToDescription(t(`item_description.${dish}`))}</p>
-        </div>
-      )}
       {pokemon.passive !== Passive.NONE && (
         <div className="game-pokemon-detail-passive">
           <p>
             {addIconsToDescription(
-              t(`passive_description.${pokemon.passive}`, {
+              t(passivePath, {
                 stacks: pokemon.stacks
               }),
               {
                 ap: pokemon.ap,
                 luck: pokemon.luck,
                 stars,
-                stages: getPokemonData(pokemon.name).stages,
-                showAbilityTiers: props.origin === "wiki"
+                stages,
+                showAbilityTiers: props.origin === "wiki",
+                config: getDescriptionConfig(passivePath)
               }
             )}
           </p>
@@ -378,12 +407,28 @@ export function GamePokemonDetail(props: {
           )}
         </div>
       )}
+      {dish && (
+        <div className="game-pokemon-detail-dish">
+          <div className="game-pokemon-detail-dish-name">
+            <img src="assets/ui/dish.svg" className="dish-icon" />
+            <i>{t("signature_dish")}:</i> {t(`item.${dish}`)}
+          </div>
+          <img
+            src={`assets/item/${dish}.png`}
+            className="game-pokemon-detail-dish-icon"
+            alt={dish}
+            title={t(`item.${dish}`)}
+          />
+          <p>{addIconsToDescription(t(`item_description.${dish}`))}</p>
+        </div>
+      )}
 
       {pokemon.skill !== Ability.DEFAULT && (
         <div className="game-pokemon-detail-ult">
           <div className="ability-name">
             <span>{t(`ability.${pokemon.skill}`)}</span>
             {tmIcon}
+            {zmoveIcon}
             {inimitableIcon}
           </div>
           <div>
@@ -393,8 +438,11 @@ export function GamePokemonDetail(props: {
                 ap: getStatWithItemBonus(Stat.AP) ?? pokemon.ap,
                 luck: getStatWithItemBonus(Stat.LUCK) ?? pokemon.luck,
                 stars,
-                stages: getPokemonData(pokemon.name).stages,
-                showAbilityTiers: props.origin === "wiki"
+                stages,
+                showAbilityTiers:
+                  props.origin === "wiki" ||
+                  props.origin === "planner" ||
+                  ctrlKeyPressed
               }}
               key={pokemon.id}
             />
@@ -480,5 +528,50 @@ export function GamePokemonDetailTooltip(props: {
       float
       isOpen={props.isOpen}
     />
+  )
+}
+
+export function PokemonStars(props: {
+  stars: number
+  stages: number
+  pokemon: Pkm
+}) {
+  const { stars, stages, pokemon } = props
+  const emptyStars = stages - stars
+
+  const hasMega = hasMegaEvolution(pokemon)
+  const familyMembers = [...precomputedPokemons].filter(
+    (p) =>
+      PkmFamily[p.name] === PkmFamily[pokemon] && p.skill !== Ability.DEFAULT
+  )
+  const finalEvolutions = familyMembers.filter((p) => p.stars === stages)
+  const hasNonMegaFinalEvolution = finalEvolutions.some(
+    (p) => !isMegaPokemon(p.name)
+  )
+
+  return (
+    <>
+      {Array.from({ length: stars }, (_, index) => (
+        <img key={"star-" + index} src="assets/ui/star.svg" height="16"></img>
+      ))}
+      {Array.from({ length: emptyStars }, (_, index) => (
+        <React.Fragment key={index}>
+          {(index < emptyStars - 1 || hasNonMegaFinalEvolution) && (
+            <img
+              key={"star-empty-" + index}
+              src="assets/ui/star_empty.svg"
+              height="16"
+            ></img>
+          )}
+          {index === emptyStars - 1 && hasMega && (
+            <img
+              key="mega-star"
+              src={`assets/ui/mega-star.png`}
+              height="16"
+            ></img>
+          )}
+        </React.Fragment>
+      ))}
+    </>
   )
 }

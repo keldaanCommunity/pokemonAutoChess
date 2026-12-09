@@ -10,7 +10,7 @@ export class IcicleMissileStrategy extends AbilityStrategy {
     super.process(pokemon, board, target, crit, true)
     const damage = 50
     const count = [1, 2, 3, 5][pokemon.stars - 1] ?? 5
-    const rank = new Array<PokemonEntity>()
+    const rank: PokemonEntity[] = []
     board.forEach((x: number, y: number, tg: PokemonEntity | undefined) => {
       if (tg && pokemon.team != tg.team) {
         rank.push(tg)
@@ -34,7 +34,7 @@ export class IcicleMissileStrategy extends AbilityStrategy {
           delay: i
         })
 
-        pokemon.commands.push(
+        pokemon.simulation.commands.push(
           new DelayedCommand(() => {
             const entityHit = board.getEntityOnCell(targetX, targetY)
             if (
@@ -42,7 +42,7 @@ export class IcicleMissileStrategy extends AbilityStrategy {
               entityHit.hp > 0 &&
               entityHit.team !== pokemon.team
             ) {
-              entityHit.status.triggerFreeze(2000, tg, pokemon)
+              entityHit.status.triggerFreeze(2000, entityHit, pokemon)
               entityHit.handleSpecialDamage(
                 damage,
                 board,

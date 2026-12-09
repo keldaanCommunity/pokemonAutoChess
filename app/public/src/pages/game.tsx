@@ -10,12 +10,14 @@ import {
   RegionDetails
 } from "../../../config"
 import type { IPokemonRecord } from "../../../models/colyseus-models/game-record"
+import type Player from "../../../models/colyseus-models/player"
 import type { Wanderer } from "../../../models/colyseus-models/wanderer"
 import { PVEStages } from "../../../models/pve-stages"
 import type AfterGameState from "../../../rooms/states/after-game-state"
 import type GameState from "../../../rooms/states/game-state"
 import {
   type IAfterGamePlayer,
+  type IAtlasManager,
   type IBoardEvent,
   type IDps,
   type IDragDropCombineMessage,
@@ -49,6 +51,7 @@ import {
   useAppDispatch,
   useAppSelector
 } from "../hooks"
+
 import { authenticateUser, client, joinGame, rooms } from "../network"
 import { usePreference } from "../preferences"
 import store from "../stores"
@@ -81,12 +84,14 @@ import {
   setStreak,
   setSynergies,
   setWeather,
+  updateAtlasManager,
   updateExperienceManager
 } from "../stores/GameStore"
 import {
   setConnectionStatus,
   setErrorAlertMessage
 } from "../stores/NetworkStore"
+import GameAtlas from "./component/game/game-atlas"
 import GameChoice from "./component/game/game-choice"
 import GameDpsMeter from "./component/game/game-dps-meter"
 import GameExpeditions from "./component/game/game-expeditions"
@@ -100,6 +105,7 @@ import GameStageInfo from "./component/game/game-stage-info"
 import GameSynergies from "./component/game/game-synergies"
 import GameToasts from "./component/game/game-toasts"
 import { MainSidebar } from "./component/main-sidebar/main-sidebar"
+import { Modal } from "./component/modal/modal"
 import { ConnectionStatusNotification } from "./component/system/connection-status-notification"
 import { playMusic, preloadMusic } from "./utils/audio"
 import { LocalStoreKeys, localStore } from "./utils/store"
@@ -131,16 +137,32 @@ export function getGameContainer(): GameContainer {
   return gameContainer
 }
 
-export function cyclePlayers(amt: number) {
+export function cyclePlayers(delta: number, byRank = false) {
   const players = schemaValues(gameContainer.room?.state.players)
-  playerClick(
-    players[
-      (players.findIndex((p) => p === gameContainer.player) +
-        amt +
-        players.length) %
-        players.length
-    ].id
-  )
+  let newPlayer: Player
+  if (byRank) {
+    const playersByRank = [...players].sort((a, b) => a.rank - b.rank)
+    newPlayer =
+      playersByRank[
+        (playersByRank.findIndex(
+          (p) => p.id === gameContainer.playerIdSpectated
+        ) +
+          delta +
+          playersByRank.length) %
+          playersByRank.length
+      ]
+  } else {
+    newPlayer =
+      players[
+        (players.findIndex((p) => p.id === gameContainer.playerIdSpectated) +
+          delta +
+          players.length) %
+          players.length
+      ]
+  }
+  if (newPlayer) {
+    playerClick(newPlayer.id)
+  }
 }
 
 export function playerClick(id: string) {
@@ -188,6 +210,7 @@ export default function Game() {
     (state) => state.game.playerIdSpectated
   )
   const connectedPlayer = useAppSelector(selectConnectedPlayer)
+  const players = useAppSelector((state) => state.game.players)
   const spectatedPlayer = useAppSelector(selectSpectatedPlayer)
   const spectate = spectatedPlayerId !== uid || !spectatedPlayer?.alive
 
@@ -196,7 +219,9 @@ export default function Game() {
   const connected = useRef<boolean>(false)
   const [loaded, setLoaded] = useState<boolean>(false)
   const [connectError, setConnectError] = useState<string>("")
+  const [showSurrenderConfirm, setShowSurrenderConfirm] = useState(false)
   const [finalRank, setFinalRank] = useState<number>(0)
+
   enum FinalRankVisibility {
     HIDDEN,
     VISIBLE,
@@ -255,102 +280,138 @@ export default function Game() {
     [client, dispatch]
   )
 
-  const leave = useCallback(async () => {
-    if (gameContainer && gameContainer.game) {
-      gameContainer.game.destroy(true)
-    }
+  const leave = useCallback(
+    async (hasSurrendered: boolean) => {
+      if (gameContainer && gameContainer.game) {
+        gameContainer.game.destroy(true)
+      }
 
-    if (isReplayRoom(room)) {
-      gameContainer.gameScene?.music?.destroy()
+      if (isReplayRoom(room)) {
+        gameContainer.gameScene?.music?.destroy()
+        navigate("/lobby")
+        return
+      }
+      const afterPlayers: IAfterGamePlayer[] = []
+
+      const token = await firebase.auth().currentUser?.getIdToken()
+
+      const nbPlayers = room?.state.players.size ?? 0
+      const hasLeftBeforeEnd =
+        connectedPlayer?.alive === true && room?.state?.gameFinished === false
+
+      if (nbPlayers > 0) {
+        room?.state.players.forEach((p) => {
+          const afterPlayer: IAfterGamePlayer = {
+            elo: p.elo,
+            games: p.games,
+            name: p.name,
+            id: p.id,
+            rank: p.rank,
+            avatar: p.avatar,
+            title: p.title,
+            role: p.role,
+            pokemons: [] as IPokemonRecord[],
+            synergies: [] as { name: Synergy; value: number }[],
+            gameStats: p.gameStats
+          }
+
+          const allSynergies: { name: Synergy; value: number }[] = []
+          p.synergies.forEach((v, k) => {
+            allSynergies.push({ name: k as Synergy, value: v })
+          })
+
+          allSynergies.sort((a, b) => b.value - a.value)
+          afterPlayer.synergies = allSynergies.slice(0, 5)
+
+          if (p.board && p.board.size > 0) {
+            p.board.forEach((pokemon) => {
+              if (
+                pokemon.positionY != 0 &&
+                pokemon.passive !== Passive.INANIMATE
+              ) {
+                afterPlayer.pokemons.push({
+                  avatar: getAvatarString(
+                    pokemon.index,
+                    pokemon.shiny,
+                    pokemon.emotion
+                  ),
+                  items: pokemon.items.toArray(),
+                  name: pokemon.name
+                })
+              }
+            })
+          }
+
+          afterPlayers.push(afterPlayer)
+        })
+      }
+
+      const eligibleToXP =
+        nbPlayers >= 2 &&
+        (room?.state.stageLevel ?? 0) >= MinStageForGameToCount
+      const eligibleToELO =
+        nbPlayers >= 2 &&
+        ((room?.state.stageLevel ?? 0) >= MinStageForGameToCount ||
+          hasLeftBeforeEnd) &&
+        !room?.state.noElo &&
+        afterPlayers.filter((p) => p.role !== Role.BOT).length >= 2
+      const gameMode = room?.state.gameMode
+
+      const r = await client.create<AfterGameState>("after-game", {
+        players: afterPlayers,
+        idToken: token,
+        eligibleToXP,
+        eligibleToELO,
+        gameMode
+      })
+      localStore.set(
+        LocalStoreKeys.RECONNECTION_AFTER_GAME,
+        { reconnectionToken: r.reconnectionToken, roomId: r.roomId },
+        30
+      )
+      if (r.connection.isOpen) {
+        await r.leave(false)
+      }
+      dispatch(leaveGame())
+      navigate("/after")
+      if (rooms.game?.connection.isOpen) {
+        // can't use "room" variable in scope here because the back button's popstate listener keeps the leave() of the first render, where `room` is still undefined
+        rooms.game.leave()
+      }
+    },
+    [client, dispatch, room]
+  )
+
+  const onClickLeave = useCallback(() => {
+    if (isReplayRoom(rooms.game)) {
+      // a replay exits straight to the lobby (the live leave() would hit the /after flow)
+      rooms.game.pause()
+      getGameScene()?.music?.destroy()
       navigate("/lobby")
       return
+    } else if (
+      connectedPlayer &&
+      connectedPlayer.life > 0 &&
+      players.filter((p) => p.life > 0).length > 1
+    ) {
+      setShowSurrenderConfirm(true)
+    } else {
+      leave(false) // leaving as player eliminated or spectator
     }
-    const afterPlayers = new Array<IAfterGamePlayer>()
+  }, [connectedPlayer, players, rooms.game])
 
-    const token = await firebase.auth().currentUser?.getIdToken()
-
-    const nbPlayers = room?.state.players.size ?? 0
-    const hasLeftBeforeEnd =
-      connectedPlayer?.alive === true && room?.state?.gameFinished === false
-
-    if (nbPlayers > 0) {
-      room?.state.players.forEach((p) => {
-        const afterPlayer: IAfterGamePlayer = {
-          elo: p.elo,
-          games: p.games,
-          name: p.name,
-          id: p.id,
-          rank: p.rank,
-          avatar: p.avatar,
-          title: p.title,
-          role: p.role,
-          pokemons: new Array<IPokemonRecord>(),
-          synergies: new Array<{ name: Synergy; value: number }>(),
-          gameStats: p.gameStats
-        }
-
-        const allSynergies = new Array<{ name: Synergy; value: number }>()
-        p.synergies.forEach((v, k) => {
-          allSynergies.push({ name: k as Synergy, value: v })
+  const surrender = useCallback(() => {
+    const game = rooms.game
+    if (game?.connection.isOpen && !isReplayRoom(game)) {
+      // without this request the server waits 5 minutes for a reconnection instead of surrendering
+      game
+        .request("surrender", undefined, { timeout: 3000 })
+        .then((serverSaidOK) => {
+          if (serverSaidOK) leave(true)
         })
-
-        allSynergies.sort((a, b) => b.value - a.value)
-        afterPlayer.synergies = allSynergies.slice(0, 5)
-
-        if (p.board && p.board.size > 0) {
-          p.board.forEach((pokemon) => {
-            if (
-              pokemon.positionY != 0 &&
-              pokemon.passive !== Passive.INANIMATE
-            ) {
-              afterPlayer.pokemons.push({
-                avatar: getAvatarString(
-                  pokemon.index,
-                  pokemon.shiny,
-                  pokemon.emotion
-                ),
-                items: pokemon.items.toArray(),
-                name: pokemon.name
-              })
-            }
-          })
-        }
-
-        afterPlayers.push(afterPlayer)
-      })
+        .catch(() => {})
     }
-
-    const eligibleToXP =
-      nbPlayers >= 2 && (room?.state.stageLevel ?? 0) >= MinStageForGameToCount
-    const eligibleToELO =
-      nbPlayers >= 2 &&
-      ((room?.state.stageLevel ?? 0) >= MinStageForGameToCount ||
-        hasLeftBeforeEnd) &&
-      !room?.state.noElo &&
-      afterPlayers.filter((p) => p.role !== Role.BOT).length >= 2
-    const gameMode = room?.state.gameMode
-
-    const r = await client.create<AfterGameState>("after-game", {
-      players: afterPlayers,
-      idToken: token,
-      eligibleToXP,
-      eligibleToELO,
-      gameMode
-    })
-    localStore.set(
-      LocalStoreKeys.RECONNECTION_AFTER_GAME,
-      { reconnectionToken: r.reconnectionToken, roomId: r.roomId },
-      30
-    )
-    if (r.connection.isOpen) {
-      await r.leave(false)
-    }
-    dispatch(leaveGame())
-    navigate("/after")
-    if (room?.connection.isOpen) {
-      room.leave()
-    }
-  }, [client, dispatch, room])
+  }, [rooms.game])
 
   const spectateTillTheEnd = () => {
     setFinalRankVisibility(FinalRankVisibility.CLOSED)
@@ -368,16 +429,16 @@ export default function Game() {
   useEffect(() => {
     // create a history entry to prevent back button switching page immediately, and leave game properly instead
     window.history.pushState(null, "", window.location.href)
-    const confirmLeave = () => {
-      if (confirm("Do you want to leave game ?")) {
-        leave()
+    const confirmLeaveOnURLChange = () => {
+      if (confirm(t("confirm_leave_game"))) {
+        leave(false)
       } else {
         // push again another entry to prevent back button from switching page, effectively canceling the back action
         window.history.pushState(null, "", window.location.href)
       }
     }
     // when pressing back button, properly leave game
-    window.addEventListener("popstate", confirmLeave)
+    window.addEventListener("popstate", confirmLeaveOnURLChange)
 
     // pause video background for performance
     const videoBg = document.getElementById(
@@ -388,12 +449,19 @@ export default function Game() {
       videoBg.style.display = "none"
     }
 
+    const gameElement = container.current
+
     return () => {
       if (videoBg) {
         videoBg.play()
         videoBg.style.display = "block"
       }
-      window.removeEventListener("popstate", confirmLeave)
+      window.removeEventListener("popstate", confirmLeaveOnURLChange)
+      if (!gameElement?.isConnected) {
+        // a real unmount; StrictMode's dev remount keeps the element
+        getGameScene()?.music?.destroy()
+        gameContainer?.game?.destroy(true)
+      }
     }
   }, [])
 
@@ -424,8 +492,7 @@ export default function Game() {
   }, [])
 
   useEffect(() => {
-    // clear on entry: abnormal exits (ROOM_DELETED / USER_BANNED) navigate away without destroying the
-    // game, so the cache's destroy listener never fired for them
+    // clear on entry too, in case the last game's destroy never ran
     clearPortraitBase64Cache()
     const connect = () => {
       logger.debug("connecting to game")
@@ -637,7 +704,7 @@ export default function Game() {
         room.onMessage(Transfer.GAME_END, () => {
           // replay: GAME_END is a recorded frame, skip the live leave flow
           if (isReplayRoom(room)) return
-          leave()
+          leave(false)
         })
 
         room.onMessage(
@@ -713,6 +780,7 @@ export default function Game() {
             room.state.phase === GamePhaseState.PICK &&
             stageLevel in PVEStages === false &&
             value < 5 &&
+            gameContainer.gameScene?.room === room &&
             gameContainer.gameScene?.board &&
             !gameContainer.gameScene.board.portal
           ) {
@@ -739,11 +807,14 @@ export default function Game() {
           }
           if (gameContainer.game) {
             const g = getGameScene()
-            if (g) {
+            // on a replay seek, listen() fires immediately while g is still the outgoing scene
+            if (g && g.room === room) {
               g.updatePhase(newPhase, previousPhase)
             }
           }
-          dispatch(setPhase(newPhase))
+          if (newPhase != null) {
+            dispatch(setPhase(newPhase))
+          }
         })
 
         $state.listen("stageLevel", (value) => {
@@ -927,6 +998,51 @@ export default function Game() {
             })
           })
 
+          $player.listen("atlasManager", (atlasManager) => {
+            const $atlasManager = $(atlasManager)
+            if (player.id === uid) {
+              dispatch(updateAtlasManager(atlasManager))
+              const fields = [
+                "emera",
+                "unlockedNodes",
+                "legendaries",
+                "symbols"
+              ] satisfies NonFunctionPropNames<IAtlasManager>[]
+              fields.forEach((field) => {
+                $atlasManager.listen(field, (value) => {
+                  dispatch(
+                    updateAtlasManager({
+                      ...atlasManager,
+                      [field]: value
+                    } as IAtlasManager)
+                  )
+                })
+              })
+              $atlasManager.unlockedNodes.onChange(() => {
+                gameContainer.gameScene?.board?.updateNpcs()
+                dispatch(updateAtlasManager(atlasManager))
+              })
+
+              $atlasManager.listen("emera", (value, previousValue) => {
+                if (value > 0 && value > previousValue) {
+                  toast(
+                    <div className="toast-emera">
+                      <span style={{ verticalAlign: "middle" }}>
+                        {value - previousValue}
+                      </span>
+                      <img
+                        className="icon-life"
+                        src="/assets/ui/emera.png"
+                        alt="💎"
+                      />
+                    </div>,
+                    { containerId: "toast-emera" }
+                  )
+                }
+              })
+            }
+          })
+
           $player.listen("loadingProgress", (value) => {
             dispatch(setLoadingProgress({ id: player.id, value: value }))
           })
@@ -1053,6 +1169,17 @@ export default function Game() {
               }
             }
           })
+          $player.wanderers.onRemove((wanderer: Wanderer) => {
+            if (
+              gameContainer.game &&
+              player.id === store.getState().network.uid
+            ) {
+              const g = getGameScene()
+              if (g && g.wandererManager) {
+                g.wandererManager.removeWanderer(wanderer)
+              }
+            }
+          })
         })
 
         $state.players.onRemove((player) => {
@@ -1112,11 +1239,17 @@ export default function Game() {
       <div id="game" ref={container}></div>
       {loaded ? (
         <>
-          <MainSidebar page="game" leave={leave} leaveLabel={t("leave_game")} />
+          <MainSidebar
+            page="game"
+            onClickLeave={onClickLeave}
+            leaveLabel={
+              isReplayRoom(room) ? t("replay.leave_replay") : t("leave_game")
+            }
+          />
           <GameFinalRank
             rank={finalRank}
             hide={spectateTillTheEnd}
-            leave={leave}
+            onClickLeave={() => leave(false)}
             visible={finalRankVisibility === FinalRankVisibility.VISIBLE}
           />
           {spectate ? <GameSpectatePlayerInfo /> : <GameShop />}
@@ -1125,6 +1258,7 @@ export default function Game() {
           <GameSynergies />
           <GameChoice />
           <GameDpsMeter />
+          <GameAtlas />
           <GameToasts />
           {currentGameEvent === GameEvent.EXPEDITIONS && !spectate && (
             <GameExpeditions />
@@ -1134,6 +1268,27 @@ export default function Game() {
         <GameLoadingScreen connectError={connectError} />
       )}
       <ConnectionStatusNotification />
+      <Modal
+        show={showSurrenderConfirm}
+        header={t("game-surrender-modal-title")}
+        body={t("game-surrender-modal-body")}
+        onClose={() => setShowSurrenderConfirm(false)}
+        footer={
+          <>
+            <button className="bubbly green" onClick={() => surrender()}>
+              {t("yes")}
+            </button>
+            <button
+              className="bubbly red"
+              onClick={() => {
+                setShowSurrenderConfirm(false)
+              }}
+            >
+              {t("no")}
+            </button>
+          </>
+        }
+      ></Modal>
     </main>
   )
 }

@@ -2,15 +2,25 @@ import type Player from "../../models/colyseus-models/player"
 import type { Pokemon } from "../../models/colyseus-models/pokemon"
 import PokemonFactory from "../../models/pokemon-factory"
 import { Item, ItemComponents } from "../../types"
-import type { CountEvolutionRule } from "../../types/EvolutionRules"
+import {
+  type CountEvolutionContext,
+  type CountEvolutionRule,
+  EvolutionType
+} from "../../types/EvolutionRules"
+import { GamePhaseState } from "../../types/enum/Game"
 import { Pkm } from "../../types/enum/Pokemon"
 import { isOnBench } from "../../utils/board"
 import { logger } from "../../utils/logger"
 import { shuffleArray } from "../../utils/random"
 import { schemaValues } from "../../utils/schemas"
-import { carryOverPermanentStats, EvolutionHandler } from "./evolution-handler"
+import {
+  carryOverChangedAbilities,
+  carryOverPermanentStats,
+  carryOverTeraShards,
+  EvolutionHandler
+} from "./evolution-handler"
 
-export class CountEvolutionHandler extends EvolutionHandler {
+export class CountEvolutionHandler extends EvolutionHandler<EvolutionType.COUNT> {
   numberRequired: number
 
   constructor(evolutionRule: CountEvolutionRule) {
@@ -18,7 +28,11 @@ export class CountEvolutionHandler extends EvolutionHandler {
     this.numberRequired = evolutionRule.numberRequired
   }
 
-  canEvolve(pokemon: Pokemon, player: Player): boolean {
+  canEvolve(
+    pokemon: Pokemon,
+    player: Player,
+    context: CountEvolutionContext
+  ): boolean {
     if (!pokemon.hasEvolution) return false
 
     // special case for Avalugg passive, didnt find a better way to do it
@@ -32,7 +46,7 @@ export class CountEvolutionHandler extends EvolutionHandler {
     }
 
     const copies = schemaValues(player.board).filter(
-      (p) => p.index === pokemon.index && !p.items.has(Item.EVIOLITE)
+      (p) => p.name === pokemon.name
     )
     return copies.length >= this.numberRequired
   }
@@ -51,13 +65,17 @@ export class CountEvolutionHandler extends EvolutionHandler {
     }
 
     const copies = schemaValues(player.board).filter(
-      (p) => p.index === pokemon.index && !p.items.has(Item.EVIOLITE)
+      (p) => p.name === pokemon.name
     )
     return copies.length === this.numberRequired - 1
   }
 
-  evolve(pokemon: Pokemon, player: Player): Pokemon {
-    const pokemonEvolutionName = this.getEvolution(pokemon, player)
+  evolve(
+    pokemon: Pokemon,
+    player: Player,
+    context: CountEvolutionContext
+  ): Pokemon {
+    const pokemonEvolutionName = this.getEvolution(pokemon, player, context)
     let coord: { x: number; y: number } | undefined
     const itemsComponentsOnBench: Item[] = []
     const itemsCompleteOnBench: Item[] = []
@@ -65,13 +83,15 @@ export class CountEvolutionHandler extends EvolutionHandler {
     const itemsCompleteOnBoard: Item[] = []
 
     const pokemonsBeforeEvolution: Pokemon[] = []
+    const evolveOnlyThisPokemon = (context.type as EvolutionType) === EvolutionType.ONE_TIME_EFFECT
 
     player.board.forEach((pkm, id) => {
-      if (
-        pkm.index == pokemon.index &&
-        !pkm.items.has(Item.EVIOLITE) &&
-        pokemonsBeforeEvolution.length < this.numberRequired
-      ) {
+      const isConsumed = evolveOnlyThisPokemon
+        ? pkm.id === pokemon.id
+        : pkm.name === pokemon.name &&
+          pokemonsBeforeEvolution.length < this.numberRequired
+      // This handle the check for both Rare Candy & Awakening atlas
+      if (isConsumed) {
         // logger.debug(pkm.name, pokemon.name)
         if (coord) {
           if (pkm.positionY > coord.y) {
@@ -112,7 +132,9 @@ export class CountEvolutionHandler extends EvolutionHandler {
       player
     )
 
-    carryOverPermanentStats(pokemonEvolved, pokemonsBeforeEvolution)
+    carryOverPermanentStats(pokemonEvolved, pokemonsBeforeEvolution, player)
+    carryOverChangedAbilities(pokemonEvolved, pokemonsBeforeEvolution, player)
+    carryOverTeraShards(pokemonEvolved, pokemonsBeforeEvolution)
     pokemonEvolved.stacks = pokemon.stacks // carry over the stacks (since they're not supposed to be linked to the evolution rule)
 
     shuffleArray(itemsCompleteOnBench)
@@ -153,7 +175,10 @@ export class CountEvolutionHandler extends EvolutionHandler {
       }
     }
 
-    if (pokemonsBeforeEvolution.some((p) => p.dishes.size > 0)) {
+    if (
+      pokemonsBeforeEvolution.some((p) => p.dishes.size > 0) &&
+      context.state?.phase !== GamePhaseState.FIGHT
+    ) {
       const dishes = pokemonsBeforeEvolution
         .filter((p) => p.dishes.size > 0)
         .flatMap((p) => schemaValues(p.dishes))
@@ -165,7 +190,7 @@ export class CountEvolutionHandler extends EvolutionHandler {
       }
     }
 
-    if(pokemonsBeforeEvolution.some(p => p.supercharged)) {
+    if (pokemonsBeforeEvolution.some((p) => p.supercharged)) {
       pokemonEvolved.supercharged = true // preserve supercharged state on evolution
     }
 

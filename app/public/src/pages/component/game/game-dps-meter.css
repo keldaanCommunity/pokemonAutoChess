@@ -51,7 +51,7 @@
   margin-bottom: 0.5em;
 }
 
-.game-dps-bar img {
+.game-dps-bar .pokemon-portrait img {
   width: 40px;
   height: 40px;
 }
@@ -77,4 +77,3 @@
   border-image-outset: 1.5;
   box-shadow: 1px 1px 0 #00000060;
 }
-

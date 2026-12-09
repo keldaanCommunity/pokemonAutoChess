@@ -7,27 +7,30 @@ import {
   getRegionTint,
   ItemStats,
   PortalCarouselStages,
-  RegionDetails,
-  Troopers
+  RegionDetails
 } from "../../../../config"
+import { AtlasTree } from "../../../../config/game/atlas"
 import { getMusicAlt } from "../../../../config/game/music"
+import { SynergyConfigs } from "../../../../config/game/synergies"
+import { MusicByTownEncounter } from "../../../../config/game/town-encounters"
 import {
   FLOWER_POTS_POSITIONS_BLUE,
   FlowerPotMons
 } from "../../../../core/flower-pots"
+import { getSynergyTier } from "../../../../core/synergies"
 import type Player from "../../../../models/colyseus-models/player"
+import type { Pokemon } from "../../../../models/colyseus-models/pokemon"
 import { PokemonAvatarModel } from "../../../../models/colyseus-models/pokemon-avatar"
-import { getSynergyTier } from "../../../../models/colyseus-models/synergies"
 import PokemonFactory from "../../../../models/pokemon-factory"
 import { getPokemonData } from "../../../../models/precomputed/precomputed-pokemon-data"
 import { type PVEStage, PVEStages } from "../../../../models/pve-stages"
 import type GameState from "../../../../rooms/states/game-state"
 import {
   FlowerPots,
-  type IPlayer,
   type IPokemon,
   type IPokemonEntity
 } from "../../../../types"
+import type { EncounterNode } from "../../../../types/atlas"
 import { DungeonMusic } from "../../../../types/enum/Dungeon"
 import {
   GameMode,
@@ -41,12 +44,14 @@ import {
 import { Item } from "../../../../types/enum/Item"
 import type { PlayerDialog } from "../../../../types/enum/PlayerDialog"
 import { Pkm, PkmByIndex } from "../../../../types/enum/Pokemon"
-import { SpecialGameRule } from "../../../../types/enum/SpecialGameRule"
+import type { SpecialGameRule } from "../../../../types/enum/SpecialGameRule"
 import { Synergy } from "../../../../types/enum/Synergy"
-import { TownEncounters } from "../../../../types/enum/TownEncounter"
+import {
+  type TownEncounter,
+  TownEncounters
+} from "../../../../types/enum/TownEncounter"
 import { Weather } from "../../../../types/enum/Weather"
 import type { NonFunctionPropNames } from "../../../../types/HelperTypes"
-import { isIn } from "../../../../utils/array"
 import { isOnBench } from "../../../../utils/board"
 import { logger } from "../../../../utils/logger"
 import { randomBetween } from "../../../../utils/random"
@@ -65,11 +70,11 @@ import type AnimationManager from "../animation-manager"
 import { PokemonAnimations } from "../components/pokemon-animations"
 import { DEPTH } from "../depths"
 import type GameScene from "../scenes/game-scene"
-import { addAbilitySprite, displayBoost } from "./abilities-animations"
+import { displayBoost } from "./abilities-animations"
 import { BerryTree } from "./berry-tree"
-import PokemonSprite from "./pokemon"
 import PokemonAvatar from "./pokemon-avatar"
-import PokemonSpecial from "./pokemon-special"
+import PokemonNPC from "./pokemon-npc"
+import PokemonSprite from "./pokemon-sprite"
 import { Portal } from "./portal"
 import { TradingPlatform } from "./trading-platform"
 
@@ -106,6 +111,7 @@ export default class BoardManager {
   trainingRack: Phaser.GameObjects.Sprite | null = null
   portal: Portal | undefined
   smeargle: PokemonSprite | null = null
+  npcs: PokemonSprite[] = []
   specialGameRule: SpecialGameRule | null = null
   tradingPlatform: TradingPlatform | null = null
 
@@ -172,6 +178,18 @@ export default class BoardManager {
         ]
         this.openChest(this.pveChestGroup, this.pveChest, rewards)
       }
+      this.npcs.forEach((npc) => {
+        setTimeout(
+          () => {
+            this.animationManager.animatePokemon(
+              npc,
+              PokemonActionState.HOP,
+              false
+            )
+          },
+          randomBetween(0, 250)
+        )
+      })
     } else if (winnerId === this.opponentAvatar?.playerId) {
       this.animationManager.animatePokemon(
         this.opponentAvatar,
@@ -184,6 +202,18 @@ export default class BoardManager {
           PokemonActionState.HURT,
           false
         )
+      this.npcs.forEach((npc) => {
+        setTimeout(
+          () => {
+            this.animationManager.animatePokemon(
+              npc,
+              PokemonActionState.HURT,
+              false
+            )
+          },
+          randomBetween(0, 250)
+        )
+      })
     } else {
       this.playerAvatar &&
         this.animationManager.animatePokemon(
@@ -222,7 +252,6 @@ export default class BoardManager {
     this.animationManager.animatePokemon(pokemonSprite, pokemon.action, false)
     this.pokemons.get(pokemonSprite.id)?.destroy()
     this.pokemons.set(pokemonSprite.id, pokemonSprite)
-    this.addLavaBenchPokemonAnimation(pokemonSprite)
 
     return pokemonSprite
   }
@@ -261,13 +290,6 @@ export default class BoardManager {
       this.renderTradingPlatform()
     }
 
-    if (
-      this.mode === BoardMode.BATTLE &&
-      this.state.specialGameRule === SpecialGameRule.BENCH_IS_LAVA
-    ) {
-      this.addLavaBenchAnimation()
-    }
-
     this.player.board.forEach((pokemon) => {
       if (this.mode === BoardMode.PICK || isOnBench(pokemon)) {
         this.addPokemonSprite(pokemon)
@@ -281,6 +303,8 @@ export default class BoardManager {
       }
       this.addSmeargle(this.specialGameRule)
     }
+
+    this.updateNpcs()
 
     if (this.state.stageLevel in PVEStages && this.mode === BoardMode.PICK) {
       this.addPvePokemons(PVEStages[this.state.stageLevel], !phaseJustChanged)
@@ -461,7 +485,8 @@ export default class BoardManager {
         const index = col + row * BOARD_WIDTH
         while (
           col + trenchWidth < BOARD_WIDTH &&
-          this.player.groundHoles[index + trenchWidth] === 5
+          this.player.groundHoles[index + trenchWidth] ===
+            SynergyConfigs.GROUND.maxDepth
         ) {
           trenchWidth++
         }
@@ -549,6 +574,11 @@ export default class BoardManager {
   hideTradingPlatform() {
     this.tradingPlatform?.destroy()
     this.tradingPlatform = null
+  }
+
+  removeNPCs() {
+    this.npcs.forEach((npc) => npc.destroy())
+    this.npcs = []
   }
 
   displayText(x: number, y: number, label: string, tweenOut: boolean = false) {
@@ -763,6 +793,19 @@ export default class BoardManager {
     })
   }
 
+  updateNpcs() {
+    this.removeNPCs()
+    if (this.mode !== BoardMode.TOWN && this.gameMode !== GameMode.DOUBLE_UP) {
+      // we take the npc space for the trading platform in double up
+      this.player.atlasManager.unlockedNodes.forEach((nodeId) => {
+        const node = AtlasTree.nodes[nodeId]
+        if (node.type === "encounter") {
+          this.addAtlasEncounter(node.encounter, (node as EncounterNode).shiny)
+        }
+      })
+    }
+  }
+
   updateAvatarLife(playerId: string, value: number) {
     if (
       this.playerAvatar &&
@@ -811,13 +854,6 @@ export default class BoardManager {
         }
       }
     }, 0) // need to wait for next event loop for state to be up to date
-
-    if (
-      phaseJustChanged &&
-      this.state.specialGameRule === SpecialGameRule.BENCH_IS_LAVA
-    ) {
-      this.addLavaBenchAnimation()
-    }
   }
 
   removePokemonsOnBoard() {
@@ -851,13 +887,17 @@ export default class BoardManager {
     this.updatePlayerAvatar()
     this.updateOpponentAvatar(null, null)
     this.updateScoutingAvatars(true)
+    this.updateNpcs()
   }
 
   minigameMode() {
     this.mode = BoardMode.TOWN
     this.scene.setMap("town")
-    if (this.state.townEncounter === TownEncounters.LUDICOLO) {
-      playMusic(this.scene, DungeonMusic.CARNIVAL_LUDICOLO)
+    if (
+      this.state.townEncounter &&
+      this.state.townEncounter in MusicByTownEncounter
+    ) {
+      playMusic(this.scene, MusicByTownEncounter[this.state.townEncounter]!)
       this.scene.music?.once("looped", () => {
         playMusic(
           this.scene,
@@ -877,6 +917,7 @@ export default class BoardManager {
     this.hideGroundHoles()
     this.hideTrainingBag()
     this.hideTradingPlatform()
+    this.removeNPCs()
     this.removePokemonsOnBoard()
     this.scene.board?.pokemons.forEach((p) => p.setAlpha(1))
     this.scene.closeTooltips()
@@ -922,18 +963,18 @@ export default class BoardManager {
       if (pkm) {
         pkm.itemsContainer.render(pokemon.items)
       }
-      if (item === Item.SHINY_STONE) {
+      if (item === Item.BERSERK_GENE || item === Item.DIRE_HIT) {
         if (removed) {
-          pkm?.removeLight()
+          pkm?.removeSkinColorChange()
         } else {
-          pkm?.addLight()
+          pkm?.changeSkinColor(item)
         }
       }
-      if (item === Item.BERSERK_GENE) {
+      if (item === Item.TERA_ORB) {
         if (removed) {
-          pkm?.removeBerserkEffect()
+          pkm?.removeStellarEffect()
         } else {
-          pkm?.addBerserkEffect()
+          pkm?.addStellarEffect()
         }
       }
       if (item === Item.AIR_BALLOON) {
@@ -956,8 +997,8 @@ export default class BoardManager {
   }
 
   changePokemon<F extends NonFunctionPropNames<IPokemon>>(
-    pokemon: IPokemon,
-    player: IPlayer,
+    pokemon: Pokemon,
+    player: Player,
     field: F,
     value: IPokemon[F],
     previousValue?: IPokemon[F]
@@ -1003,20 +1044,34 @@ export default class BoardManager {
           break
         }
 
-        case "action":
-          pokemonSprite.action = value as IPokemon["action"]
-          this.animationManager.animatePokemon(
-            pokemonSprite,
-            value as IPokemon["action"],
-            false
-          )
-          if (
-            value === PokemonActionState.TRAINING &&
-            pokemon.positionX === 0
-          ) {
-            this.animateTrainingBag()
+        case "action": {
+          const action = value as IPokemon["action"]
+          pokemonSprite.action = action
+
+          if (action === PokemonActionState.TRAINING) {
+            pokemonSprite.orientation = Orientation.LEFT
+            if (pokemon.positionX === 0) {
+              this.animateTrainingBag() // make training bag swing when a pokemon is training on it
+            }
+          } else if (action === PokemonActionState.COOK) {
+            pokemonSprite.orientation = Orientation.DOWN
+            pokemonSprite.addLifeBar({
+              scene: this.scene,
+              showHP: false,
+              showPP: true
+            })
+            pokemonSprite.addCookingPot()
+          } else {
+            pokemonSprite.orientation = Orientation.DOWNLEFT
+            if (previousValue === PokemonActionState.COOK) {
+              pokemonSprite.cookingPot?.destroy()
+              pokemonSprite.lifebar?.destroy()
+            }
           }
+
+          this.animationManager.animatePokemon(pokemonSprite, action, false)
           break
+        }
 
         case "hp":
         case "maxHP": {
@@ -1032,6 +1087,20 @@ export default class BoardManager {
           }
           if (pokemonSprite.lifebar) {
             pokemonSprite.lifebar.setHp(hp)
+          }
+          break
+        }
+
+        case "pp": {
+          if (pokemonSprite.lifebar?.scene) {
+            pokemonSprite.lifebar.setPP(value as number)
+          }
+          break
+        }
+
+        case "maxPP": {
+          if (pokemonSprite.lifebar) {
+            pokemonSprite.lifebar.setMaxPP(value as number)
           }
           break
         }
@@ -1187,7 +1256,7 @@ export default class BoardManager {
   }
 
   addSmeargle(specialGameRule: SpecialGameRule) {
-    this.smeargle = new PokemonSpecial({
+    this.smeargle = new PokemonNPC({
       scene: this.scene,
       x: 1512,
       y: 396,
@@ -1196,6 +1265,22 @@ export default class BoardManager {
       dialog: t(`scribble_description.${specialGameRule}`),
       dialogTitle: t(`scribble.${specialGameRule}`)
     })
+  }
+
+  addAtlasEncounter(encounter: TownEncounter, shiny?: boolean) {
+    const x = 30 + Math.floor(this.npcs.length / 3)
+    const y = 16 + (this.npcs.length % 3)
+    this.npcs.push(
+      new PokemonNPC({
+        scene: this.scene,
+        x: x * 48,
+        y: y * 48,
+        name: encounter,
+        shiny,
+        orientation: Orientation.UPLEFT,
+        dialog: t(`atlas.encounter_dialog.${encounter}`)
+      })
+    )
   }
 
   addPvePokemons(pveStage: PVEStage, immediately: boolean) {
@@ -1210,7 +1295,8 @@ export default class BoardManager {
         pokemon.applyStat(stat as Stat, pveStage.statBoosts[stat])
       }
       if (
-        this.state.townEncounter === TownEncounters.MAROWAK &&
+        (this.state.townEncounter === TownEncounters.MAROWAK ||
+          this.player.atlasManager.unlockedNodes.has("marowak")) &&
         pveStage.marowakItems &&
         i in pveStage.marowakItems
       ) {
@@ -1262,16 +1348,20 @@ export default class BoardManager {
     })
   }
 
-  addPortal() {
+  addPortal(animate = true) {
     if (this.portal) this.portal.destroy()
     const [x, y] = transformBoardCoordinates(3.5, 5)
-    this.portal = new Portal(this.scene, "portal", x, y).setScale(0)
-    this.scene.tweens.add({
-      targets: this.portal,
-      scale: 1.5,
-      duration: 5000,
-      ease: Phaser.Math.Easing.Sine.Out
-    })
+    this.portal = new Portal(this.scene, "portal", x, y).setScale(
+      animate ? 0 : 1.5
+    )
+    if (animate) {
+      this.scene.tweens.add({
+        targets: this.portal,
+        scale: 1.5,
+        duration: 5000,
+        ease: Phaser.Math.Easing.Sine.Out
+      })
+    }
   }
 
   portalTransition(isRedPlayer: boolean) {
@@ -1283,6 +1373,8 @@ export default class BoardManager {
       logger.error("No opponent found for portal transition")
       return
     }
+    // the sequencing below hangs off the portal's tween, and a board built mid-pick has none
+    if (!this.portal) this.addPortal(false)
 
     if (isRedPlayer) {
       // avatar goes first in the portal
@@ -1616,43 +1708,5 @@ export default class BoardManager {
         }
       }
     })
-  }
-
-  addLavaBenchAnimation() {
-    for (let x = 0; x < BOARD_WIDTH; x++) {
-      addAbilitySprite(
-        this.scene,
-        "LAVA",
-        0,
-        transformBoardCoordinates(x, -0.75),
-        {
-          animOptions: { repeat: 30 },
-          depth: DEPTH.ABILITY_GROUND_LEVEL,
-          scale: 2
-        }
-      )
-    }
-    this.pokemons.forEach((sprite) => this.addLavaBenchPokemonAnimation(sprite))
-  }
-
-  addLavaBenchPokemonAnimation(pokemonSprite: PokemonSprite) {
-    if (
-      this.mode === BoardMode.BATTLE &&
-      this.state.specialGameRule === SpecialGameRule.BENCH_IS_LAVA &&
-      isOnBench(pokemonSprite.pokemon) &&
-      !isIn(Troopers, pokemonSprite.pokemon.name)
-    ) {
-      pokemonSprite.setLifeBar(pokemonSprite.pokemon, this.scene)
-      addAbilitySprite(
-        this.scene,
-        "BURN_UP",
-        0,
-        [pokemonSprite.x, pokemonSprite.y],
-        {
-          animOptions: { repeat: 48 },
-          scale: 2
-        }
-      )
-    }
   }
 }

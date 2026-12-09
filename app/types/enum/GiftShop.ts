@@ -1,4 +1,4 @@
-import { Item } from "./Item"
+import { type Gift, Item } from "./Item"
 
 export const GiftsTier1 = [
   Item.BERRIES_GIFT,
@@ -8,8 +8,9 @@ export const GiftsTier1 = [
   Item.HATCH_BUNDLE,
   Item.REGIONAL_TOUR,
   Item.BANQUET,
-  Item.SMALL_EXP_GIFT
-] satisfies Item[]
+  Item.SMALL_EXP_GIFT,
+  Item.EMERA
+] satisfies Gift[]
 
 export const GiftsTier2 = [
   Item.GEMS_BUNDLE,
@@ -19,8 +20,9 @@ export const GiftsTier2 = [
   Item.COLLECTION_BOX,
   Item.LARGE_EXP_GIFT,
   Item.UNCOMMON_GIFT,
-  Item.RARE_GIFT
-] satisfies Item[]
+  Item.RARE_GIFT,
+  Item.GOLDEN_EMERA
+] satisfies Gift[]
 
 export const GiftsTier3 = [
   Item.COMMON_GIFT,
@@ -31,10 +33,7 @@ export const GiftsTier3 = [
   Item.STAR_GIFT,
   Item.TOOLBOX,
   Item.DELUXE_BOX
-] satisfies Item[]
-
-export const Gifts = [...GiftsTier1, ...GiftsTier2, ...GiftsTier3] as const
-export type Gift = (typeof Gifts)[number]
+] satisfies Gift[]
 
 export const GiftShopPrices: { [key in Gift]: number } = {
   [Item.BERRIES_GIFT]: 0,
@@ -45,10 +44,12 @@ export const GiftShopPrices: { [key in Gift]: number } = {
   [Item.REGIONAL_TOUR]: 0,
   [Item.BANQUET]: 0,
   [Item.SMALL_EXP_GIFT]: 0,
+  [Item.EMERA]: 0,
 
   [Item.POTION]: 5,
   [Item.GEMS_BUNDLE]: 5,
   [Item.LARGE_EXP_GIFT]: 10,
+  [Item.GOLDEN_EMERA]: 10,
   [Item.FORAGE_BAG]: 15,
   [Item.STAR_GIFT]: 15,
   [Item.PRETTY_BOX]: 15,

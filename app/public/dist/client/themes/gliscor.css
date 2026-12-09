@@ -1,0 +1,21 @@
+:root {
+  --color-bg-primary: #7f7c8d;
+  --color-bg-secondary: #545260;
+  --color-bg-tertiary: #494949;
+  --color-bg-accent: #c3484a;
+
+  --color-fg-secondary: #edd247;
+}
+
+.custom-bg {
+  background-image: url("/assets/theme/gliscor/custombg.jpg");
+  background-position-x: center;
+}
+
+section.rooms h2 + p {
+  text-shadow:
+    2px 2px 0 black,
+    2px -2px 0 black,
+    -2px 2px 0 black,
+    -2px -2px 0 black;
+}

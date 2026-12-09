@@ -9,11 +9,13 @@ import {
   DEFAULT_CRIT_CHANCE,
   DEFAULT_CRIT_POWER,
   DEFAULT_SPEED,
-  getAltFormForPlayer,
   RegionDetails
 } from "../../config"
+import { InimitableAbilities } from "../../config/game/abilities"
 import { SynergyTiers } from "../../config/game/synergies"
+import { getAltFormForPlayer } from "../../core/alt-form-logic"
 import type Simulation from "../../core/simulation"
+import { hasSynergy } from "../../core/synergies"
 import type GameState from "../../rooms/states/game-state"
 import {
   Emotion,
@@ -23,11 +25,14 @@ import {
   Title
 } from "../../types"
 import {
+  type CountEvolutionContext,
   type CountEvolutionRule,
   type EvolutionRule,
-  EvolutionRuleType,
+  EvolutionType,
   type HatchEvolutionRule,
   type ItemEvolutionRule,
+  type MegaEvolutionContext,
+  type MegaEvolutionRule,
   type MoneyEvolutionRule,
   type PlacementEvolutionRule,
   type StackEvolutionRule,
@@ -43,7 +48,6 @@ import {
   Item,
   ItemComponents,
   ItemRecipe,
-  MemoryDiscsBySynergy,
   OgerponMasks,
   SynergyGivenByItem,
   SynergyItems,
@@ -51,21 +55,25 @@ import {
 } from "../../types/enum/Item"
 import { Passive } from "../../types/enum/Passive"
 import {
+  Eeveelutions,
   Pkm,
   PkmFamily,
   PkmIndex,
   PkmRegionalVariants,
+  Tatsugiris,
   Unowns
 } from "../../types/enum/Pokemon"
 import { Synergy } from "../../types/enum/Synergy"
 import { Weather } from "../../types/enum/Weather"
-import { removeInArray } from "../../utils/array"
+import type { Cook } from "../../types/interfaces/cook"
+import { isIn, removeFromArray } from "../../utils/array"
 import { getFirstAvailablePositionInBench, isOnBench } from "../../utils/board"
 import { distanceC } from "../../utils/distance"
 import { clamp, min } from "../../utils/number"
 import { schemaValues } from "../../utils/schemas"
 import type Player from "./player"
 import { getPkmWithCustom } from "./pokemon-customs"
+import { getDominantSynergy } from "./synergies"
 
 export class Pokemon extends Schema implements IPokemon {
   @type("string") id: string
@@ -74,6 +82,7 @@ export class Pokemon extends Schema implements IPokemon {
   @type("string") rarity: Rarity = Rarity.SPECIAL
   @type("string") index: string
   @type("string") evolution: Pkm = Pkm.DEFAULT
+  @type(["string"]) evolutions: Pkm[] = []
   @type("int8") positionX = -1
   @type("int8") positionY = -1
   @type("uint8") speed = DEFAULT_SPEED
@@ -105,9 +114,8 @@ export class Pokemon extends Schema implements IPokemon {
   dodge: number = 0
   deathCount: number = 0
   killCount: number = 0
-  evolutions: Pkm[] = []
   evolutionRule: EvolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3
   }
   additional = false
@@ -117,6 +125,8 @@ export class Pokemon extends Schema implements IPokemon {
   canBeSold = true
   baseSkill: Ability = Ability.DEFAULT
   baseMaxPP: number = 100
+  baseAtk: number = 1
+  cook?: Cook
 
   constructor(name: Pkm, shiny = false, emotion = Emotion.NORMAL) {
     super()
@@ -131,16 +141,8 @@ export class Pokemon extends Schema implements IPokemon {
     // called after subclass constructor called, used to set properties that depend on subclass values
     this.maxHP = this.hp
     this.baseMaxPP = this.maxPP
+    this.baseAtk = this.atk
     this.baseSkill = this.skill
-  }
-
-  get final(): boolean {
-    /* true if should be excluded from shops when obtained */
-    if (this.passive === Passive.CORSOLA || this.passive === Passive.AVALUGG)
-      return false
-    return (
-      !this.hasEvolution || this.evolutionRule.type !== EvolutionRuleType.COUNT
-    )
   }
 
   get canBePlaced(): boolean {
@@ -160,7 +162,7 @@ export class Pokemon extends Schema implements IPokemon {
   get canEat(): boolean {
     return (
       this.passive !== Passive.INANIMATE &&
-      !Unowns.includes(this.name) &&
+      ![...Unowns, ...Tatsugiris].includes(this.name) &&
       (this.dishes.size === 0 ||
         (this.items.has(Item.BIG_EATER_BELT) && this.dishes.size === 1))
     )
@@ -177,12 +179,8 @@ export class Pokemon extends Schema implements IPokemon {
     )
   }
 
-  onItemGiven(item: Item, player: Player) {
-    // called after giving an item to the mon
-  }
-
-  onItemRemoved(item: Item, player: Player) {
-    // called after an item is unequipped from the mon
+  hasSynergy(synergy: Synergy) {
+    return hasSynergy(this, synergy)
   }
 
   onAcquired(player: Player) {
@@ -236,67 +234,14 @@ export class Pokemon extends Schema implements IPokemon {
 
     if (originalVariant) {
       const commonTypes = schemaValues(originalVariant.types).filter((t) =>
-        this.types.has(t)
+        this.hasSynergy(t)
       )
       if (commonTypes.some((t) => regionSynergies.includes(t))) {
         return false // ignore variant if map has the synergy of the original variant
       }
     }
 
-    return regionSynergies.some((s) => this.types.has(s))
-  }
-
-  addItem(item: Item, player: Player) {
-    this.addItems([item], player)
-  }
-
-  addItems(items: Item[], player: Player) {
-    if (this.canHoldItems === false) return
-    for (const item of items) {
-      this.items.add(item)
-      this.onItemGiven(item, player)
-    }
-    player.updateSynergies()
-  }
-
-  removeItem(item: Item, player: Player) {
-    this.removeItems([item], player)
-  }
-
-  removeItems(items: Item[], player: Player) {
-    /* onItemRemoved effects need to be called after removing all items in case they trigger transformations (Pikachu Surfer, etc.)
-     in order:
-     1) remove items from the pokemon
-     2) check if any synergy should be removed
-     3) call onItemRemoved effects for each item removed
-    */
-    for (const item of items) {
-      this.items.delete(item)
-    }
-
-    const nativeTypes = new PokemonClasses[this.name](this.name).types
-    for (const item of items) {
-      const synergyRemoved = SynergyGivenByItem[item]
-      const otherSynergyItemsHeld = schemaValues(this.items).filter(
-        (i) => SynergyGivenByItem[i] === synergyRemoved
-      )
-
-      if (synergyRemoved && otherSynergyItemsHeld.length === 0) {
-        if (nativeTypes.has(synergyRemoved) === false) {
-          this.types.delete(synergyRemoved)
-        }
-        if (this.passive === Passive.RKS_SYSTEM) {
-          const memory = MemoryDiscsBySynergy[synergyRemoved]
-          if (player.items.includes(memory) === false && memory) {
-            player.items.push(memory)
-          }
-        }
-      }
-    }
-
-    for (const item of items) {
-      this.onItemRemoved(item, player)
-    }
+    return regionSynergies.some((s) => this.hasSynergy(s))
   }
 
   applyStat(stat: Stat, value: number) {
@@ -422,7 +367,6 @@ export class Substitute extends Pokemon {
   range = 1
   skill = Ability.DEFAULT
   passive = Passive.SUBSTITUTE
-  canHoldItems = false
 }
 
 export class Egg extends Pokemon {
@@ -438,7 +382,7 @@ export class Egg extends Pokemon {
   range = 1
   skill = Ability.DEFAULT
   passive = Passive.EGG
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   canHoldItems = false
 }
 
@@ -496,7 +440,10 @@ export class Manectric extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.ELECTRIC, Synergy.FIELD])
   rarity = Rarity.RARE
   stars = 2
-  //evolution = Pkm.MEGA_MANECTRIC
+  evolution = Pkm.MEGA_MANECTRIC
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 160
   atk = 14
   speed = 70
@@ -512,15 +459,14 @@ export class MegaManectric extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.ELECTRIC, Synergy.FIELD])
   rarity = Rarity.RARE
   stars = 3
-  hp = 250
+  hp = 260
   atk = 27
-  speed = 70
-  def = 12
-  speDef = 12
+  speed = 100
+  def = 16
+  speDef = 16
   maxPP = 100
   range = 1
-  skill = Ability.DEFAULT
-  //skill = Ability.THUNDER_FANG
+  skill = Ability.THUNDER_FANG
 }
 
 export class Shuppet extends Pokemon {
@@ -543,7 +489,10 @@ export class Banette extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.GHOST, Synergy.ARTIFICIAL])
   rarity = Rarity.EPIC
   stars = 2
-  //evolution = Pkm.MEGA_BANETTE
+  evolution = Pkm.MEGA_BANETTE
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 180
   atk = 20
   speed = 46
@@ -566,8 +515,7 @@ export class MegaBanette extends Pokemon {
   speDef = 10
   maxPP = 100
   range = 1
-  //skill = Ability.SHADOW_CLONE
-  skill = Ability.DEFAULT
+  skill = Ability.SHADOW_CLONE
 }
 
 export class Riolu extends Pokemon {
@@ -594,6 +542,10 @@ export class Lucario extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.FIGHTING, Synergy.STEEL])
   rarity = Rarity.RARE
   stars = 2
+  evolution = Pkm.MEGA_LUCARIO
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 170
   atk = 18
   speed = 54
@@ -603,6 +555,20 @@ export class Lucario extends Pokemon {
   range = 2
   skill = Ability.AURASPHERE
   additional = true
+}
+
+export class MegaLucario extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.FIGHTING, Synergy.STEEL])
+  rarity = Rarity.RARE
+  stars = 3
+  hp = 320
+  atk = 33
+  speed = 65
+  def = 8
+  speDef = 8
+  maxPP = 80
+  range = 2
+  skill = Ability.AURASPHERE
 }
 
 export class Crabrawler extends Pokemon {
@@ -728,7 +694,10 @@ export class Altaria extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.DRAGON, Synergy.FAIRY, Synergy.SOUND])
   rarity = Rarity.EPIC
   stars = 2
-  //evolution = Pkm.MEGA_ALTARIA
+  evolution = Pkm.MEGA_ALTARIA
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 170
   atk = 15
   speed = 51
@@ -744,15 +713,14 @@ export class MegaAltaria extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.DRAGON, Synergy.FAIRY, Synergy.SOUND])
   rarity = Rarity.EPIC
   stars = 3
-  hp = 260
-  atk = 24
+  hp = 280
+  atk = 30
   speed = 51
-  def = 10
-  speDef = 10
+  def = 12
+  speDef = 8
   maxPP = 100
   range = 2
-  //skill = Ability.HYPER_VOICE
-  skill = Ability.DEFAULT
+  skill = Ability.HYPER_VOICE
 }
 
 export class Scyther extends Pokemon {
@@ -829,7 +797,7 @@ export class Bounsweet extends Pokemon {
   speed = 48
   def = 8
   speDef = 8
-  maxPP = 120
+  maxPP = 90
   range = 1
   skill = Ability.TROP_KICK
 }
@@ -848,7 +816,7 @@ export class Steenee extends Pokemon {
   speed = 48
   def = 10
   speDef = 10
-  maxPP = 120
+  maxPP = 90
   range = 1
   skill = Ability.TROP_KICK
 }
@@ -866,7 +834,7 @@ export class Tsareena extends Pokemon {
   speed = 48
   def = 12
   speDef = 12
-  maxPP = 120
+  maxPP = 90
   range = 1
   skill = Ability.TROP_KICK
 }
@@ -891,7 +859,10 @@ export class Lopunny extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.NORMAL, Synergy.FIGHTING])
   rarity = Rarity.RARE
   stars = 2
-  //evolution = Pkm.MEGA_LOPUNNY
+  evolution = Pkm.MEGA_LOPUNNY
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 125
   atk = 15
   speed = 59
@@ -907,15 +878,14 @@ export class MegaLopunny extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.NORMAL, Synergy.FIGHTING])
   rarity = Rarity.RARE
   stars = 3
-  hp = 250
-  atk = 26
-  speed = 59
+  hp = 225
+  atk = 36
+  speed = 74
   def = 10
   speDef = 10
   maxPP = 80
   range = 1
-  //skill = Ability.HIGH_JUMP_KICK
-  skill = Ability.DEFAULT
+  skill = Ability.HIGH_JUMP_KICK
   regional = true
 }
 
@@ -939,7 +909,10 @@ export class Steelix extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.ROCK, Synergy.GROUND, Synergy.STEEL])
   rarity = Rarity.EPIC
   stars = 2
-  //evolution = Pkm.MEGA_STEELIX
+  evolution = Pkm.MEGA_STEELIX
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 200
   atk = 13
   speed = 35
@@ -955,15 +928,14 @@ export class MegaSteelix extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.ROCK, Synergy.GROUND, Synergy.STEEL])
   rarity = Rarity.EPIC
   stars = 3
-  hp = 350
+  hp = 300
   atk = 22
   speed = 35
-  def = 60
-  speDef = 30
+  def = 50
+  speDef = 20
   maxPP = 100
   range = 1
-  skill = Ability.DEFAULT
-  //skill = Ability.IRON_TAIL
+  skill = Ability.IRON_TAIL
   additional = true
 }
 
@@ -987,7 +959,10 @@ export class Camerupt extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.FIRE, Synergy.FIELD, Synergy.GROUND])
   rarity = Rarity.EPIC
   stars = 2
-  //evolution = Pkm.MEGA_CAMERUPT
+  evolution = Pkm.MEGA_CAMERUPT
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 210
   atk = 15
   speed = 38
@@ -1004,14 +979,13 @@ export class MegaCamerupt extends Pokemon {
   rarity = Rarity.EPIC
   stars = 3
   hp = 330
-  atk = 24
+  atk = 26
   speed = 38
   def = 20
   speDef = 20
   maxPP = 120
   range = 1
-  skill = Ability.DEFAULT
-  //skill = Ability.ERUPTION
+  skill = Ability.ERUPTION
   regional = true
 }
 
@@ -1043,8 +1017,31 @@ export class Medicham extends Pokemon {
   ])
   rarity = Rarity.EPIC
   stars = 2
+  evolution = Pkm.MEGA_MEDICHAM
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 160
   atk = 16
+  speed = 51
+  def = 12
+  speDef = 12
+  maxPP = 100
+  range = 2
+  skill = Ability.MEDITATE
+  additional = true
+}
+
+export class MegaMedicham extends Pokemon {
+  types = new SetSchema<Synergy>([
+    Synergy.PSYCHIC,
+    Synergy.HUMAN,
+    Synergy.FIGHTING
+  ])
+  rarity = Rarity.EPIC
+  stars = 3
+  hp = 290
+  atk = 31
   speed = 51
   def = 12
   speDef = 12
@@ -1176,7 +1173,7 @@ export class Roggenrola extends Pokemon {
   speed = 37
   def = 8
   speDef = 6
-  maxPP = 110
+  maxPP = 100
   range = 2
   skill = Ability.ROCK_ARTILLERY
 }
@@ -1191,7 +1188,7 @@ export class Boldore extends Pokemon {
   speed = 37
   def = 12
   speDef = 10
-  maxPP = 110
+  maxPP = 100
   range = 2
   skill = Ability.ROCK_ARTILLERY
 }
@@ -1205,7 +1202,7 @@ export class Gigalith extends Pokemon {
   speed = 37
   def = 16
   speDef = 14
-  maxPP = 110
+  maxPP = 100
   range = 2
   skill = Ability.ROCK_ARTILLERY
 }
@@ -1275,7 +1272,7 @@ export class Tympole extends Pokemon {
   rarity = Rarity.HATCH
   stars = 1
   evolution = Pkm.PALPITOAD
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 80
   atk = 7
   speed = 49
@@ -1296,7 +1293,7 @@ export class Palpitoad extends Pokemon {
   rarity = Rarity.HATCH
   stars = 2
   evolution = Pkm.SEISMITOAD
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 130
   atk = 16
   speed = 49
@@ -1406,12 +1403,15 @@ export class Kirlia extends Pokemon {
   stars = 2
   evolutions = [Pkm.GARDEVOIR, Pkm.GALLADE]
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: (pokemon, player) => {
-      const fairyCount = player.synergies.get(Synergy.FAIRY) ?? 0
-      const fightingCount = player.synergies.get(Synergy.FIGHTING) ?? 0
-      return fightingCount >= fairyCount ? Pkm.GALLADE : Pkm.GARDEVOIR
+      return getDominantSynergy(player.synergies.toMap(), [
+        Synergy.FIGHTING,
+        Synergy.FAIRY
+      ]) === Synergy.FIGHTING
+        ? Pkm.GALLADE
+        : Pkm.GARDEVOIR
     }
   } satisfies CountEvolutionRule
   hp = 130
@@ -1433,11 +1433,33 @@ export class Gardevoir extends Pokemon {
   ])
   rarity = Rarity.EPIC
   stars = 3
+  evolution = Pkm.MEGA_GARDEVOIR
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 230
   atk = 26
   speed = 51
   def = 8
   speDef = 16
+  maxPP = 100
+  range = 3
+  skill = Ability.FUTURE_SIGHT
+}
+
+export class MegaGardevoir extends Pokemon {
+  types = new SetSchema<Synergy>([
+    Synergy.PSYCHIC,
+    Synergy.FAIRY,
+    Synergy.HUMAN
+  ])
+  rarity = Rarity.EPIC
+  stars = 4
+  hp = 320
+  atk = 36
+  speed = 51
+  def = 12
+  speDef = 22
   maxPP = 100
   range = 3
   skill = Ability.FUTURE_SIGHT
@@ -1451,10 +1473,32 @@ export class Gallade extends Pokemon {
   ])
   rarity: Rarity = Rarity.EPIC
   stars = 3
+  evolution = Pkm.MEGA_GALLADE
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 260
   atk = 38
   speed = 51
   def = 10
+  speDef = 20
+  maxPP = 95
+  range = 1
+  skill = Ability.PSYCHO_CUT
+}
+
+export class MegaGallade extends Pokemon {
+  types = new SetSchema<Synergy>([
+    Synergy.PSYCHIC,
+    Synergy.FIGHTING,
+    Synergy.HUMAN
+  ])
+  rarity = Rarity.EPIC
+  stars = 4
+  hp = 350
+  atk = 50
+  speed = 58
+  def = 18
   speDef = 20
   maxPP = 95
   range = 1
@@ -1703,7 +1747,7 @@ export class Dewott extends Pokemon {
   stars = 2
   evolutions = [Pkm.SAMUROTT, Pkm.HISUI_SAMUROTT]
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: (pokemon: IPokemon, player: IPlayer) => {
       if (player.regionalPokemons.includes(Pkm.HISUI_SAMUROTT))
@@ -1769,7 +1813,7 @@ export class Larvitar extends Pokemon {
   speDef = 4
   maxPP = 90
   range = 1
-  skill = Ability.BITE
+  skill = Ability.PURSUIT
 }
 
 export class Pupitar extends Pokemon {
@@ -1784,13 +1828,17 @@ export class Pupitar extends Pokemon {
   speDef = 8
   maxPP = 90
   range = 1
-  skill = Ability.BITE
+  skill = Ability.PURSUIT
 }
 
 export class Tyranitar extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.DARK, Synergy.MONSTER, Synergy.ROCK])
   rarity = Rarity.RARE
   stars = 3
+  evolution = Pkm.MEGA_TYRANITAR
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 210
   atk = 28
   speed = 39
@@ -1798,7 +1846,21 @@ export class Tyranitar extends Pokemon {
   speDef = 10
   maxPP = 90
   range = 1
-  skill = Ability.BITE
+  skill = Ability.PURSUIT
+}
+
+export class MegaTyranitar extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.DARK, Synergy.MONSTER, Synergy.ROCK])
+  rarity = Rarity.RARE
+  stars = 4
+  hp = 360
+  atk = 41
+  speed = 39
+  def = 15
+  speDef = 13
+  maxPP = 90
+  range = 1
+  skill = Ability.PURSUIT
 }
 
 export class JangmoO extends Pokemon {
@@ -1906,11 +1968,33 @@ export class Gengar extends Pokemon {
   ])
   rarity = Rarity.ULTRA
   stars = 3
+  evolution = Pkm.MEGA_GENGAR
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 350
   atk = 35
   speed = 60
   def = 10
   speDef = 6
+  maxPP = 90
+  range = 2
+  skill = Ability.NIGHTMARE
+}
+
+export class MegaGengar extends Pokemon {
+  types = new SetSchema<Synergy>([
+    Synergy.GHOST,
+    Synergy.POISON,
+    Synergy.AMORPHOUS
+  ])
+  rarity = Rarity.ULTRA
+  stars = 4
+  hp = 666
+  atk = 44
+  speed = 60
+  def = 12
+  speDef = 8
   maxPP = 90
   range = 2
   skill = Ability.NIGHTMARE
@@ -1950,8 +2034,26 @@ export class Alakazam extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.PSYCHIC, Synergy.HUMAN])
   rarity = Rarity.RARE
   stars = 3
+  evolution = Pkm.MEGA_ALAKAZAM
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 230
   atk = 19
+  speed = 63
+  def = 8
+  speDef = 16
+  maxPP = 50
+  range = 4
+  skill = Ability.TELEPORT
+}
+
+export class MegaAlakazam extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.PSYCHIC, Synergy.HUMAN])
+  rarity = Rarity.RARE
+  stars = 4
+  hp = 350
+  atk = 34
   speed = 63
   def = 8
   speDef = 16
@@ -2012,8 +2114,8 @@ export class Porygon extends Pokemon {
   hp = 100
   atk = 13
   speed = 54
-  def = 12
-  speDef = 12
+  def = 8
+  speDef = 8
   maxPP = 100
   range = 2
   skill = Ability.TRI_ATTACK
@@ -2028,8 +2130,8 @@ export class Porygon2 extends Pokemon {
   hp = 200
   atk = 23
   speed = 54
-  def = 16
-  speDef = 16
+  def = 12
+  speDef = 12
   maxPP = 80
   range = 2
   skill = Ability.TRI_ATTACK
@@ -2043,8 +2145,8 @@ export class PorygonZ extends Pokemon {
   hp = 300
   atk = 33
   speed = 54
-  def = 16
-  speDef = 16
+  def = 12
+  speDef = 12
   maxPP = 60
   range = 2
   skill = Ability.TRI_ATTACK
@@ -2101,9 +2203,10 @@ export class Turtwig extends Pokemon {
     Synergy.GROUND,
     Synergy.MONSTER
   ])
-  rarity = Rarity.RARE
+  rarity = Rarity.HATCH
   stars = 1
   evolution = Pkm.GROTLE
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 80
   atk = 5
   speed = 43
@@ -2112,6 +2215,7 @@ export class Turtwig extends Pokemon {
   maxPP = 100
   range = 1
   skill = Ability.BULLDOZE
+  passive = Passive.HATCH
 }
 
 export class Grotle extends Pokemon {
@@ -2120,9 +2224,10 @@ export class Grotle extends Pokemon {
     Synergy.GROUND,
     Synergy.MONSTER
   ])
-  rarity = Rarity.RARE
+  rarity = Rarity.HATCH
   stars = 2
   evolution = Pkm.TORTERRA
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 150
   atk = 9
   speed = 43
@@ -2131,6 +2236,7 @@ export class Grotle extends Pokemon {
   maxPP = 100
   range = 1
   skill = Ability.BULLDOZE
+  passive = Passive.HATCH
 }
 
 export class Torterra extends Pokemon {
@@ -2139,13 +2245,13 @@ export class Torterra extends Pokemon {
     Synergy.GROUND,
     Synergy.MONSTER
   ])
-  rarity = Rarity.RARE
+  rarity = Rarity.HATCH
   stars = 3
-  hp = 280
-  atk = 21
+  hp = 250
+  atk = 17
   speed = 43
-  def = 16
-  speDef = 8
+  def = 15
+  speDef = 7
   maxPP = 100
   range = 1
   skill = Ability.BULLDOZE
@@ -2234,13 +2340,13 @@ export class Poliwhirl extends Pokemon {
   passive = Passive.TADPOLE
 
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: (pokemon: IPokemon, player: IPlayer) => {
       if (
         Math.max(
           ...schemaValues(player.board)
-            .filter((pkm) => pkm.index === this.index)
+            .filter((pkm) => pkm.name === this.name)
             .map((v) => v.positionY)
         ) === 3
       ) {
@@ -2360,6 +2466,7 @@ export class Duosion extends Pokemon {
   maxPP = 90
   range = 2
   skill = Ability.PSYCHIC
+  passive = Passive.MITOSIS
 }
 
 export class Reuniclus extends Pokemon {
@@ -2374,6 +2481,7 @@ export class Reuniclus extends Pokemon {
   maxPP = 90
   range = 2
   skill = Ability.PSYCHIC
+  passive = Passive.MITOSIS
 }
 
 export class Shinx extends Pokemon {
@@ -2438,7 +2546,7 @@ export class Cubone extends Pokemon {
   stars = 1
   evolutions = [Pkm.MAROWAK, Pkm.ALOLAN_MAROWAK]
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: (pokemon: IPokemon, player: IPlayer) => {
       if (player.regionalPokemons.includes(Pkm.ALOLAN_MAROWAK))
@@ -2498,7 +2606,7 @@ export class AlolanMarowak extends Pokemon {
 export class Axew extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.DRAGON])
   rarity = Rarity.HATCH
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   stars = 1
   evolution = Pkm.FRAXURE
   hp = 80
@@ -2515,7 +2623,7 @@ export class Axew extends Pokemon {
 export class Fraxure extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.DRAGON])
   rarity = Rarity.HATCH
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   stars = 2
   evolution = Pkm.HAXORUS
   hp = 130
@@ -2589,11 +2697,33 @@ export class Dragonite extends Pokemon {
   ])
   rarity = Rarity.EPIC
   stars = 3
+  evolution = Pkm.MEGA_DRAGONITE
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 290
   atk = 28
   speed = 51
   def = 20
   speDef = 20
+  maxPP = 100
+  range = 1
+  skill = Ability.TWISTER
+}
+
+export class MegaDragonite extends Pokemon {
+  types = new SetSchema<Synergy>([
+    Synergy.DRAGON,
+    Synergy.FLYING,
+    Synergy.AQUATIC
+  ])
+  rarity = Rarity.EPIC
+  stars = 4
+  hp = 460
+  atk = 20
+  speed = 51
+  def = 30
+  speDef = 30
   maxPP = 100
   range = 1
   skill = Ability.TWISTER
@@ -2609,7 +2739,7 @@ export class Goomy extends Pokemon {
   stars = 1
   evolutions = [Pkm.SLIGOO, Pkm.HISUI_SLIGGOO]
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: (pokemon: IPokemon, player: IPlayer) => {
       if (player.regionalPokemons.includes(Pkm.HISUI_SLIGGOO))
@@ -3029,7 +3159,10 @@ export class Abomasnow extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.GRASS, Synergy.ICE, Synergy.MONSTER])
   rarity = Rarity.EPIC
   stars = 2
-  //evolution = Pkm.MEGA_ABOMASNOW
+  /*evolution = Pkm.MEGA_ABOMASNOW
+  evolutionRule = {
+    type: EvolutionRuleType.MEGA
+  } satisfies MegaEvolutionRule*/
   hp = 180
   atk = 20
   speed = 44
@@ -3077,6 +3210,20 @@ export class Glalie extends Pokemon {
   rarity = Rarity.EPIC
   stars = 2
   evolution = Pkm.FROSLASS
+  evolutions = [Pkm.FROSLASS, Pkm.MEGA_GLALIE]
+  evolutionRule = {
+    type: EvolutionType.COUNT,
+    numberRequired: 3,
+    divergentEvolution: (
+      pokemon: IPokemon,
+      player: IPlayer,
+      context: CountEvolutionContext | MegaEvolutionContext
+    ) => {
+      if ("megaStoneUsed" in context && context.megaStoneUsed === true)
+        return Pkm.MEGA_GLALIE
+      else return Pkm.FROSLASS
+    }
+  } satisfies CountEvolutionRule | MegaEvolutionRule
   hp = 170
   atk = 17
   speed = 60
@@ -3099,6 +3246,21 @@ export class Froslass extends Pokemon {
   maxPP = 80
   range = 3
   skill = Ability.ICY_WIND
+}
+
+export class MegaGlalie extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.GHOST, Synergy.ICE])
+  rarity = Rarity.EPIC
+  stars = 3
+  evolution = Pkm.FROSLASS
+  hp = 330
+  atk = 33
+  speed = 70
+  def = 13
+  speDef = 13
+  maxPP = 100
+  range = 1
+  skill = Ability.CRUNCH
 }
 
 export class Vanillite extends Pokemon {
@@ -3226,7 +3388,7 @@ export class Pikachu extends Pokemon {
   stars = 2
   evolutions = [Pkm.RAICHU, Pkm.ALOLAN_RAICHU]
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: (pokemon: IPokemon, player: IPlayer) => {
       if (player.regionalPokemons.includes(Pkm.ALOLAN_RAICHU))
@@ -3242,11 +3404,6 @@ export class Pikachu extends Pokemon {
   maxPP = 100
   range = 1
   skill = Ability.NUZZLE
-  onItemGiven(item: Item, player: Player): void {
-    if (item === Item.SURFBOARD) {
-      player.transformPokemon(this, Pkm.PIKACHU_SURFER)
-    }
-  }
 }
 
 export class Raichu extends Pokemon {
@@ -3292,14 +3449,14 @@ export class Bulbasaur extends Pokemon {
   rarity = Rarity.RARE
   stars = 1
   evolution = Pkm.IVYSAUR
-  hp = 80
+  hp = 85
   atk = 5
   speed = 51
   def = 4
-  speDef = 4
-  maxPP = 70
-  range = 2
-  skill = Ability.MAGICAL_LEAF
+  speDef = 5
+  maxPP = 100
+  range = 1
+  skill = Ability.MEGA_DRAIN
 }
 
 export class Ivysaur extends Pokemon {
@@ -3307,28 +3464,28 @@ export class Ivysaur extends Pokemon {
   rarity = Rarity.RARE
   stars = 2
   evolution = Pkm.VENUSAUR
-  hp = 130
+  hp = 140
   atk = 9
   speed = 51
   def = 8
-  speDef = 8
-  maxPP = 70
-  range = 2
-  skill = Ability.MAGICAL_LEAF
+  speDef = 10
+  maxPP = 100
+  range = 1
+  skill = Ability.MEGA_DRAIN
 }
 
 export class Venusaur extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.GRASS, Synergy.POISON, Synergy.FLORA])
   rarity = Rarity.RARE
   stars = 3
-  hp = 240
+  hp = 250
   atk = 17
   speed = 51
   def = 12
-  speDef = 12
-  maxPP = 70
-  range = 2
-  skill = Ability.MAGICAL_LEAF
+  speDef = 16
+  maxPP = 100
+  range = 1
+  skill = Ability.MEGA_DRAIN
 }
 
 export class Igglybuff extends Pokemon {
@@ -3341,7 +3498,7 @@ export class Igglybuff extends Pokemon {
   speed = 39
   def = 2
   speDef = 2
-  maxPP = 90
+  maxPP = 100
   range = 2
   skill = Ability.SING
 }
@@ -3356,7 +3513,7 @@ export class Jigglypuff extends Pokemon {
   speed = 39
   def = 4
   speDef = 4
-  maxPP = 90
+  maxPP = 100
   range = 2
   skill = Ability.SING
 }
@@ -3370,7 +3527,7 @@ export class Wigglytuff extends Pokemon {
   speed = 39
   def = 6
   speDef = 6
-  maxPP = 90
+  maxPP = 100
   range = 2
   skill = Ability.SING
 }
@@ -3519,7 +3676,7 @@ export class Flabebe extends Pokemon {
     Pkm.FLOETTE_WHITE
   ]
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: (pokemon: IPokemon, player: IPlayer) => {
       if (pokemon.name === Pkm.FLABEBE_YELLOW) return Pkm.FLOETTE_YELLOW
@@ -3552,7 +3709,7 @@ export class Floette extends Pokemon {
     Pkm.FLORGES_WHITE
   ]
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: (pokemon: IPokemon, player: IPlayer) => {
       if (pokemon.name === Pkm.FLOETTE_YELLOW) return Pkm.FLORGES_YELLOW
@@ -3621,6 +3778,10 @@ export class Meganium extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.FLORA, Synergy.GRASS, Synergy.FAIRY])
   rarity = Rarity.SPECIAL
   stars = 3
+  /*evolution = Pkm.MEGA_MEGANIUM
+  evolutionRule = {
+    type: EvolutionRuleType.MEGA
+  } satisfies MegaEvolutionRule*/
   hp = 220
   atk = 22
   speed = 51
@@ -3629,6 +3790,21 @@ export class Meganium extends Pokemon {
   maxPP = 100
   range = 2
   skill = Ability.SWEET_SCENT
+}
+
+export class MegaMeganium extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.FLORA, Synergy.GRASS, Synergy.FAIRY])
+  rarity = Rarity.SPECIAL
+  stars = 4
+  hp = 350
+  atk = 35
+  speed = 51
+  def = 10
+  speDef = 10
+  maxPP = 100
+  range = 2
+  skill = Ability.DEFAULT
+  //skill = Ability.SWEET_SCENT
 }
 
 export class Venipede extends Pokemon {
@@ -4188,7 +4364,7 @@ export class Quilava extends Pokemon {
   stars = 2
   evolutions = [Pkm.TYPHLOSION, Pkm.HISUIAN_TYPHLOSION]
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: (pokemon: IPokemon, player: IPlayer) => {
       if (player.regionalPokemons.includes(Pkm.HISUIAN_TYPHLOSION))
@@ -4246,12 +4422,15 @@ export class Slowpoke extends Pokemon {
   stars = 1
   evolutions = [Pkm.SLOWBRO, Pkm.SLOWKING]
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: (pokemon: IPokemon, player: IPlayer) => {
-      const psychicCount = player.synergies.get(Synergy.PSYCHIC) ?? 0
-      const waterCount = player.synergies.get(Synergy.WATER) ?? 0
-      return psychicCount >= waterCount ? Pkm.SLOWKING : Pkm.SLOWBRO
+      return getDominantSynergy(player.synergies.toMap(), [
+        Synergy.PSYCHIC,
+        Synergy.WATER
+      ]) === Synergy.PSYCHIC
+        ? Pkm.SLOWKING
+        : Pkm.SLOWBRO
     }
   } satisfies CountEvolutionRule
   hp = 80
@@ -4270,8 +4449,27 @@ export class Slowbro extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.PSYCHIC, Synergy.WATER])
   rarity = Rarity.UNCOMMON
   stars = 2
+  evolution = Pkm.MEGA_SLOWBRO
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 160
   atk = 12
+  speed = 35
+  def = 10
+  speDef = 6
+  maxPP = 100
+  range = 1
+  skill = Ability.YAWN
+  additional = true
+}
+
+export class MegaSlowbro extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.PSYCHIC, Synergy.WATER, Synergy.ROCK])
+  rarity = Rarity.UNCOMMON
+  stars = 3
+  hp = 310
+  atk = 27
   speed = 35
   def = 10
   speDef = 6
@@ -4302,12 +4500,13 @@ export class GalarianSlowpoke extends Pokemon {
   stars = 1
   evolutions = [Pkm.GALARIAN_SLOWBRO, Pkm.GALARIAN_SLOWKING]
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: (pokemon: IPokemon, player: IPlayer) => {
-      const psychicCount = player.synergies.get(Synergy.PSYCHIC) ?? 0
-      const waterCount = player.synergies.get(Synergy.POISON) ?? 0
-      return psychicCount >= waterCount
+      return getDominantSynergy(player.synergies.toMap(), [
+        Synergy.PSYCHIC,
+        Synergy.POISON
+      ]) === Synergy.PSYCHIC
         ? Pkm.GALARIAN_SLOWKING
         : Pkm.GALARIAN_SLOWBRO
     }
@@ -4434,8 +4633,8 @@ export class Wartortle extends Pokemon {
   hp = 120
   atk = 9
   speed = 50
-  def = 3
-  speDef = 3
+  def = 4
+  speDef = 4
   maxPP = 100
   range = 3
   skill = Ability.HYDRO_PUMP
@@ -4446,10 +4645,10 @@ export class Blastoise extends Pokemon {
   rarity = Rarity.COMMON
   stars = 3
   hp = 200
-  atk = 20
+  atk = 23
   speed = 50
-  def = 4
-  speDef = 4
+  def = 6
+  speDef = 6
   maxPP = 100
   range = 3
   skill = Ability.HYDRO_PUMP
@@ -4615,7 +4814,7 @@ export class Totodile extends Pokemon {
   speDef = 4
   maxPP = 100
   range = 1
-  skill = Ability.CRUNCH
+  skill = Ability.BITE
 }
 
 export class Croconaw extends Pokemon {
@@ -4634,7 +4833,7 @@ export class Croconaw extends Pokemon {
   speDef = 6
   maxPP = 100
   range = 1
-  skill = Ability.CRUNCH
+  skill = Ability.BITE
 }
 
 export class Feraligatr extends Pokemon {
@@ -4645,6 +4844,10 @@ export class Feraligatr extends Pokemon {
   ])
   rarity = Rarity.RARE
   stars = 3
+  evolution = Pkm.MEGA_FERALIGATR
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 240
   atk = 27
   speed = 50
@@ -4652,7 +4855,25 @@ export class Feraligatr extends Pokemon {
   speDef = 10
   maxPP = 100
   range = 1
-  skill = Ability.CRUNCH
+  skill = Ability.BITE
+}
+
+export class MegaFeraligatr extends Pokemon {
+  types = new SetSchema<Synergy>([
+    Synergy.WATER,
+    Synergy.MONSTER,
+    Synergy.AQUATIC
+  ])
+  rarity = Rarity.RARE
+  stars = 4
+  hp = 400
+  atk = 43
+  speed = 50
+  def = 10
+  speDef = 10
+  maxPP = 100
+  range = 1
+  skill = Ability.BITE
 }
 
 export class Azurill extends Pokemon {
@@ -5208,6 +5429,18 @@ export class Charizard extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.DRAGON, Synergy.FIRE, Synergy.FLYING])
   rarity = Rarity.COMMON
   stars = 3
+  evolutions = [Pkm.MEGA_CHARIZARD_X, Pkm.MEGA_CHARIZARD_Y]
+  evolutionRule = {
+    type: EvolutionType.MEGA,
+    divergentEvolution(pokemon, player: Player) {
+      return getDominantSynergy(player.synergies.toMap(), [
+        Synergy.FLYING,
+        Synergy.FIRE
+      ]) === Synergy.FIRE
+        ? Pkm.MEGA_CHARIZARD_X
+        : Pkm.MEGA_CHARIZARD_Y
+    }
+  } satisfies MegaEvolutionRule
   hp = 220
   atk = 18
   speed = 57
@@ -5216,6 +5449,35 @@ export class Charizard extends Pokemon {
   maxPP = 100
   range = 1
   skill = Ability.BLAST_BURN
+  passive = Passive.CHARIZARD
+}
+
+export class MegaCharizardX extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.DRAGON, Synergy.FIRE, Synergy.FLYING])
+  rarity = Rarity.COMMON
+  stars = 4
+  hp = 360
+  atk = 33
+  speed = 57
+  def = 10
+  speDef = 5
+  maxPP = 100
+  range = 1
+  skill = Ability.INFERNO_X
+}
+
+export class MegaCharizardY extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.DRAGON, Synergy.FIRE, Synergy.FLYING])
+  rarity = Rarity.COMMON
+  stars = 4
+  hp = 360
+  atk = 25
+  speed = 57
+  def = 8
+  speDef = 13
+  maxPP = 100
+  range = 1
+  skill = Ability.EXPLOSION_Y
 }
 
 export class Magikarp extends Pokemon {
@@ -5233,7 +5495,7 @@ export class Magikarp extends Pokemon {
   skill = Ability.SPLASH
   passive = Passive.MAGIKARP
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 8
   } satisfies CountEvolutionRule
 }
@@ -5249,8 +5511,8 @@ export class Gyarados extends Pokemon {
   hp = 300
   atk = 28
   speed = 51
-  def = 10
-  speDef = 2
+  def = 6
+  speDef = 5
   maxPP = 100
   range = 1
   skill = Ability.DRAGON_RAGE
@@ -5276,11 +5538,6 @@ export class PikachuSurfer extends Pokemon {
   range = 1
   skill = Ability.SURF
   passive = Passive.PIKACHU_SURFER
-  onItemRemoved(item: Item, player: Player): void {
-    if (item === Item.SURFBOARD) {
-      player.transformPokemon(this, Pkm.PIKACHU)
-    }
-  }
 }
 
 export class PikachuLibre extends Pokemon {
@@ -5544,8 +5801,41 @@ export class Zeraora extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.WILD, Synergy.ELECTRIC])
   rarity = Rarity.UNIQUE
   stars = 3
+  evolution = Pkm.MEGA_ZERAORA
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 200
   atk = 16
+  speed = 71
+  def = 10
+  speDef = 10
+  maxPP = 100
+  range = 1
+  skill = Ability.PLASMA_FIST
+}
+
+export class Bombirdier extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.FLYING, Synergy.DARK, Synergy.ROCK])
+  rarity = Rarity.UNIQUE
+  stars = 3
+  hp = 170
+  atk = 18
+  speed = 52
+  def = 8
+  speDef = 8
+  maxPP = 80
+  range = 1
+  skill = Ability.ROCKY_PAYLOAD
+  passive = Passive.BOMBIRDIER
+}
+
+export class MegaZeraora extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.WILD, Synergy.ELECTRIC])
+  rarity = Rarity.UNIQUE
+  stars = 4
+  hp = 340
+  atk = 36
   speed = 71
   def = 10
   speDef = 10
@@ -5569,7 +5859,7 @@ export class Stantler extends Pokemon {
   passive = Passive.STANTLER
   evolution: Pkm = Pkm.WYRDEER
   evolutionRule = {
-    type: EvolutionRuleType.STATE,
+    type: EvolutionType.STATE,
     condition(pokemon: IPokemon, player: IPlayer, state: GameState) {
       return (
         player.map !== (pokemon as Stantler).originalMap &&
@@ -5627,6 +5917,22 @@ export class Yveltal extends Pokemon {
   maxPP = 100
   range = 1
   skill = Ability.OBLIVION_WING
+  passive = Passive.DESTRUCTION
+}
+
+export class YveltalCocoon extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.DARK, Synergy.FLYING])
+  rarity = Rarity.LEGENDARY
+  stars = 3
+  hp = 300
+  atk = 22
+  speed = 57
+  def = 12
+  speDef = 12
+  maxPP = 10
+  range = 1
+  skill = Ability.DARK_AURA
+  passive = Passive.COCOON_OF_DESTRUCTION
 }
 
 export class Moltres extends Pokemon {
@@ -5781,7 +6087,7 @@ export class Melmetal extends Pokemon {
     }
   }
   afterSell(player: Player) {
-    removeInArray(player.items, Item.MYSTERY_BOX)
+    removeFromArray(player.items, Item.MYSTERY_BOX)
   }
 }
 
@@ -6060,7 +6366,7 @@ export class Kyogre extends Pokemon {
   stars = 3
   evolution = Pkm.PRIMAL_KYOGRE
   evolutionRule = {
-    type: EvolutionRuleType.ITEM,
+    type: EvolutionType.ITEM,
     itemsTriggeringEvolution: [Item.BLUE_ORB]
   } satisfies ItemEvolutionRule
   hp = 300
@@ -6080,7 +6386,7 @@ export class Groudon extends Pokemon {
   stars = 3
   evolution = Pkm.PRIMAL_GROUDON
   evolutionRule = {
-    type: EvolutionRuleType.ITEM,
+    type: EvolutionType.ITEM,
     itemsTriggeringEvolution: [Item.RED_ORB]
   } satisfies ItemEvolutionRule
   hp = 300
@@ -6100,8 +6406,8 @@ export class Rayquaza extends Pokemon {
   stars = 3
   evolution = Pkm.MEGA_RAYQUAZA
   evolutionRule = {
-    type: EvolutionRuleType.ITEM,
-    itemsTriggeringEvolution: [Item.GREEN_ORB]
+    type: EvolutionType.ITEM,
+    itemsTriggeringEvolution: [Item.GREEN_ORB, Item.MEGA_STONE]
   } satisfies ItemEvolutionRule
   hp = 300
   atk = 27
@@ -6127,18 +6433,9 @@ export class Eevee extends Pokemon {
   range = 1
   skill = Ability.HAPPY_HOUR
   passive = Passive.EEVEE
-  evolutions = [
-    Pkm.VAPOREON,
-    Pkm.JOLTEON,
-    Pkm.FLAREON,
-    Pkm.ESPEON,
-    Pkm.UMBREON,
-    Pkm.LEAFEON,
-    Pkm.SYLVEON,
-    Pkm.GLACEON
-  ]
+  evolutions = Eeveelutions
   evolutionRule = {
-    type: EvolutionRuleType.ITEM,
+    type: EvolutionType.ITEM,
     itemsTriggeringEvolution: [
       Item.WATER_STONE,
       Item.FIRE_STONE,
@@ -6149,7 +6446,7 @@ export class Eevee extends Pokemon {
       Item.DAWN_STONE,
       Item.ICE_STONE
     ],
-    divergentEvolution: (pokemon, player, item) => {
+    divergentEvolution: (pokemon, player, { item }) => {
       switch (item) {
         case Item.WATER_STONE:
           return Pkm.VAPOREON
@@ -6307,11 +6604,34 @@ export class Darkrai extends Pokemon {
   ])
   rarity = Rarity.LEGENDARY
   stars = 3
+  evolution = Pkm.MEGA_DARKRAI
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 250
   atk = 22
   speed = 65
   def = 4
   speDef = 4
+  maxPP = 120
+  range = 2
+  skill = Ability.DARK_VOID
+}
+
+export class MegaDarkrai extends Pokemon {
+  types = new SetSchema<Synergy>([
+    Synergy.DARK,
+    Synergy.GHOST,
+    Synergy.AMORPHOUS
+  ])
+  rarity = Rarity.LEGENDARY
+  stars = 4
+  evolution = Pkm.DARKRAI
+  hp = 400
+  atk = 37
+  speed = 40
+  def = 12
+  speDef = 12
   maxPP = 120
   range = 2
   skill = Ability.DARK_VOID
@@ -6702,11 +7022,33 @@ export class Mawile extends Pokemon {
   ])
   rarity = Rarity.UNIQUE
   stars = 3
+  evolution = Pkm.MEGA_MAWILE
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 180
   atk = 18
   speed = 47
   def = 12
   speDef = 12
+  maxPP = 80
+  range = 1
+  skill = Ability.PLAY_ROUGH
+}
+
+export class MegaMawile extends Pokemon {
+  types = new SetSchema<Synergy>([
+    Synergy.STEEL,
+    Synergy.FAIRY,
+    Synergy.MONSTER
+  ])
+  rarity = Rarity.UNIQUE
+  stars = 4
+  hp = 300
+  atk = 33
+  speed = 47
+  def = 16
+  speDef = 16
   maxPP = 80
   range = 1
   skill = Ability.PLAY_ROUGH
@@ -6780,7 +7122,7 @@ export class Rotom extends Pokemon {
     }
   }
   afterSell(player: Player): void {
-    removeInArray(player.items, Item.ROTOM_CATALOG)
+    removeFromArray(player.items, Item.ROTOM_CATALOG)
   }
 }
 
@@ -6807,7 +7149,7 @@ export class RotomHeat extends Pokemon {
     }
   }
   afterSell(player: Player): void {
-    removeInArray(player.items, Item.ROTOM_CATALOG)
+    removeFromArray(player.items, Item.ROTOM_CATALOG)
   }
 }
 
@@ -6834,7 +7176,7 @@ export class RotomWash extends Pokemon {
     }
   }
   afterSell(player: Player): void {
-    removeInArray(player.items, Item.ROTOM_CATALOG)
+    removeFromArray(player.items, Item.ROTOM_CATALOG)
   }
 }
 
@@ -6861,7 +7203,7 @@ export class RotomFrost extends Pokemon {
     }
   }
   afterSell(player: Player): void {
-    removeInArray(player.items, Item.ROTOM_CATALOG)
+    removeFromArray(player.items, Item.ROTOM_CATALOG)
   }
 }
 
@@ -6888,7 +7230,7 @@ export class RotomFan extends Pokemon {
     }
   }
   afterSell(player: Player): void {
-    removeInArray(player.items, Item.ROTOM_CATALOG)
+    removeFromArray(player.items, Item.ROTOM_CATALOG)
   }
 }
 
@@ -6915,7 +7257,7 @@ export class RotomMow extends Pokemon {
     }
   }
   afterSell(player: Player): void {
-    removeInArray(player.items, Item.ROTOM_CATALOG)
+    removeFromArray(player.items, Item.ROTOM_CATALOG)
   }
 }
 
@@ -6942,7 +7284,7 @@ export class RotomDrone extends Pokemon {
     }
   }
   afterSell(player: Player): void {
-    removeInArray(player.items, Item.ROTOM_CATALOG)
+    removeFromArray(player.items, Item.ROTOM_CATALOG)
   }
 }
 
@@ -6969,6 +7311,10 @@ export class Absol extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.WILD, Synergy.DARK])
   rarity = Rarity.UNIQUE
   stars = 3
+  evolution = Pkm.MEGA_ABSOL
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 200
   atk = 19
   speed = 49
@@ -6979,8 +7325,22 @@ export class Absol extends Pokemon {
   skill = Ability.NIGHT_SLASH
 }
 
+export class MegaAbsol extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.WILD, Synergy.DARK])
+  rarity = Rarity.UNIQUE
+  stars = 4
+  hp = 300
+  atk = 34
+  speed = 60
+  def = 10
+  speDef = 10
+  maxPP = 100
+  range = 1
+  skill = Ability.NIGHT_SLASH
+}
+
 export class Delibird extends Pokemon {
-  types = new SetSchema<Synergy>([Synergy.ICE, Synergy.FLYING, Synergy.FIELD])
+  types = new SetSchema<Synergy>([Synergy.ICE, Synergy.FLYING, Synergy.GOURMET])
   rarity = Rarity.UNIQUE
   stars = 3
   hp = 200
@@ -7029,6 +7389,10 @@ export class Latias extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.DRAGON, Synergy.PSYCHIC])
   rarity = Rarity.UNIQUE
   stars = 3
+  evolution = Pkm.MEGA_LATIAS
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 120
   atk = 9
   speed = 60
@@ -7044,11 +7408,45 @@ export class Latios extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.DRAGON, Synergy.PSYCHIC])
   rarity = Rarity.UNIQUE
   stars = 3
+  evolution = Pkm.MEGA_LATIOS
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 120
   atk = 9
   speed = 60
   def = 4
   speDef = 4
+  maxPP = 100
+  range = 3
+  skill = Ability.LUSTER_PURGE
+  passive = Passive.SHARED_VISION
+}
+
+export class MegaLatias extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.DRAGON, Synergy.PSYCHIC])
+  rarity = Rarity.UNIQUE
+  stars = 4
+  hp = 250
+  atk = 25
+  speed = 60
+  def = 8
+  speDef = 6
+  maxPP = 100
+  range = 3
+  skill = Ability.MIST_BALL
+  passive = Passive.SHARED_VISION
+}
+
+export class MegaLatios extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.DRAGON, Synergy.PSYCHIC])
+  rarity = Rarity.UNIQUE
+  stars = 4
+  hp = 250
+  atk = 25
+  speed = 60
+  def = 8
+  speDef = 6
   maxPP = 100
   range = 3
   skill = Ability.LUSTER_PURGE
@@ -7121,12 +7519,61 @@ export class Mewtwo extends Pokemon {
   ])
   rarity = Rarity.LEGENDARY
   stars = 3
+  evolutions = [Pkm.MEGA_MEWTWO_X, Pkm.MEGA_MEWTWO_Y]
+  evolutionRule = {
+    type: EvolutionType.MEGA,
+    divergentEvolution(pokemon, player: Player) {
+      return getDominantSynergy(player.synergies.toMap(), [
+        Synergy.PSYCHIC,
+        Synergy.MONSTER
+      ]) === Synergy.MONSTER
+        ? Pkm.MEGA_MEWTWO_X
+        : Pkm.MEGA_MEWTWO_Y
+    }
+  } satisfies MegaEvolutionRule
   hp = 200
   atk = 25
   speed = 67
   def = 10
   speDef = 10
   maxPP = 110
+  range = 3
+  skill = Ability.PSYSTRIKE
+  passive = Passive.MEWTWO
+}
+
+export class MegaMewtwoX extends Pokemon {
+  types = new SetSchema<Synergy>([
+    Synergy.PSYCHIC,
+    Synergy.MONSTER,
+    Synergy.ARTIFICIAL
+  ])
+  rarity = Rarity.LEGENDARY
+  stars = 4
+  hp = 300
+  atk = 45
+  speed = 67
+  def = 14
+  speDef = 14
+  maxPP = 100
+  range = 1
+  skill = Ability.PSYSTRIKE_X
+}
+
+export class MegaMewtwoY extends Pokemon {
+  types = new SetSchema<Synergy>([
+    Synergy.PSYCHIC,
+    Synergy.MONSTER,
+    Synergy.ARTIFICIAL
+  ])
+  rarity = Rarity.LEGENDARY
+  stars = 4
+  hp = 300
+  atk = 35
+  speed = 67
+  def = 6
+  speDef = 16
+  maxPP = 100
   range = 3
   skill = Ability.PSYSTRIKE
 }
@@ -7264,9 +7711,9 @@ export class Jirachi extends Pokemon {
   speed = 57
   def = 10
   speDef = 10
-  maxPP = 80
+  maxPP = 110
   range = 3
-  skill = Ability.DOOM_DESIRE
+  skill = Ability.STAR_SHIELD
   passive = Passive.GOOD_LUCK
   beforeSimulationStart({ teamEffects }: { teamEffects: Set<EffectEnum> }) {
     teamEffects.add(EffectEnum.GOOD_LUCK)
@@ -7311,7 +7758,7 @@ export class Deoxys extends Pokemon {
     }
   }
   afterSell(player: Player): void {
-    removeInArray(player.items, Item.METEORITE)
+    removeFromArray(player.items, Item.METEORITE)
   }
 }
 
@@ -7338,7 +7785,7 @@ export class DeoxysDefense extends Pokemon {
     }
   }
   afterSell(player: Player): void {
-    removeInArray(player.items, Item.METEORITE)
+    removeFromArray(player.items, Item.METEORITE)
   }
 }
 
@@ -7365,7 +7812,7 @@ export class DeoxysAttack extends Pokemon {
     }
   }
   afterSell(player: Player): void {
-    removeInArray(player.items, Item.METEORITE)
+    removeFromArray(player.items, Item.METEORITE)
   }
 }
 
@@ -7392,7 +7839,7 @@ export class DeoxysSpeed extends Pokemon {
     }
   }
   afterSell(player: Player): void {
-    removeInArray(player.items, Item.METEORITE)
+    removeFromArray(player.items, Item.METEORITE)
   }
 }
 
@@ -7402,7 +7849,7 @@ export class Shaymin extends Pokemon {
   stars = 3
   evolution = Pkm.SHAYMIN_SKY
   evolutionRule = {
-    type: EvolutionRuleType.ITEM,
+    type: EvolutionType.ITEM,
     itemsTriggeringEvolution: [Item.GRACIDEA_FLOWER]
   } satisfies ItemEvolutionRule
   hp = 200
@@ -7537,6 +7984,10 @@ export class Drampa extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.DRAGON, Synergy.NORMAL])
   rarity = Rarity.UNIQUE
   stars = 3
+  evolution = Pkm.MEGA_DRAMPA
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 250
   atk = 12
   speed = 37
@@ -7545,7 +7996,20 @@ export class Drampa extends Pokemon {
   maxPP = 80
   range = 3
   skill = Ability.DRAGON_PULSE
-  passive = Passive.DRAMPA
+}
+
+export class MegaDrampa extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.DRAGON, Synergy.NORMAL])
+  rarity = Rarity.UNIQUE
+  stars = 4
+  hp = 400
+  atk = 24
+  speed = 37
+  def = 12
+  speDef = 12
+  maxPP = 80
+  range = 3
+  skill = Ability.DRAGON_PULSE
 }
 
 export class PrimalGroudon extends Pokemon {
@@ -7719,6 +8183,10 @@ export class Diancie extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.FOSSIL, Synergy.ROCK, Synergy.FAIRY])
   rarity = Rarity.EPIC
   stars = 2
+  evolution = Pkm.MEGA_DIANCIE
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 300
   atk = 10
   speed = 41
@@ -7728,6 +8196,20 @@ export class Diancie extends Pokemon {
   range = 1
   skill = Ability.DIAMOND_STORM
   additional = true
+}
+
+export class MegaDiancie extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.FOSSIL, Synergy.ROCK, Synergy.FAIRY])
+  rarity = Rarity.EPIC
+  stars = 3
+  hp = 300
+  atk = 34
+  speed = 72
+  def = 6
+  speDef = 4
+  maxPP = 80
+  range = 2
+  skill = Ability.POWER_GEM
 }
 
 export class Sunkern extends Pokemon {
@@ -7781,7 +8263,7 @@ export class Primeape extends Pokemon {
   rarity = Rarity.EPIC
   stars = 2
   evolution = Pkm.ANNIHILAPE
-  evolutionRule = { type: EvolutionRuleType.STACK } satisfies StackEvolutionRule
+  evolutionRule = { type: EvolutionType.STACK } satisfies StackEvolutionRule
   stacksRequired = 10
   hp = 240
   atk = 20
@@ -8237,12 +8719,15 @@ export class Clamperl extends Pokemon {
   additional = true
   evolutions = [Pkm.HUNTAIL, Pkm.GOREBYSS]
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: (pokemon, player) => {
-      const psychicCount = player.synergies.get(Synergy.PSYCHIC) ?? 0
-      const darkCount = player.synergies.get(Synergy.DARK) ?? 0
-      return darkCount >= psychicCount ? Pkm.HUNTAIL : Pkm.GOREBYSS
+      return getDominantSynergy(player.synergies.toMap(), [
+        Synergy.PSYCHIC,
+        Synergy.DARK
+      ]) === Synergy.DARK
+        ? Pkm.HUNTAIL
+        : Pkm.GOREBYSS
     }
   } satisfies CountEvolutionRule
 }
@@ -8328,8 +8813,26 @@ export class Aerodactyl extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.ROCK, Synergy.FLYING, Synergy.FOSSIL])
   rarity = Rarity.UNIQUE
   stars = 3
+  evolution = Pkm.MEGA_AERODACTYL
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 200
   atk = 14
+  speed = 67
+  def = 6
+  speDef = 6
+  maxPP = 80
+  range = 1
+  skill = Ability.ROCK_SLIDE
+}
+
+export class MegaAerodactyl extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.ROCK, Synergy.FLYING, Synergy.FOSSIL])
+  rarity = Rarity.UNIQUE
+  stars = 4
+  hp = 350
+  atk = 30
   speed = 67
   def = 6
   speDef = 6
@@ -8399,6 +8902,7 @@ export class Hatterene extends Pokemon {
   range = 1
   skill = Ability.MAGIC_POWDER
 }
+
 export class Fennekin extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.FIRE, Synergy.PSYCHIC, Synergy.HUMAN])
   rarity = Rarity.COMMON
@@ -8413,6 +8917,7 @@ export class Fennekin extends Pokemon {
   range = 2
   skill = Ability.MYSTICAL_FIRE
 }
+
 export class Braixen extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.FIRE, Synergy.PSYCHIC, Synergy.HUMAN])
   rarity = Rarity.COMMON
@@ -8427,15 +8932,34 @@ export class Braixen extends Pokemon {
   range = 2
   skill = Ability.MYSTICAL_FIRE
 }
+
 export class Delphox extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.FIRE, Synergy.PSYCHIC, Synergy.HUMAN])
   rarity = Rarity.COMMON
   stars = 3
+  evolution = Pkm.MEGA_DELPHOX
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 200
   atk = 16
   speed = 58
   def = 2
   speDef = 6
+  maxPP = 80
+  range = 2
+  skill = Ability.MYSTICAL_FIRE
+}
+
+export class MegaDelphox extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.FIRE, Synergy.PSYCHIC, Synergy.HUMAN])
+  rarity = Rarity.COMMON
+  stars = 4
+  hp = 300
+  atk = 30
+  speed = 58
+  def = 5
+  speDef = 15
   maxPP = 80
   range = 2
   skill = Ability.MYSTICAL_FIRE
@@ -8542,20 +9066,22 @@ export class Ninjask extends Pokemon {
   skill = Ability.AERIAL_ACE
   additional = true
   onAcquired(player: Player) {
-    // also gain sheninja if free space on bench
+    // also gain Shedinja
+    const pkmWithCustom = getPkmWithCustom(
+      PkmIndex[Pkm.SHEDINJA],
+      player.pokemonCustoms
+    )
+    const shiny = pkmWithCustom.shiny ?? false
+    const emotion = pkmWithCustom.emotion ?? Emotion.NORMAL
+    const pokemon = new Shedinja(Pkm.SHEDINJA, shiny, emotion)
+    pokemon.postConstructor()
     const x = getFirstAvailablePositionInBench(player.board)
     if (x !== null) {
-      const pkmWithCustom = getPkmWithCustom(
-        PkmIndex[Pkm.SHEDINJA],
-        player.pokemonCustoms
-      )
-      const shiny = pkmWithCustom.shiny ?? false
-      const emotion = pkmWithCustom.emotion ?? Emotion.NORMAL
-      const pokemon = new Shedinja(Pkm.SHEDINJA, shiny, emotion)
-      pokemon.postConstructor()
       pokemon.positionX = x
       pokemon.positionY = 0
       player.board.set(pokemon.id, pokemon)
+    } else {
+      player.pendingPokemonsToGive.push(pokemon)
     }
   }
 }
@@ -8771,7 +9297,10 @@ export class Houndoom extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.FIRE, Synergy.DARK])
   rarity = Rarity.EPIC
   stars = 2
-  //evolution = Pkm.MEGA_HOUNDOOM
+  evolution = Pkm.MEGA_HOUNDOOM
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 175
   atk = 24
   speed = 55
@@ -8787,15 +9316,14 @@ export class MegaHoundoom extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.FIRE, Synergy.DARK])
   rarity = Rarity.EPIC
   stars = 3
-  hp = 280
+  hp = 360
   atk = 35
   speed = 55
-  def = 16
-  speDef = 16
+  def = 14
+  speDef = 18
   maxPP = 120
   range = 1
-  //skill = Ability.BEAT_UP
-  skill = Ability.DEFAULT
+  skill = Ability.BEAT_UP
   additional = true
 }
 
@@ -9176,9 +9704,9 @@ export class Paras extends Pokemon {
   speed = 35
   def = 4
   speDef = 4
-  maxPP = 110
+  maxPP = 100
   range = 1
-  skill = Ability.ABSORB
+  skill = Ability.TOXIC_SPORE
   additional = true
 }
 
@@ -9191,9 +9719,9 @@ export class Parasect extends Pokemon {
   speed = 35
   def = 6
   speDef = 6
-  maxPP = 110
+  maxPP = 100
   range = 1
-  skill = Ability.ABSORB
+  skill = Ability.TOXIC_SPORE
   additional = true
 }
 
@@ -9376,7 +9904,7 @@ export class Poipole extends Pokemon {
   rarity = Rarity.UNIQUE
   stars = 2
   evolution = Pkm.NAGANADEL
-  evolutionRule = { type: EvolutionRuleType.STACK } satisfies StackEvolutionRule
+  evolutionRule = { type: EvolutionType.STACK } satisfies StackEvolutionRule
   stacksRequired: number = 20
   hp = 160
   atk = 10
@@ -10083,9 +10611,9 @@ export class Tentacool extends Pokemon {
   speed = 57
   def = 4
   speDef = 8
-  maxPP = 85
+  maxPP = 100
   range = 1
-  skill = Ability.TOXIC
+  skill = Ability.STINGING_TOXINS
   additional = true
 }
 
@@ -10102,9 +10630,9 @@ export class Tentacruel extends Pokemon {
   speed = 57
   def = 6
   speDef = 14
-  maxPP = 85
+  maxPP = 100
   range = 1
-  skill = Ability.TOXIC
+  skill = Ability.STINGING_TOXINS
   additional = true
 }
 
@@ -10145,9 +10673,9 @@ export class TypeNull extends Pokemon {
   stars = 2
   evolution = Pkm.SILVALLY
   evolutionRule = {
-    type: EvolutionRuleType.ITEM,
+    type: EvolutionType.ITEM,
     itemsTriggeringEvolution: [...SynergyItems],
-    divergentEvolution: (pokemon, player, item: Item) => {
+    divergentEvolution: (pokemon, player, { item }) => {
       switch (SynergyGivenByItem[item]) {
         case Synergy.BUG:
           return Pkm.SILVALLY_BUG
@@ -10192,6 +10720,7 @@ export class TypeNull extends Pokemon {
         case Synergy.AQUATIC:
           return Pkm.SILVALLY_WATER
         case Synergy.FIELD:
+        case Synergy.STELLAR:
         default:
           return Pkm.SILVALLY
       }
@@ -10233,13 +10762,13 @@ export class Applin extends Pokemon {
   stars = 2
   evolutions = [Pkm.APPLETUN, Pkm.FLAPPLE, Pkm.DIPPLIN]
   evolutionRule = {
-    type: EvolutionRuleType.ITEM,
+    type: EvolutionType.ITEM,
     itemsTriggeringEvolution: [
       Item.SWEET_APPLE,
       Item.TART_APPLE,
       Item.SIRUPY_APPLE
     ],
-    divergentEvolution: (pokemon, player, item: Item) => {
+    divergentEvolution: (pokemon, player, { item }) => {
       if (item === Item.SWEET_APPLE) {
         return Pkm.APPLETUN
       }
@@ -10269,7 +10798,7 @@ export class Dipplin extends Pokemon {
   rarity = Rarity.UNIQUE
   evolution = Pkm.HYDRAPPLE
   evolutionRule = {
-    type: EvolutionRuleType.ITEM,
+    type: EvolutionType.ITEM,
     itemsTriggeringEvolution: [Item.SIRUPY_APPLE]
   } satisfies ItemEvolutionRule
   stars = 3
@@ -10536,7 +11065,7 @@ export class Dreepy extends Pokemon {
   rarity = Rarity.HATCH
   stars = 1
   evolution = Pkm.DRAKLOAK
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 90
   atk = 5
   speed = 71
@@ -10553,7 +11082,7 @@ export class Drakloak extends Pokemon {
   rarity = Rarity.HATCH
   stars = 2
   evolution = Pkm.DRAGAPULT
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 140
   atk = 12
   speed = 71
@@ -10581,48 +11110,44 @@ export class Dragapult extends Pokemon {
 
 export class Snivy extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.GRASS, Synergy.FIELD])
-  rarity = Rarity.HATCH
+  rarity = Rarity.RARE
   stars = 1
   evolution = Pkm.SERVINE
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
-  hp = 90
-  atk = 4
+  hp = 75
+  atk = 6
   speed = 61
   def = 2
   speDef = 2
-  maxPP = 70
+  maxPP = 100
   range = 3
   skill = Ability.MAGICAL_LEAF
-  passive = Passive.HATCH
 }
 
 export class Servine extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.GRASS, Synergy.FIELD])
-  rarity = Rarity.HATCH
+  rarity = Rarity.RARE
   stars = 2
   evolution = Pkm.SERPERIOR
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
-  hp = 160
-  atk = 11
+  hp = 150
+  atk = 12
   speed = 61
   def = 2
   speDef = 2
-  maxPP = 70
+  maxPP = 100
   range = 3
   skill = Ability.MAGICAL_LEAF
-  passive = Passive.HATCH
 }
 
 export class Serperior extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.GRASS, Synergy.FIELD])
-  rarity = Rarity.HATCH
+  rarity = Rarity.RARE
   stars = 3
   hp = 240
-  atk = 21
+  atk = 27
   speed = 61
   def = 2
   speDef = 2
-  maxPP = 70
+  maxPP = 100
   range = 3
   skill = Ability.MAGICAL_LEAF
 }
@@ -10688,7 +11213,7 @@ export class Scorbunny extends Pokemon {
   rarity = Rarity.HATCH
   stars = 1
   evolution = Pkm.RABOOT
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 75
   atk = 5
   speed = 63
@@ -10705,7 +11230,7 @@ export class Raboot extends Pokemon {
   rarity = Rarity.HATCH
   stars = 2
   evolution = Pkm.CINDERACE
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 130
   atk = 10
   speed = 63
@@ -10795,7 +11320,7 @@ export class Popplio extends Pokemon {
   rarity = Rarity.HATCH
   stars = 1
   evolution = Pkm.BRIONNE
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 65
   atk = 5
   speed = 44
@@ -10812,7 +11337,7 @@ export class Brionne extends Pokemon {
   rarity = Rarity.HATCH
   stars = 2
   evolution = Pkm.PRIMARINA
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 130
   atk = 10
   speed = 44
@@ -10843,7 +11368,7 @@ export class Gothita extends Pokemon {
   rarity = Rarity.HATCH
   stars = 1
   evolution = Pkm.GOTHORITA
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 70
   atk = 5
   speed = 46
@@ -10860,7 +11385,7 @@ export class Gothorita extends Pokemon {
   rarity = Rarity.HATCH
   stars = 2
   evolution = Pkm.GOTHITELLE
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 120
   atk = 12
   speed = 46
@@ -11111,7 +11636,7 @@ export class UnownD extends Pokemon {
   speed = 40
   def = 2
   speDef = 2
-  maxPP = 100
+  maxPP = 50
   range = 9
   skill = Ability.HIDDEN_POWER_D
   passive = Passive.UNOWN
@@ -11271,7 +11796,7 @@ export class UnownN extends Pokemon {
   speed = 40
   def = 2
   speDef = 2
-  maxPP = 100
+  maxPP = 80
   range = 9
   skill = Ability.HIDDEN_POWER_N
   passive = Passive.UNOWN
@@ -11351,7 +11876,7 @@ export class UnownS extends Pokemon {
   speed = 40
   def = 2
   speDef = 2
-  maxPP = 100
+  maxPP = 90
   range = 9
   skill = Ability.HIDDEN_POWER_S
   passive = Passive.UNOWN
@@ -11399,7 +11924,7 @@ export class UnownV extends Pokemon {
   speed = 40
   def = 2
   speDef = 2
-  maxPP = 90
+  maxPP = 60
   range = 9
   skill = Ability.HIDDEN_POWER_V
   passive = Passive.UNOWN
@@ -11616,7 +12141,7 @@ export class Rowlet extends Pokemon {
   rarity = Rarity.HATCH
   stars = 1
   evolution = Pkm.DARTIX
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 70
   atk = 5
   speed = 47
@@ -11633,7 +12158,7 @@ export class Dartix extends Pokemon {
   rarity = Rarity.HATCH
   stars = 2
   evolution = Pkm.DECIDUEYE
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 130
   atk = 9
   speed = 47
@@ -11886,6 +12411,10 @@ export class Sharpedo extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.WATER, Synergy.DARK])
   rarity = Rarity.RARE
   stars = 2
+  evolution = Pkm.MEGA_SHARPEDO
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 170
   atk = 26
   speed = 55
@@ -11897,12 +12426,27 @@ export class Sharpedo extends Pokemon {
   additional = true
 }
 
+export class MegaSharpedo extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.WATER, Synergy.DARK])
+  rarity = Rarity.RARE
+  stars = 3
+  hp = 300
+  atk = 40
+  speed = 65
+  def = 11
+  speDef = 10
+  maxPP = 80
+  range = 1
+  skill = Ability.BITE
+  additional = true
+}
+
 export class Froakie extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.WATER, Synergy.AQUATIC, Synergy.DARK])
   rarity = Rarity.HATCH
   stars = 1
   evolution = Pkm.FROGADIER
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 80
   atk = 6
   speed = 64
@@ -11919,7 +12463,7 @@ export class Frogadier extends Pokemon {
   rarity = Rarity.HATCH
   stars = 2
   evolution = Pkm.GRENINJA
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 140
   atk = 12
   speed = 64
@@ -11950,14 +12494,14 @@ export class Chingling extends Pokemon {
   rarity = Rarity.UNIQUE
   stars = 2
   evolution = Pkm.CHIMECHO
-  evolutionRule = { type: EvolutionRuleType.STACK } satisfies StackEvolutionRule
+  evolutionRule = { type: EvolutionType.STACK } satisfies StackEvolutionRule
   stacksRequired = 30
   hp = 150
   atk = 10
   speed = 46
   def = 5
   speDef = 6
-  maxPP = 80
+  maxPP = 75
   range = 2
   skill = Ability.ECHO
   passive = Passive.CHINGLING
@@ -11972,7 +12516,7 @@ export class Chimecho extends Pokemon {
   speed = 46
   def = 8
   speDef = 9
-  maxPP = 80
+  maxPP = 75
   range = 2
   skill = Ability.ECHO
   passive = Passive.CHIMECHO
@@ -11997,15 +12541,14 @@ export class Tyrogue extends Pokemon {
   passive = Passive.TYROGUE
   evolutions = [Pkm.HITMONTOP, Pkm.HITMONLEE, Pkm.HITMONCHAN]
   evolutionRule = {
-    type: EvolutionRuleType.ITEM,
+    type: EvolutionType.ITEM,
     itemsTriggeringEvolution: [...CraftableItems, ...ItemComponents],
-    divergentEvolution: (pokemon, player, item_) => {
-      const item = item_ as Item
+    divergentEvolution: (pokemon, player, { item }) => {
       if (
         item === Item.CHARCOAL ||
         item === Item.MAGNET ||
-        (item in ItemRecipe && ItemRecipe[item]!.includes(Item.CHARCOAL)) ||
-        (item in ItemRecipe && ItemRecipe[item]!.includes(Item.MAGNET))
+        ItemRecipe[item]?.includes(Item.CHARCOAL) ||
+        ItemRecipe[item]?.includes(Item.MAGNET)
       ) {
         return Pkm.HITMONLEE
       }
@@ -12013,8 +12556,8 @@ export class Tyrogue extends Pokemon {
       if (
         item === Item.HEART_SCALE ||
         item === Item.NEVER_MELT_ICE ||
-        (item in ItemRecipe && ItemRecipe[item]!.includes(Item.HEART_SCALE)) ||
-        (item in ItemRecipe && ItemRecipe[item]!.includes(Item.NEVER_MELT_ICE))
+        ItemRecipe[item]?.includes(Item.HEART_SCALE) ||
+        ItemRecipe[item]?.includes(Item.NEVER_MELT_ICE)
       ) {
         return Pkm.HITMONCHAN
       }
@@ -12185,7 +12728,7 @@ export class Tepig extends Pokemon {
   rarity = Rarity.HATCH
   stars = 1
   evolution = Pkm.PIGNITE
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 75
   atk = 7
   speed = 46
@@ -12202,7 +12745,7 @@ export class Pignite extends Pokemon {
   rarity = Rarity.HATCH
   stars = 2
   evolution = Pkm.EMBOAR
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 150
   atk = 12
   speed = 46
@@ -12229,7 +12772,7 @@ export class Emboar extends Pokemon {
 }
 
 export class Wurmple extends Pokemon {
-  types = new SetSchema<Synergy>([Synergy.BUG])
+  types = new SetSchema<Synergy>([Synergy.BUG, Synergy.NORMAL])
   rarity = Rarity.EPIC
   stars = 1
   hp = 110
@@ -12240,12 +12783,13 @@ export class Wurmple extends Pokemon {
   maxPP = 90
   range = 1
   skill = Ability.ENTANGLING_THREAD
+  passive = Passive.WURMPLE
   evolutions = [Pkm.SILCOON, Pkm.CASCOON]
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: (pokemon: IPokemon, player: IPlayer) => {
-      if (player.regionalPokemons.includes(Pkm.CASCOON)) return Pkm.CASCOON
+      if (player.synergies.hasSynergyActive(Synergy.POISON)) return Pkm.CASCOON
       else return Pkm.SILCOON
     }
   } satisfies CountEvolutionRule
@@ -12293,11 +12837,6 @@ export class Cascoon extends Pokemon {
   maxPP = 100
   range = 1
   skill = Ability.SPIKY_SHIELD
-  regional = true
-  isInRegion(map: DungeonPMDO, state: GameState) {
-    const regionSynergies = RegionDetails[map]?.synergies
-    return regionSynergies.includes(Synergy.POISON)
-  }
 }
 
 export class Dustox extends Pokemon {
@@ -12312,11 +12851,6 @@ export class Dustox extends Pokemon {
   maxPP = 60
   range = 1
   skill = Ability.POISON_POWDER
-  regional = true
-  isInRegion(map: DungeonPMDO, state: GameState) {
-    const regionSynergies = RegionDetails[map]?.synergies
-    return regionSynergies.includes(Synergy.POISON)
-  }
 }
 
 export class Tinkatink extends Pokemon {
@@ -12492,7 +13026,7 @@ export class Carnivine extends Pokemon {
   stars = 3
   hp = 180
   atk = 21
-  speed = 29
+  speed = 40
   def = 6
   speDef = 6
   maxPP = 100
@@ -12502,11 +13036,10 @@ export class Carnivine extends Pokemon {
 
 export class Sableye extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.DARK, Synergy.GHOST])
-  evolutionRule = {
-    type: EvolutionRuleType.ITEM,
-    itemsTriggeringEvolution: [Item.RED_ORB]
-  } satisfies ItemEvolutionRule
   evolution = Pkm.MEGA_SABLEYE
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   rarity = Rarity.UNIQUE
   stars = 3
   hp = 200
@@ -12517,18 +13050,17 @@ export class Sableye extends Pokemon {
   maxPP = 100
   range = 1
   skill = Ability.KNOCK_OFF
-  passive = Passive.SABLEYE
 }
 
 export class MegaSableye extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.DARK, Synergy.GHOST])
   rarity = Rarity.UNIQUE
   stars = 4
-  hp = 200
-  atk = 13
+  hp = 350
+  atk = 20
   speed = 31
-  def = 12
-  speDef = 12
+  def = 24
+  speDef = 24
   maxPP = 100
   range = 1
   skill = Ability.KNOCK_OFF
@@ -12545,7 +13077,7 @@ export class Koffing extends Pokemon {
   stars = 1
   evolutions = [Pkm.WEEZING, Pkm.GALARIAN_WEEZING]
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: (pokemon: IPokemon, player: IPlayer) => {
       if (player.regionalPokemons.includes(Pkm.GALARIAN_WEEZING))
@@ -12720,7 +13252,7 @@ export class Exeggcute extends Pokemon {
   stars = 1
   evolutions = [Pkm.EXEGGUTOR, Pkm.ALOLAN_EXEGGUTOR]
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: (pokemon: IPokemon, player: IPlayer) => {
       if (player.regionalPokemons.includes(Pkm.ALOLAN_EXEGGUTOR))
@@ -12940,10 +13472,9 @@ export class Barboach extends Pokemon {
   speed = 44
   def = 6
   speDef = 8
-  maxPP = 90
+  maxPP = 70
   range = 1
   skill = Ability.FISSURE
-  passive = Passive.AQUA_VEIL
   additional = true
 }
 
@@ -12956,10 +13487,9 @@ export class Whiscash extends Pokemon {
   speed = 44
   def = 8
   speDef = 10
-  maxPP = 90
+  maxPP = 70
   range = 1
   skill = Ability.FISSURE
-  passive = Passive.AQUA_VEIL
   additional = true
 }
 
@@ -12984,11 +13514,31 @@ export class Scrafty extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.DARK, Synergy.FIGHTING])
   rarity = Rarity.UNCOMMON
   stars = 2
+  evolution = Pkm.MEGA_SCRAFTY
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 140
   atk = 18
   speed = 44
   def = 8
   speDef = 8
+  maxPP = 80
+  range = 1
+  skill = Ability.ASSURANCE
+  passive = Passive.MOXIE
+  additional = true
+}
+
+export class MegaScrafty extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.DARK, Synergy.FIGHTING])
+  rarity = Rarity.UNCOMMON
+  stars = 3
+  hp = 280
+  atk = 36
+  speed = 54
+  def = 14
+  speDef = 14
   maxPP = 80
   range = 1
   skill = Ability.ASSURANCE
@@ -13103,12 +13653,6 @@ export class Necrozma extends Pokemon {
   range = 1
   skill = Ability.PRISMATIC_LASER
   passive = Passive.PRISM
-
-  onItemGiven(item: Item, player: Player) {
-    if (item === Item.SHINY_STONE) {
-      player.transformPokemon(this, Pkm.ULTRA_NECROZMA)
-    }
-  }
 }
 
 export class UltraNecrozma extends Pokemon {
@@ -13140,7 +13684,7 @@ export class Cherubi extends Pokemon {
   stars = 1
   evolutions = [Pkm.CHERRIM, Pkm.CHERRIM_SUNLIGHT]
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: (pokemon, player) => {
       const hasLight = player.synergies.hasSynergyActive(Synergy.LIGHT)
@@ -13183,12 +13727,6 @@ export class Cherrim extends Pokemon {
   skill = Ability.NATURAL_GIFT
   passive = Passive.BLOSSOM
   regional = true
-
-  onItemGiven(item: Item, player: Player) {
-    if (item === Item.SHINY_STONE) {
-      player.transformPokemon(this, Pkm.CHERRIM_SUNLIGHT)
-    }
-  }
 }
 
 export class CherrimSunlight extends Pokemon {
@@ -13595,7 +14133,7 @@ export class HisuianQwilfish extends Pokemon {
   rarity = Rarity.UNIQUE
   stars = 3
   evolution = Pkm.OVERQWIL
-  evolutionRule = { type: EvolutionRuleType.STACK } satisfies StackEvolutionRule
+  evolutionRule = { type: EvolutionType.STACK } satisfies StackEvolutionRule
   stacksRequired = 20
   hp = 175
   atk = 13
@@ -13688,7 +14226,7 @@ export class Tandemaus extends Pokemon {
   skill = Ability.POPULATION_BOMB
   evolution = Pkm.MAUSHOLD_THREE
   evolutionRule = {
-    type: EvolutionRuleType.STATE,
+    type: EvolutionType.STATE,
     condition: (pokemon, player, state) => state && state.stageLevel >= 15
   } satisfies StateEvolutionRule
   passive = Passive.FAMILY
@@ -13708,7 +14246,7 @@ export class MausholdThree extends Pokemon {
   skill = Ability.POPULATION_BOMB
   evolution = Pkm.MAUSHOLD_FOUR
   evolutionRule = {
-    type: EvolutionRuleType.STATE,
+    type: EvolutionType.STATE,
     condition: (pokemon, player, state) => state && state.stageLevel >= 20
   } satisfies StateEvolutionRule
   passive = Passive.FAMILY
@@ -13875,7 +14413,7 @@ export class Gimmighoul extends Pokemon {
   skill = Ability.GOLD_RUSH
   evolution = Pkm.GHOLDENGO
   evolutionRule = {
-    type: EvolutionRuleType.MONEY,
+    type: EvolutionType.MONEY,
     moneyRequired: 99
   } satisfies MoneyEvolutionRule
   passive = Passive.GIMMIGHOUL
@@ -14115,7 +14653,7 @@ export class Corsola extends Pokemon {
   passive = Passive.CORSOLA
   evolution = Pkm.GALAR_CORSOLA
   evolutionRule = {
-    type: EvolutionRuleType.STATE,
+    type: EvolutionType.STATE,
     condition: (pokemon) => pokemon.deathCount > 0
   } satisfies StateEvolutionRule
   regional = true
@@ -14173,11 +14711,15 @@ export class Smeargle extends Pokemon {
 
   onSpawn({ entity }) {
     if (entity.player) {
-      const allyOnTheLeft = entity.player.getPokemonAt(
+      const allyOnTheLeft: IPokemon | null = entity.player.getPokemonAt(
         this.positionX - 1,
         this.positionY
       )
-      if (allyOnTheLeft && entity.skill === Ability.SKETCH) {
+      if (
+        allyOnTheLeft &&
+        entity.skill === Ability.SKETCH &&
+        !isIn(InimitableAbilities, allyOnTheLeft.skill)
+      ) {
         entity.maxPP = allyOnTheLeft.maxPP
         entity.skill = allyOnTheLeft.skill
         entity.stars = allyOnTheLeft.stars
@@ -14298,7 +14840,7 @@ export class Feebas extends Pokemon {
   skill = Ability.SPLASH
   passive = Passive.FEEBAS
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 6
   } satisfies CountEvolutionRule
 }
@@ -14312,9 +14854,9 @@ export class Milotic extends Pokemon {
   speed = 51
   def = 8
   speDef = 14
-  maxPP = 80
+  maxPP = 140
   range = 2
-  skill = Ability.ATTRACT
+  skill = Ability.AQUA_SWIRL
   onAcquired(player: Player) {
     player.titles.add(Title.SIREN)
   }
@@ -14710,7 +15252,7 @@ export class Taillow extends Pokemon {
   speed = 80
   def = 6
   speDef = 5
-  maxPP = 100
+  maxPP = 80
   range = 1
   skill = Ability.AIR_SLASH
 }
@@ -14724,7 +15266,7 @@ export class Swellow extends Pokemon {
   speed = 80
   def = 11
   speDef = 9
-  maxPP = 100
+  maxPP = 80
   range = 1
   skill = Ability.AIR_SLASH
 }
@@ -14762,7 +15304,7 @@ export class Rockruff extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.WILD, Synergy.ROCK])
   rarity = Rarity.EPIC
   stars = 1
-  evolution = Pkm.LYCANROC_DUSK
+  evolution = Pkm.LYCANROC_DAY
   hp = 90
   atk = 12
   speed = 61
@@ -14774,11 +15316,13 @@ export class Rockruff extends Pokemon {
 }
 
 function updateLycanroc(pokemon: Pokemon, weather: Weather, player: Player) {
-  let weatherForm
-  if (weather === Weather.NIGHT) {
+  let weatherForm: Pkm | null = null
+  if (weather === Weather.NIGHT || weather === Weather.BLOODMOON) {
     weatherForm = Pkm.LYCANROC_NIGHT
   } else if (weather === Weather.ZENITH) {
     weatherForm = Pkm.LYCANROC_DAY
+  } else if (weather === Weather.DROUGHT) {
+    weatherForm = Pkm.LYCANROC_DUSK
   }
 
   if (!weatherForm || pokemon.name === weatherForm) return
@@ -14786,7 +15330,7 @@ function updateLycanroc(pokemon: Pokemon, weather: Weather, player: Player) {
 }
 
 export class LycanrocDusk extends Pokemon {
-  types = new SetSchema<Synergy>([Synergy.WILD, Synergy.ROCK])
+  types = new SetSchema<Synergy>([Synergy.WILD, Synergy.ROCK, Synergy.FIRE])
   rarity = Rarity.EPIC
   stars = 2
   hp = 190
@@ -14797,7 +15341,7 @@ export class LycanrocDusk extends Pokemon {
   maxPP = 100
   range = 1
   skill = Ability.ACCELEROCK
-  passive = Passive.LYCANROC
+  passive = Passive.LYCANROC_DUSK
 
   beforeSimulationStart({ weather, player }) {
     updateLycanroc(this, weather, player)
@@ -14816,7 +15360,7 @@ export class LycanrocNight extends Pokemon {
   maxPP = 100
   range = 1
   skill = Ability.ACCELEROCK
-  passive = Passive.LYCANROC
+  passive = Passive.LYCANROC_NIGHT
 
   beforeSimulationStart({ weather, player }) {
     updateLycanroc(this, weather, player)
@@ -14835,7 +15379,7 @@ export class LycanrocDay extends Pokemon {
   maxPP = 100
   range = 1
   skill = Ability.ACCELEROCK
-  passive = Passive.LYCANROC
+  passive = Passive.LYCANROC_DAY
 
   beforeSimulationStart({ weather, player }) {
     updateLycanroc(this, weather, player)
@@ -14864,10 +15408,10 @@ export class Cosmog extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.PSYCHIC, Synergy.LIGHT])
   rarity = Rarity.UNIQUE
   evolution = Pkm.COSMOEM
-  evolutionRule = { type: EvolutionRuleType.STACK } satisfies StackEvolutionRule
-  stacksRequired = 8
+  evolutionRule = { type: EvolutionType.STACK } satisfies StackEvolutionRule
+  stacksRequired = 10
   stars = 1
-  hp = 140
+  hp = 100
   atk = 5
   speed = 37
   def = 8
@@ -14884,7 +15428,7 @@ export class Cosmoem extends Pokemon {
   stars = 2
   evolutions = [Pkm.SOLGALEO, Pkm.LUNALA]
   evolutionRule = {
-    type: EvolutionRuleType.STACK,
+    type: EvolutionType.STACK,
     divergentEvolution: (pokemon, player) => {
       if (
         pokemon.positionX === player.lightX &&
@@ -14895,14 +15439,14 @@ export class Cosmoem extends Pokemon {
       else return Pkm.LUNALA
     }
   } satisfies StackEvolutionRule
-  stacksRequired = 8
+  stacksRequired = 10
   onAcquired(player: Player) {
     this.stacks = -1 // because cosmoem will proc the passive as well after evolution
     this.hp -= 10
-    this.hp -= 80 // revert hp buffs of cosmog
+    this.hp -= 100 // revert hp buffs of cosmog
     this.maxHP = this.hp
   }
-  hp = 220
+  hp = 200
   atk = 5
   speed = 37
   def = 16
@@ -14930,7 +15474,7 @@ export class Solgaleo extends Pokemon {
   range = 1
   skill = Ability.SUNSTEEL_STRIKE
   onAcquired(player: Player) {
-    this.hp -= 80 // revert hp buffs of cosmoem
+    this.hp -= 100 // revert hp buffs of cosmoem
     this.maxHP = this.hp
     player.titles.add(Title.STARGAZER)
   }
@@ -14953,7 +15497,7 @@ export class Lunala extends Pokemon {
   range = 4
   skill = Ability.MOONGEIST_BEAM
   onAcquired(player: Player) {
-    this.hp -= 80 // revert hp buffs of cosmoem
+    this.hp -= 100 // revert hp buffs of cosmoem
     this.maxHP = this.hp
     player.titles.add(Title.STARGAZER)
   }
@@ -15113,11 +15657,10 @@ export const burmyDivergentEvolutionRule = (
   cloakType: Synergy,
   wormadam: Pkm
 ): StateEvolutionRule => ({
-  type: EvolutionRuleType.STATE,
+  type: EvolutionType.STATE,
   condition: (pokemon: IPokemon, player: IPlayer, state: GameState) => {
-    //TOFIX: how to get stage level here ?
     const copies = schemaValues(player.board).filter(
-      (p) => p.index === pokemon.index && !p.items.has(Item.EVIOLITE)
+      (p) => p.name === pokemon.name
     )
     if (copies.length >= 3) return true
     return (
@@ -15128,7 +15671,7 @@ export const burmyDivergentEvolutionRule = (
   },
   divergentEvolution: (pokemon: IPokemon, player: IPlayer) => {
     const copies = schemaValues(player.board).filter(
-      (p) => p.index === pokemon.index && !p.items.has(Item.EVIOLITE)
+      (p) => p.name === pokemon.name
     )
     if (copies.length >= 3) return wormadam
     return Pkm.MOTHIM
@@ -15141,7 +15684,7 @@ export class BurmyPlant extends Pokemon {
   stars = 1
   evolutions = [Pkm.WORMADAM_PLANT, Pkm.MOTHIM]
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: () => Pkm.WORMADAM_PLANT
   } satisfies CountEvolutionRule
@@ -15167,7 +15710,7 @@ export class BurmySandy extends Pokemon {
   stars = 1
   evolutions = [Pkm.WORMADAM_SANDY, Pkm.MOTHIM]
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: () => Pkm.WORMADAM_SANDY
   } satisfies CountEvolutionRule
@@ -15196,7 +15739,7 @@ export class BurmyTrash extends Pokemon {
   stars = 1
   evolutions = [Pkm.WORMADAM_TRASH, Pkm.MOTHIM]
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: () => Pkm.WORMADAM_TRASH
   } satisfies CountEvolutionRule
@@ -15428,7 +15971,7 @@ export class Phanpy extends Pokemon {
   evolution = Pkm.DONPHAN
   stars = 1
   hp = 80
-  atk = 5
+  atk = 6
   speed = 41
   def = 8
   speDef = 4
@@ -15441,8 +15984,8 @@ export class Donphan extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.WILD, Synergy.GROUND])
   rarity = Rarity.RARE
   stars = 2
-  hp = 180
-  atk = 10
+  hp = 200
+  atk = 14
   speed = 41
   def = 12
   speDef = 8
@@ -15629,7 +16172,7 @@ export class Grubbin extends Pokemon {
   rarity = Rarity.HATCH
   stars = 1
   evolution = Pkm.CHARJABUG
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 75
   atk = 5
   speed = 39
@@ -15646,7 +16189,7 @@ export class Charjabug extends Pokemon {
   rarity = Rarity.HATCH
   stars = 2
   evolution = Pkm.VIKAVOLT
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 130
   atk = 13
   speed = 39
@@ -15796,7 +16339,7 @@ export class Rufflet extends Pokemon {
   speed = 51
   def = 4
   speDef = 4
-  maxPP = 100
+  maxPP = 80
   range = 1
   skill = Ability.CRUSH_CLAW
   regional = true
@@ -15811,7 +16354,7 @@ export class Braviary extends Pokemon {
   speed = 51
   def = 8
   speDef = 8
-  maxPP = 100
+  maxPP = 80
   range = 1
   skill = Ability.CRUSH_CLAW
   regional = true
@@ -15843,11 +16386,33 @@ export class Hawlucha extends Pokemon {
   ])
   rarity = Rarity.UNIQUE
   stars = 3
+  evolution = Pkm.MEGA_HAWLUCHA
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 180
   atk = 17
   speed = 63
   def = 8
   speDef = 8
+  maxPP = 100
+  range = 1
+  skill = Ability.FLYING_PRESS
+}
+
+export class MegaHawlucha extends Pokemon {
+  types = new SetSchema<Synergy>([
+    Synergy.FIGHTING,
+    Synergy.FLYING,
+    Synergy.HUMAN
+  ])
+  rarity = Rarity.UNIQUE
+  stars = 4
+  hp = 300
+  atk = 28
+  speed = 63
+  def = 14
+  speDef = 16
   maxPP = 100
   range = 1
   skill = Ability.FLYING_PRESS
@@ -15926,7 +16491,7 @@ export class Wishiwashi extends Pokemon {
   skill = Ability.AQUA_JET
   passive = Passive.WISHIWASHI
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3
   } satisfies CountEvolutionRule
 }
@@ -16081,7 +16646,7 @@ export class Petilil extends Pokemon {
   rarity = Rarity.UNCOMMON
   evolutions = [Pkm.LILIGANT, Pkm.HISUIAN_LILLIGANT]
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: (pokemon: IPokemon, player: IPlayer) => {
       if (player.regionalPokemons.includes(Pkm.HISUIAN_LILLIGANT))
@@ -16090,13 +16655,13 @@ export class Petilil extends Pokemon {
     }
   } satisfies CountEvolutionRule
   stars = 1
-  hp = 85
+  hp = 70
   atk = 5
   speed = 54
-  def = 4
-  speDef = 4
+  def = 2
+  speDef = 2
   maxPP = 100
-  range = 1
+  range = 2
   skill = Ability.AROMATHERAPY
   additional = true
 }
@@ -16105,13 +16670,13 @@ export class Lilligant extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.GRASS, Synergy.FLORA, Synergy.HUMAN])
   rarity = Rarity.UNCOMMON
   stars = 2
-  hp = 180
+  hp = 160
   atk = 10
   speed = 54
-  def = 8
-  speDef = 8
+  def = 4
+  speDef = 4
   maxPP = 100
-  range = 1
+  range = 2
   skill = Ability.AROMATHERAPY
   additional = true
 }
@@ -16148,11 +16713,11 @@ export class Mantyke extends Pokemon {
   rarity = Rarity.UNIQUE
   evolution = Pkm.MANTINE
   evolutionRule = {
-    type: EvolutionRuleType.PLACEMENT,
+    type: EvolutionType.PLACEMENT,
     condition: (
-      pokemon: IPokemon,
+      pokemon: Pokemon,
       player: IPlayer,
-      board: MapSchema<IPokemon>
+      board: MapSchema<Pokemon>
     ) => {
       for (const p of board.values()) {
         if (
@@ -16299,7 +16864,7 @@ export class Sandile extends Pokemon {
   rarity = Rarity.HATCH
   stars = 1
   evolution = Pkm.KROKOROK
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 80
   atk = 6
   speed = 54
@@ -16320,7 +16885,7 @@ export class Krokorok extends Pokemon {
   rarity = Rarity.HATCH
   stars = 2
   evolution = Pkm.KROOKODILE
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 150
   atk = 12
   speed = 54
@@ -16385,11 +16950,30 @@ export class Skarmory extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.STEEL, Synergy.FLYING])
   rarity = Rarity.UNIQUE
   stars = 3
+  evolution = Pkm.MEGA_SKARMORY
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 190
   atk = 18
   speed = 47
   def = 16
   speDef = 8
+  maxPP = 80
+  range = 1
+  skill = Ability.ROAR
+  passive = Passive.SKARMORY
+}
+
+export class MegaSkarmory extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.STEEL, Synergy.FLYING])
+  rarity = Rarity.UNIQUE
+  stars = 4
+  hp = 340
+  atk = 33
+  speed = 47
+  def = 24
+  speDef = 12
   maxPP = 80
   range = 1
   skill = Ability.ROAR
@@ -16411,18 +16995,18 @@ function ogerponOnAcquired(
     }
   })
   if (currentMask && player.items.includes(currentMask)) {
-    removeInArray(player.items, currentMask)
+    removeFromArray(player.items, currentMask)
   }
 }
 
 function ogerponOnSell(player: Player) {
   OgerponMasks.forEach((mask) => {
-    removeInArray(player.items, mask)
+    removeFromArray(player.items, mask)
   })
 }
 
 export class OgerponTeal extends Pokemon {
-  types = new SetSchema<Synergy>([Synergy.GRASS, Synergy.FLORA])
+  types = new SetSchema<Synergy>([Synergy.HUMAN, Synergy.GRASS, Synergy.FLORA])
   rarity = Rarity.LEGENDARY
   stars = 3
   hp = 200
@@ -16444,7 +17028,7 @@ export class OgerponTeal extends Pokemon {
 }
 
 export class OgerponTealMask extends Pokemon {
-  types = new SetSchema<Synergy>([Synergy.GRASS, Synergy.FLORA])
+  types = new SetSchema<Synergy>([Synergy.HUMAN, Synergy.GRASS, Synergy.FLORA])
   rarity = Rarity.LEGENDARY
   stars = 3
   hp = 200
@@ -16467,7 +17051,11 @@ export class OgerponTealMask extends Pokemon {
 }
 
 export class OgerponWellspring extends Pokemon {
-  types = new SetSchema<Synergy>([Synergy.GRASS, Synergy.AQUATIC])
+  types = new SetSchema<Synergy>([
+    Synergy.HUMAN,
+    Synergy.GRASS,
+    Synergy.AQUATIC
+  ])
   rarity = Rarity.LEGENDARY
   stars = 3
   hp = 200
@@ -16489,7 +17077,11 @@ export class OgerponWellspring extends Pokemon {
 }
 
 export class OgerponWellspringMask extends Pokemon {
-  types = new SetSchema<Synergy>([Synergy.GRASS, Synergy.AQUATIC])
+  types = new SetSchema<Synergy>([
+    Synergy.HUMAN,
+    Synergy.GRASS,
+    Synergy.AQUATIC
+  ])
   rarity = Rarity.LEGENDARY
   stars = 3
   hp = 200
@@ -16513,7 +17105,7 @@ export class OgerponWellspringMask extends Pokemon {
 }
 
 export class OgerponHearthflame extends Pokemon {
-  types = new SetSchema<Synergy>([Synergy.GRASS, Synergy.FIRE])
+  types = new SetSchema<Synergy>([Synergy.HUMAN, Synergy.GRASS, Synergy.FIRE])
   rarity = Rarity.LEGENDARY
   stars = 3
   hp = 200
@@ -16535,7 +17127,7 @@ export class OgerponHearthflame extends Pokemon {
 }
 
 export class OgerponHearthflameMask extends Pokemon {
-  types = new SetSchema<Synergy>([Synergy.GRASS, Synergy.FIRE])
+  types = new SetSchema<Synergy>([Synergy.HUMAN, Synergy.GRASS, Synergy.FIRE])
   rarity = Rarity.LEGENDARY
   stars = 3
   hp = 200
@@ -16559,7 +17151,7 @@ export class OgerponHearthflameMask extends Pokemon {
 }
 
 export class OgerponCornerstone extends Pokemon {
-  types = new SetSchema<Synergy>([Synergy.GRASS, Synergy.ROCK])
+  types = new SetSchema<Synergy>([Synergy.HUMAN, Synergy.GRASS, Synergy.ROCK])
   rarity = Rarity.LEGENDARY
   stars = 3
   hp = 200
@@ -16581,7 +17173,7 @@ export class OgerponCornerstone extends Pokemon {
 }
 
 export class OgerponCornerstoneMask extends Pokemon {
-  types = new SetSchema<Synergy>([Synergy.GRASS, Synergy.ROCK])
+  types = new SetSchema<Synergy>([Synergy.HUMAN, Synergy.GRASS, Synergy.ROCK])
   rarity = Rarity.LEGENDARY
   stars = 3
   hp = 200
@@ -16892,6 +17484,10 @@ export class Zygarde10 extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.DRAGON, Synergy.GROUND])
   rarity = Rarity.LEGENDARY
   stars = 3
+  evolution = Pkm.MEGA_ZYGARDE
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 250
   atk = 26
   speed = 62
@@ -16912,6 +17508,10 @@ export class Zygarde50 extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.DRAGON, Synergy.GROUND])
   rarity = Rarity.LEGENDARY
   stars = 3
+  evolution = Pkm.MEGA_ZYGARDE
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 220
   atk = 23
   speed = 55
@@ -16934,6 +17534,20 @@ export class Zygarde100 extends Pokemon {
   stars = 4
   hp = 350
   atk = 28
+  speed = 50
+  def = 10
+  speDef = 10
+  maxPP = 100
+  range = 2
+  skill = Ability.CORE_ENFORCER
+}
+
+export class MegaZygarde extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.DRAGON, Synergy.GROUND])
+  rarity = Rarity.LEGENDARY
+  stars = 4
+  hp = 450
+  atk = 35
   speed = 50
   def = 10
   speDef = 10
@@ -17047,7 +17661,7 @@ export class Fletchling extends Pokemon {
   speed = 65
   def = 6
   speDef = 6
-  maxPP = 100
+  maxPP = 85
   range = 2
   skill = Ability.FIRESTARTER
   passive = Passive.GALE_WINGS
@@ -17063,7 +17677,7 @@ export class Fletchinder extends Pokemon {
   speed = 65
   def = 10
   speDef = 10
-  maxPP = 100
+  maxPP = 85
   range = 2
   skill = Ability.FIRESTARTER
   passive = Passive.GALE_WINGS
@@ -17078,7 +17692,7 @@ export class Talonflame extends Pokemon {
   speed = 65
   def = 14
   speDef = 14
-  maxPP = 100
+  maxPP = 85
   range = 2
   skill = Ability.FIRESTARTER
   passive = Passive.GALE_WINGS
@@ -17310,7 +17924,7 @@ export class Litten extends Pokemon {
   speed = 44
   def = 8
   speDef = 8
-  maxPP = 100
+  maxPP = 80
   range = 1
   skill = Ability.DARKEST_LARIAT
 }
@@ -17325,7 +17939,7 @@ export class Torracat extends Pokemon {
   speed = 44
   def = 12
   speDef = 12
-  maxPP = 100
+  maxPP = 80
   range = 1
   skill = Ability.DARKEST_LARIAT
 }
@@ -17339,7 +17953,7 @@ export class Incineroar extends Pokemon {
   speed = 44
   def = 16
   speDef = 16
-  maxPP = 100
+  maxPP = 80
   range = 1
   skill = Ability.DARKEST_LARIAT
 }
@@ -17368,11 +17982,34 @@ export class Dragalge extends Pokemon {
   ])
   rarity = Rarity.UNCOMMON
   stars = 2
+  evolution = Pkm.MEGA_DRAGALGE
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 130
   atk = 15
   speed = 39
   def = 4
   speDef = 4
+  maxPP = 100
+  range = 3
+  skill = Ability.SLUDGE_WAVE
+  additional = true
+}
+
+export class MegaDragalge extends Pokemon {
+  types = new SetSchema<Synergy>([
+    Synergy.DRAGON,
+    Synergy.POISON,
+    Synergy.WATER
+  ])
+  rarity = Rarity.UNCOMMON
+  stars = 3
+  hp = 260
+  atk = 30
+  speed = 39
+  def = 8
+  speDef = 16
   maxPP = 100
   range = 3
   skill = Ability.SLUDGE_WAVE
@@ -17628,9 +18265,9 @@ export class Milcery extends Pokemon {
     Pkm.ALCREMIE_RAINBOW_SWIRL
   ]
   evolutionRule = {
-    type: EvolutionRuleType.ITEM,
+    type: EvolutionType.ITEM,
     itemsTriggeringEvolution: [...Flavors],
-    divergentEvolution: (pokemon, player, item: Item) => alcremieByFlavor[item]
+    divergentEvolution: (pokemon, player, { item }) => alcremieByFlavor[item]
   } satisfies ItemEvolutionRule
   hp = 150
   atk = 10
@@ -17647,7 +18284,7 @@ function alcremieOnAcquired(this: IPokemonEntity, player: Player) {
   const flavor = Object.keys(alcremieByFlavor).find(
     (flavor) => alcremieByFlavor[flavor] === this.name
   ) as Item
-  removeInArray(player.items, flavor)
+  removeFromArray(player.items, flavor)
   this.items.delete(flavor)
 }
 
@@ -17873,7 +18510,7 @@ export class Duraludon extends Pokemon {
   stars = 2
   evolution = Pkm.ARCHALUDON
   evolutionRule = {
-    type: EvolutionRuleType.ITEM,
+    type: EvolutionType.ITEM,
     itemsTriggeringEvolution: [...Tools]
   } satisfies ItemEvolutionRule
   hp = 180
@@ -17950,10 +18587,9 @@ export class Charcadet extends Pokemon {
   stars = 2
   evolutions = [Pkm.ARMAROUGE, Pkm.CERULEDGE]
   evolutionRule = {
-    type: EvolutionRuleType.ITEM,
+    type: EvolutionType.ITEM,
     itemsTriggeringEvolution: [Item.AUSPICIOUS_ARMOR, Item.MALICIOUS_ARMOR],
-    divergentEvolution: (pokemon, player, item_) => {
-      const item = item_ as Item
+    divergentEvolution: (pokemon, player, { item }) => {
       if (item === Item.AUSPICIOUS_ARMOR) {
         return Pkm.ARMAROUGE
       }
@@ -17973,8 +18609,8 @@ export class Charcadet extends Pokemon {
   skill = Ability.FLAME_CHARGE
   passive = Passive.CHARCADET
   afterSell(player: Player): void {
-    removeInArray(player.items, Item.MALICIOUS_ARMOR)
-    removeInArray(player.items, Item.AUSPICIOUS_ARMOR)
+    removeFromArray(player.items, Item.MALICIOUS_ARMOR)
+    removeFromArray(player.items, Item.AUSPICIOUS_ARMOR)
   }
 }
 
@@ -18060,11 +18696,34 @@ export class Eelektross extends Pokemon {
   ])
   rarity = Rarity.UNCOMMON
   stars = 3
+  evolution = Pkm.MEGA_EELEKTROSS
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 250
   atk = 24
   speed = 41
   def = 12
   speDef = 12
+  maxPP = 80
+  range = 1
+  skill = Ability.SUCTION_HEAL
+  regional = true
+}
+
+export class MegaEelektross extends Pokemon {
+  types = new SetSchema<Synergy>([
+    Synergy.ELECTRIC,
+    Synergy.AQUATIC,
+    Synergy.AMORPHOUS
+  ])
+  rarity = Rarity.UNCOMMON
+  stars = 4
+  hp = 380
+  atk = 37
+  speed = 53
+  def = 12
+  speDef = 16
   maxPP = 80
   range = 1
   skill = Ability.SUCTION_HEAL
@@ -18132,7 +18791,7 @@ export class Zacian extends Pokemon {
   rarity = Rarity.LEGENDARY
   evolution = Pkm.ZACIAN_CROWNED
   evolutionRule = {
-    type: EvolutionRuleType.ITEM,
+    type: EvolutionType.ITEM,
     itemsTriggeringEvolution: [Item.RUSTED_SWORD]
   } satisfies ItemEvolutionRule
   stars = 3
@@ -18232,9 +18891,9 @@ export class Kubfu extends Pokemon {
   stars = 2
   evolutions = [Pkm.URSHIFU_RAPID, Pkm.URSHIFU_SINGLE]
   evolutionRule = {
-    type: EvolutionRuleType.ITEM,
+    type: EvolutionType.ITEM,
     itemsTriggeringEvolution: [Item.SCROLL_OF_WATERS, Item.SCROLL_OF_DARKNESS],
-    divergentEvolution: (pokemon, player, item: Item) => {
+    divergentEvolution: (pokemon, player, { item }) => {
       return item === Item.SCROLL_OF_WATERS
         ? Pkm.URSHIFU_RAPID
         : Pkm.URSHIFU_SINGLE
@@ -18265,8 +18924,8 @@ export class UrshifuRapid extends Pokemon {
   range = 1
   skill = Ability.SURGING_STRIKES
   onAcquired(player: Player): void {
-    removeInArray(player.items, Item.SCROLL_OF_WATERS)
-    removeInArray(player.items, Item.SCROLL_OF_DARKNESS)
+    removeFromArray(player.items, Item.SCROLL_OF_WATERS)
+    removeFromArray(player.items, Item.SCROLL_OF_DARKNESS)
     this.items.delete(Item.SCROLL_OF_WATERS)
   }
 }
@@ -18284,8 +18943,8 @@ export class UrshifuSingle extends Pokemon {
   range = 1
   skill = Ability.WICKED_BLOW
   onAcquired(player: Player): void {
-    removeInArray(player.items, Item.SCROLL_OF_WATERS)
-    removeInArray(player.items, Item.SCROLL_OF_DARKNESS)
+    removeFromArray(player.items, Item.SCROLL_OF_WATERS)
+    removeFromArray(player.items, Item.SCROLL_OF_DARKNESS)
     this.items.delete(Item.SCROLL_OF_DARKNESS)
   }
 }
@@ -18512,12 +19171,13 @@ export class Espurr extends Pokemon {
   rarity = Rarity.UNCOMMON
   evolutions = [Pkm.MEOWSTIC_MALE, Pkm.MEOWSTIC_FEMALE]
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: (pokemon, player) => {
-      const psychicCount = player.synergies.get(Synergy.PSYCHIC) ?? 0
-      const fieldCount = player.synergies.get(Synergy.FIELD) ?? 0
-      return psychicCount >= fieldCount
+      return getDominantSynergy(player.synergies.toMap(), [
+        Synergy.PSYCHIC,
+        Synergy.FIELD
+      ]) === Synergy.PSYCHIC
         ? Pkm.MEOWSTIC_MALE
         : Pkm.MEOWSTIC_FEMALE
     }
@@ -18818,10 +19478,29 @@ export class Excadrill extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.GROUND, Synergy.STEEL])
   rarity = Rarity.RARE
   stars = 2
+  evolution = Pkm.MEGA_EXCADRILL
+  evolutionRule = {
+    type: EvolutionType.MEGA
+  } satisfies MegaEvolutionRule
   hp = 180
   atk = 19
   speed = 56
   def = 8
+  speDef = 8
+  maxPP = 100
+  range = 1
+  skill = Ability.DRILL_RUN
+  additional = true
+}
+
+export class MegaExcadrill extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.GROUND, Synergy.STEEL])
+  rarity = Rarity.RARE
+  stars = 3
+  hp = 330
+  atk = 34
+  speed = 63
+  def = 16
   speDef = 8
   maxPP = 100
   range = 1
@@ -18933,7 +19612,7 @@ export class Dunsparce extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.NORMAL, Synergy.GROUND, Synergy.BUG])
   rarity = Rarity.UNIQUE
   evolution = Pkm.DUDUNSPARCE
-  evolutionRule = { type: EvolutionRuleType.STACK } satisfies StackEvolutionRule
+  evolutionRule = { type: EvolutionType.STACK } satisfies StackEvolutionRule
   stacksRequired: number = 20
   stars = 3
   hp = 220
@@ -19025,8 +19704,8 @@ export class Chespin extends Pokemon {
   hp = 60
   atk = 7
   speed = 41
-  def = 5
-  speDef = 3
+  def = 4
+  speDef = 2
   maxPP = 100
   range = 1
   skill = Ability.SPIKY_SHIELD
@@ -19040,8 +19719,8 @@ export class Quilladin extends Pokemon {
   hp = 120
   atk = 12
   speed = 41
-  def = 9
-  speDef = 5
+  def = 7
+  speDef = 4
   maxPP = 100
   range = 1
   skill = Ability.SPIKY_SHIELD
@@ -19418,8 +20097,8 @@ export class BasculinRed extends Pokemon {
   hp = 160
   atk = 15
   speed = 56
-  def = 4
-  speDef = 3
+  def = 6
+  speDef = 5
   maxPP = 80
   range = 1
   skill = Ability.BARED_FANGS
@@ -19434,8 +20113,8 @@ export class BasculinBlue extends Pokemon {
   hp = 160
   atk = 15
   speed = 56
-  def = 4
-  speDef = 3
+  def = 6
+  speDef = 5
   maxPP = 80
   range = 1
   skill = Ability.BARED_FANGS
@@ -19459,7 +20138,7 @@ export class BasculinWhite extends Pokemon {
   passive = Passive.BASCULIN_WHITE
   evolutions = [Pkm.BASCULEGION_MALE, Pkm.BASCULEGION_FEMALE]
   evolutionRule = {
-    type: EvolutionRuleType.STACK,
+    type: EvolutionType.STACK,
     divergentEvolution: (pokemon: IPokemon) => {
       return pokemon.deathCount >= 5
         ? Pkm.BASCULEGION_FEMALE
@@ -19779,7 +20458,7 @@ export class Scatterbug extends Pokemon {
   rarity = Rarity.HATCH
   stars = 1
   evolution = Pkm.SPEWPA
-  evolutionRule = { type: EvolutionRuleType.HATCH } satisfies HatchEvolutionRule
+  evolutionRule = { type: EvolutionType.HATCH } satisfies HatchEvolutionRule
   hp = 70
   atk = 4
   speed = 52
@@ -19818,7 +20497,7 @@ export class Spewpa extends Pokemon {
     Pkm.VIVILLON_POKE_BALL
   ]
   evolutionRule = {
-    type: EvolutionRuleType.HATCH,
+    type: EvolutionType.HATCH,
     divergentEvolution: (pokemon, player) => {
       return getAltFormForPlayer(Pkm.VIVILLON, player)
     }
@@ -20409,7 +21088,7 @@ export class Dondozo extends Pokemon {
   ])
   rarity = Rarity.UNIQUE
   stars = 3
-  hp = 250
+  hp = 220
   atk = 15
   speed = 30
   def = 20
@@ -20424,7 +21103,7 @@ export class TatsugiriCurly extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.WATER, Synergy.GOURMET])
   rarity = Rarity.SPECIAL
   stars = 1
-  hp = 80
+  hp = 50
   atk = 18
   speed = 50
   def = 2
@@ -20440,7 +21119,7 @@ export class TatsugiriDroopy extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.WATER, Synergy.GOURMET])
   rarity = Rarity.SPECIAL
   stars = 1
-  hp = 80
+  hp = 50
   atk = 10
   speed = 50
   def = 10
@@ -20456,7 +21135,7 @@ export class TatsugiriStretchy extends Pokemon {
   types = new SetSchema<Synergy>([Synergy.WATER, Synergy.GOURMET])
   rarity = Rarity.SPECIAL
   stars = 1
-  hp = 80
+  hp = 50
   atk = 10
   speed = 75
   def = 2
@@ -20505,7 +21184,7 @@ export class Bergmite extends Pokemon {
   evolution = Pkm.AVALUGG
   evolutions = [Pkm.AVALUGG, Pkm.HISUI_AVALUGG]
   evolutionRule = {
-    type: EvolutionRuleType.COUNT,
+    type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: (_pokemon: IPokemon, player: IPlayer) => {
       return player.regionalPokemons.includes(Pkm.HISUI_AVALUGG)
@@ -20875,7 +21554,7 @@ export class OricorioBaile extends Pokemon {
   speed = 60
   def = 7
   speDef = 7
-  maxPP = 100
+  maxPP = 85
   range = 2
   skill = Ability.REVELATION_DANCE
   passive = Passive.NECTAR
@@ -20902,7 +21581,7 @@ export class OricorioPomPom extends Pokemon {
   speed = 60
   def = 7
   speDef = 7
-  maxPP = 100
+  maxPP = 85
   range = 2
   skill = Ability.REVELATION_DANCE
   passive = Passive.NECTAR
@@ -20929,7 +21608,7 @@ export class OricorioPaU extends Pokemon {
   speed = 60
   def = 7
   speDef = 7
-  maxPP = 100
+  maxPP = 85
   range = 2
   skill = Ability.REVELATION_DANCE
   passive = Passive.NECTAR
@@ -20952,7 +21631,7 @@ export class OricorioSensu extends Pokemon {
   speed = 60
   def = 7
   speDef = 7
-  maxPP = 100
+  maxPP = 85
   range = 2
   skill = Ability.REVELATION_DANCE
   passive = Passive.NECTAR
@@ -20965,6 +21644,77 @@ export class OricorioSensu extends Pokemon {
     giveNectarsAlreadyUnlocked(player)
   }
 }
+
+export class SandyShocks extends Pokemon {
+  types = new SetSchema<Synergy>([
+    Synergy.ELECTRIC,
+    Synergy.STEEL,
+    Synergy.GROUND
+  ])
+  rarity = Rarity.UNIQUE
+  stars = 3
+  hp = 200
+  atk = 15
+  speed = 57
+  def = 5
+  speDef = 5
+  maxPP = 100
+  range = 2
+  skill = Ability.MAGNETIC_ABSORPTION
+}
+
+export class Terapagos extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.NORMAL])
+  rarity = Rarity.LEGENDARY
+  stars = 2
+  evolution = Pkm.TERAPAGOS_TERASTAL
+  evolutionRule = {
+    type: EvolutionType.STATE,
+    condition: (pokemon, player, state) => false // waits for ability cast
+  } satisfies StateEvolutionRule
+  hp = 200
+  atk = 15
+  speed = 60
+  def = 5
+  speDef = 5
+  maxPP = 200
+  range = 1
+  skill = Ability.TERA_SHIFT
+}
+
+export class TerapagosTerastal extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.STELLAR])
+  rarity = Rarity.LEGENDARY
+  stars = 3
+  /*evolution = Pkm.TERAPAGOS_STELLAR
+  evolutionRule = {
+    type: EvolutionRuleType.ITEM,
+    itemsTriggeringEvolution: [Item.TERA_ORB]
+  } satisfies ItemEvolutionRule*/
+  hp = 300
+  atk = 20
+  speed = 60
+  def = 10
+  speDef = 10
+  maxPP = 100
+  range = 1
+  skill = Ability.TERA_STARSTORM
+}
+/*
+export class TerapagosStellar extends Pokemon {
+  types = new SetSchema<Synergy>([Synergy.STELLAR])
+  rarity = Rarity.LEGENDARY
+  stars = 4
+  hp = 500
+  atk = 30
+  speed = 60
+  def = 20
+  speDef = 20
+  maxPP = 100
+  range = 1
+  skill = Ability.TERA_STARSTORM
+}
+*/
 
 export const PokemonClasses: Record<
   Pkm,
@@ -20982,11 +21732,14 @@ export const PokemonClasses: Record<
   [Pkm.CHARMANDER]: Charmander,
   [Pkm.CHARMELEON]: Charmeleon,
   [Pkm.CHARIZARD]: Charizard,
+  [Pkm.MEGA_CHARIZARD_X]: MegaCharizardX,
+  [Pkm.MEGA_CHARIZARD_Y]: MegaCharizardY,
   [Pkm.SQUIRTLE]: Squirtle,
   [Pkm.WARTORTLE]: Wartortle,
   [Pkm.BLASTOISE]: Blastoise,
   [Pkm.SLOWPOKE]: Slowpoke,
   [Pkm.SLOWBRO]: Slowbro,
+  [Pkm.MEGA_SLOWBRO]: MegaSlowbro,
   [Pkm.SLOWKING]: Slowking,
   [Pkm.GEODUDE]: Geodude,
   [Pkm.GRAVELER]: Graveler,
@@ -21027,12 +21780,14 @@ export const PokemonClasses: Record<
   [Pkm.CHIKORITA]: Chikorita,
   [Pkm.BAYLEEF]: Bayleef,
   [Pkm.MEGANIUM]: Meganium,
+  //[Pkm.MEGA_MEGANIUM]: MegaMeganium,
   [Pkm.CYNDAQUIL]: Cyndaquil,
   [Pkm.QUILAVA]: Quilava,
   [Pkm.TYPHLOSION]: Typhlosion,
   [Pkm.TOTODILE]: Totodile,
   [Pkm.CROCONAW]: Croconaw,
   [Pkm.FERALIGATR]: Feraligatr,
+  [Pkm.MEGA_FERALIGATR]: MegaFeraligatr,
   [Pkm.TREECKO]: Treecko,
   [Pkm.GROVYLE]: Grovyle,
   [Pkm.SCEPTILE]: Sceptile,
@@ -21099,21 +21854,26 @@ export const PokemonClasses: Record<
   [Pkm.ABRA]: Abra,
   [Pkm.KADABRA]: Kadabra,
   [Pkm.ALAKAZAM]: Alakazam,
+  [Pkm.MEGA_ALAKAZAM]: MegaAlakazam,
   [Pkm.GASTLY]: Gastly,
   [Pkm.HAUNTER]: Haunter,
   [Pkm.GENGAR]: Gengar,
+  [Pkm.MEGA_GENGAR]: MegaGengar,
   [Pkm.DRATINI]: Dratini,
   [Pkm.DRAGONAIR]: Dragonair,
   [Pkm.DRAGONITE]: Dragonite,
+  [Pkm.MEGA_DRAGONITE]: MegaDragonite,
   [Pkm.LARVITAR]: Larvitar,
   [Pkm.PUPITAR]: Pupitar,
   [Pkm.TYRANITAR]: Tyranitar,
+  [Pkm.MEGA_TYRANITAR]: MegaTyranitar,
   [Pkm.SLAKOTH]: Slakoth,
   [Pkm.VIGOROTH]: Vigoroth,
   [Pkm.SLAKING]: Slaking,
   [Pkm.RALTS]: Ralts,
   [Pkm.KIRLIA]: Kirlia,
   [Pkm.GARDEVOIR]: Gardevoir,
+  [Pkm.MEGA_GARDEVOIR]: MegaGardevoir,
   [Pkm.BAGON]: Bagon,
   [Pkm.SHELGON]: Shelgon,
   [Pkm.SALAMENCE]: Salamence,
@@ -21137,12 +21897,13 @@ export const PokemonClasses: Record<
   [Pkm.HISUI_ARCANINE]: HisuiArcanine,
   [Pkm.ONIX]: Onix,
   [Pkm.STEELIX]: Steelix,
-  //[Pkm.MEGA_STEELIX]: MegaSteelix,
+  [Pkm.MEGA_STEELIX]: MegaSteelix,
   [Pkm.SCYTHER]: Scyther,
   [Pkm.SCIZOR]: Scizor,
   [Pkm.KLEAVOR]: Kleavor,
   [Pkm.RIOLU]: Riolu,
   [Pkm.LUCARIO]: Lucario,
+  [Pkm.MEGA_LUCARIO]: MegaLucario,
   [Pkm.MAGIKARP]: Magikarp,
   [Pkm.RATTATA]: Rattata,
   [Pkm.ALOLAN_RATTATA]: AlolanRattata,
@@ -21184,10 +21945,12 @@ export const PokemonClasses: Record<
   [Pkm.GLACEON]: Glaceon,
   [Pkm.MEDITITE]: Meditite,
   [Pkm.MEDICHAM]: Medicham,
+  [Pkm.MEGA_MEDICHAM]: MegaMedicham,
   [Pkm.NUMEL]: Numel,
   [Pkm.CAMERUPT]: Camerupt,
-  //[Pkm.MEGA_CAMERUPT]: MegaCamerupt,
+  [Pkm.MEGA_CAMERUPT]: MegaCamerupt,
   [Pkm.DARKRAI]: Darkrai,
+  [Pkm.MEGA_DARKRAI]: MegaDarkrai,
   [Pkm.LITWICK]: Litwick,
   [Pkm.LAMPENT]: Lampent,
   [Pkm.CHANDELURE]: Chandelure,
@@ -21200,6 +21963,7 @@ export const PokemonClasses: Record<
   [Pkm.SNORUNT]: Snorunt,
   [Pkm.GLALIE]: Glalie,
   [Pkm.FROSLASS]: Froslass,
+  [Pkm.MEGA_GLALIE]: MegaGlalie,
   [Pkm.SNOVER]: Snover,
   [Pkm.ABOMASNOW]: Abomasnow,
   //[Pkm.MEGA_ABOMASNOW]: MegaAbomasnow,
@@ -21220,14 +21984,19 @@ export const PokemonClasses: Record<
   [Pkm.PHIONE]: Phione,
   [Pkm.SPIRITOMB]: Spiritomb,
   [Pkm.ABSOL]: Absol,
+  [Pkm.MEGA_ABSOL]: MegaAbsol,
   [Pkm.LAPRAS]: Lapras,
   [Pkm.LATIAS]: Latias,
+  [Pkm.MEGA_LATIAS]: MegaLatias,
   [Pkm.LATIOS]: Latios,
+  [Pkm.MEGA_LATIOS]: MegaLatios,
   [Pkm.MESPRIT]: Mesprit,
   [Pkm.AZELF]: Azelf,
   [Pkm.UXIE]: Uxie,
   [Pkm.MEWTWO]: Mewtwo,
   [Pkm.SHADOW_MEWTWO]: ShadowMewtwo,
+  [Pkm.MEGA_MEWTWO_X]: MegaMewtwoX,
+  [Pkm.MEGA_MEWTWO_Y]: MegaMewtwoY,
   [Pkm.KYUREM]: Kyurem,
   [Pkm.RESHIRAM]: Reshiram,
   [Pkm.ZEKROM]: Zekrom,
@@ -21265,6 +22034,7 @@ export const PokemonClasses: Record<
   [Pkm.ROTOM_MOW]: RotomMow,
   [Pkm.ROTOM_DRONE]: RotomDrone,
   [Pkm.AERODACTYL]: Aerodactyl,
+  [Pkm.MEGA_AERODACTYL]: MegaAerodactyl,
   [Pkm.SWABLU]: Swablu,
   [Pkm.CARVANHA]: Carvanha,
   [Pkm.PRIMAL_KYOGRE]: PrimalKyogre,
@@ -21313,7 +22083,7 @@ export const PokemonClasses: Record<
   [Pkm.ROSERADE]: Roserade,
   [Pkm.BUNEARY]: Buneary,
   [Pkm.LOPUNNY]: Lopunny,
-  //[Pkm.MEGA_LOPUNNY]: MegaLopunny,
+  [Pkm.MEGA_LOPUNNY]: MegaLopunny,
   [Pkm.AXEW]: Axew,
   [Pkm.FRAXURE]: Fraxure,
   [Pkm.HAXORUS]: Haxorus,
@@ -21325,10 +22095,10 @@ export const PokemonClasses: Record<
   [Pkm.PORYGON_Z]: PorygonZ,
   [Pkm.ELECTRIKE]: Electrike,
   [Pkm.MANECTRIC]: Manectric,
-  //[Pkm.MEGA_MANECTRIC]: MegaManectric,
+  [Pkm.MEGA_MANECTRIC]: MegaManectric,
   [Pkm.SHUPPET]: Shuppet,
   [Pkm.BANETTE]: Banette,
-  //[Pkm.MEGA_BANETTE]: MegaBanette,
+  [Pkm.MEGA_BANETTE]: MegaBanette,
   [Pkm.HONEDGE]: Honedge,
   [Pkm.DOUBLADE]: Doublade,
   [Pkm.AEGISLASH]: Aegislash,
@@ -21369,7 +22139,7 @@ export const PokemonClasses: Record<
   [Pkm.MELOETTA]: Meloetta,
   [Pkm.PIROUETTE_MELOETTA]: PirouetteMeloetta,
   [Pkm.ALTARIA]: Altaria,
-  //[Pkm.MEGA_ALTARIA]: MegaAltaria,
+  [Pkm.MEGA_ALTARIA]: MegaAltaria,
   [Pkm.CASTFORM]: Castform,
   [Pkm.CASTFORM_SUN]: CastformSun,
   [Pkm.CASTFORM_RAIN]: CastformRain,
@@ -21380,12 +22150,14 @@ export const PokemonClasses: Record<
   [Pkm.GALVANTULA]: Galvantula,
   [Pkm.GENESECT]: Genesect,
   [Pkm.DIANCIE]: Diancie,
+  [Pkm.MEGA_DIANCIE]: MegaDiancie,
   [Pkm.HATENNA]: Hatenna,
   [Pkm.HATTREM]: Hattrem,
   [Pkm.HATTERENE]: Hatterene,
   [Pkm.FENNEKIN]: Fennekin,
   [Pkm.BRAIXEN]: Braixen,
   [Pkm.DELPHOX]: Delphox,
+  [Pkm.MEGA_DELPHOX]: MegaDelphox,
   [Pkm.MAKUHITA]: Makuhita,
   [Pkm.HARIYAMA]: Hariyama,
   [Pkm.REGIELEKI]: Regieleki,
@@ -21419,7 +22191,7 @@ export const PokemonClasses: Record<
   [Pkm.BLACEPHALON]: Blacephalon,
   [Pkm.HOUNDOUR]: Houndour,
   [Pkm.HOUNDOOM]: Houndoom,
-  //[Pkm.MEGA_HOUNDOOM]: MegaHoundoom,
+  [Pkm.MEGA_HOUNDOOM]: MegaHoundoom,
   [Pkm.CLAMPERL]: Clamperl,
   [Pkm.HUNTAIL]: Huntail,
   [Pkm.GOREBYSS]: Gorebyss,
@@ -21457,6 +22229,7 @@ export const PokemonClasses: Record<
   [Pkm.ALOLAN_VULPIX]: AlolanVulpix,
   [Pkm.ALOLAN_NINETALES]: AlolanNinetales,
   [Pkm.MAWILE]: Mawile,
+  [Pkm.MEGA_MAWILE]: MegaMawile,
   [Pkm.BUIZEL]: Buizel,
   [Pkm.FLOATZEL]: Floatzel,
   [Pkm.KECLEON]: Kecleon,
@@ -21563,6 +22336,7 @@ export const PokemonClasses: Record<
   [Pkm.ALOLAN_GRIMER]: AlolanGrimer,
   [Pkm.ALOLAN_MUK]: AlolanMuk,
   [Pkm.SHARPEDO]: Sharpedo,
+  [Pkm.MEGA_SHARPEDO]: MegaSharpedo,
   [Pkm.PINECO]: Pineco,
   [Pkm.FORRETRESS]: Forretress,
   [Pkm.SEEL]: Seel,
@@ -21579,8 +22353,10 @@ export const PokemonClasses: Record<
   [Pkm.HOOPA]: Hoopa,
   [Pkm.HOOPA_UNBOUND]: HoopaUnbound,
   [Pkm.ZERAORA]: Zeraora,
+  [Pkm.MEGA_ZERAORA]: MegaZeraora,
   [Pkm.XERNEAS]: Xerneas,
   [Pkm.YVELTAL]: Yveltal,
+  [Pkm.YVELTAL_COCOON]: YveltalCocoon,
   [Pkm.MARSHADOW]: Marshadow,
   [Pkm.HOOTHOOT]: Hoothoot,
   [Pkm.NOCTOWL]: Noctowl,
@@ -21662,6 +22438,7 @@ export const PokemonClasses: Record<
   [Pkm.WHISCASH]: Whiscash,
   [Pkm.SCRAGGY]: Scraggy,
   [Pkm.SCRAFTY]: Scrafty,
+  [Pkm.MEGA_SCRAFTY]: MegaScrafty,
   [Pkm.FINNEON]: Finneon,
   [Pkm.LUMINEON]: Lumineon,
   [Pkm.STUNKY]: Stunky,
@@ -21856,6 +22633,7 @@ export const PokemonClasses: Record<
   [Pkm.HEATMOR]: Heatmor,
   [Pkm.KLEFKI]: Klefki,
   [Pkm.HAWLUCHA]: Hawlucha,
+  [Pkm.MEGA_HAWLUCHA]: MegaHawlucha,
   [Pkm.MIENFOO]: Mienfoo,
   [Pkm.MIENSHAO]: Mienshao,
   [Pkm.STONJOURNER]: Stonjourner,
@@ -21888,6 +22666,7 @@ export const PokemonClasses: Record<
   [Pkm.BINACLE]: Binacle,
   [Pkm.BARBARACLE]: Barbaracle,
   [Pkm.SKARMORY]: Skarmory,
+  [Pkm.MEGA_SKARMORY]: MegaSkarmory,
   [Pkm.DURANT]: Durant,
   [Pkm.OGERPON_TEAL]: OgerponTeal,
   [Pkm.OGERPON_TEAL_MASK]: OgerponTealMask,
@@ -21919,6 +22698,7 @@ export const PokemonClasses: Record<
   [Pkm.ZYGARDE_10]: Zygarde10,
   [Pkm.ZYGARDE_50]: Zygarde50,
   [Pkm.ZYGARDE_100]: Zygarde100,
+  [Pkm.MEGA_ZYGARDE]: MegaZygarde,
   [Pkm.SIZZLIPEDE]: Sizzlipede,
   [Pkm.CENTISKORCH]: Centiskorch,
   [Pkm.STUFFUL]: Stufful,
@@ -21947,8 +22727,10 @@ export const PokemonClasses: Record<
   [Pkm.INCINEROAR]: Incineroar,
   [Pkm.CRYOGONAL]: Cryogonal,
   [Pkm.DRAMPA]: Drampa,
+  [Pkm.MEGA_DRAMPA]: MegaDrampa,
   [Pkm.SKRELP]: Skrelp,
   [Pkm.DRAGALGE]: Dragalge,
+  [Pkm.MEGA_DRAGALGE]: MegaDragalge,
   [Pkm.CUBCHOO]: Cubchoo,
   [Pkm.BEARTIC]: Beartic,
   [Pkm.NACLI]: Nacli,
@@ -21988,6 +22770,7 @@ export const PokemonClasses: Record<
   [Pkm.TYNAMO]: Tynamo,
   [Pkm.EELEKTRIK]: Eelektrik,
   [Pkm.EELEKTROSS]: Eelektross,
+  [Pkm.MEGA_EELEKTROSS]: MegaEelektross,
   [Pkm.PIDOVE]: Pidove,
   [Pkm.TRANQUILL]: Tranquill,
   [Pkm.UNFEZANT]: Unfezant,
@@ -22000,6 +22783,7 @@ export const PokemonClasses: Record<
   [Pkm.THWACKEY]: Thwackey,
   [Pkm.RILLABOOM]: Rillaboom,
   [Pkm.GALLADE]: Gallade,
+  [Pkm.MEGA_GALLADE]: MegaGallade,
   [Pkm.KUBFU]: Kubfu,
   [Pkm.URSHIFU_SINGLE]: UrshifuSingle,
   [Pkm.URSHIFU_RAPID]: UrshifuRapid,
@@ -22042,6 +22826,7 @@ export const PokemonClasses: Record<
   [Pkm.SWELLOW]: Swellow,
   [Pkm.DRILBUR]: Drilbur,
   [Pkm.EXCADRILL]: Excadrill,
+  [Pkm.MEGA_EXCADRILL]: MegaExcadrill,
   [Pkm.ROGGENROLA]: Roggenrola,
   [Pkm.BOLDORE]: Boldore,
   [Pkm.GIGALITH]: Gigalith,
@@ -22171,10 +22956,17 @@ export const PokemonClasses: Record<
   [Pkm.ORICORIO_BAILE]: OricorioBaile,
   [Pkm.ORICORIO_PA_U]: OricorioPaU,
   [Pkm.ORICORIO_POMPOM]: OricorioPomPom,
-  [Pkm.ORICORIO_SENSU]: OricorioSensu
+  [Pkm.ORICORIO_SENSU]: OricorioSensu,
+  [Pkm.BOMBIRDIER]: Bombirdier,
+  [Pkm.SANDY_SHOCKS]: SandyShocks,
+  [Pkm.TERAPAGOS]: Terapagos,
+  [Pkm.TERAPAGOS_TERASTAL]: TerapagosTerastal
+  //[Pkm.TERAPAGOS_STELLAR]: TerapagosStellar
 }
 
 // declare all the classes in colyseus schema TypeRegistry
 // required if schema class doesnt have a @type decorator
 // see https://discord.com/channels/525739117951320081/1341559052299407412/1342631038152868072
-Object.values(PokemonClasses).forEach((pokemonClass) => entity(pokemonClass))
+Object.values(PokemonClasses).forEach((pokemonClass) => {
+  entity(pokemonClass)
+})

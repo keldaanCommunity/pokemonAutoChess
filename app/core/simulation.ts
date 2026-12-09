@@ -1,15 +1,14 @@
 import { MapSchema, Schema, type } from "@colyseus/schema"
-import {
-  BOARD_HEIGHT,
-  BOARD_SIDE_HEIGHT,
-  BOARD_WIDTH,
-  Troopers
-} from "../config"
+import { BOARD_HEIGHT, BOARD_SIDE_HEIGHT, BOARD_WIDTH } from "../config"
+import { AtlasTree } from "../config/game/atlas"
+import { EffectConfigs } from "../config/game/effects"
 import {
   AMORPHOUS_HP_BUFF_PER_SYNERGY_TIER,
   AMORPHOUS_SPEED_BUFF_PER_SYNERGY_TIER,
+  SynergyConfigs,
   SynergyTiers
 } from "../config/game/synergies"
+import { WeatherConfigs } from "../config/game/weathers"
 import type Player from "../models/colyseus-models/player"
 import type { Pokemon } from "../models/colyseus-models/pokemon"
 import PokemonFactory from "../models/pokemon-factory"
@@ -24,7 +23,7 @@ import {
   Transfer
 } from "../types"
 import { Ability } from "../types/enum/Ability"
-import { EffectEnum } from "../types/enum/Effect"
+import { EffectEnum, type EnvironmentalEffect } from "../types/enum/Effect"
 import {
   AttackType,
   BattleResult,
@@ -43,15 +42,14 @@ import {
 } from "../types/enum/Item"
 import { Passive } from "../types/enum/Passive"
 import { Pkm } from "../types/enum/Pokemon"
-import { SpecialGameRule } from "../types/enum/SpecialGameRule"
 import { Synergy } from "../types/enum/Synergy"
 import { Weather, WeatherEffects } from "../types/enum/Weather"
 import type { IPokemonData } from "../types/interfaces/PokemonData"
-import { count, deduplicateArray, isIn, removeInArray } from "../utils/array"
+import { count, deduplicateArray, isIn, removeFromArray } from "../utils/array"
 import { getAvatarString } from "../utils/avatar"
 import { isOnBench } from "../utils/board"
 import { logger } from "../utils/logger"
-import { max, min } from "../utils/number"
+import { max } from "../utils/number"
 import { pickRandomIn, randomBetween, shuffleArray } from "../utils/random"
 import { schemaValues } from "../utils/schemas"
 import { AbilityStrategies } from "./abilities/abilities"
@@ -71,33 +69,34 @@ import {
   FightingKnockbackEffect,
   FireHitEffect,
   FlyingProtectionEffect,
+  FossilPowerEffect,
   fightingTrainingEffect,
   GroundHoleEffect,
   humanHealEffect,
-  MonsterKillEffect,
   normalShieldEffect,
   OnFieldDeathEffect,
   onFlowerMonDeath,
   pounceWandEffect,
   SoundCryEffect,
+  SynergyEffects,
   wildBerserkEffect
 } from "./effects/synergies"
 import { PokemonEntity } from "./pokemon-entity"
-import { DelayedCommand, type SimulationCommand } from "./simulation-command"
+import type { SimulationCommand } from "./simulation-command"
 import { getStrongestUnit } from "./unit-score"
 
 export default class Simulation extends Schema implements ISimulation {
-  @type("string") weather: Weather = Weather.NEUTRAL
-  @type("string") winnerId = ""
-  @type({ map: PokemonEntity }) blueTeam = new MapSchema<PokemonEntity>()
-  @type({ map: PokemonEntity }) redTeam = new MapSchema<PokemonEntity>()
-  @type({ map: Dps }) blueDpsMeter = new MapSchema<Dps>()
-  @type({ map: Dps }) redDpsMeter = new MapSchema<Dps>()
   @type("string") id: string
   @type("string") bluePlayerId: string
   @type("string") redPlayerId: string
   @type("boolean") isGhostBattle: boolean
+  @type({ map: PokemonEntity }) blueTeam = new MapSchema<PokemonEntity>()
+  @type({ map: PokemonEntity }) redTeam = new MapSchema<PokemonEntity>()
+  @type({ map: Dps }) blueDpsMeter = new MapSchema<Dps>()
+  @type({ map: Dps }) redDpsMeter = new MapSchema<Dps>()
   @type("boolean") started: boolean
+  @type("string") weather: Weather = Weather.NEUTRAL
+  @type("string") winnerId = ""
   room: GameRoom
   blueEffects = new Set<EffectEnum>()
   redEffects = new Set<EffectEnum>()
@@ -113,10 +112,11 @@ export default class Simulation extends Schema implements ISimulation {
   stormLightningTimer = 0
   tidalWaveTimer = 0
   tidalWaveCounter = 0
+  boardBurnTimer = 0
   entities: IPokemonEntity[] = []
   finishedAt: number = 0
   reinforcementsSent: boolean = false
-  commands = new Array<SimulationCommand>()
+  commands = [] as SimulationCommand[]
 
   constructor(
     id: string,
@@ -167,7 +167,7 @@ export default class Simulation extends Schema implements ISimulation {
             // OnBenchedDuringFightEffect should be applied here
             if (
               teamEffects.has(EffectEnum.COACHING) &&
-              pokemon.types.has(Synergy.FIGHTING)
+              pokemon.hasSynergy(Synergy.FIGHTING)
             ) {
               fightingTrainingEffect.apply({
                 pokemon,
@@ -188,13 +188,23 @@ export default class Simulation extends Schema implements ISimulation {
 
     this.finished = false
     this.winnerId = ""
-    this.stormLightningTimer = randomBetween(4000, 8000)
+    const { initialDelayMinMs, initialDelayMaxMs } = WeatherConfigs.STORM
+    this.stormLightningTimer = randomBetween(
+      initialDelayMinMs,
+      initialDelayMaxMs
+    )
     if (
       SynergyTiers[Synergy.AQUATIC].some(
         (e) => this.blueEffects.has(e) || this.redEffects.has(e)
       )
     ) {
-      this.tidalWaveTimer = 7000
+      this.tidalWaveTimer = SynergyConfigs.AQUATIC.firstWaveDelaySeconds * 1000
+    }
+    if (
+      this.blueEffects.has(EffectEnum.DESOLATE_LAND) ||
+      this.redEffects.has(EffectEnum.DESOLATE_LAND)
+    ) {
+      this.boardBurnTimer = 10000
     }
 
     this.bluePlayer.board.forEach((pokemon) => {
@@ -261,45 +271,6 @@ export default class Simulation extends Schema implements ISimulation {
         })
       })
     }
-
-    if (this.room?.state?.specialGameRule === SpecialGameRule.BENCH_IS_LAVA) {
-      for (const player of [this.redPlayer, this.bluePlayer]) {
-        if (player) {
-          player.board.forEach((p, id) => {
-            p.hp = p.maxHP
-          })
-        }
-      }
-
-      const lavaTick = () => {
-        this.commands.push(
-          new DelayedCommand(() => {
-            for (const player of [this.redPlayer, this.bluePlayer]) {
-              if (player) {
-                player.board.forEach((p, id) => {
-                  if (isOnBench(p) && !isIn(Troopers, p.name)) {
-                    let burnDamage = Math.round(0.05 * p.maxHP)
-                    if (
-                      p.items.has(Item.MAGMARIZER) ||
-                      p.items.has(Item.SAFETY_GOGGLES)
-                    ) {
-                      burnDamage = 0
-                    } else if (p.items.has(Item.ASSAULT_VEST)) {
-                      burnDamage = Math.floor(burnDamage * 0.5)
-                    }
-                    p.hp = min(0)(p.hp - burnDamage)
-                    if (p.hp === 0) player.board.delete(id)
-                  }
-                })
-              }
-            }
-            lavaTick()
-          }, 1000)
-        )
-      }
-
-      lavaTick()
-    }
   }
 
   getEffects(playerId: string) {
@@ -316,6 +287,16 @@ export default class Simulation extends Schema implements ISimulation {
       : playerId === this.redPlayer?.id
         ? this.redDpsMeter
         : undefined
+  }
+
+  getEffectDps(team: Team, effect: EnvironmentalEffect): Dps {
+    const meter = team === Team.BLUE_TEAM ? this.blueDpsMeter : this.redDpsMeter
+    let dps = meter.get(effect)
+    if (!dps) {
+      dps = new Dps(effect, effect)
+      meter.set(effect, dps)
+    }
+    return dps
   }
 
   getTeam(playerId: string) {
@@ -489,7 +470,7 @@ export default class Simulation extends Schema implements ISimulation {
   }
 
   getClosestFreeCellToPokemonEntity(
-    pokemon: IPokemonEntity,
+    pokemon: PokemonEntity,
     team: Team = pokemon.team
   ): { x: number; y: number } | null {
     return this.getClosestFreeCellTo(pokemon.positionX, pokemon.positionY, team)
@@ -549,14 +530,14 @@ export default class Simulation extends Schema implements ISimulation {
 
     if (
       (singleType === Synergy.SOUND ||
-        (!singleType && pokemon.types.has(Synergy.SOUND))) &&
+        (!singleType && pokemon.hasSynergy(Synergy.SOUND))) &&
       !SynergyTiers[Synergy.SOUND].some((e) => allyEffects.has(e))
     ) {
       // allow sound pokemon to always wake up allies without searching through the board twice
       pokemon.effectsSet.add(new SoundCryEffect())
     }
 
-    if (pokemon.types.has(Synergy.ELECTRIC) && pokemon.player) {
+    if (pokemon.hasSynergy(Synergy.ELECTRIC) && pokemon.player) {
       const nbCellBatteries = schemaValues(pokemon.player.items).filter(
         (item) => item === Item.CELL_BATTERY
       ).length
@@ -565,10 +546,11 @@ export default class Simulation extends Schema implements ISimulation {
       }
     }
     if (pokemon.refToBoardPokemon.supercharged) {
+      const { speedBonus, shield } = EffectConfigs[EffectEnum.SUPERCHARGE]
       pokemon.refToBoardPokemon.supercharged = false
       pokemon.status.addElectricField(pokemon)
-      pokemon.addSpeed(20, pokemon, 0, false)
-      pokemon.addShield(30, pokemon, 0, false)
+      pokemon.addSpeed(speedBonus, pokemon, 0, false)
+      pokemon.addShield(shield, pokemon, 0, false)
     }
   }
 
@@ -588,7 +570,7 @@ export default class Simulation extends Schema implements ISimulation {
         effect.apply(entity, player, true)
     })
 
-    if (pokemon.passive === Passive.GLUTTON) {
+    if (pokemon.passive === Passive.GLUTTON && !entity?.isGhostOpponent) {
       pokemon.addMaxHP(20)
       entity?.addMaxHP(20, entity, 0, false)
       if (player && pokemon.maxHP > 750) {
@@ -604,6 +586,7 @@ export default class Simulation extends Schema implements ISimulation {
     /*
     in order:
     - spawns (bug, rotom, white flute, etc)
+    - atlas effects
     - support items effects (exp share, gracidea etc)
     - target selection effects (ghost curse, comet shard etc)
     */
@@ -640,7 +623,7 @@ export default class Simulation extends Schema implements ISimulation {
             if (randomSpawn) {
               spawns.push(randomSpawn)
             } else {
-              logger.info("no pokemon found for white flute call", rarity, tier)
+              logger.info("no pokemon found for gold mask", rarity, tier)
             }
           }
 
@@ -661,21 +644,21 @@ export default class Simulation extends Schema implements ISimulation {
             pickSpawn(Rarity.RARE, 1)
             pickSpawn(Rarity.EPIC, 1)
           } else if (this.stageLevel <= 25) {
-            pickSpawn(Rarity.UNCOMMON, 3)
-            pickSpawn(Rarity.RARE, 2)
+            pickSpawn(Rarity.UNCOMMON, 2)
+            pickSpawn(Rarity.RARE, 1)
             pickSpawn(Rarity.EPIC, 1)
           } else if (this.stageLevel <= 30) {
-            pickSpawn(Rarity.UNCOMMON, 3)
-            pickSpawn(Rarity.RARE, 3)
-            pickSpawn(Rarity.EPIC, 2)
+            pickSpawn(Rarity.RARE, 2)
+            pickSpawn(Rarity.EPIC, 1)
+            pickSpawn(Rarity.EPIC, 1)
           } else if (this.stageLevel <= 35) {
-            pickSpawn(Rarity.UNCOMMON, 3)
-            pickSpawn(Rarity.RARE, 3)
-            pickSpawn(Rarity.EPIC, 3)
-          } else {
+            pickSpawn(Rarity.RARE, 2)
+            pickSpawn(Rarity.EPIC, 2)
             pickSpawn(Rarity.UNIQUE, 3)
-            pickSpawn(Rarity.ULTRA, 3)
-            pickSpawn(Rarity.LEGENDARY, 3)
+          } else {
+            pickSpawn(Rarity.EPIC, 2)
+            pickSpawn(Rarity.UNIQUE, 3)
+            pickSpawn(Rarity.ULTRA, 2)
           }
 
           spawns.forEach((spawn) => {
@@ -684,6 +667,31 @@ export default class Simulation extends Schema implements ISimulation {
             const mon = PokemonFactory.createPokemonFromName(spawn.name)
             this.addPokemon(mon, coord.x, coord.y, teamIndex, true)
           })
+        }
+      })
+    }
+
+    // ATLAS EFFECTS
+    for (const team of [this.blueTeam, this.redTeam]) {
+      team.forEach((pokemon) => {
+        const player = team === this.blueTeam ? this.bluePlayer : this.redPlayer
+        if (player?.atlasManager.unlockedNodes.has("ampharos")) {
+          const encountersUnlocked = schemaValues(
+            player.atlasManager.unlockedNodes
+          ).filter((nodeId) => AtlasTree.nodes[nodeId].type === "encounter")
+          pokemon.addShield(10 * encountersUnlocked.length, pokemon, 0, false)
+        }
+        if (
+          (player?.atlasManager.unlockedNodes.has("azurill") &&
+            pokemon.rarity === Rarity.COMMON) ||
+          (player?.atlasManager.unlockedNodes.has("bidoof") &&
+            pokemon.rarity === Rarity.UNCOMMON) ||
+          (player?.atlasManager.unlockedNodes.has("loudred") &&
+            pokemon.rarity === Rarity.RARE)
+        ) {
+          pokemon.addMaxHP(30 * pokemon.stars, pokemon, 0, false)
+          pokemon.addAttack(3 * pokemon.stars, pokemon, 0, false)
+          pokemon.addAbilityPower(10 * pokemon.stars, pokemon, 0, false)
         }
       })
     }
@@ -699,11 +707,7 @@ export default class Simulation extends Schema implements ISimulation {
             )
             if (ally && ally.team === pokemon.team) {
               ally.addShield(Math.ceil(0.2 * ally.maxHP), ally, 0, false)
-              ally.status.triggerRuneProtect(
-                5000,
-                ally,
-                pokemon as PokemonEntity
-              )
+              ally.status.triggerSafeguard(5000, ally, pokemon as PokemonEntity)
             }
           })
         }
@@ -797,30 +801,34 @@ export default class Simulation extends Schema implements ISimulation {
     }
   }
 
-  applyEffect(pokemon: IPokemonEntity, effect: EffectEnum) {
+  applyEffect(pokemon: PokemonEntity, effect: EffectEnum) {
     const player = pokemon.player
-    const types = pokemon.types
     switch (effect) {
       case EffectEnum.HONE_CLAWS:
-        if (types.has(Synergy.DARK)) {
-          pokemon.addCritChance(30, pokemon, 0, false)
-          pokemon.addCritPower(40, pokemon, 0, false)
+        if (pokemon.hasSynergy(Synergy.DARK)) {
+          const { critChancePercent, critPowerPercent } =
+            EffectConfigs.HONE_CLAWS
+          pokemon.addCritChance(critChancePercent, pokemon, 0, false)
+          pokemon.addCritPower(critPowerPercent, pokemon, 0, false)
           pokemon.effects.add(EffectEnum.HONE_CLAWS)
         }
         break
 
       case EffectEnum.ASSURANCE:
-        if (types.has(Synergy.DARK)) {
-          pokemon.addCritChance(40, pokemon, 0, false)
-          pokemon.addCritPower(60, pokemon, 0, false)
+        if (pokemon.hasSynergy(Synergy.DARK)) {
+          const { critChancePercent, critPowerPercent } =
+            EffectConfigs.ASSURANCE
+          pokemon.addCritChance(critChancePercent, pokemon, 0, false)
+          pokemon.addCritPower(critPowerPercent, pokemon, 0, false)
           pokemon.effects.add(EffectEnum.ASSURANCE)
         }
         break
 
       case EffectEnum.BEAT_UP:
-        if (types.has(Synergy.DARK)) {
-          pokemon.addCritChance(50, pokemon, 0, false)
-          pokemon.addCritPower(100, pokemon, 0, false)
+        if (pokemon.hasSynergy(Synergy.DARK)) {
+          const { critChancePercent, critPowerPercent } = EffectConfigs.BEAT_UP
+          pokemon.addCritChance(critChancePercent, pokemon, 0, false)
+          pokemon.addCritPower(critPowerPercent, pokemon, 0, false)
           pokemon.effects.add(EffectEnum.BEAT_UP)
         }
         break
@@ -828,8 +836,9 @@ export default class Simulation extends Schema implements ISimulation {
       case EffectEnum.ANCIENT_POWER:
       case EffectEnum.ELDER_POWER:
       case EffectEnum.FORGOTTEN_POWER:
-        if (types.has(Synergy.FOSSIL)) {
+        if (pokemon.hasSynergy(Synergy.FOSSIL)) {
           pokemon.effects.add(effect)
+          pokemon.effectsSet.add(new FossilPowerEffect(effect))
         }
         break
 
@@ -837,7 +846,7 @@ export default class Simulation extends Schema implements ISimulation {
       case EffectEnum.WILDFIRE:
       case EffectEnum.BLAZE:
       case EffectEnum.DESOLATE_LAND:
-        if (types.has(Synergy.FIRE)) {
+        if (pokemon.hasSynergy(Synergy.FIRE)) {
           pokemon.effects.add(effect)
           pokemon.effectsSet.add(new FireHitEffect(effect))
         }
@@ -847,7 +856,7 @@ export default class Simulation extends Schema implements ISimulation {
       case EffectEnum.GROWTH:
       case EffectEnum.SPORE:
       case EffectEnum.OVERGROW:
-        if (types.has(Synergy.GRASS)) {
+        if (pokemon.hasSynergy(Synergy.GRASS)) {
           pokemon.effects.add(effect)
         }
         break
@@ -855,7 +864,7 @@ export default class Simulation extends Schema implements ISimulation {
       case EffectEnum.RAIN_DANCE:
       case EffectEnum.DRIZZLE:
       case EffectEnum.PRIMORDIAL_SEA:
-        if (types.has(Synergy.WATER)) {
+        if (pokemon.hasSynergy(Synergy.WATER)) {
           pokemon.effects.add(effect)
         }
         break
@@ -864,7 +873,7 @@ export default class Simulation extends Schema implements ISimulation {
       case EffectEnum.STRENGTH:
       case EffectEnum.ENDURE:
       case EffectEnum.PURE_POWER:
-        if (types.has(Synergy.NORMAL)) {
+        if (pokemon.hasSynergy(Synergy.NORMAL)) {
           pokemon.effects.add(effect)
           pokemon.effectsSet.add(normalShieldEffect)
         }
@@ -873,7 +882,7 @@ export default class Simulation extends Schema implements ISimulation {
       case EffectEnum.RISING_VOLTAGE:
       case EffectEnum.POWER_SURGE:
       case EffectEnum.SUPERCHARGED:
-        if (types.has(Synergy.ELECTRIC)) {
+        if (pokemon.hasSynergy(Synergy.ELECTRIC)) {
           pokemon.effects.add(effect)
           pokemon.effectsSet.add(electricTripleAttackEffect)
         }
@@ -883,7 +892,7 @@ export default class Simulation extends Schema implements ISimulation {
       case EffectEnum.STURDY:
       case EffectEnum.DEFIANT:
       case EffectEnum.COACHING:
-        if (types.has(Synergy.FIGHTING)) {
+        if (pokemon.hasSynergy(Synergy.FIGHTING)) {
           pokemon.effects.add(effect)
           pokemon.effectsSet.add(new FightingKnockbackEffect(effect))
         }
@@ -893,8 +902,8 @@ export default class Simulation extends Schema implements ISimulation {
       case EffectEnum.STEEL_SPIKE:
       case EffectEnum.CORKSCREW_CRASH:
       case EffectEnum.MAX_MELTDOWN:
-        pokemon.addDefense(3, pokemon, 0, false)
-        if (types.has(Synergy.STEEL)) {
+        pokemon.addDefense(SynergyConfigs.STEEL.teamDefense, pokemon, 0, false)
+        if (pokemon.hasSynergy(Synergy.STEEL)) {
           pokemon.effects.add(effect)
         }
         break
@@ -902,7 +911,7 @@ export default class Simulation extends Schema implements ISimulation {
       case EffectEnum.BULK_UP:
       case EffectEnum.RAGE:
       case EffectEnum.ANGER_POINT:
-        if (types.has(Synergy.FIELD)) {
+        if (pokemon.hasSynergy(Synergy.FIELD)) {
           pokemon.effects.add(effect)
           pokemon.effectsSet.add(new OnFieldDeathEffect(effect))
         }
@@ -912,37 +921,51 @@ export default class Simulation extends Schema implements ISimulation {
       case EffectEnum.BRUTAL_SWING:
       case EffectEnum.POWER_TRIP:
       case EffectEnum.MERCILESS:
-        if (types.has(Synergy.MONSTER)) {
+        if (pokemon.hasSynergy(Synergy.MONSTER)) {
           pokemon.effects.add(effect)
-          pokemon.effectsSet.add(new MonsterKillEffect(effect))
         }
         break
 
       case EffectEnum.PRECOGNITION:
-        if (types.has(Synergy.PSYCHIC)) {
+        if (pokemon.hasSynergy(Synergy.PSYCHIC)) {
           pokemon.effects.add(EffectEnum.PRECOGNITION)
-          pokemon.addAbilityPower(50, pokemon, 0, false)
+          pokemon.addAbilityPower(
+            EffectConfigs.PRECOGNITION.abilityPower,
+            pokemon,
+            0,
+            false
+          )
         }
         break
 
       case EffectEnum.AURA:
-        if (types.has(Synergy.PSYCHIC)) {
+        if (pokemon.hasSynergy(Synergy.PSYCHIC)) {
           pokemon.effects.add(EffectEnum.AURA)
-          pokemon.addAbilityPower(100, pokemon, 0, false)
+          pokemon.addAbilityPower(
+            EffectConfigs.AURA.abilityPower,
+            pokemon,
+            0,
+            false
+          )
         }
         break
 
       case EffectEnum.TRANSCENDENCE:
-        if (types.has(Synergy.PSYCHIC)) {
+        if (pokemon.hasSynergy(Synergy.PSYCHIC)) {
           pokemon.effects.add(EffectEnum.TRANSCENDENCE)
-          pokemon.addAbilityPower(150, pokemon, 0, false)
+          pokemon.addAbilityPower(
+            EffectConfigs.TRANSCENDENCE.abilityPower,
+            pokemon,
+            0,
+            false
+          )
         }
         break
 
       case EffectEnum.MEDITATE:
       case EffectEnum.FOCUS_ENERGY:
       case EffectEnum.CALM_MIND:
-        if (types.has(Synergy.HUMAN)) {
+        if (pokemon.hasSynergy(Synergy.HUMAN)) {
           pokemon.effects.add(effect)
           pokemon.effectsSet.add(humanHealEffect)
         }
@@ -952,7 +975,7 @@ export default class Simulation extends Schema implements ISimulation {
       case EffectEnum.FEATHER_DANCE:
       case EffectEnum.MAX_AIRSTREAM:
       case EffectEnum.SKYDIVE:
-        if (types.has(Synergy.FLYING)) {
+        if (pokemon.hasSynergy(Synergy.FLYING)) {
           pokemon.effects.add(effect)
           pokemon.effectsSet.add(new FlyingProtectionEffect(effect))
         }
@@ -969,38 +992,53 @@ export default class Simulation extends Schema implements ISimulation {
       case EffectEnum.FLYCATCHER:
       case EffectEnum.FRAGRANT:
       case EffectEnum.FLOWER_POWER:
-        if (types.has(Synergy.FLORA)) {
+        if (pokemon.hasSynergy(Synergy.FLORA)) {
           pokemon.effects.add(effect)
           pokemon.effectsSet.add(onFlowerMonDeath)
         }
         break
 
       case EffectEnum.BATTLE_ARMOR:
-        if (types.has(Synergy.ROCK)) {
-          pokemon.addDefense(10, pokemon, 0, false)
+        if (pokemon.hasSynergy(Synergy.ROCK)) {
+          pokemon.addDefense(
+            EffectConfigs.BATTLE_ARMOR.defense,
+            pokemon,
+            0,
+            false
+          )
           pokemon.effects.add(EffectEnum.BATTLE_ARMOR)
         }
         break
 
       case EffectEnum.MOUTAIN_RESISTANCE:
-        if (types.has(Synergy.ROCK)) {
-          pokemon.addDefense(25, pokemon, 0, false)
+        if (pokemon.hasSynergy(Synergy.ROCK)) {
+          pokemon.addDefense(
+            EffectConfigs.MOUTAIN_RESISTANCE.defense,
+            pokemon,
+            0,
+            false
+          )
           pokemon.effects.add(EffectEnum.MOUTAIN_RESISTANCE)
         }
         break
 
       case EffectEnum.DIAMOND_STORM:
-        if (types.has(Synergy.ROCK)) {
-          pokemon.addDefense(50, pokemon, 0, false)
+        if (pokemon.hasSynergy(Synergy.ROCK)) {
+          pokemon.addDefense(
+            EffectConfigs.DIAMOND_STORM.defense,
+            pokemon,
+            0,
+            false
+          )
           pokemon.effects.add(EffectEnum.DIAMOND_STORM)
         }
         break
 
       case EffectEnum.AROMATIC_MIST:
-      case EffectEnum.FAIRY_WIND:
-      case EffectEnum.STRANGE_STEAM:
+      case EffectEnum.FAIRY_AURA:
+      case EffectEnum.PIXILATE:
       case EffectEnum.MOON_FORCE:
-        if (types.has(Synergy.FAIRY)) {
+        if (pokemon.hasSynergy(Synergy.FAIRY)) {
           pokemon.effects.add(effect)
           if (
             pokemon.player?.items.includes(Item.LONG_WAND) &&
@@ -1012,7 +1050,7 @@ export default class Simulation extends Schema implements ISimulation {
             pokemon.effectsSet.add(pounceWandEffect)
           }
           if (effect === EffectEnum.MOON_FORCE) {
-            pokemon.addLuck(5, pokemon, 0, false)
+            pokemon.addLuck(EffectConfigs.MOON_FORCE.luck, pokemon, 0, false)
           }
         }
         break
@@ -1020,24 +1058,33 @@ export default class Simulation extends Schema implements ISimulation {
       case EffectEnum.DRAGON_ENERGY:
       case EffectEnum.DRAGON_SCALES:
       case EffectEnum.DRAGON_DANCE:
-        if (types.has(Synergy.DRAGON)) {
+        if (pokemon.hasSynergy(Synergy.DRAGON)) {
           pokemon.effects.add(effect)
           if (player) {
             const dragonLevel = schemaValues(player.board).reduce(
               (acc, p) =>
                 acc +
-                (p.types.has(Synergy.DRAGON) && !isOnBench(p) ? p.stars : 0),
+                (p.hasSynergy(Synergy.DRAGON) && !isOnBench(p) ? p.stars : 0),
               0
             )
             if (
               effect === EffectEnum.DRAGON_SCALES ||
               effect === EffectEnum.DRAGON_DANCE
             ) {
-              pokemon.addShield(dragonLevel * 5, pokemon, 0, false)
+              const shield =
+                dragonLevel * EffectConfigs.DRAGON_SCALES.shieldPerStar
+              pokemon.addShield(shield, pokemon, 0, false)
             }
             if (effect === EffectEnum.DRAGON_DANCE) {
-              pokemon.addAbilityPower(dragonLevel, pokemon, 0, false)
-              pokemon.addSpeed(dragonLevel, pokemon, 0, false)
+              const { abilityPowerPerStar, speedPerStar } =
+                EffectConfigs.DRAGON_DANCE
+              pokemon.addAbilityPower(
+                dragonLevel * abilityPowerPerStar,
+                pokemon,
+                0,
+                false
+              )
+              pokemon.addSpeed(dragonLevel * speedPerStar, pokemon, 0, false)
             }
           }
         }
@@ -1045,28 +1092,48 @@ export default class Simulation extends Schema implements ISimulation {
 
       case EffectEnum.CHILLY:
         pokemon.effects.add(EffectEnum.CHILLY)
-        pokemon.addSpecialDefense(4, pokemon, 0, false)
+        pokemon.addSpecialDefense(
+          EffectConfigs.CHILLY.specialDefense,
+          pokemon,
+          0,
+          false
+        )
         break
 
       case EffectEnum.FROSTY:
         pokemon.effects.add(EffectEnum.FROSTY)
-        pokemon.addSpecialDefense(12, pokemon, 0, false)
+        pokemon.addSpecialDefense(
+          EffectConfigs.FROSTY.specialDefense,
+          pokemon,
+          0,
+          false
+        )
         break
 
       case EffectEnum.FREEZING:
         pokemon.effects.add(EffectEnum.FREEZING)
-        pokemon.addSpecialDefense(25, pokemon, 0, false)
+        pokemon.addSpecialDefense(
+          EffectConfigs.FREEZING.specialDefense,
+          pokemon,
+          0,
+          false
+        )
         break
 
       case EffectEnum.SHEER_COLD:
         pokemon.effects.add(EffectEnum.SHEER_COLD)
-        pokemon.addSpecialDefense(50, pokemon, 0, false)
+        pokemon.addSpecialDefense(
+          EffectConfigs.SHEER_COLD.specialDefense,
+          pokemon,
+          0,
+          false
+        )
         break
 
       case EffectEnum.POISONOUS:
       case EffectEnum.VENOMOUS:
       case EffectEnum.TOXIC:
-        if (types.has(Synergy.POISON)) {
+        if (pokemon.hasSynergy(Synergy.POISON)) {
           pokemon.effects.add(effect)
         }
         break
@@ -1074,7 +1141,7 @@ export default class Simulation extends Schema implements ISimulation {
       case EffectEnum.LARGO:
       case EffectEnum.ALLEGRO:
       case EffectEnum.PRESTO:
-        if (types.has(Synergy.SOUND)) {
+        if (pokemon.hasSynergy(Synergy.SOUND)) {
           pokemon.effects.add(effect)
           pokemon.effectsSet.add(new SoundCryEffect(effect))
         }
@@ -1084,7 +1151,7 @@ export default class Simulation extends Schema implements ISimulation {
       case EffectEnum.INFESTATION:
       case EffectEnum.HORDE:
       case EffectEnum.HEART_OF_THE_SWARM:
-        if (types.has(Synergy.BUG)) {
+        if (pokemon.hasSynergy(Synergy.BUG)) {
           pokemon.effects.add(effect)
         }
         break
@@ -1093,7 +1160,7 @@ export default class Simulation extends Schema implements ISimulation {
       case EffectEnum.DIGGER:
       case EffectEnum.DRILLER:
       case EffectEnum.DEEP_MINER:
-        if (types.has(Synergy.GROUND)) {
+        if (pokemon.hasSynergy(Synergy.GROUND)) {
           pokemon.effects.add(effect)
           pokemon.effectsSet.add(new GroundHoleEffect(effect))
         }
@@ -1102,24 +1169,27 @@ export default class Simulation extends Schema implements ISimulation {
       case EffectEnum.DUBIOUS_DISC:
       case EffectEnum.LINK_CABLE:
       case EffectEnum.GOOGLE_SPECS:
-        if (types.has(Synergy.ARTIFICIAL) && pokemon.items.size > 0) {
+        if (pokemon.hasSynergy(Synergy.ARTIFICIAL) && pokemon.items.size > 0) {
           const nbItems = max(3)(
             pokemon.items.size + (pokemon.items.has(Item.WONDER_BOX) ? 1 : 0)
           )
+          const linkCableBonus = EffectConfigs.LINK_CABLE.itemBonusPercent
+          const googleSpecsBonus = EffectConfigs.GOOGLE_SPECS.itemBonusPercent
           const attackBoost = {
             [EffectEnum.DUBIOUS_DISC]: 0,
-            [EffectEnum.LINK_CABLE]: (5 / 100) * pokemon.baseAtk,
-            [EffectEnum.GOOGLE_SPECS]: (10 / 100) * pokemon.baseAtk
+            [EffectEnum.LINK_CABLE]: (linkCableBonus / 100) * pokemon.baseAtk,
+            [EffectEnum.GOOGLE_SPECS]:
+              (googleSpecsBonus / 100) * pokemon.baseAtk
           }[effect]
           const apBoost = {
             [EffectEnum.DUBIOUS_DISC]: 0,
-            [EffectEnum.LINK_CABLE]: 5,
-            [EffectEnum.GOOGLE_SPECS]: 10
+            [EffectEnum.LINK_CABLE]: linkCableBonus,
+            [EffectEnum.GOOGLE_SPECS]: googleSpecsBonus
           }[effect]
           const shieldBoost = {
             [EffectEnum.DUBIOUS_DISC]: 0,
-            [EffectEnum.LINK_CABLE]: (5 / 100) * pokemon.maxHP,
-            [EffectEnum.GOOGLE_SPECS]: (10 / 100) * pokemon.maxHP
+            [EffectEnum.LINK_CABLE]: (linkCableBonus / 100) * pokemon.maxHP,
+            [EffectEnum.GOOGLE_SPECS]: (googleSpecsBonus / 100) * pokemon.maxHP
           }[effect]
           pokemon.addAttack(attackBoost * nbItems, pokemon, 0, false)
           pokemon.addAbilityPower(apBoost * nbItems, pokemon, 0, false)
@@ -1129,28 +1199,28 @@ export default class Simulation extends Schema implements ISimulation {
         break
 
       case EffectEnum.GRASSY_TERRAIN:
-        if (types.has(Synergy.GRASS)) {
+        if (pokemon.hasSynergy(Synergy.GRASS)) {
           pokemon.status.grassField = true
           pokemon.effects.add(EffectEnum.GRASSY_TERRAIN)
         }
         break
 
       case EffectEnum.PSYCHIC_TERRAIN:
-        if (types.has(Synergy.PSYCHIC)) {
+        if (pokemon.hasSynergy(Synergy.PSYCHIC)) {
           pokemon.status.addPsychicField(pokemon)
           pokemon.effects.add(EffectEnum.PSYCHIC_TERRAIN)
         }
         break
 
       case EffectEnum.ELECTRIC_TERRAIN:
-        if (types.has(Synergy.ELECTRIC)) {
+        if (pokemon.hasSynergy(Synergy.ELECTRIC)) {
           pokemon.status.addElectricField(pokemon)
           pokemon.effects.add(EffectEnum.ELECTRIC_TERRAIN)
         }
         break
 
       case EffectEnum.MISTY_TERRAIN:
-        if (types.has(Synergy.FAIRY)) {
+        if (pokemon.hasSynergy(Synergy.FAIRY)) {
           pokemon.status.fairyField = true
           pokemon.effects.add(EffectEnum.MISTY_TERRAIN)
         }
@@ -1160,8 +1230,15 @@ export default class Simulation extends Schema implements ISimulation {
         if (pokemon.inSpotlight) {
           pokemon.status.light = true
           pokemon.effects.add(EffectEnum.SHINING_RAY)
-          pokemon.addAttack(Math.ceil(pokemon.atk * 0.2), pokemon, 0, false)
-          pokemon.addAbilityPower(20, pokemon, 0, false)
+          const { baseAttackBonusPercent, abilityPower } =
+            EffectConfigs.SHINING_RAY
+          pokemon.addAttack(
+            Math.ceil(pokemon.baseAtk * (baseAttackBonusPercent / 100)),
+            pokemon,
+            0,
+            false
+          )
+          pokemon.addAbilityPower(abilityPower, pokemon, 0, false)
         }
         break
 
@@ -1169,8 +1246,15 @@ export default class Simulation extends Schema implements ISimulation {
         if (pokemon.inSpotlight) {
           pokemon.status.light = true
           pokemon.effects.add(EffectEnum.LIGHT_PULSE)
-          pokemon.addAttack(Math.ceil(pokemon.atk * 0.2), pokemon, 0, false)
-          pokemon.addAbilityPower(20, pokemon, 0, false)
+          const { baseAttackBonusPercent, abilityPower } =
+            EffectConfigs.SHINING_RAY
+          pokemon.addAttack(
+            Math.ceil(pokemon.baseAtk * (baseAttackBonusPercent / 100)),
+            pokemon,
+            0,
+            false
+          )
+          pokemon.addAbilityPower(abilityPower, pokemon, 0, false)
         }
         break
 
@@ -1178,11 +1262,34 @@ export default class Simulation extends Schema implements ISimulation {
         if (pokemon.inSpotlight) {
           pokemon.status.light = true
           pokemon.effects.add(EffectEnum.ETERNAL_LIGHT)
-          pokemon.addAttack(Math.ceil(pokemon.atk * 0.2), pokemon, 0, false)
-          pokemon.addAbilityPower(20, pokemon, 0, false)
-          pokemon.status.triggerRuneProtect(8000, pokemon, pokemon)
-          pokemon.addDefense(0.5 * pokemon.baseDef, pokemon, 0, false)
-          pokemon.addSpecialDefense(0.5 * pokemon.baseSpeDef, pokemon, 0, false)
+          const { baseAttackBonusPercent, abilityPower } =
+            EffectConfigs.SHINING_RAY
+          const { safeguardDurationSeconds, defenseBonusPercent } =
+            EffectConfigs.ETERNAL_LIGHT
+          pokemon.addAttack(
+            Math.ceil(pokemon.baseAtk * (baseAttackBonusPercent / 100)),
+            pokemon,
+            0,
+            false
+          )
+          pokemon.addAbilityPower(abilityPower, pokemon, 0, false)
+          pokemon.status.triggerSafeguard(
+            safeguardDurationSeconds * 1000,
+            pokemon,
+            pokemon
+          )
+          pokemon.addDefense(
+            (defenseBonusPercent / 100) * pokemon.baseDef,
+            pokemon,
+            0,
+            false
+          )
+          pokemon.addSpecialDefense(
+            (defenseBonusPercent / 100) * pokemon.baseSpeDef,
+            pokemon,
+            0,
+            false
+          )
         }
         break
 
@@ -1190,44 +1297,84 @@ export default class Simulation extends Schema implements ISimulation {
         if (pokemon.inSpotlight) {
           pokemon.status.light = true
           pokemon.effects.add(EffectEnum.MAX_ILLUMINATION)
-          pokemon.addAttack(Math.ceil(pokemon.atk * 0.2), pokemon, 0, false)
-          pokemon.addAbilityPower(20, pokemon, 0, false)
-          pokemon.status.triggerRuneProtect(8000, pokemon, pokemon)
-          pokemon.addDefense(0.5 * pokemon.baseDef, pokemon, 0, false)
-          pokemon.addSpecialDefense(0.5 * pokemon.baseSpeDef, pokemon, 0, false)
-          pokemon.addShield(100, pokemon, 0, false)
+          const { baseAttackBonusPercent, abilityPower } =
+            EffectConfigs.SHINING_RAY
+          const { safeguardDurationSeconds, defenseBonusPercent } =
+            EffectConfigs.ETERNAL_LIGHT
+          pokemon.addAttack(
+            Math.ceil(pokemon.baseAtk * (baseAttackBonusPercent / 100)),
+            pokemon,
+            0,
+            false
+          )
+          pokemon.addAbilityPower(abilityPower, pokemon, 0, false)
+          pokemon.status.triggerSafeguard(
+            safeguardDurationSeconds * 1000,
+            pokemon,
+            pokemon
+          )
+          pokemon.addDefense(
+            (defenseBonusPercent / 100) * pokemon.baseDef,
+            pokemon,
+            0,
+            false
+          )
+          pokemon.addSpecialDefense(
+            (defenseBonusPercent / 100) * pokemon.baseSpeDef,
+            pokemon,
+            0,
+            false
+          )
+          pokemon.addShield(
+            EffectConfigs.MAX_ILLUMINATION.shield,
+            pokemon,
+            0,
+            false
+          )
           pokemon.status.addResurrection(pokemon)
         }
         break
 
       case EffectEnum.QUICK_FEET:
-        if (types.has(Synergy.WILD)) {
+        if (pokemon.hasSynergy(Synergy.WILD)) {
           pokemon.effects.add(EffectEnum.QUICK_FEET)
-          pokemon.addSpeed(20, pokemon, 0, false)
+          pokemon.addSpeed(EffectConfigs.QUICK_FEET.speed, pokemon, 0, false)
         }
         break
 
       case EffectEnum.RUN_AWAY:
-        if (types.has(Synergy.WILD)) {
+        if (pokemon.hasSynergy(Synergy.WILD)) {
           pokemon.effects.add(EffectEnum.RUN_AWAY)
-          pokemon.addSpeed(40, pokemon, 0, false)
+          pokemon.addSpeed(EffectConfigs.RUN_AWAY.speed, pokemon, 0, false)
         }
         break
 
       case EffectEnum.HUSTLE:
-        if (types.has(Synergy.WILD)) {
+        if (pokemon.hasSynergy(Synergy.WILD)) {
           pokemon.effects.add(EffectEnum.HUSTLE)
-          pokemon.addAttack(Math.ceil(0.4 * pokemon.baseAtk), pokemon, 0, false)
-          pokemon.addSpeed(40, pokemon, 0, false)
+          const { baseAttackBonusPercent, speed } = EffectConfigs.HUSTLE
+          pokemon.addAttack(
+            Math.ceil((baseAttackBonusPercent / 100) * pokemon.baseAtk),
+            pokemon,
+            0,
+            false
+          )
+          pokemon.addSpeed(speed, pokemon, 0, false)
         }
         break
 
       case EffectEnum.BERSERK:
-        if (types.has(Synergy.WILD)) {
+        if (pokemon.hasSynergy(Synergy.WILD)) {
           pokemon.effects.add(EffectEnum.BERSERK)
           pokemon.effectsSet.add(wildBerserkEffect)
-          pokemon.addAttack(Math.ceil(0.4 * pokemon.baseAtk), pokemon, 0, false)
-          pokemon.addSpeed(40, pokemon, 0, false)
+          const { baseAttackBonusPercent, speed } = EffectConfigs.HUSTLE
+          pokemon.addAttack(
+            Math.ceil((baseAttackBonusPercent / 100) * pokemon.baseAtk),
+            pokemon,
+            0,
+            false
+          )
+          pokemon.addSpeed(speed, pokemon, 0, false)
         }
         break
 
@@ -1248,9 +1395,14 @@ export default class Simulation extends Schema implements ISimulation {
       case EffectEnum.CURSE_OF_WEAKNESS:
       case EffectEnum.CURSE_OF_TORMENT:
       case EffectEnum.CURSE_OF_FATE:
-        if (pokemon.types.has(Synergy.GHOST)) {
+        if (pokemon.hasSynergy(Synergy.GHOST)) {
           pokemon.effects.add(effect)
-          pokemon.addDodgeChance(0.15, pokemon, 0, false)
+          pokemon.addDodgeChance(
+            SynergyConfigs.GHOST.effectChance.value / 100,
+            pokemon,
+            0,
+            false
+          )
         }
         break
 
@@ -1273,8 +1425,12 @@ export default class Simulation extends Schema implements ISimulation {
 
       case EffectEnum.WINDY: {
         const nbFloatStones = player ? count(player.items, Item.FLOAT_STONE) : 0
+        const { flyingSpeedBonus, speedBonus } = WeatherConfigs.WINDY
+        const speedBuff = pokemon.hasSynergy(Synergy.FLYING)
+          ? flyingSpeedBonus
+          : speedBonus
         pokemon.addSpeed(
-          (pokemon.types.has(Synergy.FLYING) ? 20 : 10) + nbFloatStones * 10,
+          speedBuff + nbFloatStones * 10,
           "environment",
           0,
           false
@@ -1282,11 +1438,13 @@ export default class Simulation extends Schema implements ISimulation {
         break
       }
 
-      case EffectEnum.SNOW:
-        if (pokemon.types.has(Synergy.ICE) === false) {
-          pokemon.addSpeed(-10, "environment", 0, false)
+      case EffectEnum.SNOW: {
+        if (pokemon.hasSynergy(Synergy.ICE) === false) {
+          const speedDebuff = WeatherConfigs.SNOW.speedReduction
+          pokemon.addSpeed(-1 * speedDebuff, "environment", 0, false)
         }
         break
+      }
 
       case EffectEnum.SMOG: {
         const opponentPlayer =
@@ -1294,12 +1452,10 @@ export default class Simulation extends Schema implements ISimulation {
         const nbSmellyClays = opponentPlayer
           ? count(opponentPlayer.items, Item.SMELLY_CLAY)
           : 0
-        pokemon.addDodgeChance(
-          0.15 - 0.05 * nbSmellyClays,
-          "environment",
-          0,
-          false
-        )
+        const dodge =
+          WeatherConfigs.SMOG.accuracyReductionPercent / 100 -
+          0.05 * nbSmellyClays
+        pokemon.addDodgeChance(dodge, "environment", 0, false)
         break
       }
 
@@ -1308,7 +1464,9 @@ export default class Simulation extends Schema implements ISimulation {
           ? count(player.items, Item.BLACK_AUGURITE)
           : 0
 
-        pokemon.addCritChance(10 + 5 * nbBlackAugurite, "environment", 0, false)
+        const critChance =
+          WeatherConfigs.NIGHT.critChanceBonusPercent + 5 * nbBlackAugurite
+        pokemon.addCritChance(critChance, "environment", 0, false)
         break
       }
 
@@ -1322,8 +1480,10 @@ export default class Simulation extends Schema implements ISimulation {
       case EffectEnum.MURKY: {
         const player = pokemon.player
         const nbOddStones = player ? count(player.items, Item.ODD_KEYSTONE) : 0
-        const luckDebuff =
-          10 * nbOddStones - (pokemon.types.has(Synergy.GHOST) ? 0 : 30)
+        const reduction = pokemon.hasSynergy(Synergy.GHOST)
+          ? 0
+          : WeatherConfigs.MURKY.luckReduction
+        const luckDebuff = 10 * nbOddStones - reduction
         pokemon.addLuck(luckDebuff, "environment", 0, false)
         break
       }
@@ -1339,6 +1499,16 @@ export default class Simulation extends Schema implements ISimulation {
 
       default:
         break
+    }
+
+    if (effect in SynergyEffects && pokemon.effects.has(effect)) {
+      SynergyEffects[effect]!.forEach((effectOrEffectFn) => {
+        if (typeof effectOrEffectFn === "function") {
+          pokemon.effectsSet.add(effectOrEffectFn(effect))
+        } else {
+          pokemon.effectsSet.add(effectOrEffectFn)
+        }
+      })
     }
   }
 
@@ -1385,9 +1555,11 @@ export default class Simulation extends Schema implements ISimulation {
     })
 
     if (this.weather === Weather.STORM) {
+      const { intervalMinMs, intervalMaxMs, lightningDamage } =
+        WeatherConfigs.STORM
       this.stormLightningTimer -= dt
       if (this.stormLightningTimer <= 0 && !this.finished) {
-        this.stormLightningTimer = randomBetween(2000, 6000)
+        this.stormLightningTimer = randomBetween(intervalMinMs, intervalMaxMs)
         // trigger lightning
         const x = randomBetween(0, this.board.columns - 1)
         const y = randomBetween(0, this.board.rows - 1)
@@ -1405,16 +1577,19 @@ export default class Simulation extends Schema implements ISimulation {
               false
             )
           }
-          if (pokemonOnCell.types.has(Synergy.ELECTRIC)) {
+
+          if (pokemonOnCell.hasSynergy(Synergy.ELECTRIC)) {
+            const { speedBonus, shield } = EffectConfigs[EffectEnum.SUPERCHARGE]
             pokemonOnCell.status.addElectricField(pokemonOnCell)
-            pokemonOnCell.addSpeed(20, pokemonOnCell, 0, false)
-            pokemonOnCell.addShield(30, pokemonOnCell, 0, false)
+            pokemonOnCell.addSpeed(speedBonus, pokemonOnCell, 0, false)
+            pokemonOnCell.addShield(shield, pokemonOnCell, 0, false)
           } else {
             pokemonOnCell.handleDamage({
-              damage: 100,
+              damage: lightningDamage,
               board: this.board,
               attackType: AttackType.SPECIAL,
               attacker: null,
+              effect: EffectEnum.LIGHTNING_STRIKE,
               shouldTargetGainMana: false
             })
           }
@@ -1439,8 +1614,16 @@ export default class Simulation extends Schema implements ISimulation {
           this.blueEffects.has(EffectEnum.SURGE_SURFER) ||
           this.tidalWaveCounter < 2
         ) {
-          this.tidalWaveTimer = 7000
+          this.tidalWaveTimer =
+            SynergyConfigs.AQUATIC.waveIntervalSeconds * 1000
         }
+      }
+    }
+
+    if (this.boardBurnTimer > 0) {
+      this.boardBurnTimer -= dt
+      if (this.boardBurnTimer <= 0) {
+        this.burnEntireBoard()
       }
     }
   }
@@ -1448,14 +1631,14 @@ export default class Simulation extends Schema implements ISimulation {
   stop() {
     this.blueTeam.forEach((pokemon, key) => {
       // logger.debug('deleting ' + pokemon.name);
-      // @ts-ignore: entity shouldnt be used after simulation stop, so we can safely delete it
+      // @ts-expect-error: entity shouldnt be used after simulation stop, so we can safely delete it
       delete pokemon.simulation // remove circular reference to help garbage collection
       this.blueTeam.delete(key)
     })
 
     this.redTeam.forEach((pokemon, key) => {
       // logger.debug('deleting ' + pokemon.name);
-      // @ts-ignore: entity shouldnt be used after simulation stop, so we can safely delete it
+      // @ts-expect-error: entity shouldnt be used after simulation stop, so we can safely delete it
       delete pokemon.simulation // remove circular reference to help garbage collection
       this.redTeam.delete(key)
     })
@@ -1463,7 +1646,7 @@ export default class Simulation extends Schema implements ISimulation {
     this.weather = Weather.NEUTRAL
     this.winnerId = ""
     this.room.broadcast(Transfer.SIMULATION_STOP)
-    // @ts-ignore: room shouldnt be used after simulation stop, so we can safely delete it
+    // @ts-expect-error: room shouldnt be used after simulation stop, so we can safely delete it
     delete this.room // remove circular reference to help garbage collection
   }
 
@@ -1585,21 +1768,25 @@ export default class Simulation extends Schema implements ISimulation {
         // WIN
         if (!isPvE && !isGhostPlayer) {
           // no extra gold from PvE wins
-          const hasLeadersCrest =
-            opponentPlayer?.items.includes(Item.LEADERS_CREST) ?? false
-          const moneyGain = hasLeadersCrest ? 5 : 1
+          const canClaimLeadersCrest =
+            !isGhostOpponent &&
+            (opponentPlayer?.items.includes(Item.LEADERS_CREST) ?? false)
+          const moneyGain = canClaimLeadersCrest ? 5 : 1
           player.addMoney(moneyGain, true, null)
           client?.send(Transfer.PLAYER_INCOME, moneyGain)
-          if (hasLeadersCrest && opponentPlayer) {
-            removeInArray(opponentPlayer.items, Item.LEADERS_CREST)
-            player.items.push(Item.LEADERS_CREST)
+          if (canClaimLeadersCrest && opponentPlayer) {
+            removeFromArray(opponentPlayer.items, Item.LEADERS_CREST)
+            if (player.items.includes(Item.LEADERS_CREST) === false) {
+              player.items.push(Item.LEADERS_CREST)
+            }
           }
         }
       } else {
         // LOSE
         const playerDamage = this.room.computeRoundDamage(
           opponentTeam,
-          this.stageLevel
+          this.stageLevel,
+          opponentPlayer
         )
 
         if (
@@ -1651,7 +1838,7 @@ export default class Simulation extends Schema implements ISimulation {
     const opponentsCursable = shuffleArray([...opponentTeam.values()]).filter(
       (p) => p.hp > 0
     ) as PokemonEntity[]
-    const curser = schemaValues(team).find((e) => e.types.has(Synergy.GHOST))
+    const curser = schemaValues(team).find((e) => e.hasSynergy(Synergy.GHOST))
     // the curser is not important, we just need a reference to an opponent for stat debuffs
     if (!curser) return
 
@@ -1663,8 +1850,14 @@ export default class Simulation extends Schema implements ISimulation {
         opponentsCursable.filter((p) => p.def + p.speDef === highestDef)
       )
       if (enemyWithHighestDef) {
-        enemyWithHighestDef.addDefense(-5, curser, 0, false)
-        enemyWithHighestDef.addSpecialDefense(-5, curser, 0, false)
+        const { defenseReduction } = EffectConfigs.CURSE_OF_VULNERABILITY
+        enemyWithHighestDef.addDefense(-defenseReduction, curser, 0, false)
+        enemyWithHighestDef.addSpecialDefense(
+          -defenseReduction,
+          curser,
+          0,
+          false
+        )
         enemyWithHighestDef.status.curseVulnerability = true
         enemyWithHighestDef.status.triggerFlinch(30000, enemyWithHighestDef)
       }
@@ -1676,8 +1869,9 @@ export default class Simulation extends Schema implements ISimulation {
         opponentsCursable.filter((p) => p.atk === highestAtk)
       )
       if (enemyWithHighestAtk) {
+        const { attackReductionPercent } = EffectConfigs.CURSE_OF_WEAKNESS
         enemyWithHighestAtk.addAttack(
-          Math.round(-0.2 * enemyWithHighestAtk.atk),
+          Math.round(-(attackReductionPercent / 100) * enemyWithHighestAtk.atk),
           curser,
           0,
           false
@@ -1697,7 +1891,13 @@ export default class Simulation extends Schema implements ISimulation {
         opponentsCursable.filter((p) => p.ap === highestAP)
       )
       if (enemyWithHighestAP) {
-        enemyWithHighestAP.addAbilityPower(-30, curser, 0, false)
+        const { abilityPowerReduction } = EffectConfigs.CURSE_OF_TORMENT
+        enemyWithHighestAP.addAbilityPower(
+          -abilityPowerReduction,
+          curser,
+          0,
+          false
+        )
         enemyWithHighestAP.status.curseTorment = true
         enemyWithHighestAP.status.triggerFatigue(
           30000,
@@ -1711,7 +1911,10 @@ export default class Simulation extends Schema implements ISimulation {
       const strongestEnemy = getStrongestUnit(opponentsCursable)
       if (strongestEnemy) {
         strongestEnemy.status.curseFate = true
-        strongestEnemy.status.triggerCurse(8000, strongestEnemy)
+        strongestEnemy.status.triggerCurse(
+          EffectConfigs.CURSE_OF_FATE.koDelaySeconds * 1000,
+          strongestEnemy
+        )
       }
     }
   }
@@ -1759,9 +1962,11 @@ export default class Simulation extends Schema implements ISimulation {
     tidalWaveLevel: number,
     healAll: boolean = false
   ) {
+    const { healingPercentPerLevel, damagePercentPerLevel } =
+      EffectConfigs.TIDAL_WAVE
     const isRed = team === Team.RED_TEAM
     const orientation = isRed ? Orientation.DOWN : Orientation.UP
-    this.room.broadcast(Transfer.ABILITY, {
+    this.broadcastToSpectators(Transfer.ABILITY, {
       id: this.id,
       skill: "TIDAL_WAVE",
       positionX: 0,
@@ -1770,7 +1975,7 @@ export default class Simulation extends Schema implements ISimulation {
       targetY: tidalWaveLevel - 1,
       orientation
     })
-    this.room.broadcast(Transfer.CLEAR_BOARD, {
+    this.broadcastToSpectators(Transfer.CLEAR_BOARD, {
       simulationId: this.id
     })
 
@@ -1778,29 +1983,38 @@ export default class Simulation extends Schema implements ISimulation {
       ? [...Array(this.board.rows).keys()]
       : [...Array(this.board.rows).keys()].reverse()
 
+    const targetsHit = new Set<PokemonEntity>() // a unit can move to a cell not visited yet
     for (const y of rowRange) {
       for (let x = 0; x < this.board.columns; x++) {
         const pokemonHit = this.board.getEntityOnCell(x, y)
         this.board.clearBoardEffect(x, y, this) // clear all effects
-        if (pokemonHit) {
+        if (pokemonHit && !targetsHit.has(pokemonHit)) {
+          targetsHit.add(pokemonHit)
           if (pokemonHit.team === team) {
             pokemonHit.status.clearNegativeStatus(pokemonHit)
-            if (pokemonHit.types.has(Synergy.AQUATIC) || healAll) {
+            if (pokemonHit.hasSynergy(Synergy.AQUATIC) || healAll) {
               pokemonHit.handleHeal(
-                tidalWaveLevel * 0.1 * pokemonHit.maxHP,
-                pokemonHit,
+                tidalWaveLevel *
+                  (healingPercentPerLevel / 100) *
+                  pokemonHit.maxHP,
+                EffectEnum.TIDAL_WAVE,
                 0,
                 false
               )
             }
           } else {
             pokemonHit.handleDamage({
-              damage: tidalWaveLevel * 0.05 * pokemonHit.maxHP,
+              damage:
+                tidalWaveLevel *
+                (damagePercentPerLevel / 100) *
+                pokemonHit.maxHP,
               board: this.board,
               attackType: AttackType.TRUE,
               attacker: null,
+              effect: EffectEnum.TIDAL_WAVE,
               shouldTargetGainMana: false
             })
+
             let newY = y
             if (isRed) {
               while (
@@ -1819,7 +2033,7 @@ export default class Simulation extends Schema implements ISimulation {
             }
             if (newY !== y) {
               pokemonHit.moveTo(x, newY, this.board, true) // push enemies away
-              pokemonHit.cooldown = 500
+              pokemonHit.cooldown = EffectConfigs.TIDAL_WAVE.knockbackDelayMs
             }
           }
 
@@ -1840,6 +2054,22 @@ export default class Simulation extends Schema implements ISimulation {
           }
         }
       }
+    }
+  }
+
+  burnEntireBoard() {
+    this.broadcastToSpectators(Transfer.ABILITY, {
+      id: this.id,
+      skill: "BOARD_BURN"
+    })
+    const { speedBuff } = EffectConfigs[EffectEnum.DESOLATE_LAND]
+    for (const team of [this.blueTeam, this.redTeam]) {
+      team.forEach((pokemon) => {
+        pokemon.status.triggerBurn(45000, pokemon, null)
+        if (pokemon.effects.has(EffectEnum.DESOLATE_LAND)) {
+          pokemon.addSpeed(speedBuff, "environment", 0, false)
+        }
+      })
     }
   }
 }

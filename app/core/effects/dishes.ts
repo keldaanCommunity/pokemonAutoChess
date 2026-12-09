@@ -1,19 +1,21 @@
 import { FIGHTING_PHASE_DURATION, getBaseAltForm } from "../../config"
-import { Title } from "../../types"
+import { Sweets, Title } from "../../types"
 import { EffectEnum } from "../../types/enum/Effect"
 import { Berries, type Dishes, Item } from "../../types/enum/Item"
 import { Pkm } from "../../types/enum/Pokemon"
 import { Synergy } from "../../types/enum/Synergy"
-import { chance } from "../../utils/random"
+import { chance, pickRandomIn } from "../../utils/random"
 import { schemaValues } from "../../utils/schemas"
 import { AbilityStrategies } from "./../abilities/abilities"
 import {
   type Effect,
+  OnAbilityCastEffect,
   OnDishConsumedEffect,
   OnHitEffect,
   OnSpawnEffect,
   PeriodicEffect
 } from "./../effects/effect"
+import { FlyingProtectionEffect } from "./synergies"
 
 export const DishEffects: Record<(typeof Dishes)[number], Effect[]> = {
   [Item.BERRY_JUICE]: [
@@ -29,7 +31,7 @@ export const DishEffects: Record<(typeof Dishes)[number], Effect[]> = {
   ],
   [Item.BALM_MUSHROOM]: [
     new OnSpawnEffect((entity) => {
-      entity.status.triggerRuneProtect(30000, entity, entity)
+      entity.status.triggerSafeguard(30000, entity, entity)
       entity.addSpeed(30, entity, 0, false)
       entity.effects.add(EffectEnum.BALM_MUSHROOM)
       entity.effectsSet.add(
@@ -57,7 +59,8 @@ export const DishEffects: Record<(typeof Dishes)[number], Effect[]> = {
   ],
   [Item.BLACK_SLUDGE]: [
     new OnSpawnEffect((entity) => {
-      if (entity.types.has(Synergy.POISON)) {
+      entity.effects.add(EffectEnum.BLACK_SLUDGE)
+      if (entity.hasSynergy(Synergy.POISON)) {
         entity.effectsSet.add(
           new PeriodicEffect(
             (entity) => {
@@ -70,6 +73,15 @@ export const DishEffects: Record<(typeof Dishes)[number], Effect[]> = {
       } else {
         entity.status.triggerPoison(30000, entity, entity)
       }
+    }),
+    new OnHitEffect(({ attacker, target }) => {
+      if (
+        attacker.effects.has(EffectEnum.BLACK_SLUDGE) ||
+        chance(0.3, attacker)
+      ) {
+        target.status.triggerPoison(5000, target, attacker)
+        attacker.effects.delete(EffectEnum.BLACK_SLUDGE)
+      }
     })
   ],
   [Item.CASTELIACONE]: [
@@ -77,8 +89,11 @@ export const DishEffects: Record<(typeof Dishes)[number], Effect[]> = {
       entity.effects.add(EffectEnum.CASTELIACONE)
     }),
     new OnHitEffect(({ attacker, target }) => {
-      if (attacker.effects.has(EffectEnum.CASTELIACONE)) {
-        target.status.triggerFreeze(5000, target, attacker)
+      if (
+        attacker.effects.has(EffectEnum.CASTELIACONE) ||
+        chance(0.3, attacker)
+      ) {
+        target.status.triggerFreeze(2000, target, attacker)
         attacker.effects.delete(EffectEnum.CASTELIACONE)
       }
     })
@@ -91,6 +106,12 @@ export const DishEffects: Record<(typeof Dishes)[number], Effect[]> = {
   [Item.FRUIT_JUICE]: [
     new OnSpawnEffect((entity) => {
       entity.addSpeed(50, entity, 0, false)
+    })
+  ],
+  [Item.LUCKY_EGG]: [
+    new OnSpawnEffect((entity) => {
+      entity.addLuck(30, entity, 0, false)
+      entity.addAbilityPower(30, entity, 0, false)
     })
   ],
   [Item.HEARTY_STEW]: [
@@ -124,7 +145,7 @@ export const DishEffects: Record<(typeof Dishes)[number], Effect[]> = {
   ],
   [Item.HERBA_MYSTICA_SALTY]: [
     new OnSpawnEffect((entity) => {
-      entity.status.triggerRuneProtect(FIGHTING_PHASE_DURATION, entity, entity)
+      entity.status.triggerSafeguard(FIGHTING_PHASE_DURATION, entity, entity)
     })
   ],
   [Item.HONEY]: [],
@@ -171,6 +192,7 @@ export const DishEffects: Record<(typeof Dishes)[number], Effect[]> = {
       entity.addShield(100, entity, 0, false)
 
       if (
+        !entity.isGhostOpponent &&
         entity.player &&
         entity.items.has(Item.GOLDEN_NANAB_BERRY) &&
         entity.items.has(Item.GOLDEN_PINAP_BERRY) &&
@@ -193,8 +215,8 @@ export const DishEffects: Record<(typeof Dishes)[number], Effect[]> = {
   ],
   [Item.ROCK_SALT]: [
     new OnSpawnEffect((entity) => {
-      entity.status.triggerRuneProtect(10000, entity, entity)
-      entity.addShield(0.15 * entity.maxHP, entity, 0, false)
+      entity.status.triggerSafeguard(10000, entity, entity)
+      entity.addShield(0.2 * entity.maxHP, entity, 0, false)
     })
   ],
   [Item.SANDWICH]: [
@@ -322,8 +344,11 @@ export const DishEffects: Record<(typeof Dishes)[number], Effect[]> = {
       entity.effects.add(EffectEnum.WHIPPED_DREAM)
     }),
     new OnHitEffect(({ attacker, target }) => {
-      if (attacker.effects.has(EffectEnum.WHIPPED_DREAM)) {
-        target.status.triggerCharm(5000, target, attacker)
+      if (
+        attacker.effects.has(EffectEnum.WHIPPED_DREAM) ||
+        chance(0.3, attacker)
+      ) {
+        target.status.triggerCharm(2000, target, attacker)
         attacker.effects.delete(EffectEnum.WHIPPED_DREAM)
       }
     })
@@ -366,7 +391,8 @@ export const DishEffects: Record<(typeof Dishes)[number], Effect[]> = {
   ],
   [Item.RICE]: [
     new OnDishConsumedEffect(({ pokemon, entity, player }) => {
-      entity?.addShield(80, entity, 0, false)
+      entity?.addMaxHP(50, entity, 0, false)
+      entity?.effects.add(EffectEnum.RICE)
       if (!player) return
       const tatsugiriOnBoard = schemaValues(player.board).find(
         (e) => e && getBaseAltForm(e.name) === Pkm.TATSUGIRI_CURLY
@@ -377,6 +403,126 @@ export const DishEffects: Record<(typeof Dishes)[number], Effect[]> = {
         entity?.addDefense(8, entity, 0, false)
       } else if (tatsugiriOnBoard?.name === Pkm.TATSUGIRI_STRETCHY) {
         entity?.addSpeed(25, entity, 0, false)
+      }
+    })
+  ],
+  [Item.RAINBOW_BEAN]: [
+    new OnSpawnEffect((entity, player) => {
+      const rewardPlayer = entity.isGhostOpponent ? undefined : player
+      const activeSynergies = player
+        ? player.synergies.getActiveSynergies()
+        : schemaValues(entity.types)
+      for (const synergy of activeSynergies) {
+        switch (synergy) {
+          case Synergy.AMORPHOUS:
+            entity.addMaxHP(1 * activeSynergies.length, entity, 0, false)
+            break
+          case Synergy.ARTIFICIAL:
+            entity.addShield(10 * entity.items.size, entity, 0, false)
+            break
+          case Synergy.BABY:
+            if (rewardPlayer) {
+              rewardPlayer.goldenEggChance += 0.1
+            }
+            break
+          case Synergy.AQUATIC:
+            entity.effects.add(EffectEnum.RAINBOW_BEAN_AQUATIC)
+            break
+          case Synergy.BUG:
+            // handled in cloneBugs
+            break
+          case Synergy.DARK:
+            entity.addCritChance(10, entity, 0, false)
+            break
+          case Synergy.DRAGON:
+            entity.addShield(10 * entity.stars, entity, 0, false)
+            break
+          case Synergy.ELECTRIC:
+            entity.effects.add(EffectEnum.RAINBOW_BEAN_ELECTRIC)
+            break
+          case Synergy.FAIRY:
+            entity.addLuck(10, entity, 0, false)
+            break
+          case Synergy.FIELD:
+            entity.addSpeed(10, entity, 0, false)
+            break
+          case Synergy.FIGHTING:
+            entity.effects.add(EffectEnum.RAINBOW_BEAN_FIGHTING)
+            break
+          case Synergy.FIRE:
+            entity.addAttack(5, entity, 0, false)
+            break
+          case Synergy.FLORA:
+            rewardPlayer?.collectMulch(1)
+            break
+          case Synergy.FLYING:
+            entity.getEffects(FlyingProtectionEffect).forEach((ef) => {
+              ef.flyingProtection += 1
+            })
+            break
+          case Synergy.FOSSIL:
+            entity.status.addResurrection(entity)
+            break
+          case Synergy.GHOST:
+            entity.addDodgeChance(0.05, entity, 0, false)
+            break
+          case Synergy.GOURMET:
+            if (rewardPlayer) {
+              rewardPlayer.items.push(pickRandomIn(Sweets))
+            }
+            break
+          case Synergy.GRASS:
+            entity.addMaxHP(0.05 * entity.maxHP, entity, 0, false)
+            break
+          case Synergy.GROUND:
+            entity.addAttack(1, entity, 0, false)
+            entity.addDefense(1, entity, 0, false)
+            entity.addSpecialDefense(1, entity, 0, false)
+            break
+          case Synergy.HUMAN:
+            entity.effects.add(EffectEnum.RAINBOW_BEAN_HUMAN)
+            break
+          case Synergy.ICE:
+            entity.addSpecialDefense(5, entity, 0, false)
+            break
+          case Synergy.LIGHT:
+            if (entity.inSpotlight) {
+              entity.addAbilityPower(10, entity, 0, false)
+              entity.addAttack(0.1 * entity.baseAtk, entity, 0, false)
+            }
+            break
+          case Synergy.MONSTER:
+            entity.addMaxHP(0.05 * entity.maxHP, entity, 0, false)
+            break
+          case Synergy.NORMAL:
+            entity.addShield(0.05 * entity.maxHP, entity, 0, false)
+            break
+          case Synergy.POISON:
+            entity.effects.add(EffectEnum.IMMUNITY_POISON)
+            break
+          case Synergy.PSYCHIC:
+            entity.addAbilityPower(15, entity, 0, false)
+            break
+          case Synergy.ROCK:
+            entity.addDefense(5, entity, 0, false)
+            break
+          case Synergy.SOUND:
+            entity.effectsSet.add(
+              new OnAbilityCastEffect((e) => {
+                e.addAbilityPower(5, e, 0, false)
+              })
+            )
+            break
+          case Synergy.STEEL:
+            entity.effects.add(EffectEnum.RAINBOW_BEAN_STEEL)
+            break
+          case Synergy.WATER:
+            entity.addPP(15, entity, 0, false)
+            break
+          case Synergy.WILD:
+            entity.status.triggerRage(1500, entity)
+            break
+        }
       }
     })
   ]

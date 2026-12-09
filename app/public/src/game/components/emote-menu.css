@@ -41,11 +41,11 @@
     1px 1px 0 #fff;
 }
 
-.emote-menu li img.locked {
+.emote-menu li .locked img {
   filter: grayscale(1) contrast(0.5);
 }
 
-.emote-menu li img:not(.locked) {
+.emote-menu li img:not(.locked img) {
   cursor: var(--cursor-hover);
 }
 

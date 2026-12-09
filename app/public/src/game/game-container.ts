@@ -4,6 +4,7 @@ import { t } from "i18next"
 import Phaser from "phaser"
 import MoveToPlugin from "phaser4-rex-plugins/plugins/moveto-plugin"
 import OutlinePlugin from "phaser4-rex-plugins/plugins/outlinefilter-plugin"
+import ShatterPlugin from "phaser4-rex-plugins/plugins/shatterimage-plugin"
 import React from "react"
 import { toast } from "react-toastify"
 import { ItemStats } from "../../../config"
@@ -25,7 +26,6 @@ import {
   type IDragDropCombineMessage,
   type IDragDropItemMessage,
   type IDragDropMessage,
-  type IPlayer,
   type IPokemon,
   type IPokemonEntity,
   Transfer
@@ -52,11 +52,19 @@ import { sortPlayersByRankAndTeam } from "../models/sort-players"
 import { getCachedPortrait } from "../pages/component/game/game-pokemon-portrait"
 import { playSound, SOUNDS } from "../pages/utils/audio"
 import { transformBoardCoordinates } from "../pages/utils/utils"
-import { preference, subscribeToPreferences } from "../preferences"
+import {
+  MAX_CONFIG_FPS,
+  preference,
+  subscribeToPreferences
+} from "../preferences"
 import store from "../stores"
 import { changePlayer, setPlayer, setSimulation } from "../stores/GameStore"
 import { clearAbilityAnimations } from "./components/abilities-animations"
 import { BoardMode } from "./components/board-manager"
+import {
+  hasMegaEvolutionAnimation,
+  playMegaEvolutionAnimation
+} from "./components/mega-evolution-animation"
 import { DEPTH } from "./depths"
 import { isReplayRoom } from "./replay-room-id"
 import GameScene from "./scenes/game-scene"
@@ -160,6 +168,7 @@ class GameContainer {
       "maxHP",
       "shield",
       "pp",
+      "maxPP",
       "atk",
       "def",
       "speDef",
@@ -213,7 +222,7 @@ class GameContainer {
       "psychicField",
       "resurrection",
       "resurrecting",
-      "runeProtect",
+      "safeguard",
       "silence",
       "sleep",
       "spikeArmor",
@@ -262,7 +271,6 @@ class GameContainer {
       "manaBurnCount",
       "moneyCount",
       "amuletCoinCount",
-      "bottleCapCount",
       "attackCount",
       "tripleAttackCount",
       "upgradeCount",
@@ -322,9 +330,14 @@ class GameContainer {
     this.game.scale.on("resize", this.resize, this)
     if (this.game.renderer.type === Phaser.WEBGL) {
       this.game.plugins.install("rexOutline", OutlinePlugin, true)
+      this.game.plugins.install("rexShatter", ShatterPlugin, true)
     }
     const unsubscribeToPreferences = subscribeToPreferences(
-      ({ antialiasing }) => {
+      ({ antialiasing, fpsLimit }) => {
+        if (this.game?.loop) {
+          // A value of 0 indicates unlimited FPS
+          this.game.loop.setFPSLimit(fpsLimit > MAX_CONFIG_FPS ? 0 : fpsLimit)
+        }
         if (!this.game?.canvas) return
         this.game.canvas.style.imageRendering = antialiasing ? "" : "pixelated"
       },
@@ -457,6 +470,8 @@ class GameContainer {
         "action",
         "hp",
         "maxHP",
+        "pp",
+        "maxPP",
         "atk",
         "ap",
         "def",
@@ -722,6 +737,7 @@ class GameContainer {
     y: number
     index: string
     amount: number
+    attackerOrientation?: Orientation
   }) {
     if (document.hidden) return // do not display heal when the tab is not focused
     if (preference("showDamageNumbers")) {
@@ -753,6 +769,7 @@ class GameContainer {
     targetY?: number
     delay?: number
     ap?: number
+    data?: { [key: string]: any }
   }) {
     if (document.hidden) return // do not display abilities when the tab is not focused
     this.gameScene?.battle?.displayAbility(message)
@@ -760,7 +777,7 @@ class GameContainer {
 
   /* Board pokemons */
 
-  handleBoardPokemonAdd(player: IPlayer, pokemon: IPokemon) {
+  handleBoardPokemonAdd(player: Player, pokemon: Pokemon) {
     const board = this.gameScene?.board
     if (
       board &&
@@ -773,6 +790,9 @@ class GameContainer {
         pokemonUI.fishingAnimation()
       } else if (pokemon.action === PokemonActionState.NEST) {
         pokemonUI.nestAnimation(false)
+      } else if (hasMegaEvolutionAnimation(pokemon.name)) {
+        playMegaEvolutionAnimation(pokemonUI)
+        playSound(SOUNDS.MEGA_EVOLUTION)
       } else if (pokemon.stars > 1) {
         pokemonUI.evolutionAnimation()
         playSound(

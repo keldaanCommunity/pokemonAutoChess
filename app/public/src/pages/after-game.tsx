@@ -5,6 +5,7 @@ import { Navigate } from "react-router"
 import { GADGETS } from "../../../config/game/gadgets"
 import type AfterGameState from "../../../rooms/states/after-game-state"
 import { CloseCodes } from "../../../types/enum/CloseCodes"
+import { DungeonMusic } from "../../../types/enum/Dungeon"
 import { useAppDispatch, useAppSelector } from "../hooks"
 import { authenticateUser, client, joinAfter, rooms } from "../network"
 import { preference } from "../preferences"
@@ -29,6 +30,8 @@ export default function AfterGame() {
   const initialized = useRef<boolean>(false)
   const [toLobby, setToLobby] = useState<boolean>(false)
   const [toAuth, setToAuth] = useState<boolean>(false)
+  const endMusic = useRef<HTMLAudioElement | null>(null)
+  const endMusicTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     const reconnect = async () => {
@@ -84,10 +87,23 @@ export default function AfterGame() {
       $state.players.onAdd((player) => {
         dispatch(addPlayer(player))
         if (player.id === currentPlayerId) {
-          playSound(
+          const jingle = playSound(
             SOUNDS[("FINISH" + player.rank) as keyof typeof SOUNDS],
             preference("musicVolume") / 100
           )
+
+          const music =
+            player.rank <= 4
+              ? DungeonMusic.AT_THE_END_OF_THE_DAY
+              : DungeonMusic.IN_THE_HANDS_OF_FATE
+          endMusic.current = new Audio(`assets/musics/ogg/${music}.ogg`)
+          endMusic.current.volume = preference("musicVolume") / 300
+          jingle?.addEventListener("ended", () => {
+            endMusicTimeout.current = setTimeout(
+              () => endMusic.current?.play(),
+              1000
+            )
+          })
         }
       })
       $state.listen("eligibleToELO", (value, previousValue) => {
@@ -104,7 +120,20 @@ export default function AfterGame() {
     if (!initialized.current) {
       reconnect()
     }
-  })
+
+    return () => {
+      if (endMusicTimeout.current) {
+        clearTimeout(endMusicTimeout.current)
+        endMusicTimeout.current = null
+      }
+      if (endMusic.current) {
+        endMusic.current.pause()
+        endMusic.current.src = ""
+        endMusic.current.load()
+        endMusic.current = null
+      }
+    }
+  }, [])
 
   if (toLobby) {
     return <Navigate to="/lobby" />

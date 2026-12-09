@@ -12,7 +12,7 @@ export class ConfusingMindStrategy extends AbilityStrategy {
   ) {
     super.process(pokemon, board, target, crit)
 
-    const rank = new Array<PokemonEntity>()
+    const rank: PokemonEntity[] = []
     board.forEach((x: number, y: number, tg: PokemonEntity | undefined) => {
       if (tg && pokemon.team != tg.team) {
         rank.push(tg)
@@ -27,7 +27,7 @@ export class ConfusingMindStrategy extends AbilityStrategy {
     })
 
     const duration = 3000
-    const count = [1,2,3,5][pokemon.stars - 1] ?? 5
+    const count = [1, 2, 3, 5][pokemon.stars - 1] ?? 5
     for (let i = 0; i < count; i++) {
       const targetConfused = rank[i]
       if (targetConfused) {

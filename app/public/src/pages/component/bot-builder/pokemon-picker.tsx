@@ -51,7 +51,8 @@ export default function PokemonPicker(props: {
           Pkm.PILLAR_WOOD,
           Pkm.PILLAR_IRON,
           Pkm.PILLAR_CONCRETE,
-          Pkm.EGG
+          Pkm.EGG,
+          Pkm.BUG_NEST
         ]
       : PRECOMPUTED_POKEMONS_PER_TYPE[t]
   )
@@ -188,6 +189,7 @@ function PokemonPickerTab(props: {
       preferences.showRegularPool,
       preferences.showEvolutions,
       preferences.showAltForms,
+      preferences.showMegaEvolutions,
       preferences.filterAvailableAddsAndRegionals,
       additionalPokemons,
       regionalPokemons,
@@ -229,7 +231,7 @@ function PokemonPickerTab(props: {
             onToggle={(checked) => {
               setPreferences({ filterAvailableAddsAndRegionals: checked })
             }}
-            label={t("show_only_available_picks")}
+            label={t("filters.show_only_available_picks")}
             isDark
           />
         )}

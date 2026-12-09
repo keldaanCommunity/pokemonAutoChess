@@ -47,7 +47,8 @@
 .game-item-detail-stats {
   grid-area: stats;
   display: flex;
-  gap: 1em;
+  flex-wrap: wrap;
+  gap: 0.25em 1em;
   font-size: 80%;
   margin: 0 0 0.5em 0;
   align-items: center;
@@ -80,12 +81,6 @@
   z-index: 2;
   white-space: pre-line;
 }
-
-.technical-term:first-child
-  .technical-term-label {
-  text-transform: capitalize;
-}
-
 
 .game-item-detail-description:last-child,
 .react-tooltip .game-item-detail-description:last-child {

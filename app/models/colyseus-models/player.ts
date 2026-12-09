@@ -7,35 +7,51 @@ import {
   RegionDetails,
   SynergyTiersThresholds
 } from "../../config"
+import { EffectConfigs } from "../../config/game/effects"
+import { ZMOVE_MAX_PP } from "../../config/game/items"
+import {
+  NB_DISHES_PER_GOURMET_SYNERGY,
+  NB_HATS_PER_GOURMET_SYNERGY,
+  SynergyTiers
+} from "../../config/game/synergies"
 import { initBuriedItems } from "../../core/buried-items"
 import { CollectionUtils } from "../../core/collection"
 import { OnSpotlightChangeEffect } from "../../core/effects/effect"
+import { equipItem, unequipItem } from "../../core/effects/items"
 import { PassiveEffects } from "../../core/effects/passives"
-import { carryOverPermanentStats } from "../../core/evolution-logic/evolution-handler"
+import {
+  carryOverChangedAbilities,
+  carryOverPermanentStats,
+  carryOverTeraShards
+} from "../../core/evolution-logic/evolution-handler"
 import { EvolutionManager } from "../../core/evolution-logic/evolution-manager"
 import { MulchStockCaps } from "../../core/flower-pots"
 import type { PokemonEntity } from "../../core/pokemon-entity"
+import { getSynergyTier } from "../../core/synergies"
 import type GameState from "../../rooms/states/game-state"
 import {
   type FlowerPot,
   FlowerPots,
   type IPlayer,
   type Role,
-  Title
+  Title,
+  TMPerAbility
 } from "../../types"
-import { EvolutionRuleType } from "../../types/EvolutionRules"
+import { EvolutionType } from "../../types/EvolutionRules"
 import { Ability } from "../../types/enum/Ability"
 import type { DungeonPMDO } from "../../types/enum/Dungeon"
+import { EnvironmentalEffects } from "../../types/enum/Effect"
 import {
   BattleResult,
   PokemonActionState,
   Rarity,
   Team
 } from "../../types/enum/Game"
-import type { Gift } from "../../types/enum/GiftShop"
 import {
   AbilityPerTM,
   ArtificialItems,
+  DishesGoingToInventory,
+  type Gift,
   Item,
   ItemComponentsNoFossilOrScarf,
   type MissionOrder,
@@ -46,7 +62,8 @@ import {
   TMsGold,
   TMsSilver,
   Wands,
-  WeatherRocks
+  WeatherRocks,
+  type ZCrystal
 } from "../../types/enum/Item"
 import { Passive } from "../../types/enum/Passive"
 import {
@@ -62,12 +79,13 @@ import { Synergy } from "../../types/enum/Synergy"
 import { TradeStatus } from "../../types/enum/TradeStatus"
 import { WandererBehavior, WandererType } from "../../types/enum/Wanderer"
 import { Weather } from "../../types/enum/Weather"
+import { ZMoves, ZMovesByCrystal } from "../../types/enum/ZMoves"
 import {
   type GameStats,
   initialGameStats
 } from "../../types/interfaces/GameStats"
-import type { IPokemonCollectionItemMongo } from "../../types/interfaces/UserMetadata"
-import { isIn, removeInArray } from "../../utils/array"
+import type { IPokemonCollectionItemForPlayer } from "../../types/interfaces/UserMetadata"
+import { isIn, removeFromArray } from "../../utils/array"
 import { getPokemonCustomFromAvatar } from "../../utils/avatar"
 import {
   getFirstAvailablePositionInBench,
@@ -88,13 +106,14 @@ import {
   getPokemonData,
   PRECOMPUTED_REGIONAL_MONS
 } from "../precomputed/precomputed-pokemon-data"
+import AtlasManager from "./atlas-manager"
 import ExperienceManager from "./experience-manager"
 import { GameStatsSchema } from "./game-stats"
 import HistoryItem from "./history-item"
 import { PlayerChoice } from "./player-choice"
 import { Pokemon, PokemonClasses } from "./pokemon"
 import { PokemonCustoms } from "./pokemon-customs"
-import Synergies, { computeSynergies, getSynergyTier } from "./synergies"
+import Synergies, { computeSynergies } from "./synergies"
 import { Wanderer } from "./wanderer"
 
 export default class Player extends Schema implements IPlayer {
@@ -106,8 +125,9 @@ export default class Player extends Schema implements IPlayer {
   @type({ map: Pokemon }) board = new MapSchema<Pokemon>()
   @view() @type(["string"]) shop = new ArraySchema<Pkm>()
   @type(ExperienceManager) experienceManager = new ExperienceManager()
+  @type(AtlasManager) atlasManager = new AtlasManager()
   @type({ map: "uint8" }) synergies = new Synergies()
-  @type("uint16") money = process.env.MODE == "dev" ? 999 : 5
+  @type("uint16") money = process.env.MODE === "dev" ? 999 : 5
   @type("int16") life = 100
   @view() @type("boolean") shopLocked: boolean = false
   @view() @type("uint8") shopFreeRolls: number = 0
@@ -162,15 +182,34 @@ export default class Player extends Schema implements IPlayer {
   @type(GameStatsSchema) gameStats: GameStats = new GameStatsSchema({
     ...initialGameStats
   })
-  commonRegionalPool: Pkm[] = new Array<Pkm>()
-  uncommonRegionalPool: Pkm[] = new Array<Pkm>()
-  rareRegionalPool: Pkm[] = new Array<Pkm>()
-  epicRegionalPool: Pkm[] = new Array<Pkm>()
-  ultraRegionalPool: Pkm[] = new Array<Pkm>()
-  isBot: boolean
+  @type("boolean") isBot: boolean
+  commonRegionalPool: Pkm[] = [] as Pkm[]
+  uncommonRegionalPool: Pkm[] = [] as Pkm[]
+  rareRegionalPool: Pkm[] = [] as Pkm[]
+  epicRegionalPool: Pkm[] = [] as Pkm[]
+  ultraRegionalPool: Pkm[] = [] as Pkm[]
+  pendingPokemonsToGive: Pokemon[] = []
   opponents: Map<string, number> = new Map<string, number>()
   titles: Set<Title> = new Set<Title>()
   artificialItems: Item[] = pickNRandomIn(ArtificialItems, 3)
+  fairyWandsOptions = [
+    pickNRandomIn(
+      FAIRY_WANDS_BY_SYNERGY_LEVEL[0],
+      EffectConfigs.AROMATIC_MIST.wandChoices
+    ),
+    pickNRandomIn(
+      FAIRY_WANDS_BY_SYNERGY_LEVEL[1],
+      EffectConfigs.FAIRY_AURA.wandChoices
+    ),
+    pickNRandomIn(
+      FAIRY_WANDS_BY_SYNERGY_LEVEL[2],
+      EffectConfigs.PIXILATE.wandChoices
+    ),
+    pickNRandomIn(
+      FAIRY_WANDS_BY_SYNERGY_LEVEL[3],
+      EffectConfigs.MOON_FORCE.wandChoices
+    )
+  ]
   buriedItems: (Item | null)[] = initBuriedItems()
   tms: Item[] = [
     pickRandomIn(TMsBronze),
@@ -186,7 +225,7 @@ export default class Player extends Schema implements IPlayer {
   lightY: number
   ghost: boolean = false
   firstPartner: Pkm | undefined
-  hasLeftGame: boolean = false
+  hasLeftGame: boolean = false // has surrendered or has been eliminated after reconnection timeout
   bonusSynergies: Map<Synergy, number> = new Map<Synergy, number>()
   pokemonsPlayed: Set<Pkm> = new Set<Pkm>()
   pokemonsTrainingInDojo: {
@@ -199,6 +238,7 @@ export default class Player extends Schema implements IPlayer {
   regions: DungeonPMDO[] = []
   unownReminiscences: number = 0
   doubleUpEliminationRound: number = 999
+  lifeByStage: number[] = []
 
   constructor(
     id: string,
@@ -208,7 +248,7 @@ export default class Player extends Schema implements IPlayer {
     avatar: string,
     isBot: boolean,
     rank: number,
-    pokemonCollection: Map<string, IPokemonCollectionItemMongo>,
+    pokemonCollection: Map<string, IPokemonCollectionItemForPlayer>,
     title: Title | "",
     role: Role,
     state: GameState
@@ -288,8 +328,11 @@ export default class Player extends Schema implements IPlayer {
     this.money += value
     if (countTotalEarned && value > 0) this.gameStats.totalMoneyEarned += value
     this.board.forEach((pokemon) => {
-      if (pokemon.evolutionRule.type === EvolutionRuleType.MONEY) {
-        EvolutionManager.tryEvolve(pokemon, this, this.money)
+      if (pokemon.evolutionRule.type === EvolutionType.MONEY) {
+        EvolutionManager.tryEvolve(pokemon, this, {
+          type: EvolutionType.MONEY,
+          money: this.money
+        })
       }
     })
     if (
@@ -327,17 +370,20 @@ export default class Player extends Schema implements IPlayer {
   transformPokemon(pokemon: Pokemon, newEntry: Pkm): Pokemon {
     const newPokemon = PokemonFactory.createPokemonFromName(newEntry, this)
     carryOverPermanentStats(newPokemon, [pokemon])
-    pokemon.items.forEach((item) => {
-      newPokemon.addItem(item, this)
-      if (item === Item.SHINY_CHARM) {
-        newPokemon.shiny = true
-      }
-    })
+    carryOverChangedAbilities(newPokemon, [pokemon], this)
+    carryOverTeraShards(newPokemon, [pokemon])
     newPokemon.dishes = pokemon.dishes
     newPokemon.positionX = pokemon.positionX
     newPokemon.positionY = pokemon.positionY
     this.board.delete(pokemon.id)
     this.board.set(newPokemon.id, newPokemon)
+    // items must be given after replacing the pokemon on board so that synergy items use the new pokemon reference for updateSynergies
+    pokemon.items.forEach((item) => {
+      equipItem(newPokemon, item, this)
+      if (item === Item.SHINY_CHARM) {
+        newPokemon.shiny = true
+      }
+    })
     newPokemon.onAcquired(this)
     this.updateSynergies()
     this.pokemonsPlayed.add(newPokemon.name)
@@ -362,13 +408,30 @@ export default class Player extends Schema implements IPlayer {
       previousSynergies,
       updatedSynergies
     )
-    if (artifNeedsRecomputing || normalNeedsRecomputing) {
+    let needsRecomputing = artifNeedsRecomputing || normalNeedsRecomputing
+    for (let i = 0; needsRecomputing && i < 10; i++) {
       /* NOTE: computing twice is costly in performance but the safest way to get the synergies
       right after losing an artificial item or a scarf, since many edgecases may need to be 
       adressed when losing a type (Axew double dragon + artif item for example) ;
       it's not as easy as just decrementing by 1 in updatedSynergies map count
       */
-      updatedSynergies = computeSynergies(pokemons, this.bonusSynergies)
+      const synergiesBeforeRecompute = updatedSynergies
+      updatedSynergies = computeSynergies(
+        pokemons,
+        this.bonusSynergies,
+        this.specialGameRule
+      )
+      // the recompute can move the Normal or Artificial tier again
+      const normalNeedsRecomputingAgain = this.updateScarves(
+        synergiesBeforeRecompute,
+        updatedSynergies
+      )
+      const artifNeedsRecomputingAgain = this.updateArtificialItems(
+        synergiesBeforeRecompute,
+        updatedSynergies
+      )
+      needsRecomputing =
+        normalNeedsRecomputingAgain || artifNeedsRecomputingAgain
     }
 
     const previousLight = previousSynergies.get(Synergy.LIGHT) ?? 0
@@ -409,7 +472,7 @@ export default class Player extends Schema implements IPlayer {
       previousSynergies.get(Synergy.GOURMET) !==
       updatedSynergies.get(Synergy.GOURMET)
     ) {
-      this.updateChefsHats()
+      this.updateChefsHats(getSynergyTier(previousSynergies, Synergy.GOURMET))
     }
 
     if (
@@ -475,7 +538,7 @@ export default class Player extends Schema implements IPlayer {
         const pokemons = schemaValues(this.board)
         for (const pokemon of pokemons) {
           if (pokemon.items.has(item)) {
-            pokemon.removeItem(item, this)
+            unequipItem(pokemon, item, this)
 
             if (item in SynergyGivenByItem && !isOnBench(pokemon)) {
               needsRecomputingSynergiesAgain = true
@@ -485,7 +548,7 @@ export default class Player extends Schema implements IPlayer {
         }
 
         // if not found check player item bench
-        removeInArray<Item>(this.items, item)
+        removeFromArray<Item>(this.items, item)
       }
 
       lostArtificialItems.forEach(removeArtificialItem)
@@ -499,7 +562,7 @@ export default class Player extends Schema implements IPlayer {
     const scarves: Item[] = []
     while (n > 0) {
       const scarf = this.scarvesItems[i] ?? Item.SILK_SCARF
-      n -= scarf === Item.NULLIFY_BANDANNA ? 2 : 1
+      n -= 1
       if (n >= 0) {
         scarves.push(scarf)
         i++
@@ -535,13 +598,13 @@ export default class Player extends Schema implements IPlayer {
     } else if (newScarves.length < previousScarves.length) {
       // some scarves are lost
       const lostScarves = [...previousScarves]
-      newScarves.forEach((s) => removeInArray(lostScarves, s))
+      newScarves.forEach((s) => removeFromArray(lostScarves, s))
       const removeScarf = (item: ScarfItem) => {
         // first check held items
         const pokemons = schemaValues(this.board)
         for (const pokemon of pokemons) {
           if (pokemon.items.has(item)) {
-            pokemon.removeItem(item, this)
+            unequipItem(pokemon, item, this)
 
             if (item in SynergyGivenByItem && !isOnBench(pokemon)) {
               needsRecomputingSynergiesAgain = true
@@ -551,7 +614,7 @@ export default class Player extends Schema implements IPlayer {
         }
 
         // if not found check player item bench
-        removeInArray<Item>(this.items, item)
+        removeFromArray<Item>(this.items, item)
       }
 
       lostScarves.forEach(removeScarf)
@@ -561,7 +624,11 @@ export default class Player extends Schema implements IPlayer {
   }
 
   updateWeatherRocks() {
-    const nbWeatherRocks = getSynergyTier(this.synergies, Synergy.ROCK)
+    const tier =
+      SynergyTiers[Synergy.ROCK][
+        getSynergyTier(this.synergies, Synergy.ROCK) - 1
+      ]
+    const nbWeatherRocks = tier ? EffectConfigs[tier].maxWeatherRocks : 0
 
     let weatherRockInInventory
     do {
@@ -593,15 +660,14 @@ export default class Player extends Schema implements IPlayer {
       // some TMs are lost, we need to remove them from the inventory and from the pokemons that hold them
       const lostTMs = this.tms.slice(newNbTMs, previousNbTMs)
       lostTMs.forEach((tm) => {
-        removeInArray(this.items, tm)
-        const pokemonWithThisTm = schemaValues(this.board).find(
-          (p) => p.tm === AbilityPerTM[tm]
-        )
+        removeFromArray(this.items, tm)
+        const pokemonWithThisTm = schemaValues(this.board)
+          .concat(this.pokemonsTrainingInDojo.map((p) => p.pokemon))
+          .find((p) => p.tm === AbilityPerTM[tm])
         if (pokemonWithThisTm) {
           pokemonWithThisTm.tm = Ability.DEFAULT
-          const baseData = getPokemonData(pokemonWithThisTm.name)
-          pokemonWithThisTm.skill = baseData.skill
-          pokemonWithThisTm.maxPP = baseData.pp
+          pokemonWithThisTm.skill = pokemonWithThisTm.baseSkill
+          pokemonWithThisTm.maxPP = pokemonWithThisTm.baseMaxPP
         }
       })
     }
@@ -611,11 +677,11 @@ export default class Player extends Schema implements IPlayer {
     const fishingLevel = getSynergyTier(this.synergies, Synergy.WATER)
 
     if (this.items.includes(Item.OLD_ROD) && fishingLevel !== 1)
-      removeInArray<Item>(this.items, Item.OLD_ROD)
+      removeFromArray<Item>(this.items, Item.OLD_ROD)
     if (this.items.includes(Item.GOOD_ROD) && fishingLevel !== 2)
-      removeInArray<Item>(this.items, Item.GOOD_ROD)
+      removeFromArray<Item>(this.items, Item.GOOD_ROD)
     if (this.items.includes(Item.SUPER_ROD) && fishingLevel !== 3)
-      removeInArray<Item>(this.items, Item.SUPER_ROD)
+      removeFromArray<Item>(this.items, Item.SUPER_ROD)
 
     if (this.items.includes(Item.OLD_ROD) === false && fishingLevel === 1)
       this.items.push(Item.OLD_ROD)
@@ -625,9 +691,9 @@ export default class Player extends Schema implements IPlayer {
       this.items.push(Item.SUPER_ROD)
   }
 
-  updateChefsHats() {
-    const gourmetLevel = getSynergyTier(this.synergies, Synergy.GOURMET)
-    const newNbHats = [0, 1, 1, 2][gourmetLevel] ?? 0
+  updateChefsHats(previousGourmetTier: number) {
+    const newGourmetTier = getSynergyTier(this.synergies, Synergy.GOURMET)
+    const newNbHats = NB_HATS_PER_GOURMET_SYNERGY[newGourmetTier] ?? 0
     const hatHolders = schemaValues(this.board).filter((p) =>
       p.items.has(Item.CHEF_HAT)
     )
@@ -641,15 +707,80 @@ export default class Player extends Schema implements IPlayer {
         currentNbHats++
       } else if (newNbHats < currentNbHats) {
         if (this.items.includes(Item.CHEF_HAT)) {
-          removeInArray<Item>(this.items, Item.CHEF_HAT)
+          removeFromArray<Item>(this.items, Item.CHEF_HAT)
           currentNbHats--
         } else {
-          hatHolders.at(-1)?.removeItem(Item.CHEF_HAT, this)
+          const chef = hatHolders.at(-1)!
+          unequipItem(chef, Item.CHEF_HAT, this)
+
+          if (chef.cook && chef.cook.dishesMade.length > 0) {
+            // chef lost its hat, remove all dishes made
+            chef.cook.dishesMade.forEach((dishToRemove, i) => {
+              if (
+                isIn(DishesGoingToInventory, dishToRemove) &&
+                this.items.includes(dishToRemove)
+              ) {
+                removeFromArray(this.items, dishToRemove)
+              } else if (chef.cook!.fedPokemonsId[i]) {
+                const pokemonEating = this.board.get(
+                  chef.cook!.fedPokemonsId[1]
+                )
+                if (pokemonEating) {
+                  pokemonEating.dishes.delete(dishToRemove)
+                  pokemonEating.action = PokemonActionState.IDLE
+                }
+              }
+            })
+          }
+
           hatHolders.pop()
           currentNbHats--
         }
       }
     } while (newNbHats !== currentNbHats)
+
+    // hats have been updated, now update dishes made by chefs if needed
+    const previousNbDishes =
+      NB_DISHES_PER_GOURMET_SYNERGY[previousGourmetTier] ?? 0
+    const newNbDishes = NB_DISHES_PER_GOURMET_SYNERGY[newGourmetTier] ?? 0
+    if (previousNbDishes !== newNbDishes && hatHolders.length > 0) {
+      hatHolders.forEach((chef) => {
+        if (chef.cook && chef.cook.dishesMade.length > 0) {
+          if (newNbDishes === 1 && chef.cook?.dishesMade.length === 2) {
+            // if after cooking, gourmet goes from 4 to 3, needs to remove one of the two dishes
+            const dishToRemove = chef.cook.dishesMade[1]!
+            if (
+              isIn(DishesGoingToInventory, dishToRemove) &&
+              this.items.includes(dishToRemove)
+            ) {
+              removeFromArray(this.items, dishToRemove)
+            } else if (chef.cook.fedPokemonsId.length === 2) {
+              const pokemonEating = this.board.get(chef.cook.fedPokemonsId[1])
+              if (pokemonEating) {
+                pokemonEating.dishes.delete(dishToRemove)
+                pokemonEating.action = PokemonActionState.IDLE
+              }
+            }
+          } else if (
+            previousNbDishes === 1 &&
+            newNbDishes === 2 &&
+            chef.cook?.dishesMade.length === 2
+          ) {
+            // if going back to 4 gourmet after removing a dish, needs to give back the dish
+            const dishToAddBack = chef.cook.dishesMade[1]!
+            if (isIn(DishesGoingToInventory, dishToAddBack)) {
+              this.items.push(dishToAddBack)
+            } else if (chef.cook.fedPokemonsId.length === 2) {
+              const pokemonEating = this.board.get(chef.cook.fedPokemonsId[1])
+              if (pokemonEating && pokemonEating.canEat) {
+                pokemonEating?.dishes.add(dishToAddBack)
+                pokemonEating.action = PokemonActionState.EAT
+              }
+            }
+          }
+        }
+      })
+    }
   }
 
   updateFairyWands() {
@@ -685,7 +816,7 @@ export default class Player extends Schema implements IPlayer {
           this.choices.push(
             new PlayerChoice({
               type: "wand",
-              items: pickNRandomIn(FAIRY_WANDS_BY_SYNERGY_LEVEL[i], 3)
+              items: this.fairyWandsOptions[i]
             })
           )
         }
@@ -712,7 +843,7 @@ export default class Player extends Schema implements IPlayer {
       // some wands are lost, we need to remove them from the inventory
       const lostWands = this.fairyWands.slice(newNbWands, currentNbWands)
       lostWands.forEach((wand) => {
-        removeInArray(this.items, wand)
+        removeFromArray(this.items, wand)
       })
     }
   }
@@ -759,7 +890,7 @@ export default class Player extends Schema implements IPlayer {
     const hasBugNest = getSynergyTier(this.synergies, Synergy.BUG) >= 4
     let nest = schemaValues(this.board).find((p) => p.name === Pkm.BUG_NEST)
     if (hasBugNest && !nest) {
-      const freeSpace = getFirstAvailablePositionOnBoard(this.board, 1)
+      const freeSpace = getFirstAvailablePositionOnBoard(this.board, 3)
       if (freeSpace) {
         nest = PokemonFactory.createPokemonFromName(Pkm.BUG_NEST, this)
         nest.positionX = freeSpace[0]
@@ -845,7 +976,9 @@ export default class Player extends Schema implements IPlayer {
         ) {
           const burmyEvolving = burmys[0]
           burmyEvolving.evolutionRule.divergentEvolution = () => Pkm.MOTHIM
-          EvolutionManager.evolve(burmyEvolving, this)
+          EvolutionManager.evolve(burmyEvolving, this, {
+            type: EvolutionType.ONE_TIME_EFFECT
+          })
         }
       }
     }
@@ -896,9 +1029,8 @@ export default class Player extends Schema implements IPlayer {
     this.board.forEach((pokemon) => {
       const inSpotlight =
         hasLightActive &&
-        ((pokemon.positionX === this.lightX &&
-          pokemon.positionY === this.lightY) ||
-          pokemon.items.has(Item.SHINY_STONE))
+        pokemon.positionX === this.lightX &&
+        pokemon.positionY === this.lightY
 
       PassiveEffects[pokemon.passive]?.forEach((effect) => {
         if (effect instanceof OnSpotlightChangeEffect) {
@@ -946,11 +1078,11 @@ export default class Player extends Schema implements IPlayer {
     if (this.specialGameRule === SpecialGameRule.FAMILY_OUTING) return new Set() // in family outing mode, do not remove finished lines from shop
     const finals = new Set(
       schemaValues(this.board)
-        .filter((pokemon) => pokemon.final)
+        .filter((pokemon) => EvolutionManager.isFinal(pokemon))
         .map((pokemon) => getPokemonBaseline(pokemon.name))
     )
     this.pokemonsTrainingInDojo.forEach((pokemonInDojo) => {
-      if (pokemonInDojo.pokemon.final) {
+      if (EvolutionManager.isFinal(pokemonInDojo.pokemon)) {
         finals.add(getPokemonBaseline(pokemonInDojo.pokemon.name))
       }
     })
@@ -963,7 +1095,7 @@ export default class Player extends Schema implements IPlayer {
   }
 
   completeMissionOrder(missionOrder: MissionOrder) {
-    removeInArray<Item>(this.items, missionOrder)
+    removeFromArray<Item>(this.items, missionOrder)
     this.spawnWanderingPokemon({
       shiny: false,
       pkm: Pkm.CHATOT,
@@ -1015,7 +1147,10 @@ export default class Player extends Schema implements IPlayer {
 
     const dps = simulation.getDpsMeter(this.id)
     if (dps) {
-      const dpsList = schemaValues(dps)
+      // these are per-Pokémon records, and board effect rows are team-wide totals
+      const dpsList = schemaValues(dps).filter(
+        (d) => !isIn(EnvironmentalEffects, d.id)
+      )
       this.gameStats.maxHeal = Math.max(
         this.gameStats.maxHeal,
         ...dpsList.map((d) => d.heal)
@@ -1074,6 +1209,25 @@ export default class Player extends Schema implements IPlayer {
       this.wanderers.set(id, wanderer)
     }, delay)
     return wanderer
+  }
+
+  pickZMove(crystal: ZCrystal) {
+    const zMove = ZMovesByCrystal[crystal]
+    if (!zMove) return null
+    const pokemonWithZRing = schemaValues(this.board).find(
+      (p) => p.items.has(Item.Z_RING) && !isIn(ZMoves, p.skill)
+    )
+    if (pokemonWithZRing) {
+      if (pokemonWithZRing.tm !== Ability.DEFAULT) {
+        const tm = TMPerAbility.get(pokemonWithZRing.tm)
+        if (tm !== undefined) {
+          this.items.push(tm)
+        }
+        pokemonWithZRing.tm = Ability.DEFAULT
+      }
+      pokemonWithZRing.skill = zMove
+      pokemonWithZRing.maxPP = ZMOVE_MAX_PP
+    }
   }
 }
 

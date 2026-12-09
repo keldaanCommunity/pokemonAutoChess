@@ -14,11 +14,15 @@ export class StoneEdgeStrategy extends AbilityStrategy {
 
     pokemon.status.triggerSilence(duration, pokemon, pokemon)
     pokemon.effects.add(EffectEnum.STONE_EDGE)
-    pokemon.addCritChance(20, pokemon, 1, false)
+    const critGain = 20 * (1 + pokemon.ap / 100)
+    pokemon.addCritChance(critGain, pokemon, 0, false)
     pokemon.range += 2
     pokemon.commands.push(
       new DelayedCommand(() => {
-        pokemon.addCritChance(-20, pokemon, 1, false)
+        // skip the revert if Spectral Thief already took this crit chance
+        if (!pokemon.itemStatsStolen.delete(EffectEnum.STONE_EDGE)) {
+          pokemon.addCritChance(-critGain, pokemon, 0, false)
+        }
         pokemon.range = min(pokemon.baseRange)(pokemon.range - 2)
         pokemon.effects.delete(EffectEnum.STONE_EDGE)
       }, duration)

@@ -7,9 +7,9 @@ import { List, useDynamicRowHeight } from "react-window"
 import { EloRankThreshold } from "../../../../../config"
 import { EloRank } from "../../../../../types/enum/EloRank"
 import {
+  AtlasItems,
   CraftableItems,
   type Item,
-  ShinyItems,
   Tools,
   UnholdableItems,
   UnholdableItemsToSaveForStats
@@ -57,9 +57,9 @@ export function ItemReport() {
     { label: t("craftable_items"), key: "craftable", items: CraftableItems },
     { label: t("tools"), key: "tools", items: Tools },
     {
-      label: t("shiny_items"),
-      key: "shiny_items",
-      items: ShinyItems.filter((i) => !isIn(UnholdableItems, i))
+      label: t("atlas_items"),
+      key: "atlas_items",
+      items: AtlasItems.filter((i) => !isIn(UnholdableItems, i))
     },
     {
       label: t("unholdable_item"),
@@ -71,7 +71,7 @@ export function ItemReport() {
   return (
     <div id="item-report">
       <header>
-        <h2>{t("best_items")}</h2>
+        <h2>{t("meta_report.best_items")}</h2>
         <select
           value={itemRankingBy}
           onChange={(e) => {
@@ -79,10 +79,10 @@ export function ItemReport() {
           }}
         >
           <option value="count">
-            {t("rank")} {t("by_popularity")}
+            {t("rank")} {t("meta_report.by_popularity")}
           </option>
           <option value="rank">
-            {t("rank")} {t("by_average_place")}
+            {t("rank")} {t("meta_report.by_average_place")}
           </option>
         </select>
         <select

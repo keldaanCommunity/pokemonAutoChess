@@ -35,7 +35,7 @@ export const DEPTH = {
   BOARD_EFFECT_AIR_LEVEL: 38,
 
   // 41-50: weather / environment
-  WEATHER_FX: 40,
+  WEATHER_FX: 41,
 
   // 51-60: Ingame texts/indicators
   DAMAGE_PORTRAIT: 51,
@@ -50,15 +50,16 @@ export const DEPTH = {
   TRADE_CONTROLS: 60,
   DPS_METER: 61,
   SYNERGIES_CONTAINER: 62,
-  PLAYER_ICON: 63,
   GAME_SHOP: 65,
   SPECTATE_PLAYER_INFO: 65,
+  PLAYER_ICON: 66,
 
   // 70: Tooltips / HUD
 
   PHASER_DOM_CONTAINER: 70,
-  MODAL: 71,
-  SELL_ZONE: 72,
+  ATLAS: 71,
+  MODAL: 72,
+  SELL_ZONE: 73,
   TOOLTIP_BACK: 74,
   TOOLTIP: 75,
   TOOLTIP_FRONT: 76,

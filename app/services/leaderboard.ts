@@ -6,10 +6,10 @@ import type {
 import { logger } from "../utils/logger"
 import { fetchBotsList } from "./bots"
 
-let leaderboard = new Array<ILeaderboardInfo>()
-let levelLeaderboard = new Array<ILeaderboardInfo>()
-let botLeaderboard = new Array<ILeaderboardBotInfo>()
-let eventLeaderboard = new Array<ILeaderboardInfo>()
+let leaderboard: ILeaderboardInfo[] = []
+let levelLeaderboard: ILeaderboardInfo[] = []
+let botLeaderboard: ILeaderboardBotInfo[] = []
+let eventLeaderboard: ILeaderboardInfo[] = []
 
 export function fetchLeaderboards() {
   logger.info("Refreshing leaderboards...")
@@ -24,7 +24,7 @@ export function fetchLeaderboards() {
 export async function fetchUserLeaderboard() {
   const users = await UserMetadata.find(
     {},
-    ["displayName", "avatar", "elo", "uid", "twitchLogin", "twitchDisplayName"],
+    "displayName avatar elo uid twitchLogin twitchDisplayName",
     { limit: 100, sort: { elo: -1 } }
   ).lean()
 
@@ -45,14 +45,7 @@ export async function fetchUserLeaderboard() {
 export async function fetchLevelLeaderboard() {
   const levelUsers = await UserMetadata.find(
     {},
-    [
-      "displayName",
-      "avatar",
-      "level",
-      "uid",
-      "twitchLogin",
-      "twitchDisplayName"
-    ],
+    "displayName avatar level uid twitchLogin twitchDisplayName",
     { limit: 100, sort: { level: -1 } }
   ).lean()
 
@@ -91,16 +84,7 @@ export async function fetchBotsLeaderboard() {
 export async function fetchEventLeaderboard() {
   const users = await UserMetadata.find(
     { eventPoints: { $gt: 0 } },
-    [
-      "displayName",
-      "avatar",
-      "eventPoints",
-      "eventFinishTime",
-      "eventData",
-      "uid",
-      "twitchLogin",
-      "twitchDisplayName"
-    ],
+    "displayName avatar eventPoints eventFinishTime eventData uid twitchLogin twitchDisplayName",
     { limit: 100, sort: { eventPoints: -1, eventFinishTime: 1 } }
   ).lean()
 

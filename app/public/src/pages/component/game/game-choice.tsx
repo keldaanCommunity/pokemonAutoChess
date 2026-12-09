@@ -1,30 +1,27 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import type { PlayerChoice } from "../../../../../models/colyseus-models/player-choice"
-import { type Item, ShinyItems } from "../../../../../types/enum/Item"
+import { ItemStats } from "../../../../../config"
+import { Stat } from "../../../../../types/enum/Game"
+import type { Item } from "../../../../../types/enum/Item"
 import {
+  isPkmDuo,
   type Pkm,
-  PkmDuo,
-  PkmDuos,
+  type PkmDuo,
   PkmFamily
 } from "../../../../../types/enum/Pokemon"
 import { SpecialGameRule } from "../../../../../types/enum/SpecialGameRule"
-import { isIn } from "../../../../../utils/array"
+import type { IDetailledPokemon } from "../../../../../types/interfaces/IDetailledPokemon"
+import { entries } from "../../../../../utils/object"
 import { DEPTH } from "../../../game/depths"
 import { selectConnectedPlayer, useAppSelector } from "../../../hooks"
-import type { IDetailledPokemon } from "../../../models/bot-v2"
 import { pickChoice } from "../../../network"
-import { getGameScene } from "../../game"
 import { playSound, SOUNDS } from "../../utils/audio"
+import { getDescriptionConfig } from "../../utils/description-config"
 import { addIconsToDescription } from "../../utils/descriptions"
 import { LocalStoreKeys, localStore } from "../../utils/store"
 import GamePokemonDuoPortrait from "./game-pokemon-duo-portrait"
 import GamePokemonPortrait from "./game-pokemon-portrait"
 import "./game-choice.css"
-
-function isPokemonChoice(choice: PlayerChoice): boolean {
-  return choice.pokemons.length > 0
-}
 
 export default function GameChoice() {
   const { t } = useTranslation()
@@ -34,17 +31,20 @@ export default function GameChoice() {
   const life = connectedPlayer?.life ?? 0
   const choices = connectedPlayer?.choices ?? []
 
-  const board = getGameScene()?.board
-  const hasPokemonChoice = choices.some(isPokemonChoice)
-  const containsDuo = choices.some((choice) =>
-    choice.pokemons.some((pokemon) => pokemon in PkmDuo)
-  )
-  const isBenchFull =
-    board && hasPokemonChoice && board.getBenchSize() >= (containsDuo ? 7 : 8)
-
   const [teamPlanner, setTeamPlanner] = useState<IDetailledPokemon[]>(
     localStore.get(LocalStoreKeys.TEAM_PLANNER)
   )
+
+  const formatStat = (stat: Stat, value: number) => {
+    let output = value.toString()
+    if ([Stat.CRIT_CHANCE, Stat.CRIT_POWER].includes(stat)) {
+      output += "%"
+    }
+    if (value >= 0) {
+      output = "+" + output
+    }
+    return output
+  }
 
   useEffect(() => {
     const updateTeamPlanner = (event: StorageEvent) => {
@@ -88,6 +88,10 @@ export default function GameChoice() {
     message = t("player_choices.choose_wand")
   } else if (choice.type === "gifts") {
     message = t("player_choices.choose_gift")
+  } else if (choice.type === "zmoves") {
+    message = t("player_choices.choose_zmove")
+  } else if (choice.type === "form_change") {
+    message = t("player_choices.choose_form")
   }
 
   return (
@@ -117,7 +121,7 @@ export default function GameChoice() {
                     pickChoice(choice.id, index)
                   }}
                 >
-                  {proposition in PkmDuos ? (
+                  {isPkmDuo(proposition) ? (
                     <GamePokemonDuoPortrait
                       key={`proposition-${choice.id}-${index}`}
                       origin="proposition"
@@ -138,18 +142,14 @@ export default function GameChoice() {
                       index={index}
                       pokemon={proposition as Pkm}
                       inPlanner={
-                        teamPlanner?.some((pokemon) => {
-                          if (proposition in PkmDuos) {
-                            return PkmDuos[proposition].includes(pokemon.name)
-                          }
-
-                          return PkmFamily[pokemon.name] === proposition
-                        }) ?? false
+                        teamPlanner?.some(
+                          (pokemon) => PkmFamily[pokemon.name] === proposition
+                        ) ?? false
                       }
                     />
                   )}
 
-                  {item && isIn(ShinyItems, item) === false && (
+                  {item && (
                     <div className="choice-additional-item">
                       <span
                         style={{
@@ -168,7 +168,11 @@ export default function GameChoice() {
                         src={"assets/item/" + item + ".png"}
                       />
                       <p>
-                        {addIconsToDescription(t(`item_description.${item}`))}
+                        {addIconsToDescription(t(`item_description.${item}`), {
+                          config: getDescriptionConfig(
+                            `item_description.${item}`
+                          )
+                        })}
                       </p>
                     </div>
                   )}
@@ -193,25 +197,41 @@ export default function GameChoice() {
                   src={"assets/item/" + item + ".png"}
                 />
                 <h3 style={{ margin: "0.25em 0" }}>{t(`item.${item}`)}</h3>
+                <div className="item-stats">
+                  {entries(ItemStats[item] ?? {}).map(([stat, value]) => (
+                    <div key={stat}>
+                      <img
+                        src={`assets/icons/${stat}.png`}
+                        alt={stat}
+                        title={t(`stat.${stat}`)}
+                      />
+                      <span>{formatStat(stat as Stat, value ?? 0)}</span>
+                    </div>
+                  ))}
+                </div>
                 <p style={{ marginBottom: "0.5em" }}>
-                  {addIconsToDescription(t(`item_description.${item}`))}
+                  {addIconsToDescription(t(`item_description.${item}`), {
+                    config: getDescriptionConfig(`item_description.${item}`)
+                  })}
                 </p>
-                {choice.costs[index] > 0 && <p
-                  style={{
-                    marginBottom: "0.5em",
-                    fontWeight: "bold",
-                    fontSize: "1.5rem"
-                  }}
-                >
-                  {addIconsToDescription(t("player_choices.cost_amount", { cost: choice.costs[index] }))}
-                </p>}
+                {choice.costs[index] > 0 && (
+                  <p
+                    style={{
+                      marginBottom: "0.5em",
+                      fontWeight: "bold",
+                      fontSize: "1.5rem"
+                    }}
+                  >
+                    {addIconsToDescription(
+                      t("player_choices.cost_amount", {
+                        cost: choice.costs[index]
+                      })
+                    )}
+                  </p>
+                )}
               </div>
             ))}
           </div>
-        )}
-
-        {isBenchFull && choice.pokemons.length > 0 && (
-          <p>{t("player_choices.free_slot_hint")}</p>
         )}
       </div>
 

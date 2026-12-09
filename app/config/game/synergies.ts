@@ -1,7 +1,32 @@
+import type { EffectConfig } from "../../types/EffectConfig"
 import { EffectEnum } from "../../types/enum/Effect"
 import { Rarity } from "../../types/enum/Game"
-import { type FishingRod, Item, type ShinyItem } from "../../types/enum/Item"
+import { type FishingRod, Item } from "../../types/enum/Item"
 import { Synergy } from "../../types/enum/Synergy"
+
+export const SynergyConfigs = {
+  [Synergy.GRASS]: { overhealConversionPercent: 40, healIntervalSeconds: 2 },
+  [Synergy.FIGHTING]: { knockbackHitCount: 10 },
+  [Synergy.STEEL]: { teamDefense: 3 },
+  [Synergy.GROUND]: { maxDepth: 5 },
+  [Synergy.POISON]: { poisonDurationSeconds: 4 },
+  [Synergy.MONSTER]: { flinchDurationSeconds: 3 },
+  [Synergy.AQUATIC]: { firstWaveDelaySeconds: 7, waveIntervalSeconds: 7 },
+  [Synergy.GHOST]: {
+    effectChance: { value: 15, luckScaling: true },
+    silenceDurationSeconds: 2
+  },
+  [Synergy.ICE]: {
+    freezeChance: { value: 20, luckScaling: true },
+    freezeDurationSeconds: 2
+  },
+  [Synergy.FOSSIL]: { activationThresholdPercent: 30 },
+  [Synergy.WILD]: {
+    pveEncounterChancePercent: 6,
+    woundChance: { value: 25, luckScaling: true },
+    woundDurationSeconds: 3
+  }
+} satisfies Partial<Record<Synergy, EffectConfig>>
 
 export const SynergyTiers = {
   [Synergy.NORMAL]: [
@@ -123,8 +148,8 @@ export const SynergyTiers = {
   ],
   [Synergy.FAIRY]: [
     EffectEnum.AROMATIC_MIST,
-    EffectEnum.FAIRY_WIND,
-    EffectEnum.STRANGE_STEAM,
+    EffectEnum.FAIRY_AURA,
+    EffectEnum.PIXILATE,
     EffectEnum.MOON_FORCE
   ],
   [Synergy.ICE]: [
@@ -170,6 +195,11 @@ export const SynergyTiers = {
     EffectEnum.APPETIZER,
     EffectEnum.LUNCH_BREAK,
     EffectEnum.BANQUET
+  ],
+  [Synergy.STELLAR]: [
+    EffectEnum.TERASTAL,
+    EffectEnum.TERA_RAID,
+    EffectEnum.TERASTAL_FESTIVAL
   ]
 } satisfies { [key in Synergy]: readonly EffectEnum[] }
 
@@ -207,7 +237,8 @@ export const SynergyTiersThresholds: { [key in Synergy]: number[] } = {
   [Synergy.LIGHT]: [2, 3, 4, 5],
   [Synergy.WILD]: [2, 4, 6, 9],
   [Synergy.AMORPHOUS]: [3, 5, 7],
-  [Synergy.GOURMET]: [3, 4, 5]
+  [Synergy.GOURMET]: [3, 4, 5],
+  [Synergy.STELLAR]: [1, 2, 3]
 }
 
 export const FishRarityProbability: {
@@ -259,6 +290,9 @@ export const SOUND_ATK_BUFF_PER_SYNERGY_TIER = [0, 2, 1, 1]
 export const SOUND_SPEED_BUFF_PER_SYNERGY_TIER = [0, 0, 5, 5]
 export const SOUND_PP_GAIN_PER_SYNERGY_TIER = [0, 0, 0, 3]
 
+export const FOSSIL_SHIELD_PER_SYNERGY_TIER = [0.4, 0.7, 1]
+export const FOSSIL_ATK_BUFF_PER_SYNERGY_TIER = [0.4, 0.7, 1]
+
 export const FAIRY_WANDS_BY_SYNERGY_LEVEL = [
   [Item.LONG_WAND, Item.SPIRIT_WAND, Item.HP_SWAP_WAND, Item.BLAST_WAND],
   [Item.SLUMBER_WAND, Item.SLOW_WAND, Item.PETRIFY_WAND, Item.CONFUSE_WAND],
@@ -276,25 +310,15 @@ export const SHINY_UNOWN_ENCOUNTER_CHANCE = 0.05
 export const SHARDS_PER_UNOWN_WANDERER = 50
 export const SHARDS_PER_SHINY_UNOWN_WANDERER = 250
 
+export const GOURMET_COOK_DEFAULT_DURATION = 8000
+export const NB_DISHES_PER_GOURMET_SYNERGY = [0, 1, 2, 2]
+export const NB_HATS_PER_GOURMET_SYNERGY = [0, 1, 1, 2]
+
 export const GOLDEN_BERRY_TREE_TYPES = [
   Item.GOLDEN_RAZZ_BERRY,
   Item.GOLDEN_NANAB_BERRY,
   Item.GOLDEN_PINAP_BERRY
 ]
-
-export const GoldenEggItems = [
-  Item.DYNAMAX_BAND,
-  Item.SHINY_STONE,
-  Item.RARE_CANDY,
-  Item.EVIOLITE,
-  Item.GOLD_MASK,
-  Item.GOLD_BOTTLE_CAP,
-  Item.ABSORB_BULB,
-  Item.SACRED_ASH,
-  Item.STAR_PIECE,
-  Item.REPEAT_BALL,
-  Item.GOLD_BOW
-] satisfies ShinyItem[]
 
 // Synergy color mapping extracted from SVG fill colors
 export const SYNERGY_COLORS: Record<Synergy, `#${string}`> = {
@@ -328,5 +352,6 @@ export const SYNERGY_COLORS: Record<Synergy, `#${string}`> = {
   LIGHT: "#FFF896",
   GOURMET: "#FF8473",
   FOSSIL: "#D2D35B",
-  ARTIFICIAL: "#EDEDED"
+  ARTIFICIAL: "#EDEDED",
+  STELLAR: "#00FFFF"
 }

@@ -1,3 +1,5 @@
+import { AbilityConfigs } from "../../config/game/abilities"
+import { Ability } from "../../types/enum/Ability"
 import { AttackType } from "../../types/enum/Game"
 import type { Board } from "../board"
 import type { PokemonEntity } from "../pokemon-entity"
@@ -18,28 +20,28 @@ export class FlowerTrickStrategy extends AbilityStrategy {
       new DelayedCommand(() => {
         const currentCritCount = target.count.crit
         const numberOfCrits = currentCritCount - startingCritCount
-        const cells = board.getAdjacentCells(
-          target.positionX,
-          target.positionY,
-          true
-        )
-        for (const cell of cells) {
-          if (cell.value && cell.value.team !== pokemon.team) {
-            cell.value.broadcastAbility({
-              skill: "FLOWER_TRICK_EXPLOSION",
-              positionX: cell.value.positionX,
-              positionY: cell.value.positionY
-            })
-            cell.value.handleSpecialDamage(
-              damage + 15 * numberOfCrits,
-              board,
-              AttackType.SPECIAL,
-              pokemon,
-              crit
-            )
-          }
+        const enemies = board
+          .getAdjacentCells(target.positionX, target.positionY, true)
+          .flatMap(({ value }) =>
+            value && value.team !== pokemon.team ? [value] : []
+          )
+        if (enemies.length > 0) {
+          target.broadcastAbility({
+            skill: "FLOWER_TRICK_EXPLOSION",
+            positionX: target.positionX,
+            positionY: target.positionY
+          })
         }
-      }, 3000)
+        for (const enemy of enemies) {
+          enemy.handleSpecialDamage(
+            damage + 15 * numberOfCrits,
+            board,
+            AttackType.SPECIAL,
+            pokemon,
+            crit
+          )
+        }
+      }, AbilityConfigs[Ability.FLOWER_TRICK].explosionDelay)
     )
   }
 }

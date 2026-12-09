@@ -1,12 +1,12 @@
 import { matchMaker } from "colyseus"
 import { CronJob } from "cron"
 import dayjs from "dayjs"
-import admin from "firebase-admin"
-import type { UserRecord } from "firebase-admin/auth"
+import { getAuth, type UserRecord } from "firebase-admin/auth"
 import {
   CRON_ELO_DECAY_DELAY,
   CRON_ELO_DECAY_MINIMUM_ELO,
   CRON_HISTORY_CLEANUP_DELAY,
+  ELO_DECAY_ENABLED,
   ELO_DECAY_LOST_PER_DAY,
   ELO_DECAY_NB_GAMES_REQUIRED,
   EloRankThreshold,
@@ -18,10 +18,12 @@ import UserMetadata from "../models/mongo-models/user-metadata"
 import { Title } from "../types"
 import { EloRank } from "../types/enum/EloRank"
 import { GameMode } from "../types/enum/Game"
-import { GameEvent } from "../types/events"
+import { GameEvent, GameEvents } from "../types/events"
+import { wait } from "../utils/function"
 import { logger } from "../utils/logger"
 import { min } from "../utils/number"
 import { logPreviousDayBoosterCreationStats } from "./booster-monitor"
+import { computeAndStoreAverageElo } from "./elo-average"
 import { fetchMetaReports } from "./meta"
 import { notificationsService } from "./notifications"
 import { refreshSpriteGapData } from "./sprite-gap-scanner"
@@ -49,6 +51,17 @@ export function initCronJobs(isMainThread: boolean) {
     // These cron jobs should only be trigged once no matter the amount of processes the server runs on,
     // because they update the same database used by all processes
 
+    // compute the average elo on startup so it is available to all threads via presence
+    computeAndStoreAverageElo()
+
+    CronJob.from({
+      cronTime: "0 9 * * *", // every day at 9am
+      timeZone: "Europe/Paris",
+      onTick: async () => {
+        await computeAndStoreAverageElo()
+      },
+      start: true
+    })
     // CronJob.from({
     //   cronTime: "0 8 * * *", // every day at 8am
     //   timeZone: "Europe/Paris",
@@ -88,7 +101,10 @@ export function initCronJobs(isMainThread: boolean) {
     CronJob.from({
       cronTime: "0 0 1 * *", // at midnight UTC on the first day of each month
       timeZone: "UTC",
-      onTick: () => resetEventScores(),
+      onTick: async () => {
+        await changeMonthlyEvent()
+        await resetEventScores()
+      },
       start: true
     })
 
@@ -133,12 +149,12 @@ async function deleteOldAnonymousAccounts() {
   logger.info("[CRON] Deleting old anonymous accounts...")
   const currentDate = dayjs() // Get the current date and time
   const oneMonthLimit = currentDate.subtract(1, "month")
-  const anonymousAccounts = new Array<UserRecord>()
+  const anonymousAccounts: UserRecord[] = []
   await listAllUsers()
 
   async function listAllUsers(nextPageToken?: string) {
     // List batch of users, 1000 at a time.
-    const listUsersResult = await admin.auth().listUsers(1000, nextPageToken)
+    const listUsersResult = await getAuth().listUsers(1000, nextPageToken)
     //logger.debug(nextPageToken)
     listUsersResult.users.forEach((userRecord) => {
       const lastSignInDate = dayjs(userRecord.metadata.lastSignInTime)
@@ -162,12 +178,12 @@ async function deleteOldAnonymousAccounts() {
   )
 
   while (anonymousAccounts.length > 0) {
-    const batchDeletion = new Array<string>()
+    const batchDeletion: string[] = []
     for (let i = 0; i < 999; i++) {
       const account = anonymousAccounts.pop()
       account && batchDeletion.push(account.uid)
     }
-    const firebaseDeletion = await admin.auth().deleteUsers(batchDeletion)
+    const firebaseDeletion = await getAuth().deleteUsers(batchDeletion)
     logger.info("firebase deletion result ", firebaseDeletion)
     const pacDeletion = await UserMetadata.deleteMany({
       uid: { $in: batchDeletion }
@@ -177,10 +193,11 @@ async function deleteOldAnonymousAccounts() {
 }
 
 async function eloDecay() {
+  if (!ELO_DECAY_ENABLED) return
   logger.info("[CRON] Computing elo decay...")
   const users = await UserMetadata.find(
     { elo: { $gt: CRON_ELO_DECAY_MINIMUM_ELO } },
-    ["uid", "elo", "displayName"]
+    "uid elo displayName"
   )
   if (users && users.length > 0) {
     logger.info(`Checking activity of ${users.length} users`)
@@ -193,7 +210,7 @@ async function eloDecay() {
             ? { gameMode: GameMode.RANKED }
             : {})
         },
-        ["time"],
+        "time",
         {
           limit: 3,
           sort: { time: -1 }
@@ -241,6 +258,44 @@ async function deleteOldHistory() {
   logger.info(`${deleteResults.deletedCount} detailed statistics deleted`)
 }
 
+async function changeMonthlyEvent() {
+  const monthLastWeek = new Date()
+  monthLastWeek.setDate(monthLastWeek.getDate() - 7)
+  const previousEvent =
+    GameEvents[monthLastWeek.getUTCMonth() % GameEvents.length]
+
+  try {
+    logger.info(`[CRON] Cloturing event ${previousEvent}...`)
+
+    if (previousEvent === GameEvent.POKEPALS) {
+      // give the title Bestie to the two players of the winning team (that have the highest eventPoints)
+      const winners = await awardTitleToTopEventPlayers(Title.BESTIE)
+      if (winners.length > 0) {
+        // publish an announcement with the names of the players that won the Poképals event
+        matchMaker.presence.publish(
+          "announcement",
+          `Congratulations to ${winners.join(
+            " and "
+          )} for winning the Poképals contest and earning the Bestie title!`
+        )
+      }
+    } else if (previousEvent === GameEvent.EXPEDITIONS) {
+      // give the title Guild Hero to the players with the highest eventPoints
+      const winners = await awardTitleToTopEventPlayers(Title.GUILD_HERO)
+      if (winners.length > 0) {
+        matchMaker.presence.publish(
+          "announcement",
+          `Congratulations to ${winners.join(
+            " and "
+          )} for winning the Expeditions season and earning the Guild Hero title!`
+        )
+      }
+    }
+  } catch (e) {
+    logger.error("Error during cloturing event:", e)
+  }
+}
+
 async function resetEventScores() {
   try {
     logger.info("[CRON] Starting event scores reset...")
@@ -268,30 +323,62 @@ async function resetEventScores() {
       `Event reset completed! Reset event data for ${result.modifiedCount} users`
     )
 
-    setTimeout(() => {
-      const newEvent = getCurrentGameEvent()
-      switch (newEvent) {
-        case GameEvent.VICTORY_ROAD:
-          matchMaker.presence.publish(
-            "announcement",
-            "Victory Road has started! Be the first to reach the finish line!"
-          )
-          break
-        case GameEvent.EXPEDITIONS:
-          matchMaker.presence.publish(
-            "announcement",
-            "Expeditions season has started! Earn bonus experience points by accomplishing various challenges!"
-          )
-          break
-        case GameEvent.POKEPALS:
-          matchMaker.presence.publish(
-            "announcement",
-            "Poképals contest has started! Team up with your pal and win in Double up mode against other teams!"
-          )
-          break
-      }
-    }, 60 * 1000) // wait 1 minute to ensure the clock has ticked to the next month for all servers
+    await wait(60 * 1000) // wait 1 minute to ensure the clock has ticked to the next month for all servers
+
+    const newEvent = getCurrentGameEvent()
+    switch (newEvent) {
+      case GameEvent.VICTORY_ROAD:
+        matchMaker.presence.publish(
+          "announcement",
+          "Victory Road has started! Be the first to reach the finish line!"
+        )
+        break
+      case GameEvent.EXPEDITIONS:
+        matchMaker.presence.publish(
+          "announcement",
+          "Expeditions season has started! Earn bonus experience points by accomplishing various challenges!"
+        )
+        break
+      case GameEvent.POKEPALS:
+        matchMaker.presence.publish(
+          "announcement",
+          "Poképals contest has started! Team up with your pal and win in Double up mode against other teams!"
+        )
+        break
+      case GameEvent.RAINBOW_PEAK:
+        matchMaker.presence.publish(
+          "announcement",
+          "Rainbow Peak has started! Win Classic games with every synergy at its max tier to reach the summit!"
+        )
+        break
+    }
   } catch (e) {
     logger.error("Error during event reset scores:", e)
   }
+}
+
+async function awardTitleToTopEventPlayers(title: Title): Promise<string[]> {
+  const topPlayer = await UserMetadata.findOne(
+    { eventPoints: { $gt: 0 } },
+    { eventPoints: 1 }
+  )
+    .sort({ eventPoints: -1 })
+    .lean()
+
+  if (!topPlayer) {
+    return []
+  }
+
+  const topEventPoints = topPlayer.eventPoints
+  const winners = await UserMetadata.find(
+    { eventPoints: topEventPoints },
+    { displayName: 1 }
+  ).lean()
+
+  await UserMetadata.updateMany(
+    { eventPoints: topEventPoints },
+    { $addToSet: { titles: title } }
+  )
+
+  return winners.map((winner) => winner.displayName)
 }

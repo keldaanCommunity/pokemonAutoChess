@@ -1,13 +1,22 @@
-import { BOARD_WIDTH } from "../../config"
-import { SynergyTiers } from "../../config/game/synergies"
+import { BOARD_HEIGHT, BOARD_WIDTH } from "../../config"
+import { EffectConfigs } from "../../config/game/effects"
+import { FossilPkmByStone } from "../../config/game/items"
+import { StatusConfigs } from "../../config/game/statuses"
+import { SynergyConfigs, SynergyTiers } from "../../config/game/synergies"
 import {
   BasculinWhite,
   type Pokemon,
   PokemonClasses
 } from "../../models/colyseus-models/pokemon"
-import { getSynergyTier } from "../../models/colyseus-models/synergies"
 import PokemonFactory from "../../models/pokemon-factory"
-import { RemovableItems, Transfer } from "../../types"
+import { getPokemonData } from "../../models/precomputed/precomputed-pokemon-data"
+import {
+  DishesGoingToInventory,
+  FossilStones,
+  RemovableItems,
+  Transfer
+} from "../../types"
+import { EvolutionType } from "../../types/EvolutionRules"
 import { Ability } from "../../types/enum/Ability"
 import { EffectEnum } from "../../types/enum/Effect"
 import { Emotion } from "../../types/enum/Emotion"
@@ -30,7 +39,7 @@ import { Pkm, PkmFamily, PkmIndex } from "../../types/enum/Pokemon"
 import { SpecialGameRule } from "../../types/enum/SpecialGameRule"
 import { Synergy, SynergyArray } from "../../types/enum/Synergy"
 import { Weather } from "../../types/enum/Weather"
-import { isIn, removeInArray } from "../../utils/array"
+import { isIn, removeFromArray } from "../../utils/array"
 import { getAvatarString } from "../../utils/avatar"
 import { isOnBench } from "../../utils/board"
 import { distanceC } from "../../utils/distance"
@@ -39,9 +48,13 @@ import { chance, pickRandomIn } from "../../utils/random"
 import { schemaValues } from "../../utils/schemas"
 import { AbilityStrategies } from "../abilities/abilities"
 import { castAbility } from "../abilities/cast"
+import { rockyPayloadEffect } from "../abilities/rocky-payload"
 import type { Board, Cell } from "../board"
+import { registerOnEvolutionHook } from "../evolution-logic/evolution-hooks"
+import { EvolutionManager } from "../evolution-logic/evolution-manager"
 import type { PokemonEntity } from "../pokemon-entity"
 import { DelayedCommand } from "../simulation-command"
+import { getSynergyTier } from "../synergies"
 import { getStrongestUnit } from "../unit-score"
 import {
   type Effect,
@@ -53,6 +66,7 @@ import {
   type OnDeathEffectArgs,
   OnEvolutionEffect,
   OnGroundDiggingEffect,
+  OnHealReceivedEffect,
   OnHitEffect,
   OnItemDroppedEffect,
   OnKillEffect,
@@ -66,12 +80,17 @@ import {
   OnStageStartEffect,
   PeriodicEffect
 } from "./effect"
+import { unequipItems } from "./items"
 import { AccelerationEffect } from "./passives/acceleration"
 import { BergmiteOnBackEffect } from "./passives/bergmite-on-back"
+import { restoreYveltal } from "./passives/destruction"
 import { FalinksFormationEffect } from "./passives/falinks-formation"
 
 export function drumBeat(pokemon: PokemonEntity, board: Board) {
-  const speed = pokemon.status.paralysis ? pokemon.speed / 2 : pokemon.speed
+  const speedFactor = 1 - StatusConfigs.PARALYSIS.speedReductionPercent / 100
+  const speed = pokemon.status.paralysis
+    ? pokemon.speed * speedFactor
+    : pokemon.speed
   pokemon.resetCooldown(1000, speed) // use attack state cooldown
   if (pokemon.pp >= pokemon.maxPP && pokemon.canCast) {
     // CAST ABILITY
@@ -84,7 +103,7 @@ export function drumBeat(pokemon: PokemonEntity, board: Board) {
 
   pokemon.count.attackCount++
   pokemon.targetY = -1
-  const ppGained = [2, 3, 5][pokemon.stars - 1] ?? 5
+  const ppGained = [2, 3, 5, 7][pokemon.stars - 1] ?? 7
   board
     .getAdjacentCells(pokemon.positionX, pokemon.positionY, false)
     .forEach((cell) => {
@@ -105,7 +124,9 @@ export function drumBeat(pokemon: PokemonEntity, board: Board) {
       specialDamage: 0,
       trueDamage: 0,
       totalDamage: 0,
-      crit: false
+      totalTakenDamage: 0,
+      crit: false,
+      isAttackSuccessful: false
     })
   })
 }
@@ -169,7 +190,7 @@ const DurantBugBuffEffect = new OnAttackEffect(({ pokemon, target, board }) => {
         (entity) =>
           entity &&
           entity.team === pokemon.team &&
-          entity.types.has(Synergy.BUG)
+          entity.hasSynergy(Synergy.BUG)
       ).length - 1
     if (bugAllies > 0) {
       target.handleDamage({
@@ -194,7 +215,7 @@ const MiniorKernelOnAttackEffect = new OnAttackEffect(
     ) {
       const cells = board.getAdjacentCells(target.positionX, target.positionY)
       const targets = cells
-        .filter((cell) => cell.value && pokemon.team != cell.value.team)
+        .filter((cell) => cell.value && pokemon.team !== cell.value.team)
         .map((cell) => cell.value!)
         .concat(target)
       const multiplier = [1, 1, 1, 2][pokemon.stars - 1] ?? 2
@@ -333,37 +354,46 @@ export const WaterSpringEffect = new OnAbilityCastEffect((pokemon, board) => {
   board.forEach((x, y, pkm) => {
     if (pkm?.passive === Passive.WATER_SPRING && pkm.team !== pokemon.team) {
       pkm.addPP(5, pkm, 0, false)
-      pkm.broadcastAbility({ skill: pkm.skill })
+      pkm.broadcastAbility({ skill: Ability.MUD_BUBBLE })
     }
   })
 }, Passive.WATER_SPRING)
 
 const transformToBustedMimikyu = (pokemon: PokemonEntity) => {
   pokemon.name = Pkm.MIMIKYU_BUSTED
+  pokemon.index = PkmIndex[Pkm.MIMIKYU_BUSTED]
   pokemon.changePassive(Passive.MIMIKYU_BUSTED)
   pokemon.addAttack(8, pokemon, 0, false)
+  if (pokemon.player) {
+    pokemon.player.pokemonsPlayed.add(Pkm.MIMIKYU_BUSTED)
+  }
 }
 
 const MimikuBustedTransformEffects = [
   new OnDamageReceivedEffect(({ pokemon }) => {
     if (pokemon.hp / pokemon.maxHP < 0.5) {
-      pokemon.index = PkmIndex[Pkm.MIMIKYU_BUSTED]
       transformToBustedMimikyu(pokemon)
       pokemon.status.triggerProtect(1500)
-      if (pokemon.player) {
-        pokemon.player.pokemonsPlayed.add(Pkm.MIMIKYU_BUSTED)
-      }
-    }
-  }, Passive.MIMIKYU),
-  new OnResurrectionEffect(({ pokemon }) => {
-    if (pokemon.index === Pkm.MIMIKYU_BUSTED) {
-      transformToBustedMimikyu(pokemon) // reapply busted mimikyu buffs on resurrect
     }
   }, Passive.MIMIKYU)
 ]
 
+const MimikyuBustedResurrectionEffect = new OnResurrectionEffect(
+  ({ pokemon }) => {
+    // a unit that starts in this form already gets these stats from resurrect()
+    if (
+      pokemon.name === Pkm.MIMIKYU_BUSTED &&
+      pokemon.refToBoardPokemon.name !== Pkm.MIMIKYU_BUSTED
+    ) {
+      transformToBustedMimikyu(pokemon) // reapply busted mimikyu buffs on resurrect
+    }
+  },
+  Passive.MIMIKYU_BUSTED
+)
+
 const transformToDarmanitanZen = (pokemon: PokemonEntity) => {
   pokemon.name = Pkm.DARMANITAN_ZEN
+  pokemon.index = PkmIndex[Pkm.DARMANITAN_ZEN]
   pokemon.changePassive(Passive.DARMANITAN_ZEN)
   pokemon.skill = Ability.TRANSE
   pokemon.pp = 0
@@ -374,6 +404,9 @@ const transformToDarmanitanZen = (pokemon: PokemonEntity) => {
   pokemon.range += 4
   pokemon.effects.add(EffectEnum.SPECIAL_ATTACKS)
   pokemon.toIdleState()
+  if (pokemon.player) {
+    pokemon.player.pokemonsPlayed.add(Pkm.DARMANITAN_ZEN)
+  }
 }
 
 const DarmanitanZenTransformEffects = [
@@ -382,7 +415,6 @@ const DarmanitanZenTransformEffects = [
       pokemon.hp < 0.3 * pokemon.maxHP &&
       pokemon.passive === Passive.DARMANITAN
     ) {
-      pokemon.index = PkmIndex[Pkm.DARMANITAN_ZEN]
       const destination = board.getTeleportationCell(
         pokemon.positionX,
         pokemon.positionY,
@@ -392,20 +424,25 @@ const DarmanitanZenTransformEffects = [
         pokemon.moveTo(destination.x, destination.y, board, false)
 
       transformToDarmanitanZen(pokemon)
-      if (pokemon.player) {
-        pokemon.player.pokemonsPlayed.add(Pkm.DARMANITAN_ZEN)
-      }
-    }
-  }, Passive.DARMANITAN),
-  new OnResurrectionEffect(({ pokemon }) => {
-    if (pokemon.index === PkmIndex[Pkm.DARMANITAN_ZEN]) {
-      transformToDarmanitanZen(pokemon)
     }
   }, Passive.DARMANITAN)
 ]
 
+const DarmanitanZenResurrectionEffect = new OnResurrectionEffect(
+  ({ pokemon }) => {
+    if (
+      pokemon.name === Pkm.DARMANITAN_ZEN &&
+      pokemon.refToBoardPokemon.name !== Pkm.DARMANITAN_ZEN
+    ) {
+      transformToDarmanitanZen(pokemon)
+    }
+  },
+  Passive.DARMANITAN_ZEN
+)
+
 const transformToGalarianDarmanitanZen = (pokemon: PokemonEntity) => {
   pokemon.name = Pkm.GALARIAN_DARMANITAN_ZEN
+  pokemon.index = PkmIndex[Pkm.GALARIAN_DARMANITAN_ZEN]
   pokemon.changePassive(Passive.GALARIAN_DARMANITAN_ZEN)
   pokemon.skill = Ability.TRANSE
   pokemon.pp = 0
@@ -420,6 +457,9 @@ const transformToGalarianDarmanitanZen = (pokemon: PokemonEntity) => {
   pokemon.toIdleState()
   pokemon.addAttack(6, pokemon, 0, false)
   pokemon.addSpeed(-60, pokemon, 0, false)
+  if (pokemon.player) {
+    pokemon.player.pokemonsPlayed.add(Pkm.GALARIAN_DARMANITAN_ZEN)
+  }
 }
 
 const GalarianDarmanitanZenTransformEffects = [
@@ -428,20 +468,22 @@ const GalarianDarmanitanZenTransformEffects = [
       pokemon.hp < 0.3 * pokemon.maxHP &&
       pokemon.passive === Passive.GALARIAN_DARMANITAN
     ) {
-      pokemon.index = PkmIndex[Pkm.GALARIAN_DARMANITAN_ZEN]
-      transformToGalarianDarmanitanZen(pokemon)
-
-      if (pokemon.player) {
-        pokemon.player.pokemonsPlayed.add(Pkm.GALARIAN_DARMANITAN_ZEN)
-      }
-    }
-  }, Passive.GALARIAN_DARMANITAN),
-  new OnResurrectionEffect(({ pokemon }) => {
-    if (pokemon.index === PkmIndex[Pkm.GALARIAN_DARMANITAN_ZEN]) {
       transformToGalarianDarmanitanZen(pokemon)
     }
   }, Passive.GALARIAN_DARMANITAN)
 ]
+
+const GalarianDarmanitanZenResurrectionEffect = new OnResurrectionEffect(
+  ({ pokemon }) => {
+    if (
+      pokemon.name === Pkm.GALARIAN_DARMANITAN_ZEN &&
+      pokemon.refToBoardPokemon.name !== Pkm.GALARIAN_DARMANITAN_ZEN
+    ) {
+      transformToGalarianDarmanitanZen(pokemon)
+    }
+  },
+  Passive.GALARIAN_DARMANITAN_ZEN
+)
 
 const DarmanitanZenOnHitEffect = new OnHitEffect(
   ({ attacker, totalTakenDamage }) => {
@@ -450,35 +492,39 @@ const DarmanitanZenOnHitEffect = new OnHitEffect(
   Passive.DARMANITAN_ZEN
 )
 
-const GalarianDarmanitanBurnEffect = new PeriodicEffect(
-  (pokemon, board) => {
-    if (pokemon.name === Pkm.GALARIAN_DARMANITAN_ZEN) {
-      // inflict special damage and burn adjacent enemies
-      pokemon.broadcastAbility({ skill: "GALARIAN_DARMANITAN_ZEN_BURN" })
-      const crit =
-        pokemon.effects.has(EffectEnum.ABILITY_CRIT) &&
-        chance(pokemon.critChance / 100, pokemon)
-      pokemon.handleHeal(10, pokemon, 1, crit)
-      const damage = 0.25 * pokemon.atk
-      board
-        .getAdjacentCells(pokemon.positionX, pokemon.positionY, false)
-        .forEach((cell) => {
-          if (cell.value && cell.value.team !== pokemon.team) {
-            cell.value.handleSpecialDamage(
-              damage,
-              board,
-              AttackType.SPECIAL,
-              pokemon,
-              crit
-            )
-            cell.value.status.triggerBurn(2000, pokemon, cell.value)
-          }
-        })
-    }
-  },
-  Passive.GALARIAN_DARMANITAN_ZEN,
-  1000
-)
+class GalarianDarmanitanBurnEffect extends PeriodicEffect {
+  constructor() {
+    super(
+      (pokemon, board) => {
+        if (pokemon.name === Pkm.GALARIAN_DARMANITAN_ZEN) {
+          // inflict special damage and burn adjacent enemies
+          pokemon.broadcastAbility({ skill: "GALARIAN_DARMANITAN_ZEN_BURN" })
+          const crit =
+            pokemon.effects.has(EffectEnum.ABILITY_CRIT) &&
+            chance(pokemon.critChance / 100, pokemon)
+          pokemon.handleHeal(10, pokemon, 1, crit)
+          const damage = 0.25 * pokemon.atk
+          board
+            .getAdjacentCells(pokemon.positionX, pokemon.positionY, false)
+            .forEach((cell) => {
+              if (cell.value && cell.value.team !== pokemon.team) {
+                cell.value.handleSpecialDamage(
+                  damage,
+                  board,
+                  AttackType.SPECIAL,
+                  pokemon,
+                  crit
+                )
+                cell.value.status.triggerBurn(2000, cell.value, pokemon)
+              }
+            })
+        }
+      },
+      Passive.GALARIAN_DARMANITAN_ZEN,
+      1000
+    )
+  }
+}
 
 const PikachuSurferBuffEffect = new OnSpawnEffect((pkm) => {
   if (!pkm.player) return
@@ -496,7 +542,7 @@ const ToxicSpikesEffect = new OnDamageReceivedEffect(({ pokemon, board }) => {
   ) {
     pokemon.changePassive(Passive.NONE)
 
-    const cells = new Array<Cell>()
+    const cells: Cell[] = []
 
     let startY = 1
     let endY = 3
@@ -583,7 +629,7 @@ const MilceryFlavorEffect = new OnStageStartEffect(({ player, pokemon }) => {
         milcery.positionY,
         p.positionX,
         p.positionY
-      ) <= 1
+      ) === 1
   )
   adjacentAllies.forEach((ally) => {
     ally.types.forEach((synergy) => {
@@ -598,7 +644,7 @@ const MilceryFlavorEffect = new OnStageStartEffect(({ player, pokemon }) => {
   })
   const flavor = SynergyFlavors[maxSynergy]
   Flavors.forEach((f) => {
-    removeInArray(player.items, f)
+    removeFromArray(player.items, f)
   })
   player.items.push(flavor)
 }, Passive.CREAM)
@@ -633,8 +679,26 @@ class ClearWingEffect extends PeriodicEffect {
   }
 }
 
+const applyZygarde100Stats = (pokemon: PokemonEntity, previousForm: Pkm) => {
+  if (previousForm === Pkm.ZYGARDE_10) {
+    pokemon.addDefense(2, pokemon, 0, false)
+    pokemon.addSpecialDefense(2, pokemon, 0, false)
+    pokemon.addMaxHP(5, pokemon, 0, false)
+    pokemon.addSpeed(-12, pokemon, 0, false)
+    pokemon.range = min(1)(pokemon.range + 1)
+  } else if (previousForm === Pkm.ZYGARDE_50) {
+    pokemon.addAttack(5, pokemon, 0, false)
+    pokemon.addDefense(5, pokemon, 0, false)
+    pokemon.addSpecialDefense(5, pokemon, 0, false)
+    pokemon.addMaxHP(35, pokemon, 0, false)
+    pokemon.addSpeed(-5, pokemon, 0, false)
+    pokemon.range = min(1)(pokemon.range - 1)
+  }
+}
+
 class ZygardeCellsEffect extends PeriodicEffect {
   cellsCount = 0
+  maxHPFromCells = 0
   constructor() {
     super(
       (pokemon) => {
@@ -645,7 +709,8 @@ class ZygardeCellsEffect extends PeriodicEffect {
         const delay = 1800
 
         for (let i = 0; i < 24; i++)
-          if (pokemon.player.groundHoles[i] === 5) fullyDugHolesIndexes.push(i)
+          if (pokemon.player.groundHoles[i] === SynergyConfigs.GROUND.maxDepth)
+            fullyDugHolesIndexes.push(i)
 
         for (const index of fullyDugHolesIndexes) {
           if (this.cellsCount < 95) {
@@ -667,22 +732,18 @@ class ZygardeCellsEffect extends PeriodicEffect {
           new DelayedCommand(() => {
             if (pokemon.name === Pkm.ZYGARDE_100) return
             pokemon.addMaxHP(cellsSpawned, pokemon, 0, false)
+            this.maxHPFromCells += cellsSpawned
             if (this.cellsCount >= 95) {
               pokemon.handleHeal(0.2 * pokemon.maxHP, pokemon, 0, false)
-              if (pokemon.index === PkmIndex[Pkm.ZYGARDE_10]) {
-                pokemon.addDefense(2, pokemon, 0, false)
-                pokemon.addSpecialDefense(2, pokemon, 0, false)
-                pokemon.addMaxHP(5, pokemon, 0, false)
-                pokemon.addSpeed(-12, pokemon, 0, false)
-                pokemon.range = min(1)(pokemon.range + 1)
-              } else if (pokemon.index === PkmIndex[Pkm.ZYGARDE_50]) {
-                pokemon.addAttack(5, pokemon, 0, false)
-                pokemon.addDefense(5, pokemon, 0, false)
-                pokemon.addSpecialDefense(5, pokemon, 0, false)
-                pokemon.addMaxHP(35, pokemon, 0, false)
-                pokemon.addSpeed(-5, pokemon, 0, false)
-                pokemon.range = min(1)(pokemon.range - 1)
-              }
+              const previousForm = pokemon.name
+              const maxHPFromCells = this.maxHPFromCells
+              applyZygarde100Stats(pokemon, previousForm)
+              pokemon.effectsSet.add(
+                new OnResurrectionEffect(({ pokemon }) => {
+                  pokemon.addMaxHP(maxHPFromCells, pokemon, 0, false)
+                  applyZygarde100Stats(pokemon, previousForm)
+                }, Passive.ZYGARDE)
+              )
 
               pokemon.index = PkmIndex[Pkm.ZYGARDE_100]
               pokemon.name = Pkm.ZYGARDE_100
@@ -763,7 +824,7 @@ const PyukumukuExplodeOnDeathEffect = new OnDeathEffect(
     )
     const damage = Math.round(0.5 * pokemon.maxHP)
     adjcells.forEach((cell) => {
-      if (cell.value && pokemon.team != cell.value.team) {
+      if (cell.value && pokemon.team !== cell.value.team) {
         cell.value.handleSpecialDamage(
           damage,
           board,
@@ -835,13 +896,18 @@ const commanderPassive = new OnSimulationStartEffect(
   ({ simulation, team, entity }) => {
     const dondozo = simulation.board
       .getAdjacentCells(entity.positionX, entity.positionY)
+      .map((cell) => cell.value)
       .find(
-        (cell) =>
-          cell.value &&
-          cell.value.name === Pkm.DONDOZO &&
-          cell.value.team === entity.team &&
-          cell.value.items.size < 3
-      )?.value
+        (p) =>
+          p &&
+          p.name === Pkm.DONDOZO &&
+          p.team === entity.team &&
+          [
+            Item.TATSUGIRI_CURLY,
+            Item.TATSUGIRI_DROOPY,
+            Item.TATSUGIRI_STRETCHY
+          ].every((commander) => p.items.has(commander) === false)
+      )
 
     if (dondozo) {
       // delete tatsugiri
@@ -879,7 +945,7 @@ const conversionEffect = new OnSimulationStartEffect(
         : simulation.bluePlayer
     if (!opponent) return
     const synergyCopied = pickRandomIn(opponent.synergies.getTopSynergies(1))
-    if (entity.types.has(synergyCopied)) return // does not copy if already has the synergy
+    if (entity.hasSynergy(synergyCopied)) return // does not copy if already has the synergy
     entity.types.add(synergyCopied)
     const effect =
       SynergyTiers[synergyCopied].find((effect) =>
@@ -904,24 +970,26 @@ const conversionEffect = new OnSimulationStartEffect(
     if (synergyCopied === Synergy.DRAGON) {
       const opponentTeam = simulation.getOpponentTeam(player.id)!
       const dragonLevel = schemaValues(opponentTeam).reduce(
-        (acc, p) => acc + (p.types.has(Synergy.DRAGON) ? p.stars : 0),
+        (acc, p) => acc + (p.hasSynergy(Synergy.DRAGON) ? p.stars : 0),
         0
       )
       if (
         effect === EffectEnum.DRAGON_SCALES ||
         effect === EffectEnum.DRAGON_DANCE
       ) {
-        entity.addShield(dragonLevel * 5, entity, 0, false)
+        const shield = dragonLevel * EffectConfigs.DRAGON_SCALES.shieldPerStar
+        entity.addShield(shield, entity, 0, false)
       }
       if (effect === EffectEnum.DRAGON_DANCE) {
-        entity.addAbilityPower(dragonLevel, entity, 0, false)
-        entity.addSpeed(dragonLevel, entity, 0, false)
+        const { abilityPowerPerStar, speedPerStar } = EffectConfigs.DRAGON_DANCE
+        entity.addAbilityPower(
+          dragonLevel * abilityPowerPerStar,
+          entity,
+          0,
+          false
+        )
+        entity.addSpeed(dragonLevel * speedPerStar, entity, 0, false)
       }
-    }
-
-    // when converting to ghost, get Dodge chance
-    if (synergyCopied === Synergy.GHOST) {
-      entity.addDodgeChance(0.15, entity, 0, false)
     }
 
     // when converting to gourmet, get a Chef hat. Useless but funny
@@ -931,7 +999,12 @@ const conversionEffect = new OnSimulationStartEffect(
 
     // when converting to ground, fully dig a hole at their position
     if (synergyCopied === Synergy.GROUND) {
-      player.groundHoles[entity.positionY * BOARD_WIDTH + entity.positionX] = 5
+      const y =
+        entity.team === Team.RED_TEAM
+          ? BOARD_HEIGHT - 1 - entity.positionY
+          : entity.positionY
+      player.groundHoles[y * BOARD_WIDTH + entity.positionX] =
+        SynergyConfigs.GROUND.maxDepth
     }
 
     // when converting to flora, when Porygon is KO, a special flora spawns: Jumpluff at flora 3, Victreebel at flora 4, Meganium at flora 5, Vileplume at flora 6
@@ -1020,7 +1093,7 @@ const treeEffect = new OnSpawnEffect((entity) => {
 
 const inanimateObjectEffect = new OnSpawnEffect((entity) => {
   entity.status.tree = true
-  entity.status.triggerRuneProtect(30000, entity, entity)
+  entity.status.triggerSafeguard(30000, entity, entity)
   entity.toIdleState()
 }, Passive.INANIMATE)
 
@@ -1136,15 +1209,19 @@ const chinglingCountCastsEffect = new OnSimulationStartEffect(
   Passive.CHINGLING
 )
 
-const SudowoodoGainAttackEffect = new PeriodicEffect(
-  (pokemon) => {
-    if (pokemon.status.tree) {
-      pokemon.addAttack(pokemon.stars === 1 ? 1 : 2, pokemon, 0, false)
-    }
-  },
-  Passive.SUDOWOODO,
-  1000
-)
+class SudowoodoGainAttackEffect extends PeriodicEffect {
+  constructor() {
+    super(
+      (pokemon) => {
+        if (pokemon.status.tree) {
+          pokemon.addAttack(pokemon.stars === 1 ? 1 : 2, pokemon, 0, false)
+        }
+      },
+      Passive.SUDOWOODO,
+      1000
+    )
+  }
+}
 
 const PoipoleOnKillEffect = new OnKillEffect(({ attacker, board }) => {
   const familyMembers: PokemonEntity[] = board.cells.filter<PokemonEntity>(
@@ -1193,9 +1270,10 @@ const superchargeTadbulb = (
   pokemon.lastSuperchargeTime = Date.now()
 
   if (pokemon.status.electricField === false) {
+    const { speedBonus, shield } = EffectConfigs[EffectEnum.SUPERCHARGE]
     pokemon.status.electricField = true
-    pokemon.addSpeed(20, pokemon, 0, false)
-    pokemon.addShield(30, pokemon, 0, false)
+    pokemon.addSpeed(speedBonus, pokemon, 0, false)
+    pokemon.addShield(shield, pokemon, 0, false)
     pokemon.broadcastAbility({ skill: "SUPERCHARGE" })
   }
   board
@@ -1207,8 +1285,7 @@ const superchargeTadbulb = (
           pokemon.positionY,
           cell.value.positionX,
           cell.value.positionY,
-          pokemon,
-          undefined
+          pokemon
         )
         const destination = board.getKnockBackPlace(
           cell.value.positionX,
@@ -1295,7 +1372,7 @@ export const PassiveEffects: Partial<
   ],
   [Passive.MEGA_SABLEYE]: [
     new OnSpawnEffect((entity) =>
-      entity.status.triggerRuneProtect(60000, entity, entity)
+      entity.status.triggerSafeguard(60000, entity, entity)
     )
   ],
   [Passive.PIKACHU_SURFER]: [PikachuSurferBuffEffect],
@@ -1303,10 +1380,28 @@ export const PassiveEffects: Partial<
     () => new AccelerationEffect() // needs new instance of effect for each pokemon due to internal stack counter
   ],
   [Passive.MIMIKYU]: MimikuBustedTransformEffects,
+  [Passive.MIMIKYU_BUSTED]: [MimikyuBustedResurrectionEffect],
   [Passive.DARMANITAN]: DarmanitanZenTransformEffects,
-  [Passive.DARMANITAN_ZEN]: [DarmanitanZenOnHitEffect],
+  [Passive.COCOON_OF_DESTRUCTION]: [
+    new OnHealReceivedEffect(({ pokemon }) => {
+      if (pokemon.hp >= 0.5 * pokemon.maxHP) {
+        restoreYveltal(pokemon)
+      }
+    }, Passive.COCOON_OF_DESTRUCTION),
+    new OnResurrectionEffect(({ pokemon }) => {
+      restoreYveltal(pokemon)
+    }, Passive.COCOON_OF_DESTRUCTION)
+  ],
+  [Passive.DARMANITAN_ZEN]: [
+    DarmanitanZenOnHitEffect,
+    DarmanitanZenResurrectionEffect
+  ],
   [Passive.GALARIAN_DARMANITAN]: GalarianDarmanitanZenTransformEffects,
-  [Passive.GALARIAN_DARMANITAN_ZEN]: [GalarianDarmanitanBurnEffect, treeEffect],
+  [Passive.GALARIAN_DARMANITAN_ZEN]: [
+    () => new GalarianDarmanitanBurnEffect(), // needs new instance of effect for each pokemon due to internal timer
+    treeEffect,
+    GalarianDarmanitanZenResurrectionEffect
+  ],
   [Passive.GLIMMORA]: [ToxicSpikesEffect],
   [Passive.FUR_COAT]: [FurCoatEffect],
   [Passive.CREAM]: [MilceryFlavorEffect],
@@ -1396,7 +1491,7 @@ export const PassiveEffects: Partial<
     })
   ],
   [Passive.STENCH]: [
-    new OnMoveEffect((pokemon, board, oldX, oldY) => {
+    new OnMoveEffect(({ pokemon, board, oldX, oldY }) => {
       if (pokemon.simulation && board) {
         board.addBoardEffect(
           oldX,
@@ -1425,7 +1520,10 @@ export const PassiveEffects: Partial<
     treeEffect
   ],
   [Passive.WOBBUFFET]: [treeEffect],
-  [Passive.SUDOWOODO]: [treeEffect, SudowoodoGainAttackEffect],
+  [Passive.SUDOWOODO]: [
+    treeEffect,
+    () => new SudowoodoGainAttackEffect() // needs new instance of effect for each pokemon due to internal timer
+  ],
   [Passive.INANIMATE]: [inanimateObjectEffect],
   [Passive.SKARMORY]: [skarmorySpikesOnSimulationStartEffect],
   [Passive.DRY_SKIN]: [drySkinOnSpawnEffect],
@@ -1433,13 +1531,6 @@ export const PassiveEffects: Partial<
     new OnSpawnEffect((entity) => {
       entity.status.confusion = false
       entity.effects.add(EffectEnum.IMMUNITY_CONFUSION)
-    })
-  ],
-  [Passive.AQUA_VEIL]: [
-    new OnSpawnEffect((entity) => {
-      if (entity.simulation.weather === Weather.RAIN) {
-        entity.status.triggerRuneProtect(60000, entity, entity)
-      }
     })
   ],
   [Passive.SPECIAL_ATTACK]: [
@@ -1453,7 +1544,7 @@ export const PassiveEffects: Partial<
         entity.player &&
         entity.player.money >= entity.player.maxInterest * 10
       ) {
-        entity.status.triggerRuneProtect(60000, entity, entity)
+        entity.status.triggerSafeguard(60000, entity, entity)
       }
     })
   ],
@@ -1508,7 +1599,27 @@ export const PassiveEffects: Partial<
     new OnItemDroppedEffect(({ pokemon, item, player }) => {
       if (Berries.includes(item)) {
         pokemon.addMaxHP(SpecialBerries.includes(item) ? 45 : 15)
-        removeInArray(player.items, item)
+        removeFromArray(player.items, item)
+        return false
+      } else if (isIn(DishesGoingToInventory, item)) {
+        const hpGainedByDish: Record<
+          (typeof DishesGoingToInventory)[number],
+          number
+        > = {
+          [Item.TART_APPLE]: 15,
+          [Item.SWEET_APPLE]: 15,
+          [Item.SIRUPY_APPLE]: 15,
+          [Item.TINY_MUSHROOM]: 10,
+          [Item.BIG_MUSHROOM]: 20,
+          [Item.BALM_MUSHROOM]: 50,
+          [Item.NANAB_BERRY]: 20
+        }
+        if (pokemon.canEat) {
+          pokemon.addMaxHP(hpGainedByDish[item])
+          pokemon.dishes.add(item)
+          pokemon.action = PokemonActionState.EAT
+          removeFromArray(player.items, item)
+        }
         return false
       } else if (ConsumableItems.includes(item)) {
         pokemon.addMaxHP(30)
@@ -1518,7 +1629,7 @@ export const PassiveEffects: Partial<
         if (isIn(TMs, item)) {
           player.tms.splice(player.tms.indexOf(item), 1, Item.TRASH)
         }
-        removeInArray(player.items, item)
+        removeFromArray(player.items, item)
         return false
       }
       return true
@@ -1604,32 +1715,45 @@ export const PassiveEffects: Partial<
     new OnSimulationStartEffect(({ simulation, entity }) => {
       if (entity.name === Pkm.PALAFIN_HERO) return
       let nbAlliesKo = 0
+      let nbNonSpawnAlliesKo = 0
       let nbAllies = 0
       let transformed = false
 
-      const transformToHero = () => {
+      const transformToHero = (shouldEvolveBoardPokemon: boolean) => {
         transformed = true
-        const isFinizenOnBoard = entity.refToBoardPokemon.name === Pkm.FINIZEN
         entity.index = PkmIndex[Pkm.PALAFIN_HERO]
         entity.name = Pkm.PALAFIN_HERO
+        entity.stars++
         entity.addAttack(18, entity, 0, false)
         entity.addSpeed(16, entity, 0, false)
         entity.addDefense(5, entity, 0, false)
         entity.addSpecialDefense(5, entity, 0, false)
         entity.hp = entity.maxHP
-        if (entity.player && !entity.isGhostOpponent && isFinizenOnBoard) {
+        if (
+          entity.player &&
+          !entity.isGhostOpponent &&
+          entity.refToBoardPokemon.name === Pkm.FINIZEN &&
+          entity.player.board.has(entity.refToBoardPokemon.id) &&
+          shouldEvolveBoardPokemon
+        ) {
           entity.player.pokemonsPlayed.add(Pkm.PALAFIN_HERO)
-          entity.player.transformPokemon(
+          const newPokemon = entity.player.transformPokemon(
             entity.refToBoardPokemon as Pokemon,
             Pkm.PALAFIN
           )
+          entity.refToBoardPokemon = newPokemon
         }
       }
 
-      const transformToHeroOnDeathEffect = new OnDeathEffect(() => {
+      const transformToHeroOnDeathEffect = new OnDeathEffect(({ pokemon }) => {
         nbAlliesKo++
-        if (!transformed && (nbAlliesKo >= 5 || nbAlliesKo >= nbAllies)) {
-          transformToHero()
+        if (!pokemon.isSpawn) nbNonSpawnAlliesKo++
+        if (
+          !transformed &&
+          (entity.hp > 0 || entity.status.resurrecting) &&
+          (nbNonSpawnAlliesKo >= 5 || nbAlliesKo >= nbAllies)
+        ) {
+          transformToHero(true)
         }
       })
 
@@ -1642,13 +1766,13 @@ export const PassiveEffects: Partial<
 
       // edge case no allies: transform immediately
       if (nbAllies === 0) {
-        transformToHero()
+        transformToHero(true)
       }
 
       entity.effectsSet.add(
         new OnResurrectionEffect(() => {
           if (transformed) {
-            transformToHero() // reapply transformation if Finizen is resurrected in Hero form
+            transformToHero(false) // reapply transformation if Finizen is resurrected in Hero form
           }
         })
       )
@@ -1668,22 +1792,16 @@ export const PassiveEffects: Partial<
   ],
   [Passive.WALL_OF_STONE]: [
     new OnSimulationStartEffect(({ simulation, entity }) => {
-      // At the start of the fight, user and all Rock allies on the same row get 50 Shield and are Locked until their shield is depleted
+      // At the start of the fight, user and all Rock allies on the same row get 50 Shield and are Locked for 3 seconds
       simulation.board.forEach((x, y, ally) => {
         if (
           ally &&
           ally.team === entity.team &&
           y === entity.positionY &&
-          ally.types.has(Synergy.ROCK)
+          ally.hasSynergy(Synergy.ROCK)
         ) {
           ally.addShield(50, entity, 0, false)
-          ally.status.triggerLocked(60000, ally)
-          ally.effectsSet.add(
-            new OnShieldDepletedEffect(({ pokemon }) => {
-              pokemon.status.lockedCooldown = 0
-              pokemon.status.updateLocked(0, pokemon)
-            })
-          )
+          ally.status.triggerLocked(3000, ally)
         }
       })
     })
@@ -1693,7 +1811,7 @@ export const PassiveEffects: Partial<
       if (newY === 3 && pokemon.name === Pkm.MELOETTA) {
         player.transformPokemon(pokemon, Pkm.PIROUETTE_MELOETTA)
       }
-      if (newY !== 3 && pokemon.name === Pkm.PIROUETTE_MELOETTA) {
+      if (newY > 0 && newY !== 3 && pokemon.name === Pkm.PIROUETTE_MELOETTA) {
         player.transformPokemon(pokemon, Pkm.MELOETTA)
       }
     })
@@ -1710,7 +1828,7 @@ export const PassiveEffects: Partial<
           )
         })
         player.items.push(...itemsToRemove)
-        pokemon.removeItems(itemsToRemove, player)
+        unequipItems(pokemon, itemsToRemove, player)
       }
     })
   ],
@@ -1805,7 +1923,11 @@ export const PassiveEffects: Partial<
   [Passive.STOUTLAND_SEARCH]: [
     new OnChangePositionEffect(({ newX, newY, pokemon, player, room }) => {
       const index = (newY - 1) * BOARD_WIDTH + newX
-      if (room && player.buriedItems[index] && player.groundHoles[index] < 5) {
+      if (
+        room &&
+        player.buriedItems[index] &&
+        player.groundHoles[index] < SynergyConfigs.GROUND.maxDepth
+      ) {
         // BARK
         room.broadcast(Transfer.SHOW_EMOTE, {
           id: pokemon.id,
@@ -1823,7 +1945,7 @@ export const PassiveEffects: Partial<
 
   [Passive.AEGISLASH]: [
     new OnResurrectionEffect(({ pokemon }) => {
-      if (pokemon.index === PkmIndex[Pkm.AEGISLASH_BLADE]) {
+      if (pokemon.name === Pkm.AEGISLASH_BLADE) {
         // preserve the stat changes of blade form when resurrecting
         pokemon.addAttack(10, pokemon, 0, false)
         pokemon.addDefense(-5, pokemon, 0, false)
@@ -1845,5 +1967,92 @@ export const PassiveEffects: Partial<
         }
       })
     })
+  ],
+
+  [Passive.MITOSIS]: [
+    new OnDeathEffect(({ pokemon }) => {
+      const prevolution = Object.values(Pkm).find((pkm) => {
+        const data = getPokemonData(pkm)
+        return (
+          data.evolution === pokemon.name ||
+          data.evolutions?.includes(pokemon.name)
+        )
+      })
+      if (pokemon.simulation && prevolution) {
+        for (let i = 0; i < 2; i++) {
+          const freeCell = pokemon.simulation.getClosestFreeCellToPokemonEntity(
+            pokemon,
+            pokemon.team
+          )
+          if (freeCell) {
+            const copy = PokemonFactory.createPokemonFromName(prevolution, {
+              shiny: pokemon.shiny
+            })
+
+            const entity = pokemon.simulation.addPokemon(
+              copy,
+              freeCell.x,
+              freeCell.y,
+              pokemon.team,
+              true
+            )
+            entity.pp = Math.floor(pokemon.pp / 2)
+          }
+        }
+      }
+    })
+  ],
+
+  [Passive.BOMBIRDIER]: [
+    new OnMoveEffect(({ pokemon, board, oldX, oldY, newX, newY }) => {
+      if (distanceC(oldX, oldY, newX, newY) > 1) {
+        // dash or fly away
+        rockyPayloadEffect({
+          pokemon,
+          board,
+          departure: [oldX, oldY],
+          destination: [newX, newY],
+          crit: pokemon.effects.has(EffectEnum.ABILITY_CRIT)
+            ? chance(pokemon.critChance / 100, pokemon)
+            : false
+        })
+      }
+    })
+  ],
+  [Passive.DITTO]: [
+    new OnItemDroppedEffect(({ item, pokemon, player }) => {
+      if (isIn(FossilStones, item)) {
+        player.transformPokemon(pokemon, FossilPkmByStone[item])
+        removeFromArray(player.items, item)
+        return false // prevent item from being equipped
+      }
+      return true
+    })
   ]
 }
+
+registerOnEvolutionHook((pokemonEvolved, player) => {
+  const passiveEffects = PassiveEffects[pokemonEvolved.passive]
+  if (Array.isArray(passiveEffects)) {
+    passiveEffects.forEach((effect) => {
+      if (effect instanceof OnEvolutionEffect) {
+        effect.apply({ pokemonEvolved, player })
+      }
+    })
+  }
+})
+
+registerOnEvolutionHook((pokemonEvolved, player) => {
+  player.board.forEach((pokemon) => {
+    if (
+      (pokemon.passive === Passive.COSMOG ||
+        pokemon.passive === Passive.COSMOEM) &&
+      pokemonEvolved.passive !== Passive.COSMOG &&
+      pokemonEvolved.passive !== Passive.COSMOEM
+    ) {
+      pokemon.addMaxHP(10)
+      pokemon.stacks++
+      EvolutionManager.tryEvolve(pokemon, player, { type: EvolutionType.STACK })
+    }
+  })
+})

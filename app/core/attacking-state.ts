@@ -1,13 +1,11 @@
-import { BASE_PROJECTILE_SPEED } from "../config"
+import { StatusConfigs } from "../config/game/statuses"
 import type Player from "../models/colyseus-models/player"
-import type { IPokemonEntity } from "../types"
-import delays from "../types/delays.json"
 import { EffectEnum } from "../types/enum/Effect"
 import { PokemonActionState } from "../types/enum/Game"
 import { distanceC } from "../utils/distance"
-import { max } from "../utils/number"
 import { AbilityStrategies } from "./abilities/abilities"
 import { castAbility } from "./abilities/cast"
+import { getAttackTimings } from "./attack-timings"
 import type { Board } from "./board"
 import type { PokemonEntity } from "./pokemon-entity"
 import PokemonState from "./pokemon-state"
@@ -20,7 +18,11 @@ export default class AttackingState extends PokemonState {
     super.update(pokemon, dt, board, player)
 
     if (pokemon.cooldown <= 0) {
-      const speed = pokemon.status.paralysis ? pokemon.speed / 2 : pokemon.speed
+      const speedFactor =
+        1 - StatusConfigs.PARALYSIS.speedReductionPercent / 100
+      const speed = pokemon.status.paralysis
+        ? pokemon.speed * speedFactor
+        : pokemon.speed
       pokemon.resetCooldown(1000, speed)
 
       // first, try to hit the same target than previous attack
@@ -85,8 +87,7 @@ export default class AttackingState extends PokemonState {
           pokemon.positionY,
           pokemon.targetX,
           pokemon.targetY,
-          pokemon,
-          target
+          pokemon
         )
 
         if (pokemon.pp >= pokemon.maxPP && pokemon.canCast) {
@@ -121,27 +122,4 @@ export default class AttackingState extends PokemonState {
     super.onExit(pokemon)
     pokemon.setTarget(null)
   }
-}
-
-export function getAttackTimings(pokemon: IPokemonEntity): {
-  delayBeforeShoot: number
-  travelTime: number
-  attackDuration: number
-} {
-  const speed = pokemon.status.paralysis ? pokemon.speed / 2 : pokemon.speed
-  const attackDuration = 1000 / (0.4 + speed * 0.007)
-  const d = delays[pokemon.index]?.d || 18 // number of frames before hit
-  const t = delays[pokemon.index]?.t || 36 // total number of frames in the animation
-
-  const delayBeforeShoot = max(attackDuration / 2)((attackDuration * d) / t)
-  const distance = distanceC(
-    pokemon.targetX,
-    pokemon.targetY,
-    pokemon.positionX,
-    pokemon.positionY
-  )
-  const travelTime =
-    (distance * 1000) / (BASE_PROJECTILE_SPEED * (1 + speed / 100))
-
-  return { delayBeforeShoot, travelTime, attackDuration }
 }
