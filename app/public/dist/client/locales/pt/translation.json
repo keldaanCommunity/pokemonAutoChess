@@ -5783,11 +5783,11 @@
 		},
 		"buff": {
 			"looplet": "Efeitos adicionais no LOOPLET: ",
-			"pink": "$t(atlas.buff.looplet)Ganhe 20 LUCK. Previne que o portador receba ataques críticos",
-			"red": "$t(atlas.buff.looplet)Ganhe 20% ATK base. Ataques infligem BURN por 3s ON_HIT",
-			"yellow": "$t(atlas.buff.looplet)Ganhe 20 SPEED. +1 GOLD para cada oponente que o portador nocautear",
-			"green": "$t(atlas.buff.looplet)Ganhe 20% HP máximo base. O portador cura 20% de todo o dano causado",
-			"blue": "$t(atlas.buff.looplet)Ganhe 20 PP. O portador restaura 5 PP adicional ON_ATTACK"
+			"pink": "$t(atlas.buff.looplet)Ganhe 30 LUCK. Previne que o portador receba ataques críticos",
+			"red": "$t(atlas.buff.looplet)Ganhe 30% ATK base. Ataques infligem BURN por 3s ON_HIT",
+			"yellow": "$t(atlas.buff.looplet)Ganhe 30 SPEED. +1 GOLD para cada oponente que o portador nocautear",
+			"green": "$t(atlas.buff.looplet)Ganhe 30% HP máximo base. O portador cura 30% de todo o dano causado",
+			"blue": "$t(atlas.buff.looplet)Ganhe 30 PP. O portador restaura 5 PP adicional ON_ATTACK"
 		},
 		"connection_orb": "Orbe de Conexão",
 		"connection_orb_description": "O começo de sua jornada. Você só pode ativar pontos conectados com pontos que já foram ativados",

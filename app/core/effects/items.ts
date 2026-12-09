@@ -352,7 +352,7 @@ const goldBuffOnKillEffect = new OnKillEffect(({ attacker }) => {
 const greenBuffHealEffect = new OnDamageDealtEffect(
   ({ pokemon, damage, target }) => {
     if (target.id === pokemon.id) return // prevent healing from self-inflicted damage (e.g. Flame Orb)
-    pokemon.handleHeal(Math.ceil(0.2 * damage), pokemon, 0, false)
+    pokemon.handleHeal(Math.ceil(0.3 * damage), pokemon, 0, false)
   }
 )
 
@@ -2160,12 +2160,12 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
           pokemon.player.atlasManager.unlockedNodes.has("looplet_blue_buff")
 
         if (pinkBuff) {
-          pokemon.addLuck(20, pokemon, 0, false)
+          pokemon.addLuck(30, pokemon, 0, false)
           pokemon.effects.add(EffectEnum.IMMUNITY_CRIT_ATTACKS)
         }
         if (redBuff) {
           pokemon.addAttack(
-            Math.round(pokemon.baseAtk * 0.2),
+            Math.round(pokemon.baseAtk * 0.3),
             pokemon,
             0,
             false
@@ -2173,15 +2173,15 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
           pokemon.effectsSet.add(redBuffOnHitEffect)
         }
         if (goldBuff) {
-          pokemon.addSpeed(20, pokemon, 0, false)
+          pokemon.addSpeed(30, pokemon, 0, false)
           pokemon.effectsSet.add(goldBuffOnKillEffect)
         }
         if (greenBuff) {
-          pokemon.addMaxHP(Math.round(0.2 * pokemon.baseHP), pokemon, 0, false)
+          pokemon.addMaxHP(Math.round(0.3 * pokemon.baseHP), pokemon, 0, false)
           pokemon.effectsSet.add(greenBuffHealEffect)
         }
         if (blueBuff) {
-          pokemon.addPP(20, pokemon, 0, false)
+          pokemon.addPP(30, pokemon, 0, false)
           pokemon.effectsSet.add(blueBuffOnAttackEffect)
         }
         if (pinkBuff && redBuff && goldBuff && greenBuff && blueBuff) {
