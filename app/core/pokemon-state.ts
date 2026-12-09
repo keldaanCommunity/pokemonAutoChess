@@ -21,6 +21,7 @@ import { logger } from "../utils/logger"
 import { capUint16, max, min } from "../utils/number"
 import { chance, pickRandomIn } from "../utils/random"
 import type { Board, Cell } from "./board"
+import { canDodge } from "./dodge-logic"
 import {
   BeforeTakingDamageEffect,
   OnHealReceivedEffect,
@@ -115,13 +116,8 @@ export default abstract class PokemonState {
       }
 
       if (
-        (target.status.flyawayDodge || chance(dodgeChance, target, 0.9)) &&
-        !pokemon.items.has(Item.XRAY_VISION) &&
-        !pokemon.effects.has(EffectEnum.LOCK_ON) &&
-        !target.status.paralysis &&
-        !target.status.sleep &&
-        !target.status.freeze &&
-        !target.status.locked
+        canDodge(target, pokemon) &&
+        (target.status.flyawayDodge || chance(dodgeChance, target, 0.9))
       ) {
         isAttackSuccessful = false
         damage = 0
