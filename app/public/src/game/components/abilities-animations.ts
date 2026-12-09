@@ -128,6 +128,7 @@ import {
   soulTrapAnimation,
   spiritBreakAnimation,
   starShieldAnimation,
+  steamEruptionAnimation,
   storedPowerAnimation,
   storedPowerHitAnimation,
   storedPowerTargetAnimation,
@@ -686,7 +687,7 @@ export const AbilitiesAnimations: {
   [Ability.BEHEMOTH_BLADE]: behemothBladeAnimation,
   [Ability.MUDDY_WATER]: onTarget({ origin: [0.5, 1] }),
   [Ability.FAIRY_LOCK]: fairyLockAnimation,
-  [Ability.STEAM_ERUPTION]: onTargetScale2,
+  [Ability.STEAM_ERUPTION]: steamEruptionAnimation,
   [Ability.SEARING_SHOT]: searingShotAnimation,
   [Ability.VOLT_SURGE]: onCaster({
     ability: Ability.PARABOLIC_CHARGE,

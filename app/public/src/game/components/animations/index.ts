@@ -88,6 +88,7 @@ export { snipeShotAnimation } from "./snipe-shot"
 export { soulTrapAnimation } from "./soul-trap"
 export { spiritBreakAnimation } from "./spirit-break"
 export { starShieldAnimation } from "./star-shield"
+export { steamEruptionAnimation } from "./steam-eruption"
 export {
   storedPowerAnimation,
   storedPowerHitAnimation,

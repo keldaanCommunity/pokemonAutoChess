@@ -56,6 +56,7 @@ import { FLOWER_TRICK_EXPLOSION_DURATION } from "../components/animations/flower
 import { FUTURE_SIGHT_TIMING } from "../components/animations/future-sight-cast"
 import { GEOMANCY_DURATION } from "../components/animations/geomancy"
 import { MIST_BALL_RETURN_IMPACT_DURATION } from "../components/animations/mist-ball"
+import { STEAM_ERUPTION_DURATION } from "../components/animations/steam-eruption"
 import { STORED_POWER_TIMING } from "../components/animations/stored-power"
 import {
   createAutoAttackProjectile,
@@ -229,6 +230,8 @@ export class DebugScene extends Phaser.Scene {
       )
     }
     if (ability === Ability.GEOMANCY) return GEOMANCY_DURATION + 100
+    if (ability === Ability.STEAM_ERUPTION)
+      return STEAM_ERUPTION_DURATION + 100
     if (ability === Ability.MIST_BALL || ability === Ability.LUSTER_PURGE)
       return (
         AbilityConfigs[ability].returnDelay * 2 +
