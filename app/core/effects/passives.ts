@@ -1733,6 +1733,7 @@ export const PassiveEffects: Partial<
           entity.player &&
           !entity.isGhostOpponent &&
           entity.refToBoardPokemon.name === Pkm.FINIZEN &&
+          entity.player.board.has(entity.refToBoardPokemon.id) &&
           shouldEvolveBoardPokemon
         ) {
           entity.player.pokemonsPlayed.add(Pkm.PALAFIN_HERO)
