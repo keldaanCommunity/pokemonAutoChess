@@ -59,9 +59,10 @@ const PALETTES: Partial<Record<Pkm, JudgementPalette>> = {
   [Pkm.ARCEUS]: { core: 0xfff6d8, glow: 0xf2d36b, mist: 0xf5efd8 },
   [Pkm.ARCEUS_BUG]: { core: 0xe4f890, glow: 0x9cc21a, mist: 0xc6dd7a },
   [Pkm.ARCEUS_DARK]: {
-    core: 0xd090ff,
-    glow: 0x6a2a9a,
-    mist: 0x3e2a52,
+    // Near-black body; the dim violet core is added light, so it stays visible on dark maps.
+    core: 0x8a6aa8,
+    glow: 0x18101f,
+    mist: 0x1e1626,
     dust: true
   },
   [Pkm.ARCEUS_DRAGON]: { core: 0xb4bcff, glow: 0x4a4ae0, mist: 0x8a86d8 },
