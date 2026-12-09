@@ -1783,6 +1783,14 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
       if (pokemon.stars === 5 && pokemon.player) {
         pokemon.player.titles.add(Title.FIVE_STARS)
       }
+      if (
+        pokemon.player &&
+        pokemon.player.items.includes(Item.MISSION_ORDER_PINK) &&
+        schemaValues(pokemon.player.board).filter((p) => p.stars >= 3).length >=
+          4
+      ) {
+        pokemon.player.completeMissionOrder(Item.MISSION_ORDER_PINK)
+      }
     }),
     new OnItemLostInCombatEffect((pokemon) => {
       pokemon.stars = min(1)(pokemon.stars - 1)
