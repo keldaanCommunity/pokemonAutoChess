@@ -47,20 +47,28 @@ export class KaijuAttackStrategy extends AbilityStrategy {
           })
           pokemon.simulation.commands.push(
             new DelayedCommand(() => {
-              const enemiesHit: PokemonEntity[] = board
+              const adjacentEnemiesHit: PokemonEntity[] = board
                 .getAdjacentCells(
                   highestHPEnemy.positionX,
                   highestHPEnemy.positionY,
-                  true
+                  false
                 )
                 .filter(
                   (cell) => cell.value && cell.value.team !== pokemon.team
                 )
                 .map((cell) => cell.value!)
 
-              for (const enemy of enemiesHit) {
+              highestHPEnemy.handleSpecialDamage(
+                damage,
+                board,
+                AttackType.SPECIAL,
+                pokemon,
+                crit
+              )
+
+              for (const enemy of adjacentEnemiesHit) {
                 enemy.handleSpecialDamage(
-                  damage,
+                  Math.round(damage / 2),
                   board,
                   AttackType.SPECIAL,
                   pokemon,
