@@ -201,11 +201,8 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
   },
 
   celebi: (player, room) => {
-    const life =
-      player.lifeByStage[room.state.stageLevel - 1] ??
-      player.lifeByStage[0] ??
-      100
-    setPlayerLife(player, room, life)
+    const lifeBeforeLastRoundDamage = player.life + (player.roundDamages.at(-1) ?? 0)
+    setPlayerLife(player, room, lifeBeforeLastRoundDamage)
   },
 
   makuhita: (player) => {

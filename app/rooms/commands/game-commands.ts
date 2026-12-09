@@ -1693,7 +1693,6 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
   }
 
   updatePlayerBetweenStages(player: Player) {
-    player.lifeByStage[this.room.state.stageLevel] = player.life
     const board = schemaValues(player.board)
 
     // Encounter effects
@@ -2068,6 +2067,7 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
         winningPlayer
       )
       losingPlayer.life -= damage
+      losingPlayer.roundDamages.push(damage)
       if (damage > 0) {
         const client = this.room.clients.find(
           (c) => c.auth.uid === losingPlayer.id
