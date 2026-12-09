@@ -976,7 +976,10 @@ export default function Game() {
                 $experienceManager.listen(field, (value) => {
                   dispatch(
                     updateExperienceManager({
-                      ...experienceManager,
+                      experience: experienceManager.experience,
+                      expNeeded: experienceManager.expNeeded,
+                      level: experienceManager.level,
+                      maxLevel: experienceManager.maxLevel,
                       [field]: value
                     } as IExperienceManager)
                   )
