@@ -184,13 +184,14 @@ const gameSlice = createSlice({
       state,
       action: PayloadAction<IExperienceManager>
     ) => {
+      const { experience, expNeeded, level, maxLevel } = action.payload
+      // build a fresh plain object: spreading the previous draft/schema object can hit a revoked proxy
       state.experienceManager = {
-        ...state.experienceManager,
-        experience: action.payload.experience,
-        expNeeded: action.payload.expNeeded,
-        level: action.payload.level,
-        maxLevel: action.payload.maxLevel
-      }
+        experience,
+        expNeeded,
+        level,
+        maxLevel
+      } as IExperienceManager
     },
     updateAtlasManager: (state, action: PayloadAction<IAtlasManager>) => {
       state.atlasManager = {
