@@ -98,6 +98,7 @@ import {
   hyperBeamAnimation,
   hyperBeamChargeAnimation,
   ironHeadAnimation,
+  judgementAnimation,
   lunarBlessingAnimation,
   lusterPurgeAnimation,
   lusterPurgeHitAnimation,
@@ -791,7 +792,7 @@ export const AbilitiesAnimations: {
       duration: 400
     }
   }),
-  [Ability.JUDGEMENT]: onTarget({ origin: [0.5, 1] }),
+  [Ability.JUDGEMENT]: judgementAnimation,
   [Ability.DIVE]: onCaster({ scale: 3, depth: DEPTH.ABILITY_BELOW_POKEMON }),
   [Ability.SMOKE_SCREEN]: onTargetScale3,
   [Ability.BARB_BARRAGE]: onTargetScale2,
