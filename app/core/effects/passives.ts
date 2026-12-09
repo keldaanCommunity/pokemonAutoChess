@@ -992,6 +992,10 @@ const conversionEffect = new OnSimulationStartEffect(
       }
     }
 
+    if(synergyCopied === Synergy.LIGHT){
+      entity.effects.add(EffectEnum.CONVERSION_LIGHT)
+    }
+
     // when converting to gourmet, get a Chef hat. Useless but funny
     if (synergyCopied === Synergy.GOURMET && entity.items.size < 3) {
       entity.addItem(Item.CHEF_HAT)

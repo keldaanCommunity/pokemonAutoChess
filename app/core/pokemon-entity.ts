@@ -308,10 +308,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     const { lightX, lightY } = this.player
     const { positionX, positionY } = this.refToBoardPokemon
     return (
-      (positionX === lightX && positionY === lightY) ||
-      (this.passive === Passive.CONVERSION &&
-        this.hasSynergy(Synergy.LIGHT) &&
-        !this.items.has(Item.LIGHT_BALL))
+      (positionX === lightX && positionY === lightY) || this.effects.has(EffectEnum.CONVERSION_LIGHT)
     )
   }
 
