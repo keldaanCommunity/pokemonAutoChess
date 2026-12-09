@@ -1552,7 +1552,10 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
     new OnItemDroppedEffect(({ pokemon, player, item }) => {
       let consummed = false
       pokemon.items.forEach((heldItem) => {
-        const recipe = ItemRecipe[heldItem]
+        const recipe = ItemRecipe[heldItem]?.map((component) => {
+          if (component === Item.FOSSIL_STONE) return Item.HELIX_FOSSIL // generic fossil stone can't be used for crafting
+          return component
+        })
         if (recipe) {
           player.items.push(...recipe)
           unequipItem(pokemon, heldItem, player)
