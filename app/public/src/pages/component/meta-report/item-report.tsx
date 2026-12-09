@@ -9,7 +9,7 @@ import { EloRank } from "../../../../../types/enum/EloRank"
 import {
   AtlasItems,
   CraftableItems,
-  type Item,
+  Item,
   Tools,
   UnholdableItems,
   UnholdableItemsToSaveForStats
@@ -59,7 +59,7 @@ export function ItemReport() {
     {
       label: t("atlas_items"),
       key: "atlas_items",
-      items: AtlasItems.filter((i) => !isIn(UnholdableItems, i))
+      items: AtlasItems.filter((i) => i !== Item.MEGA_STONE)
     },
     {
       label: t("unholdable_item"),
