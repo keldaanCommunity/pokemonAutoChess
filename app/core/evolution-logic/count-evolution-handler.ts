@@ -83,7 +83,7 @@ export class CountEvolutionHandler extends EvolutionHandler<EvolutionType.COUNT>
     const itemsCompleteOnBoard: Item[] = []
 
     const pokemonsBeforeEvolution: Pokemon[] = []
-    const evolveOnlyThisPokemon = (context.type as EvolutionType) === EvolutionType.ONE_TIME_EFFECT
+    const evolveOnlyThisPokemon = (context.type as EvolutionType) === EvolutionType.ONE_TIME_EFFECT && !context.afterEvolveCheck
 
     player.board.forEach((pkm, id) => {
       const isConsumed = evolveOnlyThisPokemon
