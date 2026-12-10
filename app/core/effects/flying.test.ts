@@ -259,6 +259,7 @@ test("Loaded Dice bounces from where the target was hit, not where it flew to", 
   const hp = pokemon.hp
   const neighborHp = neighbor.hp
 
+  attacker.setTarget(pokemon)
   attacker.state.attack(attacker, board, pokemon)
 
   assert.notDeepEqual([pokemon.positionX, pokemon.positionY], [3, 3])

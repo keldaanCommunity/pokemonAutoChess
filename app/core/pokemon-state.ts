@@ -44,8 +44,6 @@ export default abstract class PokemonState {
     isTripleAttack = false
   ) {
     if (target && target.hp > 0) {
-      // the target can fly away while taking damage
-      const { positionX: targetX, positionY: targetY } = target
       let damage = pokemon.atk
       let physicalDamage = 0
       let specialDamage = 0
@@ -258,8 +256,6 @@ export default abstract class PokemonState {
 
       pokemon.onAttack({
         target,
-        targetX,
-        targetY,
         board,
         physicalDamage,
         specialDamage,

@@ -119,8 +119,6 @@ export function drumBeat(pokemon: PokemonEntity, board: Board) {
     effect.apply({
       pokemon,
       target: null,
-      targetX: -1,
-      targetY: -1,
       board,
       physicalDamage: 0,
       specialDamage: 0,

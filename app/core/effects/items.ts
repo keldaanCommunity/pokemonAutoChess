@@ -230,8 +230,6 @@ export const loadedDiceOnAttackEffect = new OnAttackEffect(
   ({
     pokemon,
     target,
-    targetX,
-    targetY,
     board,
     totalDamage,
     physicalDamage,
@@ -239,7 +237,7 @@ export const loadedDiceOnAttackEffect = new OnAttackEffect(
     trueDamage
   }) => {
     if (totalDamage > 0 && target && chance(0.5, pokemon)) {
-      const cells = board.getAdjacentCells(targetX, targetY)
+      const cells = board.getAdjacentCells(pokemon.targetX, pokemon.targetY)
       const candidateTargets = cells
         .filter(
           (cell) =>
@@ -322,8 +320,8 @@ export const loadedDiceOnAttackEffect = new OnAttackEffect(
         })
         pokemon.broadcastAbility({
           skill: "LOADED_DICE",
-          positionX: targetX,
-          positionY: targetY,
+          positionX: pokemon.targetX,
+          positionY: pokemon.targetY,
           targetX: secondHitTarget.positionX,
           targetY: secondHitTarget.positionY
         })
