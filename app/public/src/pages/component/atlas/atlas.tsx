@@ -1,5 +1,5 @@
 import type { SetSchema } from "@colyseus/schema"
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Tooltip } from "react-tooltip"
 import {
@@ -58,12 +58,16 @@ export function Atlas({ origin = "game" }: { origin?: "game" | "wiki" }) {
   const atlasManager = useAppSelector((state) => state.game.atlasManager)
   const connectedPlayer = useAppSelector(selectConnectedPlayer)
 
-  const unlockedNodes =
-    origin === "game" && atlasManager
-      ? atlasManager.unlockedNodes
-      : demoUnlockedNodes
+  const gameUnlockedNodes = atlasManager.unlockedNodes
+  const unlockedNodes = useMemo(
+    () =>
+      origin === "game"
+        ? new Set<AtlasNodeId>(gameUnlockedNodes)
+        : demoUnlockedNodes,
+    [origin, gameUnlockedNodes, demoUnlockedNodes]
+  )
 
-  const emera = origin === "game" && atlasManager ? atlasManager.emera : 0
+  const emera = origin === "game" ? atlasManager.emera : 0
   const legendaries = atlasManager.legendaries
   const symbols = atlasManager.symbols
   const [isLegendariesRevealed, setIsRevealed] = useState<boolean>(false)
