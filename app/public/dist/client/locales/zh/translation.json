@@ -5886,11 +5886,11 @@
 		},
 		"buff": {
 			"looplet": "LOOPLET额外获得效果：\n",
-			"pink": "$t(atlas.buff.looplet)提升20点LUCK。携带者无法被暴击。",
-			"red": "$t(atlas.buff.looplet)提升20%的BASE ATK。攻击ON_HIT使目标陷入BURN 3秒。",
-			"yellow": "$t(atlas.buff.looplet)提升20点SPEED。携带者每次击倒敌方宝可梦，玩家获得1 GOLD。",
-			"green": "$t(atlas.buff.looplet)提升20%的BASE最大HP。携带者恢复所造成任何伤害的20%。",
-			"blue": "$t(atlas.buff.looplet)提升20点PP携带者ON_ATTACK额外恢复5点PP。"
+			"pink": "$t(atlas.buff.looplet)提升30点LUCK。携带者无法被暴击。",
+			"red": "$t(atlas.buff.looplet)提升30%的BASE ATK。攻击ON_HIT使目标陷入BURN 3秒。",
+			"yellow": "$t(atlas.buff.looplet)提升30点SPEED。携带者每次击倒敌方宝可梦，玩家获得1 GOLD。",
+			"green": "$t(atlas.buff.looplet)提升30%的BASE最大HP。携带者恢复所造成任何伤害的30%。",
+			"blue": "$t(atlas.buff.looplet)提升30点PP携带者ON_ATTACK额外恢复5点PP。"
 		},
 		"connection_orb": "联系球",
 		"connection_orb_description": "旅程的起点。你只能点亮和已连结的节点相连的节点。"

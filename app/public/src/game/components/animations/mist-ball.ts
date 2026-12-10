@@ -8,11 +8,10 @@ import type {
 import { Ability } from "../../../../../types/enum/Ability"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getImpactCells, isBoardCell } from "./helpers"
+import { clamp01, getImpactCells, isBoardCell } from "./helpers"
 
 const IMPACT_DURATION = 260
 export const MIST_BALL_RETURN_IMPACT_DURATION = 650
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 
 const MIST_BALL_PALETTE = {
   highlight: 0xffffff,
@@ -100,8 +99,8 @@ function drawImpact(
 ) {
   graphics.clear()
   if (time < 0 || time >= duration) return
-  const alpha = clamp(time / 35) * clamp((duration - time) / 180)
-  const expansion = 1 + clamp(time / 160) * 0.35
+  const alpha = clamp01(time / 35) * clamp01((duration - time) / 180)
+  const expansion = 1 + clamp01(time / 160) * 0.35
   graphics.fillStyle(palette.impactGlow, alpha * 0.25)
   graphics.fillCircle(0, 0, 26 * expansion)
   graphics.fillStyle(palette.impactCore, alpha * 0.8)
@@ -156,8 +155,8 @@ function orbAnimation(
     orb.clear()
     const returning = time > outboundDuration
     const linearProgress = returning
-      ? clamp((duration - time) / outboundDuration)
-      : clamp(time / outboundDuration)
+      ? clamp01((duration - time) / outboundDuration)
+      : clamp01(time / outboundDuration)
     const progress = Phaser.Math.Easing.Cubic.Out(linearProgress)
     const headX = x + dx * travelDistance * progress
     const headY = y + dy * travelDistance * progress
@@ -165,8 +164,8 @@ function orbAnimation(
     const available = returning
       ? travelDistance * (1 - progress)
       : travelDistance * progress
-    const fade = clamp((duration - time) / 140)
-    const appear = clamp(time / 65)
+    const fade = clamp01((duration - time) / 140)
+    const appear = clamp01(time / 65)
     const alpha = fade * appear
     const normalX = -dy
     const normalY = dx
@@ -263,7 +262,7 @@ function orbHitAnimation(
         distance <= travel.distance + 0.000001 &&
         perpendicular <= cellRadius + 0.000001
       // Power2 is Cubic.Out; invert it to time the impact to the projectile.
-      const fraction = clamp(distance / travel.distance)
+      const fraction = clamp01(distance / travel.distance)
       if (outbound) {
         arrival = outboundDuration * (1 - Math.cbrt(1 - fraction))
       } else if (onPath) {

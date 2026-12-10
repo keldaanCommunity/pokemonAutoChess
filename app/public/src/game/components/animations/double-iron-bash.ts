@@ -3,6 +3,7 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  clamp01,
   drawEllipseArc,
   GROUND_EFFECT_HEIGHT_RATIO,
   isBoardCell
@@ -17,7 +18,6 @@ const DUST_DURATION = 390
 const SPIN_SCALE = 0.8
 const STRIKE_STARTS = [FIRST_STRIKE_START, FIRST_STRIKE_START + STRIKE_STAGGER]
 const DURATION = STRIKE_STARTS[1] + STRIKE_TRAVEL + DUST_DURATION + 40
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 
 type DustPuff = {
   graphics: GameObjects.Graphics
@@ -94,7 +94,7 @@ function drawDust(puffs: DustPuff[], elapsed: number) {
       )
       .setRotation(puff.rotation + puff.spin * progress)
       .setScale(puff.size * growth)
-      .setAlpha(clamp(age / 32) * clamp((puff.duration - age) / 160) * 0.8)
+      .setAlpha(clamp01(age / 32) * clamp01((puff.duration - age) / 160) * 0.8)
   }
 }
 
@@ -152,7 +152,7 @@ function drawSpin(
   if (elapsed < 0 || elapsed >= SPIN_DURATION) return
 
   const progress = elapsed / SPIN_DURATION
-  const alpha = clamp(elapsed / 24) * (1 - progress) ** 0.75
+  const alpha = clamp01(elapsed / 24) * (1 - progress) ** 0.75
   const centerY = casterY - 24
   const rotation = elapsed * 0.019
   const radiusX = (112 + Math.sin(progress * Math.PI) * 10) * SPIN_SCALE
@@ -364,7 +364,7 @@ function drawStrike(
   const endY = hitY
   const controlX = (startX + endX) / 2 + normalX * side * 27
   const controlY = (startY + endY) / 2 + normalY * side * 27
-  const alpha = clamp(elapsed / 22)
+  const alpha = clamp01(elapsed / 22)
 
   drawRibbon(
     graphics,
@@ -444,7 +444,7 @@ function drawImpact(
 
   const progress = elapsed / IMPACT_DURATION
   const alpha = (1 - progress) ** 1.2
-  const flash = clamp((120 - elapsed) / 95) * alpha
+  const flash = clamp01((120 - elapsed) / 95) * alpha
   const offset = index === 0 ? 0.18 : -0.12
 
   graphics.fillStyle(0x9ca5ae, alpha * 0.3)

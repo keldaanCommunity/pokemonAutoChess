@@ -1,10 +1,12 @@
 import { SetSchema } from "@colyseus/schema"
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit"
-import { StageDuration } from "../../../config"
+import {
+  ExpTable,
+  NB_LEGENDARY_PROPOSITIONS,
+  StageDuration
+} from "../../../config"
 import type { AtlasNodeId } from "../../../config/game/atlas"
 import type Simulation from "../../../core/simulation"
-import AtlasManager from "../../../models/colyseus-models/atlas-manager"
-import ExperienceManager from "../../../models/colyseus-models/experience-manager"
 import type Player from "../../../models/colyseus-models/player"
 import { PokemonCustoms } from "../../../models/colyseus-models/pokemon-customs"
 import Synergies from "../../../models/colyseus-models/synergies"
@@ -25,6 +27,16 @@ import { Weather } from "../../../types/enum/Weather"
 import type { ILeaderboardInfo } from "../../../types/interfaces/LeaderboardInfo"
 import { schemaEntries, schemaValues } from "../../../utils/schemas"
 import { getGameScene } from "../pages/game"
+
+// Plain, serializable copy of the player's AtlasManager schema.
+// Never store or spread Colyseus schema instances in the redux state:
+// their synced fields are prototype accessors backed by internal symbol keys
+export interface AtlasManagerState {
+  emera: number
+  unlockedNodes: AtlasNodeId[]
+  legendaries: (PkmProposition | "")[]
+  symbols: Synergy[]
+}
 
 export interface GameStateStore {
   afterGameId: string
@@ -48,7 +60,7 @@ export interface GameStateStore {
   shopFreeRolls: number
   shopLocked: boolean
   experienceManager: IExperienceManager
-  atlasManager: IAtlasManager
+  atlasManager: AtlasManagerState
   shop: Pkm[]
   itemsProposition: Item[]
   pokemonsProposition: PkmProposition[]
@@ -83,8 +95,21 @@ const initialState: GameStateStore = {
   streak: 0,
   shopFreeRolls: 0,
   shopLocked: false,
-  experienceManager: new ExperienceManager(),
-  atlasManager: new AtlasManager(),
+  experienceManager: {
+    level: 2,
+    experience: 0,
+    expNeeded: ExpTable[2],
+    maxLevel: 9
+  },
+  atlasManager: {
+    emera: 0,
+    unlockedNodes: ["root"],
+    legendaries: Array.from(
+      { length: NB_LEGENDARY_PROPOSITIONS },
+      () => "" as const
+    ),
+    symbols: []
+  },
   shop: [] as Pkm[],
   itemsProposition: [] as Item[],
   pokemonsProposition: [] as Pkm[],
@@ -184,23 +209,18 @@ const gameSlice = createSlice({
       state,
       action: PayloadAction<IExperienceManager>
     ) => {
-      state.experienceManager = {
-        ...state.experienceManager,
-        experience: action.payload.experience,
-        expNeeded: action.payload.expNeeded,
-        level: action.payload.level,
-        maxLevel: action.payload.maxLevel
-      }
+      // copy field by field into a plain object: never store or spread the schema
+      const { experience, expNeeded, level, maxLevel } = action.payload
+      state.experienceManager = { experience, expNeeded, level, maxLevel }
     },
     updateAtlasManager: (state, action: PayloadAction<IAtlasManager>) => {
+      // copy field by field into a plain object: never store or spread the schema
+      const { emera, unlockedNodes, legendaries, symbols } = action.payload
       state.atlasManager = {
-        ...state.atlasManager,
-        emera: action.payload.emera,
-        unlockedNodes: new SetSchema<AtlasNodeId>(
-          schemaValues(action.payload.unlockedNodes)
-        ),
-        legendaries: action.payload.legendaries,
-        symbols: action.payload.symbols
+        emera,
+        unlockedNodes: schemaValues(unlockedNodes),
+        legendaries: schemaValues(legendaries),
+        symbols: schemaValues(symbols)
       }
     },
     changePlayer: (

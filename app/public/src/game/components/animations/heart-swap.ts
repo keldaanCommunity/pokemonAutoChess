@@ -5,7 +5,7 @@ import type {
 } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { isBoardCell } from "./helpers"
+import { addProceduralEffect, isBoardCell } from "./helpers"
 
 const OUTBOUND_DURATION = 360
 const IMPACT_DURATION = 160
@@ -222,19 +222,11 @@ export const heartSwapAnimation: AbilityAnimation = ({
     ]
   }
 
-  const graphics = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  scene.abilitiesVfxGroup?.add(graphics)
-
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: DURATION,
+  const [graphics] = addProceduralEffect(scene, {
+    depths: [DEPTH.HIT_FX_ABOVE_POKEMON],
     duration: DURATION,
-    delay: Math.max(0, delay ?? 0),
-    onUpdate: (counter) => {
-      if (!graphics.active) return
-      const time = counter.getValue() ?? 0
-      graphics.clear()
-
+    delay,
+    onUpdate: (time) => {
       let orbX: number
       let orbY: number
       let travelProgress: number
@@ -283,9 +275,6 @@ export const heartSwapAnimation: AbilityAnimation = ({
         )
       }
       drawOrb(graphics, orbX, orbY, time, orbAlpha)
-    },
-    onComplete: () => graphics.destroy()
+    }
   })
-
-  graphics.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
 }

@@ -26,6 +26,12 @@
   text-align: center;
 }
 
+#game-stage-info .dev-skip-phase {
+  padding: 0.1em 0.5em;
+  font-size: 0.8em;
+  white-space: nowrap;
+}
+
 #detail-stage p {
   margin: 0 0.25em;
 }

@@ -1,9 +1,9 @@
-import Phaser, { type GameObjects } from "phaser"
+import type { GameObjects } from "phaser"
 import { CELL_HEIGHT, CELL_WIDTH } from "../../../../../config"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { isBoardCell } from "./helpers"
+import { addProceduralEffect, clamp01, isBoardCell } from "./helpers"
 
 const DURATION = 680
 const SHELL_HOLD = 240
@@ -13,7 +13,6 @@ const SHELL_MIDTONE = 0xa77fcf
 const SHELL_HIGHLIGHT = 0xcfa7f7
 const SHELL_OUTLINE = 0x000000
 const HALO_GOLD = 0xe7c56e
-const CLAMP = Phaser.Math.Clamp
 
 function drawShellSurface(graphics: GameObjects.Graphics) {
   const width = CELL_WIDTH * 0.94
@@ -54,9 +53,9 @@ function drawShellSeam(graphics: GameObjects.Graphics) {
 
 function drawBurst(graphics: GameObjects.Graphics, elapsed: number) {
   graphics.clear()
-  const progress = CLAMP(elapsed / BURST_DURATION, 0, 1)
+  const progress = clamp01(elapsed / BURST_DURATION)
   const fade = (1 - progress) ** 1.3
-  const flash = CLAMP(1 - elapsed / 135, 0, 1)
+  const flash = clamp01(1 - elapsed / 135)
   const radiusX = CELL_WIDTH * (0.28 + progress * 1.12)
   const radiusY = CELL_HEIGHT * (0.28 + progress * 1.12)
 
@@ -155,26 +154,13 @@ export const shellSmashAnimation: AbilityAnimation = ({
   if (!isBoardCell(positionX, positionY)) return
 
   const [x, y] = transformEntityCoordinates(positionX, positionY, flip)
-  const shell = scene.add
-    .graphics({ x, y })
-    .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  const seam = scene.add.graphics({ x, y }).setDepth(DEPTH.BOOST_FRONT)
-  const burst = scene.add.graphics({ x, y }).setDepth(DEPTH.BOOST_FRONT)
-  drawShellSurface(shell)
-  drawShellSeam(seam)
-  scene.abilitiesVfxGroup?.add(shell)
-  scene.abilitiesVfxGroup?.add(seam)
-  scene.abilitiesVfxGroup?.add(burst)
-
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: DURATION,
+  // The shell and its seam are drawn once and only transformed afterwards.
+  const [shell, seam, burst] = addProceduralEffect(scene, {
+    depths: [DEPTH.HIT_FX_ABOVE_POKEMON, DEPTH.BOOST_FRONT, DEPTH.BOOST_FRONT],
     duration: DURATION,
-    delay: Math.max(0, delay ?? 0),
-    onUpdate: (counter) => {
-      if (!shell.active || !seam.active || !burst.active) return
-
-      const time = counter.getValue() ?? 0
+    delay,
+    clear: false,
+    onUpdate: (time) => {
       if (time < SHELL_HOLD) {
         const pulse = 0.9 + Math.sin((time / SHELL_HOLD) * Math.PI) * 0.1
         shell.setAlpha(pulse)
@@ -183,21 +169,15 @@ export const shellSmashAnimation: AbilityAnimation = ({
       }
 
       const explosionTime = time - SHELL_HOLD
-      const shellFade = CLAMP(1 - explosionTime / 100, 0, 1)
+      const shellFade = clamp01(1 - explosionTime / 100)
       shell.setAlpha(shellFade)
       seam.setAlpha(shellFade)
       shell.setScale(1 + (1 - shellFade) * 0.14)
       seam.setScale(1 + (1 - shellFade) * 0.14)
       drawBurst(burst, explosionTime)
-    },
-    onComplete: () => {
-      if (shell.active) shell.destroy()
-      if (seam.active) seam.destroy()
-      if (burst.active) burst.destroy()
     }
   })
-
-  shell.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  seam.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  burst.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
+  for (const layer of [shell, seam, burst]) layer.setPosition(x, y)
+  drawShellSurface(shell)
+  drawShellSeam(seam)
 }

@@ -2,14 +2,13 @@ import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { drawEllipseArc, isBoardCell } from "./helpers"
+import { clamp01, drawEllipseArc, isBoardCell } from "./helpers"
 
 const PUNCHES = [0, 1, 2, 3, 4, 5] as const
 const PUNCH_STAGGER = 85
 const PUNCH_TRAVEL = 155
 const IMPACT_DURATION = 150
 const DURATION = 820
-const CLAMP = Phaser.Math.Clamp
 
 function drawImpact(
   graphics: GameObjects.Graphics,
@@ -21,7 +20,7 @@ function drawImpact(
   if (elapsed < 0 || elapsed >= IMPACT_DURATION) return
 
   const progress = elapsed / IMPACT_DURATION
-  const alpha = CLAMP(elapsed / 24, 0, 1) * (1 - progress) ** 1.4
+  const alpha = clamp01(elapsed / 24) * (1 - progress) ** 1.4
   const rotation = (index % 2 === 0 ? 1 : -1) * (index * 0.17)
   const inner = 3 + progress * 5
 
@@ -45,7 +44,7 @@ function drawImpact(
     )
   }
 
-  const flash = CLAMP((76 - elapsed) / 50, 0, 1) * alpha
+  const flash = clamp01((76 - elapsed) / 50) * alpha
   graphics.fillStyle(0xffffb3, flash)
   graphics.fillCircle(x, y, 8 + progress * 5)
   graphics.lineStyle(2, 0xffffe0, flash)
@@ -58,8 +57,8 @@ function drawHalo(
   time: number,
   duration: number
 ) {
-  const fadeIn = CLAMP(time / 90, 0, 1)
-  const fadeOut = CLAMP((duration - time) / 190, 0, 1)
+  const fadeIn = clamp01(time / 90)
+  const fadeOut = clamp01((duration - time) / 190)
   const energy = fadeIn * fadeOut
   const pulse = 1 + Math.sin(time * 0.016) * 0.035
 
@@ -145,7 +144,7 @@ export const dynamicPunchAnimation: AbilityAnimation = ({
       const directionY = dy / distance
       const normalX = -directionY
       const normalY = directionX
-      const scale = 2.4 * CLAMP(1 + Math.max(0, ap) / 800, 1, 1.3)
+      const scale = 2.4 * Phaser.Math.Clamp(1 + Math.max(0, ap) / 800, 1, 1.3)
       const lanes = [-12, 8, -5, 13, -9, 4]
       const aimOffsets = [8, -10, 3, 12, -6, -2]
 

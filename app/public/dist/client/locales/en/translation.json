@@ -2470,7 +2470,7 @@
 		"OCEANIC_OPERETTA": "For the next 5 seconds, each second a wave of water and music hits in a 3-tile radius. All enemies hit are pushed back and receive [10,20,40,60,100,SP] SPECIAL. All allies in the area are cured of BURN and other SOUND allies receive [10,SP] PP.",
 		"BABY_BOOM": "3 explosive eggs are thrown to random enemies and 2 other eggs appear on the bench. Each egg has [10,10,10,100,LK]% chance to be golden. The eggs deal [100,SP] SPECIAL damage to the target and adjacent enemies. Golden eggs deal double damage and grant 1 GOLD per KO.",
 		"STOKED_SPARKSURFER": "Unleash a tidal wave with power proportional to the caster's STAR level. An Alolan Raichu surfs on the wave through the 2 most crowded rows of the board, dealing [30,60,100,150,250,SP] SPECIAL and PARALYSIS for 4 seconds to enemies.",
-		"KAIJU_ATTACK": "Gain [100,100,100,120,150,SP]% additional base max HP and lets out a terrifying howl that causes all ennemies FLINCH for 4 seconds. Then target the enemy with the highest max HP and hurls a huge rock that deals [100,200,300,400,800,SP] SPECIAL to it and ADJACENT enemies.",
+		"KAIJU_ATTACK": "Gain [100,100,100,120,150,SP]% additional base max HP and lets out a terrifying howl that causes all ennemies FLINCH for 4 seconds. Then target the enemy with the highest max HP and hurls a huge rock that deals [100,200,300,400,800,SP] SPECIAL to it and half that damage to ADJACENT enemies.",
 		"BREAKNECK_BLITZ": "Builds up momentum for 1 second then crashes into the middle of the enemy team, dealing [60,120,200,300,500,SP] + [100,SP]% of current SHIELD as SPECIAL within a 3-tile radius with 30% of DAMAGE_REDUCTION_OVER_DISTANCE. The SHIELD explodes and is consumed upon impact.",
 		"HYDRO_VORTEX": "A vortex of water forms at the center of the enemy team for 3 seconds, pulling all enemies within a 2-tile radius to its center and dealing [15,30,60,100,200,SP] SPECIAL every 500ms with 30% DAMAGE_REDUCTION_OVER_DISTANCE.",
 		"INFERNO_OVERDRIVE": "Breathes a stream of intense fire toward the target, causing an explosion that deals [50,100,150,200,300,SP] SPECIAL to all enemies in a 2-tile radius and inflicts BURN for 5 seconds. Damage becomes TRUE if the enemy hit is already BURN.",
@@ -5815,7 +5815,7 @@
 			"REGIROCK": "Heal 15 player HP (half in Double Up)",
 			"MUNCHLAX": "Get 5 random dishes that you can use at any time",
 			"SABLEYE": "Pick 1 of 3 synergy gems",
-			"CELEBI": "Go back in time to restore the HP the player had at the start of the previous stage. (half in Double Up)",
+			"CELEBI": "Go back in time to recover the HP lost during your last defeat. (half in Double Up)",
 			"MAKUHITA": "Get a SILVER_DOJO_TICKET. Pokémon now spend one less stage at the dojo before coming back.",
 			"CROAGUNK": "Get 2 EXCHANGE_TICKET",
 			"AMPHAROS": "At the start of fights, your Pokémon gain 10 SHIELD per encounter activated in the atlas, including this one.",
@@ -5886,11 +5886,11 @@
 		},
 		"buff": {
 			"looplet": "Additional effect for the LOOPLET:\n",
-			"pink": "$t(atlas.buff.looplet)Get 20 LUCK. Prevents the holder from receiving critical attacks.",
-			"red": "$t(atlas.buff.looplet)Get 20% base ATK. Attacks inflict BURN for 3 seconds ON_HIT.",
-			"yellow": "$t(atlas.buff.looplet)Get 20 SPEED. +1 GOLD each time holder knocks out an opponent.",
-			"green": "$t(atlas.buff.looplet)Gain 20% base max HP. Holder heals for 20% of all damage inflicted.",
-			"blue": "$t(atlas.buff.looplet)Gain 20 PP. Holder restores 5 additional PP ON_ATTACK."
+			"pink": "$t(atlas.buff.looplet)Get 30 LUCK. Prevents the holder from receiving critical attacks.",
+			"red": "$t(atlas.buff.looplet)Get 30% base ATK. Attacks inflict BURN for 3 seconds ON_HIT.",
+			"yellow": "$t(atlas.buff.looplet)Get 30 SPEED. +1 GOLD each time holder knocks out an opponent.",
+			"green": "$t(atlas.buff.looplet)Gain 30% base max HP. Holder heals for 30% of all damage inflicted.",
+			"blue": "$t(atlas.buff.looplet)Gain 30 PP. Holder restores 5 additional PP ON_ATTACK."
 		},
 		"connection_orb": "Connection Orb",
 		"connection_orb_description": "The start of your journey. You can only activate nodes connected to already activated nodes."

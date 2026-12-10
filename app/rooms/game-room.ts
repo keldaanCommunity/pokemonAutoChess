@@ -1829,7 +1829,9 @@ export default class GameRoom extends Room<{ state: GameState }> {
 
     // Remove removable items
     const isRemovedOnTrade = (item) =>
-      isIn(RemovableItems, item) || item === Item.SILK_SCARF || isIn(AtlasItems, item)
+      isIn(RemovableItems, item) ||
+      item === Item.SILK_SCARF ||
+      isIn(AtlasItems, item)
 
     const itemsRemovedA = schemaValues(pokemonA.items).filter(isRemovedOnTrade)
     playerA.items.push(...itemsRemovedA)

@@ -966,21 +966,19 @@ export default function Game() {
           $player.listen("experienceManager", (experienceManager) => {
             const $experienceManager = $(experienceManager)
             if (player.id === uid) {
-              dispatch(updateExperienceManager(experienceManager))
+              // the schema already holds the new value when a listener fires:
+              // pass it as is, the reducer copies its fields into a plain object
+              const syncExperienceManager = () =>
+                dispatch(updateExperienceManager(experienceManager))
+              syncExperienceManager()
               const fields = [
                 "experience",
                 "expNeeded",
-                "level"
+                "level",
+                "maxLevel"
               ] satisfies NonFunctionPropNames<IExperienceManager>[]
               fields.forEach((field) => {
-                $experienceManager.listen(field, (value) => {
-                  dispatch(
-                    updateExperienceManager({
-                      ...experienceManager,
-                      [field]: value
-                    } as IExperienceManager)
-                  )
-                })
+                $experienceManager.listen(field, syncExperienceManager)
               })
             }
             $experienceManager.listen("level", (value) => {
@@ -1001,7 +999,11 @@ export default function Game() {
           $player.listen("atlasManager", (atlasManager) => {
             const $atlasManager = $(atlasManager)
             if (player.id === uid) {
-              dispatch(updateAtlasManager(atlasManager))
+              // the schema already holds the new value when a listener fires:
+              // pass it as is, the reducer copies its fields into a plain object
+              const syncAtlasManager = () =>
+                dispatch(updateAtlasManager(atlasManager))
+              syncAtlasManager()
               const fields = [
                 "emera",
                 "unlockedNodes",
@@ -1009,18 +1011,15 @@ export default function Game() {
                 "symbols"
               ] satisfies NonFunctionPropNames<IAtlasManager>[]
               fields.forEach((field) => {
-                $atlasManager.listen(field, (value) => {
-                  dispatch(
-                    updateAtlasManager({
-                      ...atlasManager,
-                      [field]: value
-                    } as IAtlasManager)
-                  )
-                })
+                $atlasManager.listen(field, syncAtlasManager)
               })
               $atlasManager.unlockedNodes.onChange(() => {
                 gameContainer.gameScene?.board?.updateNpcs()
-                dispatch(updateAtlasManager(atlasManager))
+                syncAtlasManager()
+              })
+              // legendaries can also be mutated in place (resetLegendaries)
+              $atlasManager.listen("legendaries", (legendaries) => {
+                $(legendaries).onChange(syncAtlasManager)
               })
 
               $atlasManager.listen("emera", (value, previousValue) => {

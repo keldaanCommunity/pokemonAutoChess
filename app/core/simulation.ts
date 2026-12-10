@@ -1794,6 +1794,7 @@ export default class Simulation extends Schema implements ISimulation {
           !(this.room.state.gameMode === GameMode.DOUBLE_UP && !isPvE)
         ) {
           player.life -= playerDamage
+          player.roundDamages.push(playerDamage)
           if (playerDamage > 0) {
             client?.send(Transfer.PLAYER_DAMAGE, playerDamage)
           }

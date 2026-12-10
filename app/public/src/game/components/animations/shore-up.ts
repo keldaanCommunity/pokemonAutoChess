@@ -1,7 +1,11 @@
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { GROUND_EFFECT_HEIGHT_RATIO } from "./helpers"
+import {
+  addProceduralEffect,
+  clamp01,
+  GROUND_EFFECT_HEIGHT_RATIO
+} from "./helpers"
 
 export const shoreUpAnimation: AbilityAnimation = ({
   scene,
@@ -11,25 +15,16 @@ export const shoreUpAnimation: AbilityAnimation = ({
   delay
 }) => {
   const [x, y] = transformEntityCoordinates(positionX, positionY, flip)
-  const back = scene.add
-    .graphics({ x, y })
-    .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const front = scene.add.graphics({ x, y }).setDepth(DEPTH.PROJECTILE)
-  scene.abilitiesVfxGroup?.add(back)
-  scene.abilitiesVfxGroup?.add(front)
 
   const duration = 1400
-  const clamp = (value: number) => Math.max(0, Math.min(1, value))
-  scene.tweens.addCounter({
-    from: 0,
-    to: 1,
+  const clamp = (value: number) => clamp01(value)
+
+  const [back, front] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.PROJECTILE],
     duration,
-    delay: Math.max(0, delay ?? 0),
-    onUpdate: (tween) => {
-      if (!back.active || !front.active) return
-      const time = tween.progress * duration
-      back.clear()
-      front.clear()
+    delay,
+    onUpdate: (_elapsed, progress) => {
+      const time = progress * duration
 
       const groundAlpha = clamp(time / 160) * clamp((1150 - time) / 300)
       back.fillStyle(0xd8a568, groundAlpha * 0.28)
@@ -114,10 +109,8 @@ export const shoreUpAnimation: AbilityAnimation = ({
           front.fillPath()
         }
       }
-    },
-    onComplete: () => {
-      if (back.active) back.destroy()
-      if (front.active) front.destroy()
     }
   })
+  back.setPosition(x, y)
+  front.setPosition(x, y)
 }

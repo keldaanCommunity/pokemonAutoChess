@@ -10,7 +10,7 @@ import {
 } from "../../../../../config"
 import { getWeatherConfig } from "../../../../../config/game/weathers"
 import { PVEStages } from "../../../../../models/pve-stages"
-import { Emotion } from "../../../../../types"
+import { Emotion, Transfer } from "../../../../../types"
 import {
   BattleResult,
   GameMode,
@@ -21,6 +21,7 @@ import { SynergyAssociatedToWeather } from "../../../../../types/enum/Weather"
 import { getAvatarSrc, getPortraitSrc } from "../../../../../utils/avatar"
 import { min } from "../../../../../utils/number"
 import { selectSpectatedPlayer, useAppSelector } from "../../../hooks"
+import { getGameScene } from "../../game"
 import { addIconsToDescription } from "../../utils/descriptions"
 import { cc } from "../../utils/jsx"
 import { GameModeIcon } from "../icons/game-mode-icon"
@@ -108,6 +109,18 @@ export default function GameStageInfo() {
             {t("stage")} {stageLevel}
           </p>
         </div>
+
+        {process.env.MODE === "dev" && (
+          <button
+            className="bubbly orange dev-skip-phase"
+            title="[DEV] Skip the remaining time of the current phase"
+            onClick={() =>
+              getGameScene()?.room?.send(Transfer.DEV, { action: "skipStage" })
+            }
+          >
+            Skip ⏭
+          </button>
+        )}
 
         {opponentName === "" && <StagePath />}
 

@@ -296,7 +296,10 @@ export const GiftEffects: {
     giftAmountOfItem(2, NonSpecialBerries)
   ],
   [Item.PRETTY_BOX]: giftAmountOfItem(2, CraftableItemsNoScarves),
-  [Item.DELUXE_BOX]: giftAmountOfItem(1, AtlasItems.filter(i => i !== Item.AWAKENING_EMERA)),
+  [Item.DELUXE_BOX]: giftAmountOfItem(
+    1,
+    AtlasItems.filter((i) => i !== Item.AWAKENING_EMERA)
+  ),
   [Item.TOOLBOX]: giftAmountOfItem(3, Tools),
   [Item.COMMON_GIFT]: giftRandomPokemonByRarity(Rarity.COMMON),
   [Item.UNCOMMON_GIFT]: giftRandomPokemonByRarity(Rarity.UNCOMMON),

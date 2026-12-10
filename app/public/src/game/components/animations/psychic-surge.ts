@@ -6,13 +6,11 @@ import type {
 import { distanceE } from "../../../../../utils/distance"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getSurgeAllies } from "./helpers"
+import { addProceduralEffect, clamp01, getSurgeAllies } from "./helpers"
 
 const CASTER_DURATION = 900
 const ALLY_DURATION = 780
 const ORB_COLORS = [0x55e9f4, 0xffe34d, 0xf45be6]
-
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 
 function drawOrb(
   graphics: Phaser.GameObjects.Graphics,
@@ -75,32 +73,18 @@ function addPsychicParticles(
   isCaster: boolean,
   phase: number
 ) {
-  const back = scene.add
-    .graphics({ x, y })
-    .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-    .setScale(isCaster ? 1.25 : 1.1)
-  const front = scene.add
-    .graphics({ x, y })
-    .setDepth(DEPTH.PROJECTILE)
-    .setScale(isCaster ? 1.25 : 1.1)
-  scene.abilitiesVfxGroup?.add(back)
-  scene.abilitiesVfxGroup?.add(front)
-
   const orbCount = isCaster ? 8 : 5
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: 1,
+
+  const [back, front] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.PROJECTILE],
     duration,
     delay,
-    onUpdate: (counter) => {
-      if (!back.active || !front.active) return
-      const time = counter.progress * duration
-      const bloom = Phaser.Math.Easing.Sine.Out(clamp(time / 230))
-      const fade = clamp((duration - time) / 220)
-      const alpha = clamp(time / 100) * fade
+    onUpdate: (_elapsed, progress) => {
+      const time = progress * duration
+      const bloom = Phaser.Math.Easing.Sine.Out(clamp01(time / 230))
+      const fade = clamp01((duration - time) / 220)
+      const alpha = clamp01(time / 100) * fade
       const swell = 0.92 + Math.sin(time * 0.006 + phase) * 0.08
-      back.clear()
-      front.clear()
 
       for (let wisp = 0; wisp < 6; wisp++) {
         const angle =
@@ -159,15 +143,12 @@ function addPsychicParticles(
           sparkleAlpha
         )
       }
-    },
-    onComplete: () => {
-      if (back.active) back.destroy()
-      if (front.active) front.destroy()
     }
   })
-
-  back.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  front.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
+  back.setScale(isCaster ? 1.25 : 1.1)
+  back.setPosition(x, y)
+  front.setScale(isCaster ? 1.25 : 1.1)
+  front.setPosition(x, y)
 }
 
 export const psychicSurgeAnimation: AbilityAnimation = ({

@@ -238,7 +238,7 @@ export default class Player extends Schema implements IPlayer {
   regions: DungeonPMDO[] = []
   unownReminiscences: number = 0
   doubleUpEliminationRound: number = 999
-  lifeByStage: number[] = []
+  roundDamages: number[] = []
 
   constructor(
     id: string,

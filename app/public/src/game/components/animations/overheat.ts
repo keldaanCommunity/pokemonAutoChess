@@ -4,6 +4,7 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  clamp01,
   GROUND_EFFECT_HEIGHT_RATIO,
   getImpactCells,
   isBoardCell
@@ -13,7 +14,6 @@ const EXPANSION_DURATION = 650
 const DURATION = 1100
 const FLAME_COUNT = 64
 const FLAME_SCALE = 0.85
-const { Clamp } = Phaser.Math
 
 export const overheatAnimation: AbilityAnimation = ({
   scene,
@@ -58,10 +58,9 @@ export const overheatAnimation: AbilityAnimation = ({
     onUpdate: (counter) => {
       if (!graphics.active || !impact.active) return
       const time = counter.getValue() ?? 0
-      const progress = Clamp(time / EXPANSION_DURATION, 0, 1)
+      const progress = clamp01(time / EXPANSION_DURATION)
       const radius = 4 * progress
-      const alpha =
-        Clamp(time / 60, 0, 1) * Clamp((DURATION - time) / 400, 0, 1)
+      const alpha = clamp01(time / 60) * clamp01((DURATION - time) / 400)
       graphics.clear()
       impact.clear()
 
@@ -129,7 +128,7 @@ export const overheatAnimation: AbilityAnimation = ({
 
         const emberAge = time - 400 - (flame.phase / (Math.PI * 2)) * 220
         if (emberAge > 0) {
-          const emberAlpha = Clamp((400 - emberAge) / 200, 0, 1) * alpha
+          const emberAlpha = clamp01((400 - emberAge) / 200) * alpha
           graphics.fillStyle(0xffc32b, emberAlpha)
           graphics.fillCircle(
             fx + Math.sin(flame.phase * 3) * emberAge * 0.025,
@@ -143,8 +142,8 @@ export const overheatAnimation: AbilityAnimation = ({
         const age = time - target.start
         if (age < 0 || age >= 320) continue
         const p = age / 320
-        const fade = Clamp((1 - p) / 0.65, 0, 1)
-        const growth = 0.65 + 0.35 * Clamp(age / 70, 0, 1)
+        const fade = clamp01((1 - p) / 0.65)
+        const growth = 0.65 + 0.35 * clamp01(age / 70)
         for (const [offset, height, width, lean] of [
           [-13, 27, 11, -5],
           [12, 30, 11, 5],
@@ -175,7 +174,7 @@ export const overheatAnimation: AbilityAnimation = ({
           drawFlame(0.75, 0xff9211, 0.9)
           drawFlame(0.45, 0xffdc46, 0.95)
         }
-        const flash = Clamp(1 - age / 110, 0, 1)
+        const flash = clamp01(1 - age / 110)
         impact.fillStyle(0xfff3a5, flash * 0.85)
         impact.fillCircle(target.x, target.y, 8 * growth)
         for (let i = 0; i < 4; i++) {

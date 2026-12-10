@@ -55,6 +55,7 @@ import { max, min } from "../../utils/number"
 import { chance, pickNRandomIn, pickRandomIn } from "../../utils/random"
 import { schemaValues } from "../../utils/schemas"
 import { type Board, effectInLine } from "../board"
+import { canDodge } from "../dodge-logic"
 import { EvolutionManager } from "../evolution-logic/evolution-manager"
 import { FlowerMonByPot, getFlowerPotsUnlocked } from "../flower-pots"
 import type { PokemonEntity } from "../pokemon-entity"
@@ -389,15 +390,8 @@ export class FlyingProtectionEffect extends BeforeTakingDamageEffect {
       ) {
         this.flyingProtection--
         pokemon.flyAway(board)
-        const isAttack =
-          attackType === AttackType.PHYSICAL || attackType === AttackType.TRUE
-        const cannotMiss =
-          isAttack &&
-          (attacker?.items.has(Item.XRAY_VISION) ||
-            attacker?.effects.has(EffectEnum.LOCK_ON) ||
-            pokemon.effects.has(EffectEnum.VICTINI_PASSIVE))
-        if (cannotMiss) {
-          return {} // triggers the fly away but doesn't dodge the damage because of X-ray vision
+        if (!canDodge(pokemon, attacker)) {
+          return {} // triggers the fly away but doesn't dodge the damage
         }
         pokemon.count.dodgeCount++
         return {

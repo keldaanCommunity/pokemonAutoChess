@@ -5882,11 +5882,11 @@
 		},
 		"buff": {
 			"looplet": "LOOPLET에 다음과 같은 효과를 추가한다.",
-			"pink": "$t(atlas.buff.looplet)LUCK이 20 증가한다.",
-			"red": "$t(atlas.buff.looplet)기본 ATK이 20% 증가한다.",
-			"yellow": "$t(atlas.buff.looplet)SPEED가 20 증가한다. 상대를 쓰러트릴 때마다 1 GOLD를 얻는다.",
-			"green": "$t(atlas.buff.looplet)기본 최대 HP가 20% 증가한다. 입은 피해량의 20%를 회복한다.",
-			"blue": "$t(atlas.buff.looplet)20 PP를 얻는다. ON_ATTACK일 때마다 PP가 5 증가한다."
+			"pink": "$t(atlas.buff.looplet)LUCK이 30 증가한다.",
+			"red": "$t(atlas.buff.looplet)기본 ATK이 30% 증가한다.",
+			"yellow": "$t(atlas.buff.looplet)SPEED가 30 증가한다. 상대를 쓰러트릴 때마다 1 GOLD를 얻는다.",
+			"green": "$t(atlas.buff.looplet)기본 최대 HP가 30% 증가한다. 입은 피해량의 30%를 회복한다.",
+			"blue": "$t(atlas.buff.looplet)30 PP를 얻는다. ON_ATTACK일 때마다 PP가 5 증가한다."
 		},
 		"keystone_description": {
 			"gigantamax": "거다이맥스를 할 수 있는 포켓몬이 DYNAMAX_BAND를 지닌다면 HP가 400% 증가한다.",

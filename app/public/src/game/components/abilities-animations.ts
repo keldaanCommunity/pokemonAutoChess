@@ -83,12 +83,14 @@ import {
   futureSightCastAnimation,
   futureSightHitAnimation,
   futureSightSplashAnimation,
+  gearGrindAnimation,
   geomancyAnimation,
   glaciateAnimation,
   glaciateHitAnimation,
   grassySurgeAnimation,
   headSmashAnimation,
   heartSwapAnimation,
+  hexAnimation,
   hiddenPowerAnimation,
   highJumpKickAnimation,
   hornDrillAnimation,
@@ -97,6 +99,8 @@ import {
   hyperBeamAnimation,
   hyperBeamChargeAnimation,
   ironHeadAnimation,
+  judgementAnimation,
+  leechLifeAnimation,
   lunarBlessingAnimation,
   lusterPurgeAnimation,
   lusterPurgeHitAnimation,
@@ -106,6 +110,7 @@ import {
   mistBallHitAnimation,
   mistySurgeAnimation,
   moongeistBeamAnimation,
+  mudBubbleAnimation,
   nightDazeAnimation,
   nightmareAnimation,
   oblivionWingAnimation,
@@ -115,6 +120,7 @@ import {
   powderAnimation,
   powerWhipAnimation,
   precipiceBladesAnimation,
+  prismaticLaserAnimation,
   psychicSurgeAnimation,
   psystrikeAnimation,
   pummelingPaybackAnimation,
@@ -125,6 +131,7 @@ import {
   shellSmashAnimation,
   shoreUpAnimation,
   snipeShotAnimation,
+  soakAnimation,
   soulTrapAnimation,
   spiritBreakAnimation,
   starShieldAnimation,
@@ -223,7 +230,7 @@ export const AbilitiesAnimations: {
     ability: Ability.YAWN
   }),
   [Ability.MEDITATE]: onCasterScale2,
-  [Ability.MUD_BUBBLE]: onCasterScale2,
+  [Ability.MUD_BUBBLE]: mudBubbleAnimation,
   [Ability.SOFT_BOILED]: onCasterScale2,
   [Ability.FAKE_TEARS]: onCasterScale2,
   [Ability.TEA_TIME]: onCasterScale2,
@@ -329,7 +336,7 @@ export const AbilitiesAnimations: {
   ["LANDS_WRATH/hit"]: onCasterScale2,
   [Ability.BUG_BUZZ]: bugBuzzAnimation,
   [Ability.VENOSHOCK]: onTarget({ scale: 2, origin: [0.5, 1] }),
-  [Ability.LEECH_LIFE]: onTargetScale2,
+  [Ability.LEECH_LIFE]: leechLifeAnimation,
   [Ability.THIEF]: onTargetScale2,
   [Ability.STUN_SPORE]: onTargetScale2,
   [Ability.CRABHAMMER]: crabHammerAnimation,
@@ -382,7 +389,7 @@ export const AbilitiesAnimations: {
   [Ability.LEAF_BLADE]: onTargetScale2,
   [Ability.SLASHING_CLAW]: onTargetScale2,
   [Ability.DIRE_CLAW]: onTarget({ ability: Ability.SLASHING_CLAW, scale: 3 }),
-  [Ability.HEX]: onTargetScale2,
+  [Ability.HEX]: hexAnimation,
   [Ability.PLASMA_FIST]: onTargetScale2,
   [Ability.LEECH_SEED]: onTargetScale2,
   ["LEECH_SEED_PROJECTILE"]: parabolicProjectile({
@@ -404,7 +411,7 @@ export const AbilitiesAnimations: {
   [Ability.BLAZE_KICK]: onTarget({ positionOffset: [0, -35] }),
   [Ability.BITE]: onTargetScale2,
   [Ability.DRAGON_TAIL]: onTargetScale2,
-  [Ability.SOAK]: onTargetScale2,
+  [Ability.SOAK]: soakAnimation,
   [Ability.IRON_TAIL]: onTargetScale2,
   [Ability.ICICLE_CRASH]: onTargetScale2,
   [Ability.DRAIN_PUNCH]: drainPunchAnimation,
@@ -789,7 +796,7 @@ export const AbilitiesAnimations: {
       duration: 400
     }
   }),
-  [Ability.JUDGEMENT]: onTarget({ origin: [0.5, 1] }),
+  [Ability.JUDGEMENT]: judgementAnimation,
   [Ability.DIVE]: onCaster({ scale: 3, depth: DEPTH.ABILITY_BELOW_POKEMON }),
   [Ability.SMOKE_SCREEN]: onTargetScale3,
   [Ability.BARB_BARRAGE]: onTargetScale2,
@@ -1452,12 +1459,7 @@ export const AbilitiesAnimations: {
     tweenProps: { scale: 2 },
     hitAnim: onTarget({ ability: "FLAME_HIT", scale: 2 })
   }),
-  [Ability.PRISMATIC_LASER]: (args) =>
-    projectile({
-      startCoords: [args.targetX, args.flip ? BOARD_HEIGHT : 0, args.flip],
-      endCoords: [args.targetX, args.flip ? 0 : BOARD_HEIGHT, args.flip],
-      scale: 5
-    })(args),
+  [Ability.PRISMATIC_LASER]: prismaticLaserAnimation,
   ["GULP_MISSILE/pikachu"]: (args) =>
     projectile({
       duration:
@@ -2570,29 +2572,7 @@ export const AbilitiesAnimations: {
       depth: DEPTH.ABILITY_BELOW_POKEMON
     })
   }),
-  [Ability.GEAR_GRIND]: [
-    projectile({
-      duration: 500,
-      scale: 1,
-      hitAnim: onTarget({
-        ability: "STEEL/hit",
-        textureKey: "attacks",
-        oriented: true,
-        rotation: (-3 * Math.PI) / 4
-      })
-    }),
-    projectile({
-      duration: 500,
-      delay: 250,
-      scale: 1,
-      hitAnim: onTarget({
-        ability: "STEEL/hit",
-        textureKey: "attacks",
-        oriented: true,
-        rotation: (-3 * Math.PI) / 4
-      })
-    })
-  ],
+  [Ability.GEAR_GRIND]: gearGrindAnimation,
 
   ALL_OUT_PUMMELING_PUNCH: [
     projectile({

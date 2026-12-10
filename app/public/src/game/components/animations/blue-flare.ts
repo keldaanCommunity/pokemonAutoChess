@@ -11,7 +11,9 @@ import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   addCasterHalo,
+  clamp01,
   drawSmokeCloud,
+  findPokemonAt,
   getBoardBounds,
   getImpactCells,
   isBoardCell
@@ -21,7 +23,6 @@ const IMPACT_DELAY = AbilityConfigs[Ability.BLUE_FLARE].impactDelay
 const STREAM_DURATION = 470
 const BURST_DURATION = 620
 const EXPLOSION_DURATION = 240
-const { Clamp } = Phaser.Math
 const FLAMES_PER_ORBIT = 8
 const VORTEX_RADIUS_SCALE = 0.82
 const VORTEX_TURNS = 0.6
@@ -86,11 +87,11 @@ function drawBlueFlame(
 function drawBlueFlareExplosion(graphics: GameObjects.Graphics, time: number) {
   if (time > EXPLOSION_DURATION) return
 
-  const progress = Clamp(time / 95, 0, 1)
+  const progress = clamp01(time / 95)
   const expansion = 0.45 + 0.55 * Phaser.Math.Easing.Quadratic.Out(progress)
-  const fadeIn = Clamp(time / 12, 0, 1)
-  const smokeFade = fadeIn * Clamp((EXPLOSION_DURATION - time) / 130, 0, 1)
-  const burstFade = fadeIn * Clamp((190 - time) / 90, 0, 1)
+  const fadeIn = clamp01(time / 12)
+  const smokeFade = fadeIn * clamp01((EXPLOSION_DURATION - time) / 130)
+  const burstFade = fadeIn * clamp01((190 - time) / 90)
 
   drawSmokeCloud(
     graphics,
@@ -194,10 +195,10 @@ export const blueFlareAnimation: AbilityAnimation = (args) => {
     ? OrientationFlip[args.orientation]
     : args.orientation
   const muzzleOffset = MUZZLE_OFFSETS[visualOrientation]
-  const casterSprite = args.pokemonsOnBoard.find(
-    (pokemon) =>
-      pokemon.positionX === args.positionX &&
-      pokemon.positionY === args.positionY
+  const casterSprite = findPokemonAt(
+    args.pokemonsOnBoard,
+    args.positionX,
+    args.positionY
   )
   const casterImage = casterSprite?.sprite
   const muzzlePoint =
@@ -223,9 +224,9 @@ export const blueFlareAnimation: AbilityAnimation = (args) => {
     (g, time) => {
       const reach =
         distance *
-        Phaser.Math.Easing.Quadratic.Out(Clamp(time / IMPACT_DELAY, 0, 1))
-      const fade = Clamp((STREAM_DURATION - time) / 180, 0, 1)
-      const rise = Clamp(time / 35, 0, 1)
+        Phaser.Math.Easing.Quadratic.Out(clamp01(time / IMPACT_DELAY))
+      const fade = clamp01((STREAM_DURATION - time) / 180)
+      const rise = clamp01(time / 35)
       const alpha = rise * fade
 
       const ringStrokes: { points: Phaser.Math.Vector2[]; reveal: number }[] =
@@ -235,7 +236,7 @@ export const blueFlareAnimation: AbilityAnimation = (args) => {
         { position: 0.75, radius: 27 }
       ]) {
         const along = distance * ring.position
-        const reveal = Clamp((reach - along) / 45, 0, 1)
+        const reveal = clamp01((reach - along) / 45)
         if (reveal <= 0) continue
         const centerX = Math.cos(angle) * along
         const centerY = Math.sin(angle) * along
@@ -284,7 +285,7 @@ export const blueFlareAnimation: AbilityAnimation = (args) => {
               Math.sin(flow * 0.21 - side * 2 + layer.width * 4) * 2 +
               Math.max(0, Math.sin(flow * 0.13 + side * 3)) * 5
             const edge =
-              (12 + fraction * 8 + ripple) * Clamp((reach - along) / 18, 0, 1)
+              (12 + fraction * 8 + ripple) * clamp01((reach - along) / 18)
             const center = Math.sin(flow * 0.045) * 2
             points.push(point(along, center + side * edge * layer.width))
           }
@@ -368,10 +369,9 @@ export const blueFlareHitAnimation: AbilityAnimation = (args) => {
     DEPTH.HIT_FX_ABOVE_POKEMON,
     BURST_DURATION,
     (g, time) => {
-      const progress = Clamp(time / 180, 0, 1)
+      const progress = clamp01(time / 180)
       const expansion = 0.35 + 0.65 * Phaser.Math.Easing.Quadratic.Out(progress)
-      const alpha =
-        Clamp(time / 40, 0, 1) * Clamp((BURST_DURATION - time) / 180, 0, 1)
+      const alpha = clamp01(time / 40) * clamp01((BURST_DURATION - time) / 180)
 
       for (const [orbitIndex, orbit] of orbits.entries()) {
         for (let i = 0; i < FLAMES_PER_ORBIT; i++) {
@@ -409,9 +409,8 @@ export const blueFlareHitAnimation: AbilityAnimation = (args) => {
 
       drawBlueFlareExplosion(g, time)
 
-      const impactAlpha =
-        Clamp(time / 12, 0, 1) * Clamp((125 - time) / 55, 0, 1)
-      const impactProgress = Clamp(time / 50, 0, 1)
+      const impactAlpha = clamp01(time / 12) * clamp01((125 - time) / 55)
+      const impactProgress = clamp01(time / 50)
       for (const [impactIndex, point] of impactPoints.entries()) {
         const px = point.x
         const py = point.y - 18
@@ -432,9 +431,8 @@ export const blueFlareHitAnimation: AbilityAnimation = (args) => {
           if (sparkAge < 0 || sparkAge > SPARK_DURATION) continue
 
           const sparkAlpha =
-            Clamp(sparkAge / 12, 0, 1) *
-            Clamp((SPARK_DURATION - sparkAge) / 65, 0, 1)
-          const sparkProgress = Clamp(sparkAge / SPARK_DURATION, 0, 1)
+            clamp01(sparkAge / 12) * clamp01((SPARK_DURATION - sparkAge) / 65)
+          const sparkProgress = clamp01(sparkAge / SPARK_DURATION)
           const sparkTravel = Phaser.Math.Easing.Quadratic.Out(sparkProgress)
           const directionIndex =
             (spark * 3 + impactIndex * 2) % SPARK_DIRECTIONS.length
@@ -460,9 +458,9 @@ export const blueFlareHitAnimation: AbilityAnimation = (args) => {
           drawBlueFlame(g, sparkX, sparkY, size, angle + Math.PI / 2, alpha)
         }
       }
-      const smokeAlpha = Clamp((SMOKE_DURATION - time) / 150, 0, 1)
+      const smokeAlpha = clamp01((SMOKE_DURATION - time) / 150)
       const smokeRise = time * 0.035
-      const smokeExpansion = 0.8 + 0.2 * Clamp(time / 120, 0, 1)
+      const smokeExpansion = 0.8 + 0.2 * clamp01(time / 120)
       g.fillStyle(0x173b6b, smokeAlpha * 0.4)
       g.fillEllipse(
         -38,

@@ -354,7 +354,10 @@ export const WaterSpringEffect = new OnAbilityCastEffect((pokemon, board) => {
   board.forEach((x, y, pkm) => {
     if (pkm?.passive === Passive.WATER_SPRING && pkm.team !== pokemon.team) {
       pkm.addPP(5, pkm, 0, false)
-      pkm.broadcastAbility({ skill: Ability.MUD_BUBBLE })
+      pkm.broadcastAbility({
+        skill: Ability.MUD_BUBBLE,
+        data: { waterSpring: true }
+      })
     }
   })
 }, Passive.WATER_SPRING)
@@ -990,6 +993,10 @@ const conversionEffect = new OnSimulationStartEffect(
         )
         entity.addSpeed(dragonLevel * speedPerStar, entity, 0, false)
       }
+    }
+
+    if (synergyCopied === Synergy.LIGHT) {
+      entity.effects.add(EffectEnum.CONVERSION_LIGHT)
     }
 
     // when converting to gourmet, get a Chef hat. Useless but funny
@@ -1733,6 +1740,7 @@ export const PassiveEffects: Partial<
           entity.player &&
           !entity.isGhostOpponent &&
           entity.refToBoardPokemon.name === Pkm.FINIZEN &&
+          entity.player.board.has(entity.refToBoardPokemon.id) &&
           shouldEvolveBoardPokemon
         ) {
           entity.player.pokemonsPlayed.add(Pkm.PALAFIN_HERO)

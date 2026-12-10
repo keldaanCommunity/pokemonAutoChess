@@ -27,6 +27,7 @@ export default function DebugSceneContainer({
   map,
   weather,
   fitBoard,
+  onOrientationChange,
   height = 100,
   width = 100
 }: {
@@ -40,6 +41,7 @@ export default function DebugSceneContainer({
   map: DungeonPMDO | "plain"
   weather: Weather
   fitBoard: boolean
+  onOrientationChange?: (orientation: Orientation) => void
   height?: number
   width?: number
 }) {
@@ -186,6 +188,10 @@ export default function DebugSceneContainer({
   useEffect(() => {
     if (loadedScene) loadedScene.loopPreview = loop
   }, [loadedScene, loop])
+
+  useEffect(() => {
+    if (loadedScene) loadedScene.onCasterOrientationChange = onOrientationChange
+  }, [loadedScene, onOrientationChange])
 
   useEffect(() => {
     if (!ready || !loadedScene || !isTimelinePreview) return
