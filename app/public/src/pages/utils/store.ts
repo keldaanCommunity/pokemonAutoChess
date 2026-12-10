@@ -98,6 +98,7 @@ export enum LocalStoreKeys {
   RECONNECTION_LOBBY = "reconnection_lobby",
   RECONNECTION_PREPARATION = "reconnection_preparation",
   RECONNECTION_GAME = "reconnection_game",
+  SCENARIO = "dev_scenario",
   RECONNECTION_AFTER_GAME = "reconnection_after-game",
   TEAM_PLANNER = "team_planner",
   TIER_LIST = "tier_list",

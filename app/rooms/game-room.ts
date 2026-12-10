@@ -78,6 +78,7 @@ import {
 } from "../types"
 import { EvolutionType } from "../types/EvolutionRules"
 import { CloseCodes } from "../types/enum/CloseCodes"
+import type { DungeonPMDO } from "../types/enum/Dungeon"
 import type { EloRank } from "../types/enum/EloRank"
 import { GameMode, PokemonActionState, Rarity } from "../types/enum/Game"
 import {
@@ -137,6 +138,7 @@ import {
   OnSellPokemonCommand,
   OnShopRerollCommand,
   OnSpectateCommand,
+  OnStartScenarioCommand,
   OnSwitchBenchAndBoardCommand,
   OnUpdateCommand,
   OnUpdatePhaseCommand,
@@ -144,12 +146,17 @@ import {
 } from "./commands/game-commands"
 import GameState from "./states/game-state"
 
+type Scenario = Record<"blue" | "red", IDetailledPokemon[]> & {
+  maps: Record<"blue" | "red", DungeonPMDO>
+}
+
 export default class GameRoom extends Room<{ state: GameState }> {
   dispatcher: Dispatcher<this>
   additionalUncommonPool: Array<Pkm>
   additionalRarePool: Array<Pkm>
   additionalEpicPool: Array<Pkm>
   miniGame: MiniGame
+  scenario?: Scenario // dev mode only
   views = new Map<string, StateView>() // views bound to the state, by sessionId
   private pendingGivingInProgress = new Set<string>()
   private readonly onRoomDeleted = (roomId: string) => {
@@ -189,7 +196,8 @@ export default class GameRoom extends Room<{ state: GameState }> {
     minRank,
     maxRank,
     tournamentId,
-    bracketId
+    bracketId,
+    scenario
   }: {
     users: Record<string, IGameUser>
     preparationId: string
@@ -202,8 +210,11 @@ export default class GameRoom extends Room<{ state: GameState }> {
     maxRank: EloRank | null
     tournamentId: string | null
     bracketId: string | null
+    scenario?: Scenario
   }) {
     logger.info("Create Game ", this.roomId)
+    // clients choose these options, so never honor a scenario outside dev mode
+    if (process.env.MODE === "dev") this.scenario = scenario
 
     this.presence.subscribe("room-deleted", this.onRoomDeleted)
 
@@ -341,7 +352,8 @@ export default class GameRoom extends Room<{ state: GameState }> {
             this.state
           )
           this.state.players.set(user.uid, player)
-          this.state.botManager.addBot(player, this)
+          // a scenario opponent keeps the board it was given
+          if (!this.scenario) this.state.botManager.addBot(player, this)
           player.doubleUpPartnerId = user.doubleUpPartnerId ?? ""
           player.doubleUpTeamId = user.doubleUpTeamId ?? ""
         } else {
@@ -394,6 +406,16 @@ export default class GameRoom extends Room<{ state: GameState }> {
         }
       })
     )
+
+    // set before clients load, so that they preload the right maps
+    if (this.scenario) {
+      const { maps } = this.scenario
+      this.state.players.forEach((player) => {
+        player.map = player.isBot ? maps.red : maps.blue
+        player.regions.push(player.map)
+        player.updateRegionalPool(this.state, true)
+      })
+    }
 
     this.clock.setTimeout(() => {
       if (this.state.gameLoaded) return // already started
@@ -762,6 +784,10 @@ export default class GameRoom extends Room<{ state: GameState }> {
         }
       }
     })
+    if (this.scenario) {
+      this.dispatcher.dispatch(new OnStartScenarioCommand())
+      return
+    }
     this.state.botManager.updateBots(this)
     this.dispatcher.dispatch(new OnUpdatePhaseCommand())
   }

@@ -1,0 +1,26 @@
+#scenario-builder {
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+  height: 100vh;
+  overflow: auto;
+  padding: 1em;
+  color: var(--color-fg-primary);
+}
+
+#scenario-builder header,
+#scenario-builder .regions,
+#scenario-builder .regions > div {
+  display: flex;
+  gap: 1em;
+  align-items: center;
+}
+
+#scenario-builder #team-editor table {
+  background: var(--region-image) center / cover;
+  image-rendering: pixelated;
+}
+
+#scenario-builder #team-editor td {
+  background-color: transparent;
+}
