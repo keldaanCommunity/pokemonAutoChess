@@ -70,6 +70,7 @@ export {
 } from "./mist-ball"
 export { mistySurgeAnimation } from "./misty-surge"
 export { moongeistBeamAnimation } from "./moongeist-beam"
+export { mudBubbleAnimation } from "./mud-bubble"
 export { nightDazeAnimation } from "./night-daze"
 export { nightmareAnimation } from "./nightmare"
 export { oblivionWingAnimation } from "./oblivion-wing"

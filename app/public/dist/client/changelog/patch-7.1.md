@@ -6,6 +6,7 @@
 - New visual animation for Soak (Poliwag line, Tatsugiri)
 - New visual animation for Leech Life (Zubat line)
 - New visual animation for Fusion Bolt (Zekrom)
+- New visual animation for Mud Bubble (Mudkip line)
 
 
 # Changes to Synergies
