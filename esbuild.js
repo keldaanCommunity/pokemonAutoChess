@@ -54,7 +54,8 @@ context({
       process.env.FIREBASE_AUTH_EMULATOR_URL || ""
     ),
     "process.env.DISCORD_SERVER": `"${process.env.DISCORD_SERVER}"`,
-    "process.env.MIN_HUMAN_PLAYERS": `"${process.env.MIN_HUMAN_PLAYERS}"`
+    "process.env.MIN_HUMAN_PLAYERS": `"${process.env.MIN_HUMAN_PLAYERS}"`,
+    "process.env.MODE": JSON.stringify(process.env.MODE || "")
   }
 })
   .then((context) => {
