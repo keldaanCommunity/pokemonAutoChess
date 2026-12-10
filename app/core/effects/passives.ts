@@ -354,7 +354,10 @@ export const WaterSpringEffect = new OnAbilityCastEffect((pokemon, board) => {
   board.forEach((x, y, pkm) => {
     if (pkm?.passive === Passive.WATER_SPRING && pkm.team !== pokemon.team) {
       pkm.addPP(5, pkm, 0, false)
-      pkm.broadcastAbility({ skill: Ability.MUD_BUBBLE })
+      pkm.broadcastAbility({
+        skill: Ability.MUD_BUBBLE,
+        data: { waterSpring: true }
+      })
     }
   })
 }, Passive.WATER_SPRING)

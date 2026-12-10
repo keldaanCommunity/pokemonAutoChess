@@ -110,6 +110,7 @@ import {
   mistBallHitAnimation,
   mistySurgeAnimation,
   moongeistBeamAnimation,
+  mudBubbleAnimation,
   nightDazeAnimation,
   nightmareAnimation,
   oblivionWingAnimation,
@@ -229,7 +230,7 @@ export const AbilitiesAnimations: {
     ability: Ability.YAWN
   }),
   [Ability.MEDITATE]: onCasterScale2,
-  [Ability.MUD_BUBBLE]: onCasterScale2,
+  [Ability.MUD_BUBBLE]: mudBubbleAnimation,
   [Ability.SOFT_BOILED]: onCasterScale2,
   [Ability.FAKE_TEARS]: onCasterScale2,
   [Ability.TEA_TIME]: onCasterScale2,
