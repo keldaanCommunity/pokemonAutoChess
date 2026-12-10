@@ -992,7 +992,7 @@ const conversionEffect = new OnSimulationStartEffect(
       }
     }
 
-    if(synergyCopied === Synergy.LIGHT){
+    if (synergyCopied === Synergy.LIGHT) {
       entity.effects.add(EffectEnum.CONVERSION_LIGHT)
     }
 

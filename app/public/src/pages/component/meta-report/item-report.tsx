@@ -11,10 +11,8 @@ import {
   CraftableItems,
   Item,
   Tools,
-  UnholdableItems,
   UnholdableItemsToSaveForStats
 } from "../../../../../types/enum/Item"
-import { isIn } from "../../../../../utils/array"
 import { keys } from "../../../../../utils/object"
 import {
   fetchMetaItems,

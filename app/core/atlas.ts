@@ -28,13 +28,13 @@ import { GameMode, Rarity } from "../types/enum/Game"
 import { Dishes } from "../types/enum/Item"
 import { Pkm, pkmsFromProposition } from "../types/enum/Pokemon"
 import { isOnBench } from "../utils/board"
+import { min } from "../utils/number"
 import { entries } from "../utils/object"
 import { pickNRandomIn, pickRandomIn } from "../utils/random"
 import { schemaValues } from "../utils/schemas"
 import { openTreasureChest } from "./effects/items"
 import { EvolutionManager } from "./evolution-logic/evolution-manager"
 import { canMegaEvolve } from "./evolution-logic/mega-evolution"
-import { min } from "../utils/number"
 
 export function activateAtlasNode(
   nodeId: AtlasNodeId,
@@ -85,7 +85,7 @@ export function testAtlasNodeCondition(
 type AtlasNodeEffect = (player: Player, room: GameRoom) => void
 
 function setPlayerLife(player: Player, room: GameRoom, life: number) {
-  if (room.state.gameMode === GameMode.DOUBLE_UP){
+  if (room.state.gameMode === GameMode.DOUBLE_UP) {
     const gain = life - player.life
     const halfGain = Math.ceil(min(0)(gain / 2))
     player.life += halfGain
@@ -201,7 +201,8 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
   },
 
   celebi: (player, room) => {
-    const lifeBeforeLastRoundDamage = player.life + (player.roundDamages.at(-1) ?? 0)
+    const lifeBeforeLastRoundDamage =
+      player.life + (player.roundDamages.at(-1) ?? 0)
     setPlayerLife(player, room, lifeBeforeLastRoundDamage)
   },
 
