@@ -5,11 +5,13 @@ import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   addAbilitySprite,
+  addPokemonTintOverlay,
   GROUND_EFFECT_HEIGHT_RATIO,
   getQuadraticBezierPoint,
   getShadowWorldCenter,
   getSpriteVerticalAnchors,
-  isBoardCell
+  isBoardCell,
+  syncPokemonTintOverlay
 } from "./helpers"
 
 // Timeline, in ms from the cast. The server deals damage 250 ms after the cast,
@@ -630,21 +632,8 @@ export const fusionBoltAnimation: AbilityAnimation = (args) => {
 
   // Cyan copy of the caster above its image, synced each frame, so Zekrom lights up.
   const casterImage = casterSprite?.sprite
-  const casterGlow =
-    casterSprite &&
-    casterImage?.active &&
-    casterImage.texture.key !== "loading_pokeball"
-      ? scene.add
-          .sprite(0, 0, casterImage.texture.key, casterImage.frame.name)
-          .setTintMode(Phaser.TintModes.FILL)
-          .setTint(FUSION_PALE)
-          .setAlpha(0)
-      : undefined
-  if (casterSprite && casterImage && casterGlow) {
-    casterSprite.addAt(casterGlow, casterSprite.getIndex(casterImage) + 1)
-  }
+  const casterGlow = addPokemonTintOverlay(scene, casterSprite, FUSION_PALE)
   const syncCasterGlow = (elapsed: number) => {
-    if (!casterGlow?.active || !casterImage?.active) return
     const alpha =
       0.8 *
       clamp(elapsed / CASTER_GLOW_RISE) *
@@ -653,15 +642,7 @@ export const fusionBoltAnimation: AbilityAnimation = (args) => {
           (elapsed - CASTER_GLOW_FADE_START) /
             (CASTER_GLOW_END - CASTER_GLOW_FADE_START)
         ))
-    casterGlow
-      .setTexture(casterImage.texture.key, casterImage.frame.name)
-      .setPosition(casterImage.x, casterImage.y)
-      .setOrigin(casterImage.originX, casterImage.originY)
-      .setScale(casterImage.scaleX, casterImage.scaleY)
-      .setRotation(casterImage.rotation)
-      .setFlip(casterImage.flipX, casterImage.flipY)
-      .setVisible(casterImage.visible && alpha > 0)
-      .setAlpha(alpha)
+    syncPokemonTintOverlay(casterGlow, casterImage, alpha)
   }
 
   const strikeLength = ground.y - sky.y

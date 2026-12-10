@@ -2,7 +2,11 @@ import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { isBoardCell } from "./helpers"
+import {
+  addPokemonTintOverlay,
+  isBoardCell,
+  syncPokemonTintOverlay
+} from "./helpers"
 
 const DURATION = 650
 const TIME_SCALE = 1.25
@@ -59,17 +63,8 @@ export const ironHeadAnimation: AbilityAnimation = ({
       pokemon.positionX === positionX && pokemon.positionY === positionY
   )
   const source = caster?.sprite
-  const metallic = source
-    ? scene.add
-        .sprite(source.x, source.y, source.texture.key, source.frame.name)
-        .setTint(0xdce9f2)
-        .setTintMode(Phaser.TintModes.FILL)
-        .setVisible(false)
-    : undefined
-  if (caster && metallic) {
-    caster.addAt(metallic, caster.getIndex(caster.sprite) + 1)
-    scene.abilitiesVfxGroup?.add(metallic)
-  }
+  const metallic = addPokemonTintOverlay(scene, caster, 0xdce9f2)
+  if (metallic) scene.abilitiesVfxGroup?.add(metallic)
 
   const graphics = scene.add.graphics()
   const cast = scene.add
@@ -89,17 +84,11 @@ export const ironHeadAnimation: AbilityAnimation = ({
       const currentX = caster?.active ? caster.x : casterX
       const currentY = caster?.active ? caster.y : casterY
 
-      if (metallic?.active && source?.active) {
-        metallic
-          .setTexture(source.texture.key, source.frame.name)
-          .setPosition(source.x, source.y)
-          .setOrigin(source.originX, source.originY)
-          .setScale(source.scaleX, source.scaleY)
-          .setRotation(source.rotation)
-          .setFlip(source.flipX, source.flipY)
-          .setAlpha(brighten(source.alpha * casterFade * 0.7))
-          .setVisible(source.visible && casterFade > 0)
-      }
+      syncPokemonTintOverlay(
+        metallic,
+        source,
+        brighten((source?.alpha ?? 1) * casterFade * 0.7)
+      )
 
       graphics.clear()
       for (let i = 0; i < 5; i++) {

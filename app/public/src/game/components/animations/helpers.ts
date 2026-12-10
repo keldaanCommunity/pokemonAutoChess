@@ -779,6 +779,47 @@ export function addCasterHalo(
   halo.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
 }
 
+/**
+ * Adds a FILL-tinted copy of a Pokemon's image just above it in its container,
+ * hidden until synced. Returns undefined when the image is missing or still the
+ * loading placeholder. The caller owns the copy's cleanup.
+ */
+export function addPokemonTintOverlay(
+  scene: AbilityAnimationArgs["scene"],
+  pokemon: PokemonSprite | undefined,
+  tint: number
+) {
+  const source = pokemon?.sprite
+  if (!pokemon || !source?.active || source.texture.key === "loading_pokeball")
+    return undefined
+  const overlay = scene.add
+    .sprite(source.x, source.y, source.texture.key, source.frame.name)
+    .setTintMode(Phaser.TintModes.FILL)
+    .setTint(tint)
+    .setAlpha(0)
+    .setVisible(false)
+  pokemon.addAt(overlay, pokemon.getIndex(source) + 1)
+  return overlay
+}
+
+/** Copies the source image's frame and transform onto a tint overlay, then applies alpha. */
+export function syncPokemonTintOverlay(
+  overlay: GameObjects.Sprite | undefined,
+  source: GameObjects.Sprite | undefined,
+  alpha: number
+) {
+  if (!overlay?.active || !source?.active) return
+  overlay
+    .setTexture(source.texture.key, source.frame.name)
+    .setPosition(source.x, source.y)
+    .setOrigin(source.originX, source.originY)
+    .setScale(source.scaleX, source.scaleY)
+    .setRotation(source.rotation)
+    .setFlip(source.flipX, source.flipY)
+    .setVisible(source.visible && alpha > 0)
+    .setAlpha(alpha)
+}
+
 /** Center of the trimmed shadow frame in world coordinates. */
 export function getShadowWorldCenter(shadow: GameObjects.Sprite) {
   const center = getShadowFrameCenter(shadow)
@@ -958,9 +999,12 @@ export function drawBoardEdgeMask(
   }
 }
 
-/** Returns unique valid target cells in payload order, considering at most one board's worth. */
-export function getImpactCells(data: AbilityAnimationArgs["data"]) {
-  const targets: unknown = data.targets
+/** Returns unique valid cells of `data[key]` in payload order, considering at most one board's worth. */
+export function getImpactCells(
+  data: AbilityAnimationArgs["data"],
+  key = "targets"
+) {
+  const targets: unknown = data?.[key]
   if (!Array.isArray(targets)) return []
   const seen = new Set<number>()
   return targets
