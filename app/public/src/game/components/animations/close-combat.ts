@@ -3,6 +3,9 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  addProceduralEffect,
+  clamp01,
+  findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
   getShadowLocalCenter,
   isBoardCell
@@ -13,7 +16,6 @@ const TRAVEL = 150
 const IMPACT_DURATION = 150
 const SLASH_SCALE = 1.05
 const IMPACT_SCALE = 1.4
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 
 function drawSlash(
   graphics: Phaser.GameObjects.Graphics,
@@ -84,55 +86,22 @@ export const closeCombatAnimation: AbilityAnimation = ({
     flip
   )
 
-  const casterSprite = pokemonsOnBoard.find(
-    (pokemon) =>
-      pokemon.positionX === positionX && pokemon.positionY === positionY
-  )
-  const ground = scene.add
-    .graphics({ x: casterX, y: casterY + 5 })
-    .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  if (casterSprite) {
-    ground.setPosition(0, 5)
-    casterSprite.addAt(ground, casterSprite.getIndex(casterSprite.sprite))
-  }
-  const behind = scene.add.graphics().setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const front = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  scene.abilitiesVfxGroup?.add(ground)
-  scene.abilitiesVfxGroup?.add(behind)
-  scene.abilitiesVfxGroup?.add(front)
-
-  const casterAngle = Math.atan2(
-    targetScreenY - casterY,
-    targetScreenX - casterX
-  )
-  const strikeAngles = [
-    casterAngle - 1.15,
-    casterAngle + 0.95,
-    casterAngle - 0.48,
-    casterAngle + 1.42,
-    casterAngle + 0.28
-  ]
-  const strikeOffsets = [-9, 8, -3, 10, 0]
-  const strikeStarts = [0, 115, 230, 345, 460]
-  const lastSlashEnd = strikeStarts[strikeStarts.length - 1] + TRAVEL
-  const directionX = Math.cos(casterAngle)
-  const directionY = Math.sin(casterAngle)
-  const normalX = -directionY
-  const normalY = directionX
-
-  const timeline = scene.tweens.addCounter({
-    from: 0,
-    to: DURATION,
+  const casterSprite = findPokemonAt(pokemonsOnBoard, positionX, positionY)
+  // The ground layer lives in the caster's container, under its image; the
+  // caster's destruction ends the whole effect through it.
+  const [ground, behind, front] = addProceduralEffect(scene, {
+    depths: [
+      DEPTH.ABILITY_BELOW_POKEMON,
+      DEPTH.ABILITY_BELOW_POKEMON,
+      DEPTH.HIT_FX_ABOVE_POKEMON
+    ],
     duration: DURATION,
-    delay: Math.max(0, delay),
-    onUpdate: (counter) => {
-      if (!ground.active || !behind.active || !front.active) return
-      const time = counter.getValue() ?? 0
+    delay,
+    onUpdate: (time) => {
       ground.clear()
-      behind.clear()
-      front.clear()
 
-      const halo = clamp(time / 70) * clamp((lastSlashEnd + 150 - time) / 150)
+      const halo =
+        clamp01(time / 70) * clamp01((lastSlashEnd + 150 - time) / 150)
       if (halo > 0) {
         const shadow = casterSprite?.shadow
         if (shadow) {
@@ -175,7 +144,7 @@ export const closeCombatAnimation: AbilityAnimation = ({
           const progress = elapsed / TRAVEL
           const x = Phaser.Math.Linear(casterX, hitX, progress)
           const y = Phaser.Math.Linear(casterY - 8, hitY, progress)
-          const alpha = clamp(elapsed / 25)
+          const alpha = clamp01(elapsed / 25)
           const curve = index % 2 === 0 ? 13 : -13
           drawSlash(behind, x, y, angle, curve, 17, 0xff3b24, alpha * 0.26)
           drawSlash(front, x, y, angle, curve, 10, 0xff6339, alpha * 0.85)
@@ -196,7 +165,7 @@ export const closeCombatAnimation: AbilityAnimation = ({
           )
         } else {
           const impactTime = elapsed - TRAVEL
-          const flash = clamp(1 - impactTime / IMPACT_DURATION)
+          const flash = clamp01(1 - impactTime / IMPACT_DURATION)
           const expansion = impactTime * 0.1 * IMPACT_SCALE
           behind.fillStyle(0xffa52f, flash * 0.2)
           behind.fillCircle(hitX, hitY, 12 * IMPACT_SCALE + expansion)
@@ -223,25 +192,35 @@ export const closeCombatAnimation: AbilityAnimation = ({
         }
       })
 
-      const fade = clamp((DURATION - time) / 170)
+      const fade = clamp01((DURATION - time) / 170)
       ground.setAlpha(fade)
       behind.setAlpha(fade)
       front.setAlpha(fade)
-    },
-    onComplete: () => cleanup()
-  })
-  let cleaningUp = false
-  const cleanup = (destroyed?: Phaser.GameObjects.Graphics) => {
-    if (cleaningUp) return
-    cleaningUp = true
-    timeline.stop()
-    for (const effect of [ground, behind, front]) {
-      if (effect !== destroyed && effect.active && !effect.isDestroyed) {
-        effect.destroy()
-      }
     }
+  })
+  if (casterSprite) {
+    ground.setPosition(0, 5)
+    casterSprite.addAt(ground, casterSprite.getIndex(casterSprite.sprite))
+  } else {
+    ground.setPosition(casterX, casterY + 5)
   }
-  ground.once(Phaser.GameObjects.Events.DESTROY, () => cleanup(ground))
-  behind.once(Phaser.GameObjects.Events.DESTROY, () => cleanup(behind))
-  front.once(Phaser.GameObjects.Events.DESTROY, () => cleanup(front))
+
+  const casterAngle = Math.atan2(
+    targetScreenY - casterY,
+    targetScreenX - casterX
+  )
+  const strikeAngles = [
+    casterAngle - 1.15,
+    casterAngle + 0.95,
+    casterAngle - 0.48,
+    casterAngle + 1.42,
+    casterAngle + 0.28
+  ]
+  const strikeOffsets = [-9, 8, -3, 10, 0]
+  const strikeStarts = [0, 115, 230, 345, 460]
+  const lastSlashEnd = strikeStarts[strikeStarts.length - 1] + TRAVEL
+  const directionX = Math.cos(casterAngle)
+  const directionY = Math.sin(casterAngle)
+  const normalX = -directionY
+  const normalY = directionX
 }

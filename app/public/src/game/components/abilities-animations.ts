@@ -90,6 +90,7 @@ import {
   grassySurgeAnimation,
   headSmashAnimation,
   heartSwapAnimation,
+  hexAnimation,
   hiddenPowerAnimation,
   highJumpKickAnimation,
   hornDrillAnimation,
@@ -387,7 +388,7 @@ export const AbilitiesAnimations: {
   [Ability.LEAF_BLADE]: onTargetScale2,
   [Ability.SLASHING_CLAW]: onTargetScale2,
   [Ability.DIRE_CLAW]: onTarget({ ability: Ability.SLASHING_CLAW, scale: 3 }),
-  [Ability.HEX]: onTargetScale2,
+  [Ability.HEX]: hexAnimation,
   [Ability.PLASMA_FIST]: onTargetScale2,
   [Ability.LEECH_SEED]: onTargetScale2,
   ["LEECH_SEED_PROJECTILE"]: parabolicProjectile({

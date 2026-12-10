@@ -7,10 +7,9 @@ import type {
 import { distanceE } from "../../../../../utils/distance"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { isBoardCell } from "./helpers"
+import { addProceduralEffect, clamp01, isBoardCell } from "./helpers"
 
 const DURATION = 1200
-const clamp = (value: number) => Math.max(0, Math.min(1, value))
 
 function drawSparkle(
   graphics: Phaser.GameObjects.Graphics,
@@ -80,34 +79,23 @@ function recoveryCue(
   delay: number,
   caster: boolean
 ) {
-  const back = scene.add
-    .graphics({ x, y })
-    .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const front = scene.add.graphics({ x, y }).setDepth(DEPTH.PROJECTILE)
-  scene.abilitiesVfxGroup?.add(back)
-  scene.abilitiesVfxGroup?.add(front)
-
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: 1,
+  const [back, front] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.PROJECTILE],
     duration: DURATION,
     delay,
-    onUpdate: (counter) => {
-      if (!back.active || !front.active) return
-      const t = counter.progress * DURATION
-      const fade = clamp((DURATION - t) / 300)
-      back.clear()
-      front.clear()
+    onUpdate: (_elapsed, progress) => {
+      const t = progress * DURATION
+      const fade = clamp01((DURATION - t) / 300)
 
-      const glow = clamp(t / 250) * clamp((950 - t) / 400)
+      const glow = clamp01(t / 250) * clamp01((950 - t) / 400)
       back.fillStyle(0x71e6ad, glow * (caster ? 0.65 : 0.35))
       back.fillEllipse(0, -22, caster ? 74 : 46, caster ? 84 : 64)
       back.fillStyle(0xb9ffe2, glow * (caster ? 0.45 : 0.22))
       back.fillEllipse(0, -23, caster ? 44 : 28, caster ? 62 : 48)
 
       for (let i = 0; i < 2; i++) {
-        const progress = clamp((t - i * 180) / 650)
-        const alpha = clamp((t - i * 180) / 120) * (1 - progress) * fade
+        const progress = clamp01((t - i * 180) / 650)
+        const alpha = clamp01((t - i * 180) / 120) * (1 - progress) * fade
         if (alpha <= 0) continue
         back.lineStyle(
           (caster ? 5 : 3) - progress,
@@ -122,12 +110,12 @@ function recoveryCue(
         )
       }
 
-      const clockAlpha = clamp(t / 180) * clamp((1050 - t) / 250)
+      const clockAlpha = clamp01(t / 180) * clamp01((1050 - t) / 250)
       drawRewindingClock(back, t, clockAlpha, caster ? 1 : 0.65)
 
       if (caster) {
-        const gather = clamp(t / 750)
-        const alpha = clamp(t / 130) * clamp((850 - t) / 260)
+        const gather = clamp01(t / 750)
+        const alpha = clamp01(t / 130) * clamp01((850 - t) / 260)
         for (let i = 0; i < 8; i++) {
           const angle = (i * Math.PI * 2) / 8 - t * 0.006
           const radius = 45 - gather * 29
@@ -139,8 +127,8 @@ function recoveryCue(
       }
 
       for (let i = 0; i < 5; i++) {
-        const progress = clamp((t - 260 - i * 80) / 620)
-        const alpha = clamp((t - 260 - i * 80) / 100) * (1 - progress) * fade
+        const progress = clamp01((t - 260 - i * 80) / 620)
+        const alpha = clamp01((t - 260 - i * 80) / 100) * (1 - progress) * fade
         if (alpha <= 0) continue
         const sx = Math.sin(i * 2.4) * 23
         drawSparkle(
@@ -152,14 +140,10 @@ function recoveryCue(
           alpha
         )
       }
-    },
-    onComplete: () => {
-      if (back.active) back.destroy()
-      if (front.active) front.destroy()
     }
   })
-  back.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  front.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
+  back.setPosition(x, y)
+  front.setPosition(x, y)
 }
 
 export const timeTravelAnimation: AbilityAnimation = ({

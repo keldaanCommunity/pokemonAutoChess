@@ -3,6 +3,7 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  clamp01,
   drawFourPointStar,
   drawSmokeCloud,
   getQuadraticBezierPoint,
@@ -219,7 +220,7 @@ export const gearGrindAnimation: AbilityAnimation = ({
     onUpdate: (counter) => {
       if (!effect.active) return
       const time = counter.getValue() ?? 0
-      const separation = Clamp((time - SEPARATE_START) / SEPARATE, 0, 1)
+      const separation = clamp01((time - SEPARATE_START) / SEPARATE)
 
       for (const { sprite, side, launch, arrival, curve, tilt } of gears) {
         if (!sprite) continue
@@ -239,7 +240,7 @@ export const gearGrindAnimation: AbilityAnimation = ({
               size * Linear(0.55, 1, t) * Linear(1, GEAR_FLATTEN, eased)
             )
             .setRotation(Linear(-side * 1.2, tilt, eased))
-            .setAlpha(Clamp(t * 4, 0, 1))
+            .setAlpha(clamp01(t * 4))
           continue
         }
         // Pressed against the flank: a short squeeze, then grinding jitter.
@@ -264,7 +265,7 @@ export const gearGrindAnimation: AbilityAnimation = ({
 
       drawSparks(sparkGraphics, sparks, time)
 
-      const flash = Clamp((time - SEPARATE_START) / 200, 0, 1)
+      const flash = clamp01((time - SEPARATE_START) / 200)
       star
         .setAlpha(flash > 0 && flash < 1 ? (1 - flash) ** 1.5 : 0)
         .setScale(0.4 + flash * 0.9)
@@ -272,7 +273,7 @@ export const gearGrindAnimation: AbilityAnimation = ({
 
       smoke.clear()
       for (const puff of puffs) {
-        const p = Clamp((time - SEPARATE_START - 40 - puff.delay) / SMOKE, 0, 1)
+        const p = clamp01((time - SEPARATE_START - 40 - puff.delay) / SMOKE)
         if (p <= 0 || p >= 1) continue
         const grow = 1 - (1 - p) ** 2
         drawSmokeCloud(

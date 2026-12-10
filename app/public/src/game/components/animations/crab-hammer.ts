@@ -8,9 +8,10 @@ import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   addAbilitySprite,
+  findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
+  getPokemonGroundPoint,
   getShadowLocalCenter,
-  getShadowWorldCenter,
   isBoardCell
 } from "./helpers"
 
@@ -101,23 +102,12 @@ export const crabHammerAnimation: AbilityAnimation = (
     targetY,
     flip
   )
-  const casterSprite = args.pokemonsOnBoard.find(
-    (pokemon) =>
-      pokemon.active &&
-      pokemon.positionX === positionX &&
-      pokemon.positionY === positionY
-  )
-  const targetSprite = args.pokemonsOnBoard.find(
-    (pokemon) =>
-      pokemon.active &&
-      pokemon.positionX === targetX &&
-      pokemon.positionY === targetY
-  )
-  const targetShadowCenter = targetSprite?.shadow?.active
-    ? getShadowWorldCenter(targetSprite.shadow)
-    : undefined
-  const endX = targetShadowCenter?.x ?? targetScreenX
-  const endY = targetShadowCenter?.y ?? targetScreenY
+  const casterSprite = findPokemonAt(args.pokemonsOnBoard, positionX, positionY)
+  const targetSprite = findPokemonAt(args.pokemonsOnBoard, targetX, targetY)
+  const { x: endX, y: endY } = getPokemonGroundPoint(targetSprite, {
+    x: targetScreenX,
+    y: targetScreenY
+  })
   const beamStart = casterSprite?.active
     ? casterSprite.getWorldTransformMatrix().transformPoint(0, -22)
     : { x: casterX, y: casterY - 22 }

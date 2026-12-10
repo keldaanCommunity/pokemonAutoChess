@@ -7,8 +7,11 @@ import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   addCasterHalo,
+  addProceduralEffect,
+  clamp01,
+  findPokemonAt,
   getImpactCells,
-  getShadowWorldCenter,
+  getPokemonGroundPoint,
   isBoardCell
 } from "./helpers"
 
@@ -16,7 +19,6 @@ const CHARGE_DURATION = 160
 const TRAVEL_DURATION = 420
 const IMPACT_DURATION = 220
 const DURATION = CHARGE_DURATION + TRAVEL_DURATION + IMPACT_DURATION
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 
 type Point = { x: number; y: number }
 type ImpactPoint = Point & { getCenter: () => Point }
@@ -385,8 +387,8 @@ function drawImpact(
   age: number
 ) {
   if (age < 0 || age > IMPACT_DURATION) return
-  const expansion = clamp(age / 90)
-  const alpha = 0.8 * clamp(age / 10) * (1 - clamp((age - 130) / 90))
+  const expansion = clamp01(age / 90)
+  const alpha = 0.8 * clamp01(age / 10) * (1 - clamp01((age - 130) / 90))
   if (alpha <= 0) return
   const { x, y } = point
   const groundY = y
@@ -426,7 +428,7 @@ function drawImpact(
     alpha * 0.92
   )
 
-  const flash = clamp((72 - age) / 58) * alpha
+  const flash = clamp01((72 - age) / 58) * alpha
   graphics.fillStyle(0xf7ffff, flash)
   graphics.fillEllipse(x, groundY, 18 + expansion * 18, 9 + expansion * 9)
 
@@ -501,21 +503,18 @@ function getImpacts(args: AbilityAnimationArgs): ImpactPoint[] {
 
   return cells.map(({ x, y }) => {
     const [screenX, screenY] = transformEntityCoordinates(x, y, args.flip)
-    const targetSprite = args.pokemonsOnBoard.find(
-      (pokemon) =>
-        pokemon.active && pokemon.positionX === x && pokemon.positionY === y
-    )
+    const targetSprite = findPokemonAt(args.pokemonsOnBoard, x, y)
 
     return {
       x: screenX,
       y: screenY - 20,
       getCenter: () => {
-        const shadow = targetSprite?.shadow
-        if (shadow?.active) return getShadowWorldCenter(shadow)
-        if (targetSprite?.active) {
-          return targetSprite.getWorldTransformMatrix().transformPoint(0, 5)
-        }
-        return { x: screenX, y: screenY + 5 }
+        return getPokemonGroundPoint(
+          targetSprite,
+          targetSprite?.active
+            ? targetSprite.getWorldTransformMatrix().transformPoint(0, 5)
+            : { x: screenX, y: screenY + 5 }
+        )
       }
     }
   })
@@ -552,7 +551,7 @@ export const psystrikeAnimation: AbilityAnimation = (args) => {
   const pathLengthSquared = pathX * pathX + pathY * pathY || 1
   const impacts = getImpacts(args).map((point) => ({
     ...point,
-    progress: clamp(
+    progress: clamp01(
       ((point.x - start.x) * pathX + (point.y - start.y) * pathY) /
         pathLengthSquared
     )
@@ -564,22 +563,22 @@ export const psystrikeAnimation: AbilityAnimation = (args) => {
     highlight: 0x21d8ff,
     inner: 0xfff06b
   })
-  const front = scene.add.graphics().setDepth(DEPTH.PROJECTILE)
-  const hitFx = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  scene.abilitiesVfxGroup?.add(front)
-  scene.abilitiesVfxGroup?.add(hitFx)
+  const [front, hitFx] = addProceduralEffect(scene, {
+    depths: [DEPTH.PROJECTILE, DEPTH.HIT_FX_ABOVE_POKEMON],
+    duration: DURATION,
+    delay,
+    onUpdate: (elapsed) => draw(elapsed)
+  })
 
   const draw = (elapsed: number) => {
-    if (!front.active || !hitFx.active) return
-    front.clear()
-    hitFx.clear()
-
-    const chargeProgress = clamp(elapsed / CHARGE_DURATION)
-    const travelProgress = clamp((elapsed - CHARGE_DURATION) / TRAVEL_DURATION)
+    const chargeProgress = clamp01(elapsed / CHARGE_DURATION)
+    const travelProgress = clamp01(
+      (elapsed - CHARGE_DURATION) / TRAVEL_DURATION
+    )
     const orbX = start.x + pathX * travelProgress
     const orbY = start.y + pathY * travelProgress
     const orbAlpha =
-      1 - clamp((elapsed - CHARGE_DURATION - TRAVEL_DURATION + 24) / 24)
+      1 - clamp01((elapsed - CHARGE_DURATION - TRAVEL_DURATION + 24) / 24)
     const radius = (12 + 19 * chargeProgress) * apScale * 1.12
 
     if (travelProgress > 0 && travelProgress < 1) {
@@ -604,19 +603,5 @@ export const psystrikeAnimation: AbilityAnimation = (args) => {
     }
   }
 
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: DURATION,
-    duration: DURATION,
-    delay: Math.max(0, delay ?? 0),
-    onUpdate: (counter) => draw(counter.getValue() ?? 0),
-    onComplete: () => {
-      front.destroy()
-      hitFx.destroy()
-    }
-  })
-  const stopTween = () => tween.stop()
-  front.once(Phaser.GameObjects.Events.DESTROY, stopTween)
-  hitFx.once(Phaser.GameObjects.Events.DESTROY, stopTween)
   draw(0)
 }

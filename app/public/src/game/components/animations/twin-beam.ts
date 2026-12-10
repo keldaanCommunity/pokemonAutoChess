@@ -5,11 +5,10 @@ import type {
 } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { isBoardCell } from "./helpers"
+import { clamp01, isBoardCell } from "./helpers"
 
 const TRAVEL_DURATION = 190
 const EFFECT_DURATION = 500
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 
 function getBeamLine(args: AbilityAnimationArgs) {
   const { positionX, positionY, targetX, targetY, flip } = args
@@ -55,8 +54,8 @@ function drawHalo(
   back.clear()
   front.clear()
 
-  const appear = clamp(elapsed / 55)
-  const fade = 1 - clamp((elapsed - 300) / 150)
+  const appear = clamp01(elapsed / 55)
+  const fade = 1 - clamp01((elapsed - 300) / 150)
   const alpha = appear * fade
   if (alpha <= 0) return
 
@@ -107,8 +106,8 @@ function drawBeam(
   elapsed: number
 ) {
   graphics.clear()
-  const progress = clamp(elapsed / TRAVEL_DURATION)
-  const fade = 1 - clamp((elapsed - TRAVEL_DURATION - 100) / 140)
+  const progress = clamp01(elapsed / TRAVEL_DURATION)
+  const fade = 1 - clamp01((elapsed - TRAVEL_DURATION - 100) / 140)
   const end = length * progress
   if (end <= 0 || fade <= 0) return
 
@@ -130,12 +129,12 @@ function drawBeam(
 function drawImpact(graphics: Phaser.GameObjects.Graphics, elapsed: number) {
   graphics.clear()
   const local = elapsed - TRAVEL_DURATION
-  const appear = clamp(local / 22)
-  const fade = 1 - clamp((local - 70) / 150)
+  const appear = clamp01(local / 22)
+  const fade = 1 - clamp01((local - 70) / 150)
   const alpha = appear * fade
   if (alpha <= 0) return
 
-  const expansion = 1 + clamp(local / 100) * 0.35
+  const expansion = 1 + clamp01(local / 100) * 0.35
   const rotation = local * 0.003
   for (let i = 0; i < 10; i++) {
     const angle = (i / 10) * Math.PI * 2 + rotation

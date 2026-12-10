@@ -2,13 +2,12 @@ import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { isBoardCell } from "./helpers"
+import { addProceduralEffect, clamp01, isBoardCell } from "./helpers"
 
 const CHARGE_DURATION = 150
 const FLIGHT_DURATION = 270
 const IMPACT_DURATION = 340
 const TOTAL_DURATION = CHARGE_DURATION + FLIGHT_DURATION + IMPACT_DURATION
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 const impactDebris = [
   { angle: -2.35, delay: 0.02, travel: 0.62, size: 6.5, color: 0xff5bd7 },
   { angle: -1.42, delay: 0.08, travel: 0.82, size: 5.8, color: 0xffb3ee },
@@ -158,8 +157,8 @@ function drawImpact(
   y: number,
   progress: number
 ) {
-  const expansion = clamp(progress / 0.22)
-  const fade = clamp(1 - progress / 0.88)
+  const expansion = clamp01(progress / 0.22)
+  const fade = clamp01(1 - progress / 0.88)
   const radius = 5 + expansion * 29
   const impactScale = radius / 68
   const shadowFade = fade * 0.58
@@ -218,7 +217,7 @@ function drawImpact(
     radius * 0.62,
     radius * 0.72
   )
-  shadow.fillStyle(0xffd8f8, 0.76 * shadowFade * (1 - clamp(progress / 0.42)))
+  shadow.fillStyle(0xffd8f8, 0.76 * shadowFade * (1 - clamp01(progress / 0.42)))
   shadow.fillEllipse(
     x - radius * 0.16,
     y - radius * 0.04,
@@ -267,7 +266,7 @@ function drawImpact(
 
   for (let i = 0; i < impactDebris.length; i++) {
     const debris = impactDebris[i]
-    const travelProgress = clamp((progress - debris.delay) / 0.62)
+    const travelProgress = clamp01((progress - debris.delay) / 0.62)
     if (travelProgress <= 0 || travelProgress >= 1) continue
 
     const directionX = Math.cos(debris.angle)
@@ -283,7 +282,8 @@ function drawImpact(
     const px = x + directionX * distance + normalX * curve
     const py = y + directionY * distance + normalY * curve
     const alpha =
-      clamp((progress - debris.delay) / 0.08) * clamp((0.82 - progress) / 0.22)
+      clamp01((progress - debris.delay) / 0.08) *
+      clamp01((0.82 - progress) / 0.22)
     const size = debris.size
     const tipX = px + directionX * size * 0.8
     const tipY = py + directionY * size * 0.8
@@ -356,27 +356,17 @@ export const foulPlayAnimation: AbilityAnimation = ({
   const dx = targetXScreen - casterX
   const dy = targetScreenY - casterY
   const angle = Math.atan2(dy, dx)
-  const graphics = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  const impactShadow = scene.add.graphics().setDepth(DEPTH.HIT_FX_BELOW_POKEMON)
-  scene.abilitiesVfxGroup?.add(graphics)
-  scene.abilitiesVfxGroup?.add(impactShadow)
 
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: TOTAL_DURATION,
+  const [graphics, impactShadow] = addProceduralEffect(scene, {
+    depths: [DEPTH.HIT_FX_ABOVE_POKEMON, DEPTH.HIT_FX_BELOW_POKEMON],
     duration: TOTAL_DURATION,
-    delay: Math.max(0, delay),
-    onUpdate: (counter) => {
-      if (!graphics.active || !impactShadow.active) return
-      const time = counter.getValue() ?? 0
-      graphics.clear()
-      impactShadow.clear()
-
+    delay,
+    onUpdate: (time) => {
       if (time < CHARGE_DURATION) {
         drawCharge(graphics, casterX, casterY, time / CHARGE_DURATION)
       }
 
-      const flightProgress = clamp((time - CHARGE_DURATION) / FLIGHT_DURATION)
+      const flightProgress = clamp01((time - CHARGE_DURATION) / FLIGHT_DURATION)
       if (time >= CHARGE_DURATION && time < CHARGE_DURATION + FLIGHT_DURATION) {
         const easedProgress = Phaser.Math.Easing.Cubic.Out(flightProgress)
         const x = Phaser.Math.Linear(casterX, targetXScreen, easedProgress)
@@ -394,13 +384,6 @@ export const foulPlayAnimation: AbilityAnimation = ({
           impactTime / IMPACT_DURATION
         )
       }
-    },
-    onComplete: () => {
-      graphics.destroy()
-      impactShadow.destroy()
     }
   })
-
-  graphics.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  impactShadow.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
 }

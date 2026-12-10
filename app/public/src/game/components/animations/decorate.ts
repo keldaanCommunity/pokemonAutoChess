@@ -10,8 +10,11 @@ import { max } from "../../../../../utils/number"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  addProceduralEffect,
+  clamp01,
+  findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
-  getShadowWorldCenter,
+  getPokemonGroundPoint,
   isBoardCell
 } from "./helpers"
 
@@ -20,7 +23,6 @@ const DOME_FADE_START = 1080
 const ORBIT_START = 350
 const CASTER_PULSE_INTERVAL = 240
 const CASTER_PULSE_DURATION = 430
-const { Clamp } = Phaser.Math
 
 type DecoratePalette = {
   dome: number
@@ -241,7 +243,7 @@ function drawCasterBursts(
     const progress = age / CASTER_PULSE_DURATION
     const expansion = Phaser.Math.Easing.Cubic.Out(progress)
     const alpha =
-      Clamp(age / 35, 0, 1) * (1 - Phaser.Math.Easing.Quadratic.In(progress))
+      clamp01(age / 35) * (1 - Phaser.Math.Easing.Quadratic.In(progress))
     const radiusX = 14 + expansion * 36
     const radiusY = 16 + expansion * 40
     const centerY = -CELL_HEIGHT * 0.28
@@ -267,10 +269,10 @@ function drawTargetDome(
   time: number,
   palette: DecoratePalette
 ) {
-  const rise = Phaser.Math.Easing.Cubic.Out(Clamp(time / 300, 0, 1))
+  const rise = Phaser.Math.Easing.Cubic.Out(clamp01(time / 300))
   const fade =
-    Clamp(time / 60, 0, 1) *
-    Clamp((DURATION - time) / (DURATION - DOME_FADE_START), 0, 1)
+    clamp01(time / 60) *
+    clamp01((DURATION - time) / (DURATION - DOME_FADE_START))
   const radiusX = CELL_WIDTH * (0.47 + rise * 0.06)
   const radiusY = CELL_HEIGHT * (0.53 + rise * 0.06)
   const centerY = -CELL_HEIGHT * 0.28
@@ -298,8 +300,7 @@ function drawOrbitRibbons(
   targetY: number
 ) {
   const fade =
-    Clamp((time - ORBIT_START) / 170, 0, 1) *
-    Clamp((DURATION - time) / 260, 0, 1)
+    clamp01((time - ORBIT_START) / 170) * clamp01((DURATION - time) / 260)
   if (fade <= 0) {
     particles.forEach((particle) => particle.setAlpha(0))
     return
@@ -404,12 +405,7 @@ export const decorateAnimation: AbilityAnimation = (
     return
   }
 
-  const casterSprite = args.pokemonsOnBoard.find(
-    (pokemon) =>
-      pokemon.active &&
-      pokemon.positionX === positionX &&
-      pokemon.positionY === positionY
-  )
+  const casterSprite = findPokemonAt(args.pokemonsOnBoard, positionX, positionY)
   const palette =
     (casterSprite && DECORATE_PALETTES[casterSprite.pokemon.name]) ??
     DEFAULT_PALETTE
@@ -423,33 +419,73 @@ export const decorateAnimation: AbilityAnimation = (
     targetY,
     flip
   )
-  const targetSprite = args.pokemonsOnBoard.find(
-    (pokemon) =>
-      pokemon.active &&
-      pokemon.positionX === targetX &&
-      pokemon.positionY === targetY
+  const targetSprite = findPokemonAt(args.pokemonsOnBoard, targetX, targetY)
+  const { x: casterX, y: casterY } = getPokemonGroundPoint(casterSprite, {
+    x: casterCellX,
+    y: casterCellY + CELL_HEIGHT * 0.12
+  })
+  const { x: targetCenterX, y: targetCenterY } = getPokemonGroundPoint(
+    targetSprite,
+    { x: targetCellX, y: targetCellY + CELL_HEIGHT * 0.12 }
   )
-  const casterCenter = casterSprite?.shadow?.active
-    ? getShadowWorldCenter(casterSprite.shadow)
-    : { x: casterCellX, y: casterCellY + CELL_HEIGHT * 0.12 }
-  const targetCenter = targetSprite?.shadow?.active
-    ? getShadowWorldCenter(targetSprite.shadow)
-    : { x: targetCellX, y: targetCellY + CELL_HEIGHT * 0.12 }
-  const { x: casterX, y: casterY } = casterCenter
-  const { x: targetCenterX, y: targetCenterY } = targetCenter
 
-  const casterBack = scene.add
-    .graphics({ x: casterX, y: casterY })
-    .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const casterFront = scene.add
-    .graphics({ x: casterX, y: casterY })
-    .setDepth(DEPTH.BOOST_FRONT)
-  const targetBack = scene.add
-    .graphics({ x: targetCenterX, y: targetCenterY })
-    .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const targetFront = scene.add
-    .graphics({ x: targetCenterX, y: targetCenterY })
-    .setDepth(DEPTH.BOOST_FRONT)
+  const companions: GameObjects.GameObject[] = []
+  const [casterBack, casterFront, targetBack, targetFront] =
+    addProceduralEffect(scene, {
+      depths: [
+        DEPTH.ABILITY_BELOW_POKEMON,
+        DEPTH.BOOST_FRONT,
+        DEPTH.ABILITY_BELOW_POKEMON,
+        DEPTH.BOOST_FRONT
+      ],
+      duration: DURATION,
+      delay,
+      companions,
+      onUpdate: (time) => {
+        drawCasterBursts(casterBack, casterFront, time, palette)
+        drawTargetDome(targetBack, targetFront, time, palette)
+        drawOrbitRibbons(
+          targetBack,
+          targetFront,
+          time,
+          palette,
+          orbitParticles,
+          targetCenterX,
+          targetCenterY
+        )
+
+        casterSweetSprites.forEach((sweet, index) => {
+          const burst = Math.floor(index / 4)
+          const particle = index % 4
+          const age = time - burst * CASTER_PULSE_INTERVAL
+          const progress = clamp01(age / CASTER_PULSE_DURATION)
+          const spread = Phaser.Math.Easing.Cubic.Out(progress)
+          const angle = (particle / 4) * Math.PI * 2 + burst * 0.8
+          const radiusX = 14 + spread * 40
+          const radiusY = 16 + spread * 40
+          const fade =
+            age < 0 || age > CASTER_PULSE_DURATION
+              ? 0
+              : clamp01(age / 45) * clamp01((CASTER_PULSE_DURATION - age) / 180)
+          sweet
+            .setPosition(
+              casterX + Math.cos(angle) * radiusX,
+              casterY - CELL_HEIGHT * 0.28 + Math.sin(angle) * radiusY
+            )
+            .setRotation(angle + progress * 0.8)
+            .setAlpha(fade)
+            .setDepth(
+              Math.sin(angle) >= 0
+                ? DEPTH.BOOST_FRONT
+                : DEPTH.ABILITY_BELOW_POKEMON
+            )
+        })
+      }
+    })
+  casterBack.setPosition(casterX, casterY)
+  casterFront.setPosition(casterX, casterY)
+  targetBack.setPosition(targetCenterX, targetCenterY)
+  targetFront.setPosition(targetCenterX, targetCenterY)
   const casterSweetSprites = Array.from({ length: 12 }, (_, index) =>
     scene.add
       .sprite(casterX, casterY, "item", `${Sweets[index % Sweets.length]}.png`)
@@ -464,79 +500,5 @@ export const decorateAnimation: AbilityAnimation = (
       .setDepth(DEPTH.BOOST_FRONT)
       .setAlpha(0)
   )
-  const effects: GameObjects.GameObject[] = [
-    casterBack,
-    casterFront,
-    targetBack,
-    targetFront,
-    ...casterSweetSprites,
-    ...orbitParticles
-  ]
-  effects.forEach((effect) => scene.abilitiesVfxGroup?.add(effect))
-
-  let completed = false
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: DURATION,
-    duration: DURATION,
-    delay: Math.max(0, delay ?? 0),
-    onUpdate: (counter) => {
-      if (effects.some((effect) => !effect.active)) return
-      const time = counter.getValue() ?? 0
-      casterBack.clear()
-      casterFront.clear()
-      targetBack.clear()
-      targetFront.clear()
-
-      drawCasterBursts(casterBack, casterFront, time, palette)
-      drawTargetDome(targetBack, targetFront, time, palette)
-      drawOrbitRibbons(
-        targetBack,
-        targetFront,
-        time,
-        palette,
-        orbitParticles,
-        targetCenterX,
-        targetCenterY
-      )
-
-      casterSweetSprites.forEach((sweet, index) => {
-        const burst = Math.floor(index / 4)
-        const particle = index % 4
-        const age = time - burst * CASTER_PULSE_INTERVAL
-        const progress = Clamp(age / CASTER_PULSE_DURATION, 0, 1)
-        const spread = Phaser.Math.Easing.Cubic.Out(progress)
-        const angle = (particle / 4) * Math.PI * 2 + burst * 0.8
-        const radiusX = 14 + spread * 40
-        const radiusY = 16 + spread * 40
-        const fade =
-          age < 0 || age > CASTER_PULSE_DURATION
-            ? 0
-            : Clamp(age / 45, 0, 1) *
-              Clamp((CASTER_PULSE_DURATION - age) / 180, 0, 1)
-        sweet
-          .setPosition(
-            casterX + Math.cos(angle) * radiusX,
-            casterY - CELL_HEIGHT * 0.28 + Math.sin(angle) * radiusY
-          )
-          .setRotation(angle + progress * 0.8)
-          .setAlpha(fade)
-          .setDepth(
-            Math.sin(angle) >= 0
-              ? DEPTH.BOOST_FRONT
-              : DEPTH.ABILITY_BELOW_POKEMON
-          )
-      })
-    },
-    onComplete: () => {
-      completed = true
-      effects.forEach((effect) => effect.destroy())
-    }
-  })
-
-  effects.forEach((effect) => {
-    effect.once(Phaser.GameObjects.Events.DESTROY, () => {
-      if (!completed) tween.stop()
-    })
-  })
+  companions.push(...casterSweetSprites, ...orbitParticles)
 }

@@ -6,9 +6,11 @@ import { DEPTH } from "../../depths"
 import {
   addAbilitySprite,
   addPokemonTintOverlay,
+  clamp01,
+  findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
+  getPokemonGroundPoint,
   getQuadraticBezierPoint,
-  getShadowWorldCenter,
   getSpriteVerticalAnchors,
   isBoardCell,
   syncPokemonTintOverlay
@@ -83,8 +85,6 @@ const FUSION_BLUE = 0x0063de
 const FUSION_BLUE_HIGHLIGHT = 0x0094ef
 const FUSION_CYAN = 0x4fdcff
 const FUSION_PALE = 0xc8f8ff
-
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 
 type Point = { x: number; y: number }
 
@@ -246,10 +246,11 @@ function drawVortex(
 ) {
   if (elapsed < VORTEX_START || elapsed >= VORTEX_END) return
   const open = Phaser.Math.Easing.Cubic.Out(
-    clamp((elapsed - VORTEX_START) / VORTEX_OPEN_DURATION)
+    clamp01((elapsed - VORTEX_START) / VORTEX_OPEN_DURATION)
   )
   const fade =
-    1 - clamp((elapsed - VORTEX_FADE_START) / (VORTEX_END - VORTEX_FADE_START))
+    1 -
+    clamp01((elapsed - VORTEX_FADE_START) / (VORTEX_END - VORTEX_FADE_START))
   const alpha = Math.min(1, open * 1.6) * fade
   const radii = [0.45, 0.75, 1]
   radii.forEach((ratio, ring) => {
@@ -288,10 +289,10 @@ function drawSkyFlare(
 ) {
   if (elapsed < SKY_FLARE_START || elapsed >= SKY_FLARE_END) return
   const grow = Phaser.Math.Easing.Cubic.Out(
-    clamp((elapsed - SKY_FLARE_START) / SKY_FLARE_GROW)
+    clamp01((elapsed - SKY_FLARE_START) / SKY_FLARE_GROW)
   )
   const fade =
-    1 - clamp((elapsed - STRIKE_CONTACT) / (SKY_FLARE_END - STRIKE_CONTACT))
+    1 - clamp01((elapsed - STRIKE_CONTACT) / (SKY_FLARE_END - STRIKE_CONTACT))
   graphics.fillStyle(FUSION_CYAN, fade * 0.35)
   graphics.fillCircle(center.x, center.y, 4 + grow * 10)
   graphics.fillStyle(FUSION_CYAN, fade * 0.8)
@@ -350,7 +351,8 @@ function drawCrescents(
   if (elapsed < CRESCENT_START || elapsed >= CRESCENT_END) return
   const local = elapsed - CRESCENT_START
   const life = CRESCENT_END - CRESCENT_START
-  const alpha = clamp(local / 40) * (1 - clamp((local - (life - 150)) / 150))
+  const alpha =
+    clamp01(local / 40) * (1 - clamp01((local - (life - 150)) / 150))
   const radiusX = (28 + Phaser.Math.Easing.Cubic.Out(local / life) * 12) * scale
   const radiusY = radiusX * 0.8
   const steps = 14
@@ -391,7 +393,7 @@ function drawGroundImpact(
   elapsed: number
 ) {
   if (elapsed < STRIKE_CONTACT) return
-  const glowProgress = clamp((elapsed - STRIKE_CONTACT) / 220)
+  const glowProgress = clamp01((elapsed - STRIKE_CONTACT) / 220)
   if (glowProgress < 1) {
     const glowWidth = 72 + glowProgress * 36
     graphics.fillStyle(FUSION_CYAN, (1 - glowProgress) * 0.45)
@@ -415,7 +417,7 @@ function drawGroundImpact(
   const progress = Phaser.Math.Easing.Cubic.Out(local / RING_DURATION)
   const radiusX = 14 + (RING_MAX_RADIUS - 14) * progress
   const radiusY = radiusX * GROUND_EFFECT_HEIGHT_RATIO
-  const alpha = clamp(local / 30) * (1 - local / RING_DURATION) ** 0.8
+  const alpha = clamp01(local / 30) * (1 - local / RING_DURATION) ** 0.8
   graphics.lineStyle(5, FUSION_BLUE, alpha * 0.6)
   graphics.strokeEllipse(ground.x, ground.y, radiusX * 2, radiusY * 2)
   graphics.lineStyle(2, FUSION_PALE, alpha)
@@ -429,7 +431,7 @@ function drawBranches(
 ) {
   if (elapsed < STRIKE_CONTACT || elapsed >= BRANCH_END) return
   const local = elapsed - STRIKE_CONTACT
-  const alpha = 1 - clamp((local - 160) / (BRANCH_END - STRIKE_CONTACT - 160))
+  const alpha = 1 - clamp01((local - 160) / (BRANCH_END - STRIKE_CONTACT - 160))
   const seed = Math.floor(local / BRANCH_RESEED)
   for (let branch = 0; branch < 4; branch++) {
     const angle =
@@ -461,10 +463,12 @@ function drawAreaHits(
     const local = elapsed - STRIKE_CONTACT - cell.delay
     if (local < 0) continue
     if (local < AREA_ARC_DURATION) {
-      const reach = Phaser.Math.Easing.Cubic.Out(clamp(local / AREA_ARC_REACH))
+      const reach = Phaser.Math.Easing.Cubic.Out(
+        clamp01(local / AREA_ARC_REACH)
+      )
       const alpha =
         1 -
-        clamp((local - AREA_ARC_REACH) / (AREA_ARC_DURATION - AREA_ARC_REACH))
+        clamp01((local - AREA_ARC_REACH) / (AREA_ARC_DURATION - AREA_ARC_REACH))
       const seed = Math.floor(local / BRANCH_RESEED) * 41 + index * 5
       const points = getJaggedPoints(ground, cell.point, 6, 7, seed)
       const visible = Math.max(2, Math.ceil(reach * points.length))
@@ -483,10 +487,10 @@ function drawAreaHits(
       }
       const fade =
         1 -
-        clamp(
+        clamp01(
           (burstLocal - AREA_BURST_DURATION * 0.5) / (AREA_BURST_DURATION * 0.5)
         )
-      const extend = Phaser.Math.Easing.Cubic.Out(clamp(burstLocal / 30))
+      const extend = Phaser.Math.Easing.Cubic.Out(clamp01(burstLocal / 30))
       const step = Math.floor(burstLocal / AREA_SPARK_RESEED)
       for (let spark = 0; spark < AREA_SPARK_COUNT; spark++) {
         const seed = step * 53 + index * 17 + spark * 7
@@ -558,22 +562,18 @@ export const fusionBoltAnimation: AbilityAnimation = (args) => {
 
   const [cellX, cellY] = transformEntityCoordinates(positionX, positionY, flip)
   const [endX, endY] = transformEntityCoordinates(targetX, targetY, flip)
-  const findSprite = (x: number, y: number) =>
-    pokemonsOnBoard.find(
-      (pokemon) => pokemon.positionX === x && pokemon.positionY === y
-    )
   const getGroundPoint = (x: number, y: number) => {
-    const shadow = findSprite(x, y)?.shadow
-    if (shadow?.active && shadow.frame) return getShadowWorldCenter(shadow)
     const [screenX, screenY] = transformEntityCoordinates(x, y, flip)
-    return { x: screenX, y: screenY + CELL_HEIGHT * 0.12 }
+    return getPokemonGroundPoint(findPokemonAt(pokemonsOnBoard, x, y), {
+      x: screenX,
+      y: screenY + CELL_HEIGHT * 0.12
+    })
   }
-  const casterSprite = findSprite(positionX, positionY)
+  const casterSprite = findPokemonAt(pokemonsOnBoard, positionX, positionY)
   const casterAnchors = getSpriteVerticalAnchors(casterSprite?.sprite)
   const casterGround = getGroundPoint(positionX, positionY)
-  const targetSprite = findSprite(targetX, targetY)
+  const targetSprite = findPokemonAt(pokemonsOnBoard, targetX, targetY)
   const targetAnchors = getSpriteVerticalAnchors(targetSprite?.sprite)
-  const targetShadow = targetSprite?.shadow
 
   const sphereCenter = casterAnchors
     ? { x: casterAnchors.x, y: casterAnchors.center }
@@ -585,10 +585,10 @@ export const fusionBoltAnimation: AbilityAnimation = (args) => {
         38
       )
     : 28
-  const ground =
-    targetShadow?.active && targetShadow.frame
-      ? getShadowWorldCenter(targetShadow)
-      : { x: endX, y: endY + CELL_HEIGHT * 0.12 }
+  const ground = getPokemonGroundPoint(targetSprite, {
+    x: endX,
+    y: endY + CELL_HEIGHT * 0.12
+  })
   const areaCells: AreaCell[] = AREA_DIRECTIONS.filter(([dx, dy]) =>
     isBoardCell(targetX + dx, targetY + dy)
   ).map(([dx, dy], index) => ({
@@ -601,7 +601,7 @@ export const fusionBoltAnimation: AbilityAnimation = (args) => {
   const sky = { x: ground.x, y: ground.y - SKY_HEIGHT }
   const getSphereRise = (elapsed: number) =>
     Phaser.Math.Easing.Quadratic.In(
-      clamp(
+      clamp01(
         (elapsed - SPHERE_RISE_START) / (SPHERE_RISE_END - SPHERE_RISE_START)
       )
     )
@@ -636,9 +636,9 @@ export const fusionBoltAnimation: AbilityAnimation = (args) => {
   const syncCasterGlow = (elapsed: number) => {
     const alpha =
       0.8 *
-      clamp(elapsed / CASTER_GLOW_RISE) *
+      clamp01(elapsed / CASTER_GLOW_RISE) *
       (1 -
-        clamp(
+        clamp01(
           (elapsed - CASTER_GLOW_FADE_START) /
             (CASTER_GLOW_END - CASTER_GLOW_FADE_START)
         ))
@@ -677,7 +677,7 @@ export const fusionBoltAnimation: AbilityAnimation = (args) => {
       // The sphere stops at the hand-off point; the sky streak continues from there.
       const rise = getSphereRise(Math.min(elapsed, SKY_STREAK_START))
       const grow = Phaser.Math.Easing.Back.Out(
-        clamp(
+        clamp01(
           (elapsed - SPHERE_GROW_START) / (SPHERE_GROW_END - SPHERE_GROW_START)
         )
       )
@@ -688,7 +688,7 @@ export const fusionBoltAnimation: AbilityAnimation = (args) => {
       // Comet tail that follows the sphere instead of a bar anchored on the caster.
       const trailFade =
         1 -
-        clamp(
+        clamp01(
           (elapsed - SKY_STREAK_START) / (SPHERE_TRAIL_END - SKY_STREAK_START)
         )
       const tailLength = Math.min(
@@ -697,7 +697,7 @@ export const fusionBoltAnimation: AbilityAnimation = (args) => {
       )
       const radius = sphereRadius * grow * (1 - rise * 0.7)
       // Recede into the sky over the end of the rise instead of popping out.
-      const recede = 1 - clamp((rise - 0.55) / 0.45)
+      const recede = 1 - clamp01((rise - 0.55) / 0.45)
       if (tailLength > 1) {
         fillVerticalGlow(
           front,
@@ -723,7 +723,7 @@ export const fusionBoltAnimation: AbilityAnimation = (args) => {
         )
       }
       // Residual glow on the caster as the sphere leaves it.
-      const residual = 1 - clamp((elapsed - SPHERE_RISE_START) / 110)
+      const residual = 1 - clamp01((elapsed - SPHERE_RISE_START) / 110)
       if (rise > 0 && residual > 0) {
         front.fillStyle(FUSION_CYAN, residual * 0.3)
         front.fillCircle(sphereCenter.x, sphereCenter.y, sphereRadius * 0.9)
@@ -745,7 +745,7 @@ export const fusionBoltAnimation: AbilityAnimation = (args) => {
           position,
           radius,
           elapsed,
-          clamp((elapsed - SPHERE_GROW_START) / 30) * recede
+          clamp01((elapsed - SPHERE_GROW_START) / 30) * recede
         )
       }
     }
@@ -759,13 +759,16 @@ export const fusionBoltAnimation: AbilityAnimation = (args) => {
     const strikeActive = elapsed >= STRIKE_START && elapsed < STRIKE_END
     const strikeAlpha = strikeActive
       ? 1 -
-        clamp((elapsed - STRIKE_FADE_START) / (STRIKE_END - STRIKE_FADE_START))
+        clamp01(
+          (elapsed - STRIKE_FADE_START) / (STRIKE_END - STRIKE_FADE_START)
+        )
       : 0
     const frameIndex =
       elapsed < STRIKE_CONTACT
         ? Math.floor(
-            clamp((elapsed - STRIKE_START) / (STRIKE_CONTACT - STRIKE_START)) *
-              STRIKE_GROW_FRAMES
+            clamp01(
+              (elapsed - STRIKE_START) / (STRIKE_CONTACT - STRIKE_START)
+            ) * STRIKE_GROW_FRAMES
           )
         : Math.min(
             STRIKE_FRAME_COUNT - 1,
@@ -793,7 +796,7 @@ export const fusionBoltAnimation: AbilityAnimation = (args) => {
     }
     if (strikeActive) {
       const reach = Phaser.Math.Easing.Cubic.Out(
-        clamp((elapsed - STRIKE_START) / (STRIKE_CONTACT - STRIKE_START))
+        clamp01((elapsed - STRIKE_START) / (STRIKE_CONTACT - STRIKE_START))
       )
       fillVerticalGlow(
         front,

@@ -30,6 +30,10 @@ import type PokemonSprite from "../pokemon-sprite"
 /** Vertical-to-horizontal size for circular effects projected onto the ground. */
 export const GROUND_EFFECT_HEIGHT_RATIO = 0.5
 
+export function clamp01(value: number) {
+  return Phaser.Math.Clamp(value, 0, 1)
+}
+
 const GLACIATE_CRYSTAL_FRAMES = Array.from(
   { length: 15 },
   (_, index) => `GLACIATE/${index.toString().padStart(3, "0")}.png`
@@ -155,16 +159,13 @@ export function drawWavyGust(
   const distance = Math.hypot(dx, dy)
   if (distance < 1) return null
 
-  const progress = Phaser.Math.Clamp(time / travelDuration, 0, 1)
+  const progress = clamp01(time / travelDuration)
   const reach = distance * Phaser.Math.Easing.Quadratic.Out(progress)
-  const fadeProgress = Phaser.Math.Clamp(
-    (time - (duration - fadeDuration)) / fadeDuration,
-    0,
-    1
+  const fadeProgress = clamp01(
+    (time - (duration - fadeDuration)) / fadeDuration
   )
   const fade =
-    Phaser.Math.Clamp(time / 35, 0, 1) *
-    (1 - Phaser.Math.Easing.Sine.InOut(fadeProgress))
+    clamp01(time / 35) * (1 - Phaser.Math.Easing.Sine.InOut(fadeProgress))
   const directionX = dx / distance
   const directionY = dy / distance
   const normalX = -directionY
@@ -172,7 +173,7 @@ export function drawWavyGust(
   const steps = Math.max(2, Math.ceil(reach / 12))
   const endpointFadeSteps = Math.min(5, Math.max(1, Math.floor(steps * 0.2)))
   const smoothstep = (value: number) => {
-    const clamped = Phaser.Math.Clamp(value, 0, 1)
+    const clamped = clamp01(value)
     return clamped * clamped * (3 - 2 * clamped)
   }
   const endpointOpacity = (fraction: number) =>
@@ -181,7 +182,7 @@ export function drawWavyGust(
       smoothstep(((1 - fraction) * steps) / endpointFadeSteps)
     )
   const arrivalProgress = Phaser.Math.Easing.Quadratic.Out(
-    Phaser.Math.Clamp((progress - 0.72) / 0.28, 0, 1)
+    clamp01((progress - 0.72) / 0.28)
   )
   const layers = [
     { color: bandColors[0], width: 44, alpha: 0.18 },
@@ -196,16 +197,11 @@ export function drawWavyGust(
         const endOpacity = endpointOpacity(fraction)
         const along = reach * fraction
         const tipExpansion =
-          1 +
-          0.22 *
-            arrivalProgress *
-            Phaser.Math.Clamp((fraction - 0.55) / 0.45, 0, 1)
+          1 + 0.22 * arrivalProgress * clamp01((fraction - 0.55) / 0.45)
         const tipSoftening =
           1 -
           0.16 *
-            Phaser.Math.Easing.Sine.InOut(
-              Phaser.Math.Clamp((fraction - 0.72) / 0.28, 0, 1)
-            )
+            Phaser.Math.Easing.Sine.InOut(clamp01((fraction - 0.72) / 0.28))
         const taper =
           (0.62 + 0.38 * Math.sin(fraction * Math.PI)) *
           tipExpansion *
@@ -266,16 +262,11 @@ export function drawWavyGust(
         const endOpacity = endpointOpacity(fraction)
         const along = reach * fraction
         const tipExpansion =
-          1 +
-          0.22 *
-            arrivalProgress *
-            Phaser.Math.Clamp((fraction - 0.55) / 0.45, 0, 1)
+          1 + 0.22 * arrivalProgress * clamp01((fraction - 0.55) / 0.45)
         const tipSoftening =
           1 -
           0.16 *
-            Phaser.Math.Easing.Sine.InOut(
-              Phaser.Math.Clamp((fraction - 0.72) / 0.28, 0, 1)
-            )
+            Phaser.Math.Easing.Sine.InOut(clamp01((fraction - 0.72) / 0.28))
         const taper =
           (0.4 + Math.sin(fraction * Math.PI) * 0.6) *
           tipExpansion *
@@ -347,16 +338,14 @@ export function drawGlaciateCasterWind(
   fadeDuration: number,
   orbitScale = 0.7
 ) {
-  const fadeProgress = Phaser.Math.Clamp(
-    (time - (duration - fadeDuration)) / fadeDuration,
-    0,
-    1
+  const fadeProgress = clamp01(
+    (time - (duration - fadeDuration)) / fadeDuration
   )
   const fade = 1 - Phaser.Math.Easing.Sine.InOut(fadeProgress)
   const BLUE = 0x51b9e8
   const ICE = 0x9deaff
   const PALE_ICE = 0xd9fbff
-  const alpha = fade * Phaser.Math.Clamp(time / 60, 0, 1)
+  const alpha = fade * clamp01(time / 60)
   const tracks = [
     {
       radiusX: 140,
@@ -724,10 +713,7 @@ export function addCasterHalo(
     | { fill: number; outline: number; highlight: number; inner?: number }
 ) {
   const { scene, positionX, positionY, pokemonsOnBoard, delay = 0 } = args
-  const casterSprite = pokemonsOnBoard.find(
-    (pokemon) =>
-      pokemon.positionX === positionX && pokemon.positionY === positionY
-  )
+  const casterSprite = findPokemonAt(pokemonsOnBoard, positionX, positionY)
   const halo = scene.add
     .graphics({ x, y: y + 5 })
     .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
@@ -759,9 +745,7 @@ export function addCasterHalo(
         const center = getShadowLocalCenter(shadow)
         halo.setPosition(center.x, center.y)
       }
-      const fade =
-        Phaser.Math.Clamp(time / 70, 0, 1) *
-        Phaser.Math.Clamp((duration - time) / 130, 0, 1)
+      const fade = clamp01(time / 70) * clamp01((duration - time) / 130)
       halo.clear()
       halo.fillStyle(palette.fill, fade * 0.36)
       halo.fillEllipse(0, 0, 82, 82 * GROUND_EFFECT_HEIGHT_RATIO)
@@ -826,6 +810,101 @@ export function getShadowWorldCenter(shadow: GameObjects.Sprite) {
   return shadow.getWorldTransformMatrix().transformPoint(center.x, center.y)
 }
 
+/** The active Pokemon sprite standing on board cell (x, y), if any. */
+export function findPokemonAt(
+  pokemons: readonly PokemonSprite[],
+  x: number,
+  y: number
+) {
+  return pokemons.find(
+    (pokemon) =>
+      pokemon.active && pokemon.positionX === x && pokemon.positionY === y
+  )
+}
+
+/** World center of a Pokemon's visible shadow, or `fallback` when it has none. */
+export function getPokemonGroundPoint(
+  pokemon: PokemonSprite | null | undefined,
+  fallback: { x: number; y: number }
+): { x: number; y: number } {
+  const shadow = pokemon?.active ? pokemon.shadow : undefined
+  return shadow?.active && shadow.frame
+    ? getShadowWorldCenter(shadow)
+    : fallback
+}
+
+/**
+ * Runs a procedural effect drawn on Graphics layers created at `depths` (in
+ * that order) and redrawn from one counter tween: on every frame the layers are
+ * cleared (unless `clear` is false), then `onUpdate` gets the elapsed time in ms
+ * and the progress in [0, 1]. The first layer owns the effect: it alone joins
+ * `abilitiesVfxGroup`, and destroying it (on completion or when the group is
+ * cleared) stops the tween and destroys the other layers and the `companions`,
+ * read at that moment so the caller may push to the array later.
+ */
+export function addProceduralEffect<const D extends readonly number[]>(
+  scene: AbilityAnimationArgs["scene"],
+  options: {
+    depths: D
+    duration: number
+    delay?: number
+    clear?: boolean
+    companions?: ({ destroy(): unknown } | null | undefined)[]
+    onUpdate: (elapsed: number, progress: number) => void
+    onComplete?: () => void
+  }
+): { [K in keyof D]: GameObjects.Graphics } {
+  const { duration, clear = true, companions = [] } = options
+  const layers = options.depths.map((depth) =>
+    scene.add.graphics().setDepth(depth)
+  )
+  const owner = layers[0]
+  scene.abilitiesVfxGroup?.add(owner)
+
+  const tween = scene.tweens.addCounter({
+    from: 0,
+    to: duration,
+    duration,
+    delay: Math.max(0, options.delay ?? 0),
+    onUpdate: (counter) => {
+      if (!owner.active) return
+      if (clear) layers.forEach((layer) => layer.clear())
+      const elapsed = counter.getValue() ?? 0
+      options.onUpdate(elapsed, duration > 0 ? elapsed / duration : 1)
+    },
+    onComplete: () => {
+      options.onComplete?.()
+      owner.destroy()
+    }
+  })
+
+  owner.once(Phaser.GameObjects.Events.DESTROY, () => {
+    tween.stop()
+    layers.slice(1).forEach((layer) => layer.destroy())
+    companions.forEach((companion) => companion?.destroy())
+  })
+  return layers as { [K in keyof D]: GameObjects.Graphics }
+}
+
+/**
+ * Ground point (visible shadow) and body top/center of a Pokemon in world
+ * coordinates. Without a sprite, the body spans `fallbackHeight` above the ground.
+ */
+export function getPokemonAnchors(
+  pokemon: PokemonSprite | null | undefined,
+  fallback: { x: number; y: number },
+  fallbackHeight = 50
+) {
+  const ground = getPokemonGroundPoint(pokemon, fallback)
+  const body = getSpriteVerticalAnchors(pokemon?.sprite)
+  return {
+    x: ground.x,
+    y: ground.y,
+    top: body?.top ?? ground.y - fallbackHeight,
+    center: body?.center ?? ground.y - fallbackHeight / 2
+  }
+}
+
 /** Combat board bounds in world coordinates; positive padding insets every edge. */
 export function getBoardBounds(flip: boolean, padding = 0) {
   const [left, rowA] = transformEntityCoordinates(0, 0, flip)
@@ -881,10 +960,7 @@ export function getBeamImpactArrival(
   travelDuration: number
 ) {
   const distance = Math.max(0, (x - line.x) * line.dx + (y - line.y) * line.dy)
-  return (
-    travelDuration *
-    Phaser.Math.Clamp(distance / Math.max(1, line.length), 0, 1)
-  )
+  return travelDuration * clamp01(distance / Math.max(1, line.length))
 }
 
 /** Strokes a segmented elliptical arc in the graphics object's coordinates. */
@@ -1285,13 +1361,15 @@ export const onSprite =
     ) => void
   ) =>
   (args) => {
-    const casterSprite = args.pokemonsOnBoard.find(
-      (pkmUI) =>
-        pkmUI.positionX === args.positionX && pkmUI.positionY === args.positionY
+    const casterSprite = findPokemonAt(
+      args.pokemonsOnBoard,
+      args.positionX,
+      args.positionY
     )
-    const targetSprite = args.pokemonsOnBoard.find(
-      (pkmUI) =>
-        pkmUI.positionX === args.targetX && pkmUI.positionY === args.targetY
+    const targetSprite = findPokemonAt(
+      args.pokemonsOnBoard,
+      args.targetX,
+      args.targetY
     )
     handler({ casterSprite, targetSprite, ...args })
   }
@@ -1580,10 +1658,7 @@ export function followDashMovement(
     flip
   )
   const casterSprite =
-    args.pokemonsOnBoard.find(
-      (pokemon) =>
-        pokemon.positionX === positionX && pokemon.positionY === positionY
-    ) ??
+    findPokemonAt(args.pokemonsOnBoard, positionX, positionY) ??
     args.pokemonsOnBoard.reduce<PokemonSprite | undefined>(
       (closest, pokemon) => {
         if (!closest) return pokemon

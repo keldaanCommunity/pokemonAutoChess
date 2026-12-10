@@ -24,7 +24,7 @@ The workflow has five steps: understand, propose, implement, verify, iterate. Th
 1. **References.** Find and analyze the user's material ([reference-analysis.md](reference-analysis.md)). Compare all variants with same-rate overviews, then sample one representative clip densely. Form a phase-by-phase breakdown (caster, travel or sweep, contact, dissipation) with silhouette, material, size relative to the Pokemon, layer order and motion. Video gives motion and timing; frames give shape and material.
 2. **Gameplay.** Resolve the name to its `Ability` key (check the locale: French **Détrempage** is `SOAK`), list the Pokemon that actually use it, and read the strategy and its broadcast ([targeting.md](targeting.md)). Note what the server does beyond the main-series move: `SOAK` also restores 10 PP to every ally, caster included, which no reference shows. Determine the actually affected cells and whether damage is immediate.
 3. **Current rendering.** Find the registry entry in `abilities-animations.ts` and its implementation. Inspect the current sprite's frames; it may be unrelated to the move. Search for other users of the sprite, texture or helper so the rework does not change them. Check battlefield context (maps, weather, status overlays, shadows, HUD; see [rendering.md](rendering.md)).
-4. **Shared logic.** Check [helpers.md](helpers.md) and `animations/helpers.ts` for the operations you need (cell lists, shadow and body anchors, tint overlays, puffs, ground ratio, beams) before writing local code, and note duplicated code in other animations that should become a helper.
+4. **Shared logic.** Check [helpers.md](helpers.md) and `animations/helpers.ts` for the operations you need (cell lists, Pokemon lookup, shadow and body anchors, procedural lifecycle, tint overlays, puffs, ground ratio, beams) before writing local code, and note duplicated code in other animations that should become a helper.
 5. Ground-plane halos, ripples, waves and dome footprints use `GROUND_EFFECT_HEIGHT_RATIO` (0.50).
 
 ## 2. Propose before implementing
@@ -37,10 +37,11 @@ The workflow has five steps: understand, propose, implement, verify, iterate. Th
 
 - One file per ability in `animations/<ability-name>.ts`, exported from `animations/index.ts` and mapped in `abilities-animations.ts` (wiring only). See [helpers.md](helpers.md#code-organization) for shared configuration and preview durations.
 - Server changes stay minimal and preserve gameplay order and values. When the visual needs authoritative cells (victims, affected allies), suppress the default event with `super.process(..., true)` and broadcast once with `data`, the original target cell and crit-adjusted AP. Report only the units actually affected ([targeting.md](targeting.md)).
-- Board positions come from `transformEntityCoordinates` with `flip`; ground points from the shadow; body points from `getSpriteVerticalAnchors`; always with a cell fallback. Choose depths deliberately ([rendering.md](rendering.md)).
-- Drive procedural layers from one counter tween with precomputed randomness; register the owner in `scene.abilitiesVfxGroup` and let it destroy its companions (including tint overlays attached to Pokemon containers) and stop its tween.
+- Board positions come from `transformEntityCoordinates` with `flip`. Find Pokemon with `findPokemonAt`, and get their ground and body points with `getPokemonGroundPoint` or `getPokemonAnchors`, always passing the transformed cell as fallback. Choose depths deliberately ([rendering.md](rendering.md)).
+- Draw procedural layers through `addProceduralEffect` with precomputed randomness. It registers a single owner in `scene.abilitiesVfxGroup`, which stops the tween and destroys the other layers and `companions` (including tint overlays attached to Pokemon containers). Use `clamp01` for 0–1 fades and phase progress.
 - Extract a helper when the same logic exists in another animation, switch the existing callers, and preview them.
 - Preserve unrelated mappings, assets, sounds and gameplay unless asked.
+- Add one line under `# Changes to Pokemon & Abilities` in the upcoming patch notes (the highest `patch-X.Y.md` in `app/public/dist/client/changelog`), using the English ability name and the line of the first Pokemon that uses it: `- New visual animation for Hex (Litwick line)`. If the rework also changed gameplay or the broadcast in a way players notice, describe that in the same line. Skip it if the ability already has an entry in that file.
 
 ## 4. Verify
 

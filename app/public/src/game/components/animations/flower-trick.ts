@@ -5,6 +5,7 @@ import { Ability } from "../../../../../types/enum/Ability"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  clamp01,
   drawFlowerPetal,
   drawFourPointStar,
   drawSmokeCloud,
@@ -14,7 +15,7 @@ import {
 
 const FLIGHT = 320
 export const FLOWER_TRICK_EXPLOSION_DURATION = 650
-const { Clamp, Linear } = Phaser.Math
+const { Linear } = Phaser.Math
 const CRACKLE_POINTS = [
   [-4, -3],
   [-1, 0],
@@ -128,11 +129,11 @@ export const flowerTrickAnimation: AbilityAnimation = onSprite(
           return
         }
         const time = counter.getValue() ?? 0
-        const travel = Clamp(time / FLIGHT, 0, 1)
+        const travel = clamp01(time / FLIGHT)
         const endX = targetSprite.x
         const endY = targetSprite.y - 35
-        const fuseProgress = Clamp((time - FLIGHT) / (duration - FLIGHT), 0, 1)
-        const orbitProgress = Clamp((time - FLIGHT) / 180, 0, 1)
+        const fuseProgress = clamp01((time - FLIGHT) / (duration - FLIGHT))
+        const orbitProgress = clamp01((time - FLIGHT) / 180)
         const orbitAngle = ((time - FLIGHT) / 1300) * Math.PI * 2 - Math.PI / 2
         const x =
           Linear(startX, endX, travel) +
@@ -149,16 +150,14 @@ export const flowerTrickAnimation: AbilityAnimation = onSprite(
               ? Math.sin(travel * Math.PI) * 0.35
               : Math.sin(orbitAngle) * 0.25
           )
-          .setAlpha(
-            Clamp(time / 60, 0, 1) * Clamp((duration - time) / 100, 0, 1)
-          )
+          .setAlpha(clamp01(time / 60) * clamp01((duration - time) / 100))
 
         glints.clear()
         crackles.clear()
-        const launchProgress = Clamp(time / 200, 0, 1)
+        const launchProgress = clamp01(time / 200)
         launch
           .setScale(0.8 + launchProgress * 0.2)
-          .setAlpha(Clamp((200 - time) / 90, 0, 1))
+          .setAlpha(clamp01((200 - time) / 90))
         if (time >= FLIGHT) {
           const pulse = 0.35 + (0.35 * (1 + Math.sin(time / 260))) / 2
           drawFourPointStar(glints, x + 17, y - 10, 4, 0xe9ffad, pulse)
@@ -168,7 +167,7 @@ export const flowerTrickAnimation: AbilityAnimation = onSprite(
           for (let i = 0; i < 3; i++) {
             const phase =
               (fuseElapsed + (i * cracklePeriod) / 3) % cracklePeriod
-            const alpha = 1 - Clamp(phase / 75, 0, 1)
+            const alpha = 1 - clamp01(phase / 75)
             if (alpha <= 0) continue
             const angle = orbitAngle + (i * Math.PI * 2) / 3
             drawCrackle(
@@ -279,18 +278,16 @@ export const flowerTrickExplosionAnimation: AbilityAnimation = ({
     onUpdate: (counter) => {
       if (!effect.active) return
       const time = counter.getValue() ?? 0
-      const flash = Clamp(time / 230, 0, 1)
+      const flash = clamp01(time / 230)
       burst.setScale(0.55 + flash * 0.6).setAlpha((1 - flash) ** 1.5)
-      const progress = Clamp(time / FLOWER_TRICK_EXPLOSION_DURATION, 0, 1)
+      const progress = clamp01(time / FLOWER_TRICK_EXPLOSION_DURATION)
       const spread = 1 - (1 - progress) ** 2
       smokeLayer.clear()
       for (const puff of smoke) {
         const puffTime = time - puff.delay
         if (puffTime < 0) continue
-        const puffProgress = Clamp(
-          puffTime / (FLOWER_TRICK_EXPLOSION_DURATION - puff.delay),
-          0,
-          1
+        const puffProgress = clamp01(
+          puffTime / (FLOWER_TRICK_EXPLOSION_DURATION - puff.delay)
         )
         const puffSpread = 1 - (1 - puffProgress) ** 2
         const curve = Math.sin(Math.PI * puffProgress)
@@ -310,7 +307,7 @@ export const flowerTrickExplosionAnimation: AbilityAnimation = ({
           .setPosition(dx * spread, dy * spread + progress * progress * 12)
           .setRotation(i * 0.8 + progress * (i % 2 ? 3 : -3))
           .setScale(0.78 + (i % 4) * 0.06)
-          .setAlpha(1 - Clamp((progress - 0.55) / 0.45, 0, 1))
+          .setAlpha(1 - clamp01((progress - 0.55) / 0.45))
       }
     },
     onComplete: () => effect.destroy()

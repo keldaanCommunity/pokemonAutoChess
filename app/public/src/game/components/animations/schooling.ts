@@ -3,13 +3,12 @@ import { CELL_HEIGHT, CELL_WIDTH } from "../../../../../config/game/board"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getImpactCells } from "./helpers"
+import { clamp01, getImpactCells } from "./helpers"
 
 const TRAVEL_DURATION = 1140
 const SCHOOL_SPREAD = 260
 const IMPACT_FISH_DURATION = 240
 const DURATION = 1540
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 
 function drawFish(graphics: Phaser.GameObjects.Graphics, size: number) {
   graphics.fillStyle(0x07233c)
@@ -59,7 +58,7 @@ export const schoolingAnimation: AbilityAnimation = ({
   )
   const points = route.getSpacedPoints(256)
   const sample = (progress: number) => {
-    const index = clamp(progress) * (points.length - 1)
+    const index = clamp01(progress) * (points.length - 1)
     const from = points[Math.min(Math.floor(index), points.length - 2)]
     const to = points[Math.min(Math.floor(index) + 1, points.length - 1)]
     const fraction = index - Math.min(Math.floor(index), points.length - 2)
@@ -141,7 +140,7 @@ export const schoolingAnimation: AbilityAnimation = ({
           point.y + Math.cos(point.angle) * offset
         )
         .setRotation(point.angle + Math.sin(age / 45 + phase) * 0.12)
-        .setAlpha(clamp(age / 45) * clamp((TRAVEL_DURATION - age) / 80))
+        .setAlpha(clamp01(age / 45) * clamp01((TRAVEL_DURATION - age) / 80))
     }
     spray.clear()
     for (const impact of impacts) {
@@ -164,11 +163,11 @@ export const schoolingAnimation: AbilityAnimation = ({
               dx * speed
             )
           )
-          .setAlpha(clamp(fishAge / 15) * clamp((1 - progress) / 0.45))
+          .setAlpha(clamp01(fishAge / 15) * clamp01((1 - progress) / 0.45))
       }
       if (age < 0 || age > 190) continue
       const progress = age / 190
-      const alpha = clamp(age / 20) * (1 - progress)
+      const alpha = clamp01(age / 20) * (1 - progress)
       spray.fillStyle(0x7fd3f5, alpha * 0.85)
       spray.fillEllipse(impact.x, impact.y, 13 * (1 - progress), 20)
       for (let i = 0; i < 7; i++) {
@@ -182,7 +181,7 @@ export const schoolingAnimation: AbilityAnimation = ({
         )
       }
     }
-    const returnProgress = clamp((elapsed - 1170) / 370)
+    const returnProgress = clamp01((elapsed - 1170) / 370)
     if (returnProgress > 0 && returnProgress < 1) {
       for (let i = 0; i < 8; i++) {
         const angle = i * 2.4

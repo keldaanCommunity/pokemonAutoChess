@@ -4,6 +4,8 @@ import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   addPokemonTintOverlay,
+  clamp01,
+  findPokemonAt,
   isBoardCell,
   syncPokemonTintOverlay
 } from "./helpers"
@@ -11,8 +13,7 @@ import {
 const DURATION = 650
 const TIME_SCALE = 1.25
 const VISIBILITY = 1.3
-const CLAMP = Phaser.Math.Clamp
-const brighten = (alpha: number) => CLAMP(alpha * VISIBILITY, 0, 1)
+const brighten = (alpha: number) => clamp01(alpha * VISIBILITY)
 
 function drawSparkle(
   graphics: GameObjects.Graphics,
@@ -58,10 +59,7 @@ export const ironHeadAnimation: AbilityAnimation = ({
   const directionY = distance ? dy / distance : 0
   const normalX = -directionY
   const normalY = directionX
-  const caster = pokemonsOnBoard.find(
-    (pokemon) =>
-      pokemon.positionX === positionX && pokemon.positionY === positionY
-  )
+  const caster = findPokemonAt(pokemonsOnBoard, positionX, positionY)
   const source = caster?.sprite
   const metallic = addPokemonTintOverlay(scene, caster, 0xdce9f2)
   if (metallic) scene.abilitiesVfxGroup?.add(metallic)
@@ -80,7 +78,7 @@ export const ironHeadAnimation: AbilityAnimation = ({
     onUpdate: (counter) => {
       if (!cast.active) return
       const elapsed = counter.getValue() ?? 0
-      const casterFade = CLAMP((650 - elapsed) / 550, 0, 1)
+      const casterFade = clamp01((650 - elapsed) / 550)
       const currentX = caster?.active ? caster.x : casterX
       const currentY = caster?.active ? caster.y : casterY
 
@@ -93,9 +91,7 @@ export const ironHeadAnimation: AbilityAnimation = ({
       graphics.clear()
       for (let i = 0; i < 5; i++) {
         const angle = i * 2.4 + 0.3
-        const twinkle = Math.sin(
-          CLAMP((elapsed - i * 40) / 430, 0, 1) * Math.PI
-        )
+        const twinkle = Math.sin(clamp01((elapsed - i * 40) / 430) * Math.PI)
         drawSparkle(
           graphics,
           currentX + Math.cos(angle) * (26 + (i % 2) * 12),
@@ -107,7 +103,7 @@ export const ironHeadAnimation: AbilityAnimation = ({
       if (!hasTarget) return
 
       if (elapsed < 120) {
-        const progress = CLAMP(elapsed / 120, 0, 1)
+        const progress = clamp01(elapsed / 120)
         const traveled = distance * Phaser.Math.Easing.Cubic.Out(progress)
         const headX = casterX + directionX * traveled
         const headY = casterY + directionY * traveled
@@ -147,7 +143,7 @@ export const ironHeadAnimation: AbilityAnimation = ({
         graphics.strokePath()
       }
 
-      const flash = CLAMP(1 - elapsed / 135, 0, 1)
+      const flash = clamp01(1 - elapsed / 135)
       graphics.fillStyle(0xb9dcf5, brighten(flash * 0.48))
       graphics.fillCircle(targetScreenX, targetScreenY, 38 + flash * 10)
       for (let i = 0; i < 9; i++) {
@@ -168,8 +164,8 @@ export const ironHeadAnimation: AbilityAnimation = ({
       graphics.fillStyle(0xffffff, brighten(flash * 0.96))
       graphics.fillCircle(targetScreenX, targetScreenY, 23 + flash * 8)
 
-      const ringFade = CLAMP(1 - elapsed / 430, 0, 1)
-      const radius = 30 + 28 * (1 - (1 - CLAMP(elapsed / 300, 0, 1)) ** 2)
+      const ringFade = clamp01(1 - elapsed / 430)
+      const radius = 30 + 28 * (1 - (1 - clamp01(elapsed / 300)) ** 2)
       graphics.fillStyle(0x9bd5f7, brighten(ringFade * 0.12))
       graphics.fillCircle(targetScreenX, targetScreenY, radius)
       graphics.lineStyle(5, 0x9bd5f7, brighten(ringFade * 0.25))
@@ -180,7 +176,7 @@ export const ironHeadAnimation: AbilityAnimation = ({
       for (let i = 0; i < 11; i++) {
         const angle = i * 2.4 + 0.5
         const drift = 18 + elapsed * (0.045 + (i % 3) * 0.012)
-        const alpha = CLAMP(1 - elapsed / (350 + (i % 3) * 60), 0, 1)
+        const alpha = clamp01(1 - elapsed / (350 + (i % 3) * 60))
         graphics.fillStyle(
           i % 3 === 0 ? 0xffffff : 0xb7e6ff,
           brighten(alpha * 0.8)

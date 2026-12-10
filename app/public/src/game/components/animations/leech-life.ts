@@ -3,7 +3,10 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  addProceduralEffect,
+  clamp01,
   drawFourPointStar,
+  findPokemonAt,
   getQuadraticBezierPoint,
   getSpriteVerticalAnchors,
   isBoardCell
@@ -114,8 +117,8 @@ function drawBiteFlash(
   if (elapsed < 0 || elapsed >= BITE_FLASH) return
   const progress = elapsed / BITE_FLASH
   const fade = (1 - progress) ** 1.3
-  const streakFade = 1 - Clamp(progress / 0.55, 0, 1)
-  const starSize = 1 - Easing.Cubic.In(Clamp((progress - 0.4) / 0.6, 0, 1))
+  const streakFade = 1 - clamp01(progress / 0.55)
+  const starSize = 1 - Easing.Cubic.In(clamp01((progress - 0.4) / 0.6))
   for (const side of [-1, 1]) {
     const sx = x + side * spread
     const sy = y + 1
@@ -168,7 +171,7 @@ function drawDrainOrb(
     )
     stream.push(new Phaser.Math.Vector2(p.x, p.y))
   }
-  const streamFade = 1 - Clamp((progress - 0.8) / 0.2, 0, 1)
+  const streamFade = 1 - clamp01((progress - 0.8) / 0.2)
   // Tapered glow: thin and faint at the tail, wider and brighter near the head.
   for (let i = 1; i < stream.length; i++) {
     const k = i / (stream.length - 1)
@@ -216,7 +219,7 @@ function drawDrainOrb(
     const p = getQuadraticBezierPoint(curve, Easing.Sine.InOut(progress - 0.14))
     drawFourPointStar(graphics, p.x, p.y, 3.5, 0xe2fff0, 0.85)
   }
-  const arrival = 1 - Clamp((progress - 0.85) / 0.15, 0, 1)
+  const arrival = 1 - clamp01((progress - 0.85) / 0.15)
   graphics.fillStyle(0x4dffa6, 0.3 * arrival)
   graphics.fillCircle(head.x, head.y, 8)
   graphics.fillStyle(0x8affc9, 0.95 * arrival)
@@ -234,7 +237,7 @@ function drawHealGlow(
 ) {
   if (elapsed < 0 || elapsed >= HEAL_DURATION) return
   const progress = elapsed / HEAL_DURATION
-  const swell = Easing.Sine.Out(Clamp(progress / 0.3, 0, 1))
+  const swell = Easing.Sine.Out(clamp01(progress / 0.3))
   const fade = progress < 0.45 ? 1 : 1 - (progress - 0.45) / 0.55
   const radius = 24 * scale * (0.75 + 0.35 * swell)
 
@@ -247,7 +250,7 @@ function drawHealGlow(
   front.fillStyle(0x9dffc9, 0.1 * fade)
   front.fillEllipse(body.x, body.y, radius * 1.3, radius * 1.5)
 
-  const burst = Easing.Cubic.Out(Clamp(progress / 0.7, 0, 1))
+  const burst = Easing.Cubic.Out(clamp01(progress / 0.7))
   for (let i = 0; i < 9; i++) {
     const angle = -Math.PI * (0.05 + (0.9 * i) / 8) + (i % 2 ? 0.12 : -0.08)
     const distance = radius * (0.3 + 1.1 * burst) * (i % 3 === 0 ? 1.15 : 0.9)
@@ -290,11 +293,6 @@ export const leechLifeAnimation: AbilityAnimation = ({
   )
     return
 
-  const findSprite = (x: number, y: number) =>
-    pokemonsOnBoard.find(
-      (pokemon) =>
-        pokemon.active && pokemon.positionX === x && pokemon.positionY === y
-    )
   const [casterCellX, casterCellY] = transformEntityCoordinates(
     positionX,
     positionY,
@@ -305,8 +303,8 @@ export const leechLifeAnimation: AbilityAnimation = ({
     targetY,
     flip
   )
-  const casterSprite = findSprite(positionX, positionY)
-  const targetSprite = findSprite(targetX, targetY)
+  const casterSprite = findPokemonAt(pokemonsOnBoard, positionX, positionY)
+  const targetSprite = findPokemonAt(pokemonsOnBoard, targetX, targetY)
   const casterAnchors = getSpriteVerticalAnchors(casterSprite?.sprite)
   const targetAnchors = getSpriteVerticalAnchors(targetSprite?.sprite)
   const casterBody = casterAnchors
@@ -357,38 +355,20 @@ export const leechLifeAnimation: AbilityAnimation = ({
     }
   })
 
-  const back = scene.add.graphics().setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const front = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  const upperJaw = scene.add
-    .graphics()
-    .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-    .setAlpha(0)
-  const lowerJaw = scene.add
-    .graphics()
-    .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-    .setAlpha(0)
-  drawJaw(upperJaw)
-  drawJaw(lowerJaw)
-  scene.abilitiesVfxGroup?.add(front)
-
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: duration,
+  const companions: Phaser.GameObjects.Graphics[] = []
+  const [back, front] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.HIT_FX_ABOVE_POKEMON],
     duration,
-    delay: Math.max(0, delay),
-    onUpdate: (counter) => {
-      if (!front.active) return
-      const time = counter.getValue() ?? 0
-      back.clear()
-      front.clear()
-
+    delay,
+    companions,
+    onUpdate: (time) => {
       if (time < JAW_FADE_END) {
         let open: number
         if (time < 90) open = 24 + 4 * Easing.Sine.Out(time / 90)
         else if (time < BITE)
           open = 28 * (1 - Easing.Cubic.In((time - 90) / (BITE - 90)))
-        else open = 4 * Math.sin(Math.PI * Clamp((time - BITE) / 70, 0, 1))
-        const approach = 1.12 - 0.12 * Clamp(time / BITE, 0, 1)
+        else open = 4 * Math.sin(Math.PI * clamp01((time - BITE) / 70))
+        const approach = 1.12 - 0.12 * clamp01(time / BITE)
         const shake =
           time >= BITE && time < JAW_FADE_START
             ? Math.sin(time * 0.3) *
@@ -396,7 +376,7 @@ export const leechLifeAnimation: AbilityAnimation = ({
               (1 - (time - BITE) / (JAW_FADE_START - BITE))
             : 0
         const alpha =
-          Clamp(time / 60, 0, 1) *
+          clamp01(time / 60) *
           (time < JAW_FADE_START
             ? 1
             : 0.55 *
@@ -435,14 +415,18 @@ export const leechLifeAnimation: AbilityAnimation = ({
       if (hasHeal) {
         drawHealGlow(back, front, casterBody, casterScale, time - HEAL_START)
       }
-    },
-    onComplete: () => front.destroy()
+    }
   })
-
-  front.once(Phaser.GameObjects.Events.DESTROY, () => {
-    tween.stop()
-    back.destroy()
-    upperJaw.destroy()
-    lowerJaw.destroy()
-  })
+  // The jaws are drawn once and only transformed, so they are not cleared.
+  const upperJaw = scene.add
+    .graphics()
+    .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
+    .setAlpha(0)
+  const lowerJaw = scene.add
+    .graphics()
+    .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
+    .setAlpha(0)
+  drawJaw(upperJaw)
+  drawJaw(lowerJaw)
+  companions.push(upperJaw, lowerJaw)
 }

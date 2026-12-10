@@ -8,16 +8,18 @@ import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import type PokemonSprite from "../pokemon-sprite"
 import {
+  clamp01,
   drawFourPointStar,
   drawSmokeCloud,
+  findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
-  getShadowWorldCenter,
+  getPokemonAnchors,
   getSpriteVerticalAnchors,
   interpolateColor,
   isBoardCell
 } from "./helpers"
 
-const { Clamp, FloatBetween } = Phaser.Math
+const { FloatBetween } = Phaser.Math
 const { CubicBezier } = Phaser.Math.Interpolation
 
 const CROWN_END = 320
@@ -132,7 +134,7 @@ function getJudgementColors(caster: PokemonSprite | undefined) {
 }
 
 function spectrumColor(p: number) {
-  return Phaser.Display.Color.HSVToRGB(Clamp(p, 0, 1) * 0.83, 0.75, 1)
+  return Phaser.Display.Color.HSVToRGB(clamp01(p) * 0.83, 0.75, 1)
     .color as number
 }
 
@@ -159,7 +161,7 @@ function cometPoint(comet: Comet, p: number): Point {
 
 /** Accelerating dive: comets leave the orb gently and plunge onto the target. */
 function cometEase(u: number) {
-  return Clamp(u, 0, 1) ** 1.5
+  return clamp01(u) ** 1.5
 }
 
 function createComet(
@@ -246,7 +248,7 @@ function drawComet(
   for (const sparkle of comet.sparkles) {
     if (head < sparkle.at) continue
     const shedAt = comet.travel * sparkle.at ** (1 / 1.5)
-    const life = Clamp((age - shedAt) / 240, 0, 1)
+    const life = clamp01((age - shedAt) / 240)
     if (life >= 1) continue
     const p = cometPoint(comet, sparkle.at)
     drawFourPointStar(
@@ -313,10 +315,7 @@ function drawSpike(
 
 function findSprite(sprites: PokemonSprite[], x: number, y: number) {
   if (!isBoardCell(x, y)) return undefined
-  return sprites.find(
-    (sprite) =>
-      sprite.active && sprite.positionX === x && sprite.positionY === y
-  )
+  return findPokemonAt(sprites, x, y)
 }
 
 /**
@@ -355,11 +354,12 @@ export const judgementAnimation: AbilityAnimation = ({
   const [targetCellX, targetCellY] = hasTarget
     ? transformEntityCoordinates(targetX, targetY, flip)
     : [0, 0]
-  const ground = targetSprite?.shadow?.active
-    ? getShadowWorldCenter(targetSprite.shadow)
-    : { x: targetCellX, y: targetCellY }
-  const targetAnchors = getSpriteVerticalAnchors(targetSprite?.sprite)
-  const body = { x: ground.x, y: targetAnchors?.center ?? ground.y - 24 }
+  const ground = getPokemonAnchors(
+    targetSprite,
+    { x: targetCellX, y: targetCellY },
+    48
+  )
+  const body = { x: ground.x, y: ground.center }
 
   const comets: Comet[] = []
   const splashes: { x: number; y: number; at: number; angles: number[] }[] = []
@@ -449,9 +449,9 @@ export const judgementAnimation: AbilityAnimation = ({
   effect.add([bodyGraphics, light, flash])
 
   const drawOrb = (t: number) => {
-    const grow = Clamp(t / ORB_GROW, 0, 1)
+    const grow = clamp01(t / ORB_GROW)
     const fade =
-      1 - Clamp((t - ORB_FADE_START) / (ORB_FADE_END - ORB_FADE_START), 0, 1)
+      1 - clamp01((t - ORB_FADE_START) / (ORB_FADE_END - ORB_FADE_START))
     const alpha = grow * fade
     if (alpha <= 0) return
     const pulse = 1 + 0.12 * Math.sin(t / 45)
@@ -480,7 +480,7 @@ export const judgementAnimation: AbilityAnimation = ({
   }
 
   const drawSigil = (t: number) => {
-    const p = Clamp((t - SIGIL_START) / (SIGIL_END - SIGIL_START), 0, 1)
+    const p = clamp01((t - SIGIL_START) / (SIGIL_END - SIGIL_START))
     if (p <= 0 || p >= 1) return
     const alpha = Math.sin(Math.PI * p)
     const radius = 32 - 18 * Phaser.Math.Easing.Cubic.In(p)
@@ -501,7 +501,7 @@ export const judgementAnimation: AbilityAnimation = ({
   }
 
   const drawCrown = (t: number) => {
-    const p = Clamp(t / CROWN_END, 0, 1)
+    const p = clamp01(t / CROWN_END)
     if (p >= 1) return
     const alpha = 1 - p ** 2
     const spread = Phaser.Math.Easing.Cubic.Out(p)
@@ -529,7 +529,7 @@ export const judgementAnimation: AbilityAnimation = ({
   }
 
   const drawLaunchFlash = (t: number) => {
-    const p = Clamp((t - FLASH_START) / (FLASH_END - FLASH_START), 0, 1)
+    const p = clamp01((t - FLASH_START) / (FLASH_END - FLASH_START))
     if (p <= 0 || p >= 1) return
     const alpha = Math.sin(Math.PI * p)
     drawFourPointStar(flash, orb.x, orb.y, 18 + 16 * p, 0xffffff, 0.85 * alpha)
@@ -540,8 +540,8 @@ export const judgementAnimation: AbilityAnimation = ({
     for (const splash of splashes) {
       const p = (t - splash.at) / SPLASH
       if (p < 0 || p >= 1) continue
-      const rise = Clamp(p / 0.25, 0, 1)
-      const alpha = 1 - Clamp((p - 0.3) / 0.7, 0, 1)
+      const rise = clamp01(p / 0.25)
+      const alpha = 1 - clamp01((p - 0.3) / 0.7)
       for (const [i, angle] of splash.angles.entries()) {
         drawSpike(
           bodyGraphics,
@@ -569,8 +569,8 @@ export const judgementAnimation: AbilityAnimation = ({
   const drawFinalBurst = (t: number) => {
     const p = (t - FINAL_IMPACT) / BURST
     if (!hasTarget || p < 0 || p >= 1) return
-    const rise = Phaser.Math.Easing.Cubic.Out(Clamp(p / 0.25, 0, 1))
-    const thin = 1 - Clamp((p - 0.5) / 0.5, 0, 1)
+    const rise = Phaser.Math.Easing.Cubic.Out(clamp01(p / 0.25))
+    const thin = 1 - clamp01((p - 0.5) / 0.5)
     for (const spike of fan) {
       drawSpike(
         bodyGraphics,
@@ -592,7 +592,7 @@ export const judgementAnimation: AbilityAnimation = ({
       ring * 2,
       ring * 2 * GROUND_EFFECT_HEIGHT_RATIO
     )
-    const fp = Clamp(p / 0.55, 0, 1)
+    const fp = clamp01(p / 0.55)
     if (fp < 1) {
       const alpha = Math.sin(Math.PI * fp)
       drawFourPointStar(
@@ -615,8 +615,7 @@ export const judgementAnimation: AbilityAnimation = ({
       if (age < 0 || age >= span) continue
       const p = age / span
       const spread = Phaser.Math.Easing.Quadratic.Out(p)
-      const alpha =
-        Clamp(age / 80, 0, 1) * (1 - p) * (palette.dust ? 0.8 : 0.62)
+      const alpha = clamp01(age / 80) * (1 - p) * (palette.dust ? 0.8 : 0.62)
       const size = puff.size * (1 + 0.8 * spread)
       drawSmokeCloud(
         mist,

@@ -4,7 +4,13 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { Team } from "../../../../../types/enum/Game"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { drawFourPointStar, getImpactCells, isBoardCell } from "./helpers"
+import {
+  clamp01,
+  drawFourPointStar,
+  findPokemonAt,
+  getImpactCells,
+  isBoardCell
+} from "./helpers"
 
 const SWEEP = 220
 const FADE_START = 480
@@ -15,11 +21,11 @@ const STRANDS_PER_COLUMN = 3
 const FRONT_TRAIL = 44
 const FRONT_FADE = 120
 const STRAND_WIDTH = 0.58
-const { Clamp, FloatBetween, Linear } = Phaser.Math
+const { FloatBetween, Linear } = Phaser.Math
 
 /** Visible-light spectrum, red (0) to violet (1), as a prism disperses white light. */
 function spectrumColor(p: number) {
-  return Phaser.Display.Color.HSVToRGB(Clamp(p, 0, 1) * 0.78, 0.85, 1)
+  return Phaser.Display.Color.HSVToRGB(clamp01(p) * 0.78, 0.85, 1)
     .color as number
 }
 const SPECTRUM = Array.from({ length: 7 }, (_, i) => spectrumColor(i / 6))
@@ -155,7 +161,7 @@ function drawPrismOrb(
     g.fillCircle(x + Math.cos(a) * 3, y + Math.sin(a) * 3, r + 3)
   }
   g.fillStyle(0xffffff, orbAlpha).fillCircle(x, y, r)
-  const sp = Clamp((p - 0.1) / 0.8, 0, 1)
+  const sp = clamp01((p - 0.1) / 0.8)
   if (sp > 0) {
     for (const spark of sparks) {
       const ax = Math.cos(spark.angle)
@@ -194,12 +200,7 @@ export const prismaticLaserAnimation: AbilityAnimation = ({
   if (!isBoardCell(targetX, targetY)) return
 
   const caster = isBoardCell(positionX, positionY)
-    ? pokemonsOnBoard.find(
-        (pokemon) =>
-          pokemon.active &&
-          pokemon.positionX === positionX &&
-          pokemon.positionY === positionY
-      )
+    ? findPokemonAt(pokemonsOnBoard, positionX, positionY)
     : undefined
   const casterTeam =
     caster && "team" in caster.pokemon ? caster.pokemon.team : undefined
@@ -305,10 +306,10 @@ export const prismaticLaserAnimation: AbilityAnimation = ({
       glow.clear()
       details.clear()
 
-      const sweep = Clamp(t / SWEEP, 0, 1)
+      const sweep = clamp01(t / SWEEP)
       const headBoardY = Linear(startBoardY, endBoardY, sweep)
       const headY = worldY(headBoardY)
-      const fade = Clamp(1 - (t - FADE_START) / (DURATION - FADE_START), 0, 1)
+      const fade = clamp01(1 - (t - FADE_START) / (DURATION - FADE_START))
       const reached = (boardY: number) =>
         (boardY - startBoardY) * direction <=
         (headBoardY - startBoardY) * direction
@@ -316,7 +317,7 @@ export const prismaticLaserAnimation: AbilityAnimation = ({
         (SWEEP * Math.abs(boardY - startBoardY)) / BOARD_HEIGHT
 
       // Prismatic strands: each band keeps its own color, thinning as it fades.
-      const frontOut = Clamp((t - SWEEP) / FRONT_FADE, 0, 1)
+      const frontOut = clamp01((t - SWEEP) / FRONT_FADE)
       const strandTop = Math.max(top, Math.min(startY, headY) - 30 * frontOut)
       const strandBottom = Math.min(bottom, Math.max(startY, headY))
       for (const strand of strands) {
@@ -371,7 +372,7 @@ export const prismaticLaserAnimation: AbilityAnimation = ({
       for (const sparkle of sparkles) {
         if (!reached(sparkle.boardY)) continue
         const age = t - passedAt(sparkle.boardY)
-        const p = Clamp(age / (DURATION - passedAt(sparkle.boardY)), 0, 1)
+        const p = clamp01(age / (DURATION - passedAt(sparkle.boardY)))
         const twinkle = 0.6 + 0.4 * Math.sin(age / 40 + sparkle.drift)
         details.fillStyle(sparkle.color, (1 - p) * twinkle)
         details.fillRect(

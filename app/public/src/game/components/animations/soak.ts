@@ -2,14 +2,15 @@ import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import type PokemonSprite from "../pokemon-sprite"
 import {
   addPokemonTintOverlay,
+  addProceduralEffect,
+  clamp01,
   drawSmokeCloud,
+  findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
   getImpactCells,
-  getShadowWorldCenter,
-  getSpriteVerticalAnchors,
+  getPokemonAnchors,
   isBoardCell,
   syncPokemonTintOverlay
 } from "./helpers"
@@ -41,7 +42,6 @@ const WATER_DEEP = 0x3f8fe0
 const FOAM = 0xeef8ff
 const SOAK_TINT = 0x2f6fe6
 
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 const random = Phaser.Math.FloatBetween
 
 /** Elongated falling drop: rounded head at (x, y) with a tapered streak above it. */
@@ -98,25 +98,13 @@ export const soakAnimation: AbilityAnimation = ({
   delay = 0,
   data
 }) => {
-  const findSprite = (x: number, y: number) =>
-    pokemonsOnBoard.find(
-      (pokemon) => pokemon.positionX === x && pokemon.positionY === y
-    )
-  // Ground point (visible shadow) and body top, following the sprite if it moves.
-  const locate = (sprite: PokemonSprite | undefined, fallback: number[]) => {
-    const ground =
-      sprite?.active && sprite.shadow?.active
-        ? getShadowWorldCenter(sprite.shadow)
-        : { x: fallback[0], y: fallback[1] }
-    const anchors = getSpriteVerticalAnchors(sprite?.sprite)
-    return { x: ground.x, y: ground.y, top: anchors?.top ?? ground.y - 60 }
-  }
-
   const hasTarget = isBoardCell(targetX, targetY)
   const targetCell = hasTarget
     ? transformEntityCoordinates(targetX, targetY, flip)
     : [0, 0]
-  const targetSprite = hasTarget ? findSprite(targetX, targetY) : undefined
+  const targetSprite = hasTarget
+    ? findPokemonAt(pokemonsOnBoard, targetX, targetY)
+    : undefined
   const overlay = hasTarget
     ? addPokemonTintOverlay(scene, targetSprite, SOAK_TINT)
     : undefined
@@ -149,7 +137,7 @@ export const soakAnimation: AbilityAnimation = ({
     const fallback = transformEntityCoordinates(cell.x, cell.y, flip)
     const cells = hasTarget ? Math.hypot(cell.x - targetX, cell.y - targetY) : 0
     return {
-      sprite: findSprite(cell.x, cell.y),
+      sprite: findPokemonAt(pokemonsOnBoard, cell.x, cell.y),
       fallback,
       start: ALLY_START + cells * ALLY_STAGGER_PER_CELL,
       drops: Array.from({ length: ALLY_DROPS }, () => ({
@@ -159,13 +147,27 @@ export const soakAnimation: AbilityAnimation = ({
     }
   })
 
-  const ground = scene.add.graphics().setDepth(DEPTH.ABILITY_GROUND_LEVEL)
-  const back = scene.add.graphics().setDepth(DEPTH.HIT_FX_BELOW_POKEMON)
-  const front = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  scene.abilitiesVfxGroup?.add(front)
+  const [ground, back, front] = addProceduralEffect(scene, {
+    depths: [
+      DEPTH.ABILITY_GROUND_LEVEL,
+      DEPTH.HIT_FX_BELOW_POKEMON,
+      DEPTH.HIT_FX_ABOVE_POKEMON
+    ],
+    duration: DURATION,
+    delay,
+    companions: [overlay],
+    onUpdate: (elapsed) => {
+      if (hasTarget) drawTarget(elapsed)
+      drawAllies(elapsed)
+    }
+  })
 
   const drawTarget = (elapsed: number) => {
-    const { x, y, top } = locate(targetSprite, targetCell)
+    const { x, y, top } = getPokemonAnchors(
+      targetSprite,
+      { x: targetCell[0], y: targetCell[1] },
+      60
+    )
     const sourceY = Math.min(top, y - 50) - POUR_HEIGHT
 
     for (const start of RIPPLE_STARTS) {
@@ -188,7 +190,7 @@ export const soakAnimation: AbilityAnimation = ({
           dropY,
           drop.length * (0.7 + t * 0.6),
           drop.width,
-          clamp(t * 5)
+          clamp01(t * 5)
         )
       }
       // Spray droplets thrown up where the drop lands.
@@ -210,7 +212,7 @@ export const soakAnimation: AbilityAnimation = ({
       const p = (elapsed - puff.start) / 620
       if (p < 0 || p >= 1) continue
       const spread = 14 + 24 * Phaser.Math.Easing.Quadratic.Out(p)
-      const alpha = clamp(p * 6) * (1 - p) ** 1.4
+      const alpha = clamp01(p * 6) * (1 - p) ** 1.4
       drawSmokeCloud(
         front,
         x + Math.cos(puff.angle) * spread,
@@ -237,14 +239,14 @@ export const soakAnimation: AbilityAnimation = ({
         Phaser.Math.Linear(startY, y, Phaser.Math.Easing.Quadratic.In(d)),
         8,
         3,
-        clamp((1 - d) * 4)
+        clamp01((1 - d) * 4)
       )
     }
 
     const tint =
       TINT_ALPHA *
-      clamp((elapsed - TINT_RISE[0]) / (TINT_RISE[1] - TINT_RISE[0])) *
-      (1 - clamp((elapsed - TINT_FADE[0]) / (TINT_FADE[1] - TINT_FADE[0])))
+      clamp01((elapsed - TINT_RISE[0]) / (TINT_RISE[1] - TINT_RISE[0])) *
+      (1 - clamp01((elapsed - TINT_FADE[0]) / (TINT_FADE[1] - TINT_FADE[0])))
     syncPokemonTintOverlay(
       overlay,
       targetSprite?.sprite,
@@ -256,7 +258,11 @@ export const soakAnimation: AbilityAnimation = ({
     for (const ally of allies) {
       const local = elapsed - ally.start
       if (local < 0) continue
-      const { x, y, top } = locate(ally.sprite, ally.fallback)
+      const { x, y, top } = getPokemonAnchors(
+        ally.sprite,
+        { x: ally.fallback[0], y: ally.fallback[1] },
+        60
+      )
       const sourceY = Math.min(top, y - 40) - 30
       for (const [index, drop] of ally.drops.entries()) {
         const t = (local - index * ALLY_DROP_STAGGER) / ALLY_DROP_FALL
@@ -271,7 +277,7 @@ export const soakAnimation: AbilityAnimation = ({
           ),
           17,
           4.5,
-          clamp(t * 5)
+          clamp01(t * 5)
         )
       }
       const rippleStart = ALLY_DROP_FALL + ALLY_DROP_STAGGER
@@ -284,28 +290,4 @@ export const soakAnimation: AbilityAnimation = ({
       )
     }
   }
-
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: DURATION,
-    duration: DURATION,
-    delay: Math.max(0, delay),
-    onUpdate: (counter) => {
-      if (!front.active) return
-      const elapsed = counter.getValue() ?? 0
-      ground.clear()
-      back.clear()
-      front.clear()
-      if (hasTarget) drawTarget(elapsed)
-      drawAllies(elapsed)
-    },
-    onComplete: () => front.destroy()
-  })
-
-  front.once(Phaser.GameObjects.Events.DESTROY, () => {
-    tween.stop()
-    ground.destroy()
-    back.destroy()
-    overlay?.destroy()
-  })
 }

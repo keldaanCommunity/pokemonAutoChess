@@ -4,11 +4,16 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { Pkm } from "../../../../../types/enum/Pokemon"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getBoardBounds, getImpactCells, isBoardCell } from "./helpers"
+import {
+  addProceduralEffect,
+  clamp01,
+  getBoardBounds,
+  getImpactCells,
+  isBoardCell
+} from "./helpers"
 
 const DURATION = 750
 const IMPACT = 150
-const { Clamp } = Phaser.Math
 
 export const bulldozeAnimation: AbilityAnimation = ({
   scene,
@@ -112,26 +117,16 @@ export const bulldozeAnimation: AbilityAnimation = ({
       return { x: tx, y: ty, puffs, fragments }
     })
 
-  const ground = scene.add.graphics().setDepth(DEPTH.ABILITY_GROUND_LEVEL)
-  const dust = scene.add.graphics().setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const impact = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  scene.abilitiesVfxGroup?.add(ground)
-  scene.abilitiesVfxGroup?.add(dust)
-  scene.abilitiesVfxGroup?.add(impact)
-
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: DURATION,
+  const [ground, dust, impact] = addProceduralEffect(scene, {
+    depths: [
+      DEPTH.ABILITY_GROUND_LEVEL,
+      DEPTH.ABILITY_BELOW_POKEMON,
+      DEPTH.HIT_FX_ABOVE_POKEMON
+    ],
     duration: DURATION,
-    delay: Math.max(0, delay),
-    onUpdate: (counter) => {
-      if (!ground.active || !dust.active || !impact.active) return
-      const t = counter.getValue() ?? 0
-      ground.clear()
-      dust.clear()
-      impact.clear()
-
-      const dustAlpha = Clamp(t / 70, 0, 1) * Clamp((570 - t) / 300, 0, 1)
+    delay,
+    onUpdate: (t) => {
+      const dustAlpha = clamp01(t / 70) * clamp01((570 - t) / 300)
       if (dustAlpha > 0) {
         for (let i = 0; i < 7; i++) {
           const direction = i % 2 === 0 ? 1 : -1
@@ -161,8 +156,7 @@ export const bulldozeAnimation: AbilityAnimation = ({
           const age = elapsed - leaf.delay * stagger
           if (age < 0 || age >= duration) continue
           const progress = age / duration
-          const alpha =
-            Clamp(age / 45, 0, 1) * Clamp((duration - age) / 140, 0, 1)
+          const alpha = clamp01(age / 45) * clamp01((duration - age) / 140)
           const px =
             originX +
             leaf.startX +
@@ -205,9 +199,9 @@ export const bulldozeAnimation: AbilityAnimation = ({
       drawLeaves(x, y, t, 600, 1)
 
       for (const ring of rings) {
-        const crackAlpha = Clamp((620 - t) / 220, 0, 1)
+        const crackAlpha = clamp01((620 - t) / 220)
         for (const segment of ring) {
-          const reveal = Clamp((t - segment.delay) / 35, 0, 1)
+          const reveal = clamp01((t - segment.delay) / 35)
           if (reveal <= 0) continue
           const { a, b } = segment
           const bx = a.x + (b.x - a.x) * reveal
@@ -219,16 +213,16 @@ export const bulldozeAnimation: AbilityAnimation = ({
           ground.fillTriangle(
             a.x,
             a.y,
-            Clamp((a.x + bx) / 2 + nx * 5, left, right),
-            Clamp((a.y + by) / 2 + ny * 5, top, bottom),
+            Phaser.Math.Clamp((a.x + bx) / 2 + nx * 5, left, right),
+            Phaser.Math.Clamp((a.y + by) / 2 + ny * 5, top, bottom),
             bx,
             by
           )
           ground.fillTriangle(
             a.x,
             a.y,
-            Clamp((a.x + bx) / 2 - nx * 4, left, right),
-            Clamp((a.y + by) / 2 - ny * 4, top, bottom),
+            Phaser.Math.Clamp((a.x + bx) / 2 - nx * 4, left, right),
+            Phaser.Math.Clamp((a.y + by) / 2 - ny * 4, top, bottom),
             bx,
             by
           )
@@ -246,8 +240,7 @@ export const bulldozeAnimation: AbilityAnimation = ({
         for (const puff of target.puffs) {
           const age = elapsed - puff.delay
           if (age < 0) continue
-          const impactDust =
-            Clamp(age / 65, 0, 1) * Clamp((480 - elapsed) / 230, 0, 1)
+          const impactDust = clamp01(age / 65) * clamp01((480 - elapsed) / 230)
           const px = tx + puff.side * (puff.offsetX + age * puff.speedX)
           const py = ty + 5 - puff.offsetY - age * puff.speedY
           if (
@@ -275,8 +268,7 @@ export const bulldozeAnimation: AbilityAnimation = ({
             py - radius >= top &&
             py + radius <= bottom
           ) {
-            const fragmentAlpha =
-              Clamp(age / 40, 0, 1) * Clamp((360 - age) / 120, 0, 1)
+            const fragmentAlpha = clamp01(age / 40) * clamp01((360 - age) / 120)
             impact.fillStyle(fragment.color, fragmentAlpha * 0.9)
             impact.beginPath()
             impact.moveTo(px - radius, py)
@@ -299,14 +291,6 @@ export const bulldozeAnimation: AbilityAnimation = ({
         }
         drawLeaves(tx, ty, elapsed, 350, 0.8)
       }
-    },
-    onComplete: () => {
-      ground.destroy()
-      dust.destroy()
-      impact.destroy()
     }
   })
-  for (const graphics of [ground, dust, impact]) {
-    graphics.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  }
 }

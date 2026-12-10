@@ -1,4 +1,4 @@
-import Phaser, { type GameObjects } from "phaser"
+import type { GameObjects } from "phaser"
 import {
   BOARD_HEIGHT,
   BOARD_WIDTH,
@@ -8,7 +8,12 @@ import {
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getImpactCells, isBoardCell } from "./helpers"
+import {
+  addProceduralEffect,
+  clamp01,
+  getImpactCells,
+  isBoardCell
+} from "./helpers"
 
 const CHARGE = 300
 const WAVE_START = 340
@@ -18,7 +23,6 @@ const HIT_RADIUS = 4.5
 const WHITE = 0xeeffff
 const ICE = 0xa2e9ff
 const BLUE = 0x54b8e4
-const { Clamp } = Phaser.Math
 
 function sparkle(
   g: GameObjects.Graphics,
@@ -35,8 +39,8 @@ function sparkle(
 }
 
 function dome(g: GameObjects.Graphics, time: number, front: boolean) {
-  const charge = Clamp(time / CHARGE, 0, 1)
-  const fade = Clamp((420 - time) / 120, 0, 1)
+  const charge = clamp01(time / CHARGE)
+  const fade = clamp01((420 - time) / 120)
   if (fade <= 0) return
   const radius = 30 + charge * 17
   const start = front ? 0 : Math.PI
@@ -73,7 +77,7 @@ function burst(g: GameObjects.Graphics, time: number) {
   const age = time - CHARGE
   if (age < 0 || age > 240) return
   const progress = age / 240
-  const alpha = Clamp(age / 25, 0, 1) * (1 - progress)
+  const alpha = clamp01(age / 25) * (1 - progress)
   g.fillStyle(WHITE, alpha * 0.38)
   g.fillCircle(0, -25, 12 + progress * 36)
   for (let i = 0; i < 18; i++) {
@@ -98,7 +102,7 @@ function wave(
   if (progress < 0 || progress >= 1) return
   const radius = radiusMax * progress
   const atmosphere = radius > HIT_RADIUS ? 0.48 : 1
-  const fade = Clamp(progress * 8, 0, 1) * Clamp((1 - progress) * 5, 0, 1)
+  const fade = clamp01(progress * 8) * clamp01((1 - progress) * 5)
   const alpha = fade * atmosphere
   for (let i = 0; i < 36; i++) {
     const angle = i * 2.4 + Math.sin(i * 1.7) * 0.2 + progress * 0.16
@@ -109,7 +113,7 @@ function wave(
     const y = Math.sin(angle) * r * CELL_HEIGHT - 8
     const width = 90 + (i % 5) * 13
     const height = 37 + (i % 4) * 7
-    const mistAlpha = alpha * Clamp(r * 2, 0, 1) * 0.8
+    const mistAlpha = alpha * clamp01(r * 2) * 0.8
     g.fillStyle(0x6baac5, mistAlpha * 0.09)
     g.fillEllipse(x, y, width * 1.5, height * 1.5)
     g.fillStyle(ICE, mistAlpha * 0.06)
@@ -165,8 +169,8 @@ function wave(
 function impact(g: GameObjects.Graphics, x: number, y: number, age: number) {
   if (age < 0 || age >= 260) return
   const p = age / 260
-  const alpha = Clamp(age / 25, 0, 1) * Clamp((1 - p) * 2, 0, 1)
-  g.fillStyle(WHITE, alpha * 0.55 * Clamp((100 - age) / 65, 0, 1))
+  const alpha = clamp01(age / 25) * clamp01((1 - p) * 2)
+  g.fillStyle(WHITE, alpha * 0.55 * clamp01((100 - age) / 65))
   g.fillCircle(x, y, 9 + p * 13)
   for (let i = 0; i < 8; i++) {
     const angle = (i / 8) * Math.PI * 2 + 0.2
@@ -217,25 +221,11 @@ export const blizzardAnimation: AbilityAnimation = (args) => {
       }
     })
 
-  const back = scene.add
-    .graphics({ x: casterX, y: casterY })
-    .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const front = scene.add
-    .graphics({ x: casterX, y: casterY })
-    .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  scene.abilitiesVfxGroup?.add(back)
-  scene.abilitiesVfxGroup?.add(front)
-
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: DURATION,
+  const [back, front] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.HIT_FX_ABOVE_POKEMON],
     duration: DURATION,
-    delay: Math.max(0, delay),
-    onUpdate: (counter) => {
-      if (!back.active || !front.active) return
-      const time = counter.getValue() ?? 0
-      back.clear()
-      front.clear()
+    delay,
+    onUpdate: (time) => {
       dome(back, time, false)
       dome(front, time, true)
       burst(front, time)
@@ -244,12 +234,8 @@ export const blizzardAnimation: AbilityAnimation = (args) => {
       for (const hit of impacts) {
         impact(front, hit.x, hit.y, time - hit.time)
       }
-    },
-    onComplete: () => {
-      back.destroy()
-      front.destroy()
     }
   })
-  back.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  front.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
+  back.setPosition(casterX, casterY)
+  front.setPosition(casterX, casterY)
 }
