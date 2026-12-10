@@ -8,7 +8,12 @@ import {
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getImpactCells, isBoardCell } from "./helpers"
+import {
+  addProceduralEffect,
+  clamp01,
+  getImpactCells,
+  isBoardCell
+} from "./helpers"
 
 const DURATION = 1640
 const TARGET_START = 250
@@ -18,7 +23,6 @@ const FIREBALL_BURST_AT = 280
 const FIREBALL_BURST_DURATION = 230
 const FIREBALL_END = FIREBALL_BURST_AT + FIREBALL_BURST_DURATION
 const FIREBALL_CENTER_Y_OFFSET = -CELL_HEIGHT * 0.45
-const { Clamp } = Phaser.Math
 const CHUNK_SHAPE = [
   [-0.74, -0.42],
   [-0.26, -1],
@@ -230,8 +234,6 @@ export const searingShotAnimation: AbilityAnimation = ({
     positionY,
     flip
   )
-  const front = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  scene.abilitiesVfxGroup?.add(front)
 
   const targets = getImpactCells(data).map((cell) => {
     const [x, y] = transformEntityCoordinates(cell.x, cell.y, flip)
@@ -319,27 +321,21 @@ export const searingShotAnimation: AbilityAnimation = ({
     color: [0xffe34a, 0xff7a12, 0xff5478][index % 3]
   }))
 
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: DURATION,
+  const [front] = addProceduralEffect(scene, {
+    depths: [DEPTH.HIT_FX_ABOVE_POKEMON],
     duration: DURATION,
-    delay: Math.max(0, delay),
-    onUpdate: (counter) => {
-      if (!front.active) return
-      front.clear()
-
-      const time = counter.getValue() ?? 0
-
+    delay,
+    onUpdate: (time) => {
       const fireballX = casterX
       const fireballY = casterY + FIREBALL_CENTER_Y_OFFSET
       const fireballMaxRadius = CELL_WIDTH * 0.32
       if (time < FIREBALL_BURST_AT) {
-        const growth = Clamp(time / FIREBALL_BURST_AT, 0, 1)
+        const growth = clamp01(time / FIREBALL_BURST_AT)
         const easedGrowth = 1 - (1 - growth) ** 3
         const absorbedParticles =
           fireballParticles.reduce(
             (total, particle) =>
-              total + Clamp((time - particle.arrival + 35) / 35, 0, 1),
+              total + clamp01((time - particle.arrival + 35) / 35),
             0
           ) / fireballParticles.length
         const fireballRadius =
@@ -350,14 +346,14 @@ export const searingShotAnimation: AbilityAnimation = ({
           fireballX,
           fireballY,
           fireballRadius,
-          Clamp(time / 40, 0, 1),
+          clamp01(time / 40),
           time / 110
         )
         for (const particle of fireballParticles) {
           const particleDuration = particle.arrival - particle.delay
           const elapsed = time - particle.delay
           if (elapsed < 0 || elapsed >= particleDuration) continue
-          const progress = Clamp(elapsed / particleDuration, 0, 1)
+          const progress = clamp01(elapsed / particleDuration)
           const angle =
             particle.angle +
             particle.direction * Math.PI * 2 * particle.turns * progress
@@ -376,8 +372,7 @@ export const searingShotAnimation: AbilityAnimation = ({
           const x = fireballX + Math.cos(angle) * distance
           const y = fireballY + Math.sin(angle) * distance
           const alpha =
-            Clamp(elapsed / 20, 0, 1) *
-            Clamp((particle.arrival - time) / 30, 0, 1)
+            clamp01(elapsed / 20) * clamp01((particle.arrival - time) / 30)
           const trailStart = Math.max(0, progress - 0.2)
           const startAngle =
             particle.angle +
@@ -408,9 +403,9 @@ export const searingShotAnimation: AbilityAnimation = ({
         }
       } else if (time < FIREBALL_END) {
         const burstAge = time - FIREBALL_BURST_AT
-        const burstProgress = Clamp(burstAge / FIREBALL_BURST_DURATION, 0, 1)
-        const burstFade = Clamp((FIREBALL_END - time) / 90, 0, 1)
-        const shellAlpha = burstFade * Clamp(1 - burstProgress * 2.2, 0, 1)
+        const burstProgress = clamp01(burstAge / FIREBALL_BURST_DURATION)
+        const burstFade = clamp01((FIREBALL_END - time) / 90)
+        const shellAlpha = burstFade * clamp01(1 - burstProgress * 2.2)
         drawFireball(
           front,
           fireballX,
@@ -432,7 +427,7 @@ export const searingShotAnimation: AbilityAnimation = ({
           const distance = fireballMaxRadius * (1.45 + progress * 1.65)
           const x = fireballX + Math.cos(spark.angle) * distance
           const y = fireballY + Math.sin(spark.angle) * distance
-          const sparkAlpha = burstFade * Clamp((190 - sparkAge) / 65, 0, 1)
+          const sparkAlpha = burstFade * clamp01((190 - sparkAge) / 65)
           drawSpark(
             front,
             x,
@@ -451,7 +446,7 @@ export const searingShotAnimation: AbilityAnimation = ({
         const age = time - chunk.launchAt
         if (age < 0) continue
 
-        const progress = Clamp(age / chunk.flightDuration, 0, 1)
+        const progress = clamp01(age / chunk.flightDuration)
         if (progress < 1) {
           const launchX = casterX + chunk.launchOffsetX
           const launchY = casterY + chunk.launchOffsetY
@@ -489,7 +484,7 @@ export const searingShotAnimation: AbilityAnimation = ({
         const fragmentAge = age - chunk.flightDuration
         if (fragmentAge >= 250) continue
         const fragmentAlpha =
-          Clamp(fragmentAge / 25, 0, 1) * Clamp((250 - fragmentAge) / 100, 0, 1)
+          clamp01(fragmentAge / 25) * clamp01((250 - fragmentAge) / 100)
 
         for (const fragment of chunk.fragments) {
           const x =
@@ -507,8 +502,8 @@ export const searingShotAnimation: AbilityAnimation = ({
       for (const target of targets) {
         const age = time - target.start
         if (age < 0 || age >= TARGET_DURATION) continue
-        const fade = Clamp((TARGET_DURATION - age) / 70, 0, 1)
-        const impactAlpha = Clamp(age / 20, 0, 1) * fade
+        const fade = clamp01((TARGET_DURATION - age) / 70)
+        const impactAlpha = clamp01(age / 20) * fade
 
         for (const spark of target.sparks) {
           const sparkAge = age - spark.delay
@@ -520,7 +515,7 @@ export const searingShotAnimation: AbilityAnimation = ({
             12 +
             Math.sin(spark.angle) * distance +
             0.5 * spark.gravity * sparkAge * sparkAge
-          const sparkAlpha = impactAlpha * Clamp((200 - sparkAge) / 75, 0, 1)
+          const sparkAlpha = impactAlpha * clamp01((200 - sparkAge) / 75)
           drawSpark(
             front,
             x,
@@ -534,11 +529,6 @@ export const searingShotAnimation: AbilityAnimation = ({
           )
         }
       }
-    },
-    onComplete: () => {
-      front.destroy()
     }
   })
-
-  front.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
 }

@@ -2,7 +2,7 @@ import Phaser from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { isBoardCell } from "./helpers"
+import { clamp01, isBoardCell } from "./helpers"
 
 const TRAVEL = 280
 const STAGGER = 170
@@ -10,7 +10,6 @@ const IMPACT = 330
 const DURATION = TRAVEL + STAGGER * 3 + IMPACT + 60
 const BLUE = 0x69edff
 const YELLOW = 0xffee44
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 
 function star(
   graphics: Phaser.GameObjects.Graphics,
@@ -121,7 +120,7 @@ export const meteorMashAnimation: AbilityAnimation = ({
       impact.clear()
 
       const casterAlpha =
-        clamp(elapsed / 45) * (1 - clamp((elapsed - 350) / 230))
+        clamp01(elapsed / 45) * (1 - clamp01((elapsed - 350) / 230))
       for (let i = 0; i < 8; i++) {
         const angle = (i * Math.PI * 2) / 8 + elapsed / 550
         const radius = 14 + (i % 3) * 7
@@ -172,7 +171,7 @@ export const meteorMashAnimation: AbilityAnimation = ({
         const impactAge = age - TRAVEL
         if (impactAge < 0 || impactAge >= IMPACT) continue
         const p = impactAge / IMPACT
-        const alpha = clamp(impactAge / 25) * (1 - clamp((p - 0.5) / 0.5))
+        const alpha = clamp01(impactAge / 25) * (1 - clamp01((p - 0.5) / 0.5))
         const explosionScale = 1.15
         const expansion = (0.65 + p * 0.85) * explosionScale
         star(impact, dx, dy, 29 * expansion, YELLOW, alpha * 0.85, p * 0.2)

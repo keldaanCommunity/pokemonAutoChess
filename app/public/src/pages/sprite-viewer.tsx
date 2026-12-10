@@ -754,6 +754,7 @@ export function SpriteDebug() {
             map={map}
             weather={weather}
             fitBoard={fitBoard}
+            onOrientationChange={setOrientation}
             width={PhaserDebugScene.VIEW_WIDTH}
             height={PhaserDebugScene.VIEW_HEIGHT}
           />

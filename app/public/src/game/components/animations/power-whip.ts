@@ -4,11 +4,11 @@ import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   addAbilitySprite,
+  addProceduralEffect,
+  clamp01,
   GROUND_EFFECT_HEIGHT_RATIO,
   isBoardCell
 } from "./helpers"
-
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 
 function drawLeaf(
   graphics: GameObjects.Graphics,
@@ -80,28 +80,22 @@ export const powerWhipAnimation: AbilityAnimation = ({
   const vineWidthScale = 0.55
   const thornBase = 13 * vineWidthScale
 
-  const ground = scene.add.graphics().setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const vine = scene.add.graphics().setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const front = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  const visuals = [ground, vine, front]
-  visuals.forEach((visual) => scene.abilitiesVfxGroup?.add(visual))
-
   const duration = 1100
   const turnStart = 460
   const turnEnd = 650
   const contact = (turnStart + turnEnd) / 2
   let impactPlayed = false
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: duration,
-    duration,
-    delay: Math.max(0, delay),
-    onUpdate: (counter) => {
-      if (visuals.some((visual) => !visual.active)) return
-      const time = counter.getValue() ?? 0
-      visuals.forEach((visual) => visual.clear())
 
-      const aura = clamp(time / 130) * clamp((duration - time) / 300)
+  const [ground, vine, front] = addProceduralEffect(scene, {
+    depths: [
+      DEPTH.ABILITY_BELOW_POKEMON,
+      DEPTH.ABILITY_BELOW_POKEMON,
+      DEPTH.HIT_FX_ABOVE_POKEMON
+    ],
+    duration,
+    delay,
+    onUpdate: (time) => {
+      const aura = clamp01(time / 130) * clamp01((duration - time) / 300)
       ground.fillStyle(0x7dff36, aura * 0.24)
       ground.fillEllipse(
         casterX,
@@ -143,12 +137,12 @@ export const powerWhipAnimation: AbilityAnimation = ({
       if (!hasTarget) return
 
       const head =
-        approachLength * clamp((time - 140) / (turnStart - 140)) +
-        turnLength * clamp((time - turnStart) / (turnEnd - turnStart)) +
-        approachLength * clamp((time - turnEnd) / 315)
+        approachLength * clamp01((time - 140) / (turnStart - 140)) +
+        turnLength * clamp01((time - turnStart) / (turnEnd - turnStart)) +
+        approachLength * clamp01((time - turnEnd) / 315)
       // The leading tip keeps moving forward on one track while the tail
       // releases from the caster and follows it through the same turn.
-      const tail = head * clamp((time - 505) / 535)
+      const tail = head * clamp01((time - 505) / 535)
       const wavePoint = (distance: number) => {
         let along: number
         let across: number
@@ -238,7 +232,9 @@ export const powerWhipAnimation: AbilityAnimation = ({
           const distance = (i + 0.65) * spacing
           if (distance >= head) break
           if (distance <= tail) continue
-          const growth = clamp(Math.min(head - distance, distance - tail) / 10)
+          const growth = clamp01(
+            Math.min(head - distance, distance - tail) / 10
+          )
           const { x, y } = wavePoint(distance)
           const before = wavePoint(distance - 2)
           const after = wavePoint(distance + 2)
@@ -304,11 +300,6 @@ export const powerWhipAnimation: AbilityAnimation = ({
           animOptions: { duration: 230 }
         })
       }
-    },
-    onComplete: () => visuals.forEach((visual) => visual.destroy())
-  })
-
-  visuals.forEach((visual) => {
-    visual.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
+    }
   })
 }

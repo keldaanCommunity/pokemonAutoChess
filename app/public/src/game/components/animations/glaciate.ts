@@ -10,11 +10,13 @@ import { angleBetween } from "../../../../../utils/number"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  clamp01,
   drawGlaciateCasterWind,
   drawIceShard,
   drawSmokeCloud,
   drawSnowflake,
   drawWavyGust,
+  findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
   getGlaciateCrystalFrames,
   isBoardCell
@@ -47,7 +49,6 @@ const WAVE_SNOWFLAKE_COUNT = 20
 const SHATTER_SHARD_COUNT = 7
 const LANCE_FALL_HEIGHT = CELL_HEIGHT * 1.15
 const LANCE_SIDE_ENTRY_DISTANCE = CELL_WIDTH * 0.8
-const { Clamp } = Phaser.Math
 
 function getGlacialLanceFrames(scene: AbilityAnimationArgs["scene"]) {
   if (!scene.textures.exists("abilities")) return []
@@ -56,7 +57,7 @@ function getGlacialLanceFrames(scene: AbilityAnimationArgs["scene"]) {
 }
 
 function fadeOut(time: number, endTime: number, duration: number) {
-  const progress = Clamp((time - (endTime - duration)) / duration, 0, 1)
+  const progress = clamp01((time - (endTime - duration)) / duration)
   return 1 - Phaser.Math.Easing.Sine.InOut(progress)
 }
 
@@ -79,7 +80,7 @@ function drawSnowClouds(
   time: number,
   alpha: number
 ) {
-  const reveal = Clamp(time / 60, 0, 1)
+  const reveal = clamp01(time / 60)
   const cloudAlpha = alpha * reveal * 0.34
   for (let index = 0; index < 8; index++) {
     const angle =
@@ -123,14 +124,12 @@ function drawCrystalShatter(
   time: number,
   impactIndex: number
 ) {
-  const progress = Clamp(time / CRYSTAL_SHATTER_DURATION, 0, 1)
+  const progress = clamp01(time / CRYSTAL_SHATTER_DURATION)
   const spread = Phaser.Math.Easing.Quadratic.Out(progress)
   const alpha =
-    Clamp(time / 18, 0, 1) *
+    clamp01(time / 18) *
     (1 -
-      Phaser.Math.Easing.Sine.InOut(
-        Clamp(time / CRYSTAL_SHATTER_DURATION, 0, 1)
-      ))
+      Phaser.Math.Easing.Sine.InOut(clamp01(time / CRYSTAL_SHATTER_DURATION)))
   const radius = 20 + spread * 38
 
   for (let puff = 0; puff < 2; puff++) {
@@ -190,7 +189,7 @@ function updateWaveCrystals(
   time: number,
   alpha: number
 ) {
-  const reveal = Clamp(time / 30, 0, 1)
+  const reveal = clamp01(time / 30)
 
   crystals.forEach((crystal, index) => {
     if (!crystal.active) return
@@ -313,10 +312,10 @@ function updateGustCrystals(
   const distance = Math.hypot(dx, dy)
   if (distance < 1) return
 
-  const progress = Clamp(time / GUST_TRAVEL_DURATION, 0, 1)
+  const progress = clamp01(time / GUST_TRAVEL_DURATION)
   const reach = distance * Phaser.Math.Easing.Quadratic.Out(progress)
   const fade =
-    Clamp(time / 35, 0, 1) * fadeOut(time, GUST_DURATION, GUST_FADE_DURATION)
+    clamp01(time / 35) * fadeOut(time, GUST_DURATION, GUST_FADE_DURATION)
   const directionX = dx / distance
   const directionY = dy / distance
   const normalX = -directionY
@@ -327,9 +326,8 @@ function updateGustCrystals(
     const fraction =
       ((index + 0.5) / crystals.length + time / GUST_PARTICLE_TRAVEL_DURATION) %
       1
-    const reveal = Clamp(time / 60, 0, 1)
-    const edgeFade =
-      Clamp(fraction / 0.12, 0, 1) * Clamp((1 - fraction) / 0.12, 0, 1)
+    const reveal = clamp01(time / 60)
+    const edgeFade = clamp01(fraction / 0.12) * clamp01((1 - fraction) / 0.12)
     const envelope = Math.sin(fraction * Math.PI)
     const along = reach * fraction + Math.sin(time * 0.01 + index) * 5
     const drift =
@@ -353,15 +351,9 @@ export const glaciateAnimation: AbilityAnimation = (args) => {
   const targetCell = isBoardCell(targetX, targetY)
     ? transformEntityCoordinates(targetX, targetY, flip)
     : null
-  const casterSprite = args.pokemonsOnBoard.find(
-    (pokemon) =>
-      pokemon.positionX === positionX && pokemon.positionY === positionY
-  )
+  const casterSprite = findPokemonAt(args.pokemonsOnBoard, positionX, positionY)
   const targetSprite = isBoardCell(targetX, targetY)
-    ? args.pokemonsOnBoard.find(
-        (pokemon) =>
-          pokemon.positionX === targetX && pokemon.positionY === targetY
-      )
+    ? findPokemonAt(args.pokemonsOnBoard, targetX, targetY)
     : undefined
   const crystalFrames = getGlaciateCrystalFrames(scene)
   const gustCrystals =
@@ -545,10 +537,10 @@ export const glaciateHitAnimation: AbilityAnimation = (args) => {
     onUpdate: (counter) => {
       if (!wave.active || !smoke.active || !fragments.active) return
       const time = counter.getValue() ?? 0
-      const expansion = Clamp(time / WAVE_EXPANSION_DURATION, 0, 1)
+      const expansion = clamp01(time / WAVE_EXPANSION_DURATION)
       const alpha =
-        Clamp(time / 25, 0, 1) *
-        Clamp((IMPACT_DURATION - time) / WAVE_FADE_DURATION, 0, 1)
+        clamp01(time / 25) *
+        clamp01((IMPACT_DURATION - time) / WAVE_FADE_DURATION)
       wave.clear()
       smoke.clear()
       fragments.clear()
@@ -571,7 +563,7 @@ export const glaciateHitAnimation: AbilityAnimation = (args) => {
           continue
         }
 
-        const progress = Clamp(flightTime / CRYSTAL_FALL_DURATION, 0, 1)
+        const progress = clamp01(flightTime / CRYSTAL_FALL_DURATION)
         const fall = Phaser.Math.Easing.Quadratic.In(progress)
         const frameIndex = Math.min(
           lanceFrames.length - 1,
@@ -586,7 +578,7 @@ export const glaciateHitAnimation: AbilityAnimation = (args) => {
           .setScale(1.55 + fall * 0.2)
           .setRotation(cell.rotation)
           .setAlpha(
-            Clamp(flightTime / 30, 0, 1) *
+            clamp01(flightTime / 30) *
               (flightTime < CRYSTAL_FALL_DURATION ? 1 : 0)
           )
 

@@ -1,4 +1,4 @@
-import Phaser, { type GameObjects } from "phaser"
+import type { GameObjects } from "phaser"
 import { CELL_WIDTH } from "../../../../../config"
 import type {
   AbilityAnimation,
@@ -7,6 +7,8 @@ import type {
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  addProceduralEffect,
+  clamp01,
   GROUND_EFFECT_HEIGHT_RATIO,
   getImpactCells,
   isBoardCell
@@ -25,8 +27,6 @@ const GREEN = 0x32d84b
 const LIME = 0xb9ff43
 const CYAN = 0x60ffe0
 const PALE_GREEN = 0xe7ffad
-
-const { Clamp } = Phaser.Math
 
 function drawArc(
   graphics: GameObjects.Graphics,
@@ -73,8 +73,8 @@ function drawDome(
   time: number,
   front: boolean
 ) {
-  const charge = Clamp(time / DOME_BURST, 0, 1)
-  const fade = Clamp((430 - time) / 170, 0, 1)
+  const charge = clamp01(time / DOME_BURST)
+  const fade = clamp01((430 - time) / 170)
   if (fade <= 0) return
 
   const scale = 0.72 + charge * 0.28
@@ -116,8 +116,8 @@ function drawChargeParticles(
   time: number,
   front: boolean
 ) {
-  const charge = Clamp(time / DOME_BURST, 0, 1)
-  const fade = Clamp((DOME_BURST - time) / 100, 0, 1)
+  const charge = clamp01(time / DOME_BURST)
+  const fade = clamp01((DOME_BURST - time) / 100)
   if (charge <= 0 || fade <= 0) return
 
   for (let index = 0; index < 14; index++) {
@@ -144,10 +144,10 @@ function drawCasterBurst(graphics: GameObjects.Graphics, time: number) {
   const age = time - DOME_BURST
   if (age < 0 || age > 210) return
   const progress = age / 210
-  const fade = Clamp(age / 25, 0, 1) * Clamp((210 - age) / 105, 0, 1)
+  const fade = clamp01(age / 25) * clamp01((210 - age) / 105)
   const centerY = -24
 
-  graphics.fillStyle(PALE_GREEN, fade * Clamp((90 - age) / 45, 0, 1) * 0.75)
+  graphics.fillStyle(PALE_GREEN, fade * clamp01((90 - age) / 45) * 0.75)
   graphics.fillCircle(0, centerY, 8 + progress * 30)
 
   for (let index = 0; index < 16; index++) {
@@ -202,12 +202,12 @@ function drawWaves(
 ) {
   for (let wave = 0; wave < WAVE_COUNT; wave++) {
     const start = WAVE_START + wave * WAVE_SPACING
-    const progress = Clamp((time - start) / WAVE_TRAVEL, 0, 1)
+    const progress = clamp01((time - start) / WAVE_TRAVEL)
     if (time < start || progress >= 1) continue
 
     const radius = WAVE_RADIUS * progress
-    const rise = Clamp(progress * 5, 0, 1)
-    const fade = rise * Clamp((1 - progress) * 4, 0, 1)
+    const rise = clamp01(progress * 5)
+    const fade = rise * clamp01((1 - progress) * 4)
     const radiusX = radius * CELL_WIDTH
     const radiusY = radiusX * GROUND_EFFECT_HEIGHT_RATIO
     const centerY = GROUND_Y
@@ -288,9 +288,9 @@ function drawTargetImpact(
 ) {
   if (age < 0 || age > 230) return
   const progress = age / 230
-  const fade = Clamp(age / 25, 0, 1) * Clamp((230 - age) / 110, 0, 1)
+  const fade = clamp01(age / 25) * clamp01((230 - age) / 110)
 
-  graphics.fillStyle(LIME, fade * Clamp((95 - age) / 55, 0, 1) * 0.8)
+  graphics.fillStyle(LIME, fade * clamp01((95 - age) / 55) * 0.8)
   graphics.fillCircle(x, y, 8 + progress * 18)
   for (let index = 0; index < 12; index++) {
     const angle = (index / 12) * Math.PI * 2 + 0.15
@@ -326,21 +326,16 @@ function addLayer(
   draw: (graphics: GameObjects.Graphics, time: number) => void
 ) {
   const { scene, delay = 0 } = args
-  const graphics = scene.add.graphics({ x, y }).setDepth(depth)
-  scene.abilitiesVfxGroup?.add(graphics)
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: DURATION,
+
+  const [graphics] = addProceduralEffect(scene, {
+    depths: [depth],
     duration: DURATION,
-    delay: Math.max(0, delay),
-    onUpdate: (counter) => {
-      if (!graphics.active) return
-      graphics.clear()
-      draw(graphics, counter.getValue() ?? 0)
-    },
-    onComplete: () => graphics.destroy()
+    delay,
+    onUpdate: (elapsed) => {
+      draw(graphics, elapsed)
+    }
   })
-  graphics.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
+  graphics.setPosition(x, y)
 }
 
 export const seedFlareAnimation: AbilityAnimation = (args) => {
@@ -375,9 +370,9 @@ export const seedFlareAnimation: AbilityAnimation = (args) => {
     casterY,
     DEPTH.ABILITY_GROUND_LEVEL,
     (graphics, time) => {
-      const firstWave = Clamp((time - WAVE_START) / WAVE_TRAVEL, 0, 1)
+      const firstWave = clamp01((time - WAVE_START) / WAVE_TRAVEL)
       const imprintAlpha =
-        Clamp(time / WAVE_START, 0, 1) * Clamp((1120 - time) / 280, 0, 1)
+        clamp01(time / WAVE_START) * clamp01((1120 - time) / 280)
       if (imprintAlpha > 0) {
         const radius = WAVE_RADIUS * firstWave
         const radiusX = radius * CELL_WIDTH

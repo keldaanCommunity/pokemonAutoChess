@@ -6,13 +6,16 @@ import type {
 import { distanceE } from "../../../../../utils/distance"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { GROUND_EFFECT_HEIGHT_RATIO, getSurgeAllies } from "./helpers"
+import {
+  addProceduralEffect,
+  clamp01,
+  GROUND_EFFECT_HEIGHT_RATIO,
+  getSurgeAllies
+} from "./helpers"
 
 const CASTER_DURATION = 900
 const ALLY_DURATION = 780
 const GROUND_Y = 8
-
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 
 function drawLeaf(
   graphics: Phaser.GameObjects.Graphics,
@@ -64,31 +67,17 @@ function addLeafPuddle(
   const isCaster = role === "caster"
   const scale = 1.25
   const leafCount = isCaster ? 12 : 10
-  const ground = scene.add
-    .graphics({ x, y })
-    .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-    .setScale(scale)
-  const leaves = scene.add
-    .graphics({ x, y })
-    .setDepth(DEPTH.PROJECTILE)
-    .setScale(scale)
-  scene.abilitiesVfxGroup?.add(ground)
-  scene.abilitiesVfxGroup?.add(leaves)
 
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: 1,
+  const [ground, leaves] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.PROJECTILE],
     duration,
     delay,
-    onUpdate: (counter) => {
-      if (!ground.active || !leaves.active) return
-      const time = counter.progress * duration
-      ground.clear()
-      leaves.clear()
+    onUpdate: (_elapsed, progress) => {
+      const time = progress * duration
 
-      const bloom = Phaser.Math.Easing.Sine.Out(clamp(time / 180))
-      const fade = clamp((duration - time) / 240)
-      const alpha = clamp(time / 110) * fade
+      const bloom = Phaser.Math.Easing.Sine.Out(clamp01(time / 180))
+      const fade = clamp01((duration - time) / 240)
+      const alpha = clamp01(time / 110) * fade
       const breathe = 0.96 + Math.sin(time * 0.008) * 0.04
       const puddleScale = (0.72 + bloom * 0.28) * breathe
 
@@ -127,7 +116,7 @@ function addLeafPuddle(
         const isFront = leaf % 2 === 1
         if (isCaster) {
           const launch = 75 + (leaf % 4) * 28
-          const progress = clamp((time - launch) / 540)
+          const progress = clamp01((time - launch) / 540)
           if (progress <= 0 || progress >= 1) continue
 
           const spread = Phaser.Math.Easing.Sine.Out(progress)
@@ -137,7 +126,7 @@ function addLeafPuddle(
           const lift = Math.sin(progress * Math.PI) * (44 + (leaf % 3) * 6)
           const leafY = GROUND_Y - 6 - lift + spread * (6 + Math.sin(angle) * 4)
           const leafAlpha =
-            alpha * clamp(progress / 0.12) * clamp((1 - progress) / 0.28)
+            alpha * clamp01(progress / 0.12) * clamp01((1 - progress) / 0.28)
           drawLeaf(
             isFront ? leaves : ground,
             leafX,
@@ -166,15 +155,12 @@ function addLeafPuddle(
           leaf % 3 === 0 ? 0xd2ef78 : 0x84cd4d
         )
       }
-    },
-    onComplete: () => {
-      if (ground.active) ground.destroy()
-      if (leaves.active) leaves.destroy()
     }
   })
-
-  ground.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  leaves.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
+  ground.setScale(scale)
+  ground.setPosition(x, y)
+  leaves.setScale(scale)
+  leaves.setPosition(x, y)
 }
 
 export const grassySurgeAnimation: AbilityAnimation = ({

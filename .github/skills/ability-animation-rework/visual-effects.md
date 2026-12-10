@@ -2,6 +2,11 @@
 
 Read the relevant sections alongside the core workflow in `SKILL.md`.
 
+## General readability
+
+- Design a readable sequence with clear anticipation, motion, impact and fade as appropriate. Match the reference without obscuring combat information or neighboring cells longer than necessary, and avoid excessive flashes.
+- Judge proportions against the reference and the Pokemon at normal sprite scale, accounting for screenshot zoom; do not size a replacement only to match the old effect. Skip per-target impacts when existing status visuals obscure them or the design does not need them.
+
 ## Assets and palettes
 
 - Distinguish reusing an asset from reproducing its material procedurally. When asked to match an asset's texture without using its sprites, inspect early, full and dissipating frames at native scale and with nearest-neighbor enlargement. Identify the contour steps, internal shadow patches, number of tones and fragmentation separately from its palette. Reproduce those cues with bounded geometry, not just a recolored flat ellipse; retain the ability's palette unless a palette change was requested.
@@ -61,6 +66,13 @@ Read the relevant sections alongside the core workflow in `SKILL.md`.
 - For an expanding seismic wave, precompute concentric jagged paths in cell-relative coordinates and reveal their segments with outward-staggered timing, rather than scaling a finished ring. Account for both cell dimensions and diagonal neighbors; keep the outer extent within the intended terrain footprint unless the approved direction calls for visual overflow. Clip segments to board bounds with room for stroke width instead of clamping ring vertices into straight boundary edges when a hard edge is intended; visual overflow must not expand the authoritative hit list. Keep terrain propagation independent of an empty impact list while reserving target bursts for authoritative hits.
 - For rocky fissures and blades, distinguish recessed openings from debris: integrate dark irregular openings into the crack, and use jagged silhouettes, asymmetric facets and restrained highlights for raised stone rather than isolated flat triangles. Dust can reinforce the rupture, but keep the units and hit area readable. Use this approach when it matches the requested visual direction, not as a default for every ability.
 - Faceted rock fragments on short arcs can provide sharp contact detail without another solid eruption layer. Keep their initial position and dissipation tied to the existing contact cue rather than adding a separate hit.
+
+## Falling water and soaking
+
+- A pour onto a target (`soak.ts`) reads as a downpour only with enough density and width at 100%: about 24 elongated drops staggered by ~18 ms, 4–6 px wide and 20–34 px long, pale blue (`0x8fd6ff`) with a 1 px white highlight, falling with `Quadratic.In` from above the body top (`getSpriteVerticalAnchors`) to scattered points around the shadow. Fourteen 3 px drops read as light rain. Put about a third behind the target.
+- Contact: a few spray droplets thrown up on parabolas from each landing point, pale foam puffs drawn with `drawSmokeCloud` spreading outward on the ground ellipse (the pixel-art spray of the Gen 5 reference), and two staggered ripple rings at `GROUND_EFFECT_HEIGHT_RATIO`.
+- Soaked state: a blue `addPokemonTintOverlay` (FILL `0x2f6fe6`, peak alpha ~0.5) rising after the first landings, held, then faded, with a few short drops running off the body. Keep the hold short enough that the unit's real colors return well before the next cast.
+- A team cue derived from the same material (3 small drops and a small ripple per ally, delayed by distance from the target) ties a game-specific bonus to the move without competing with the main pour.
 
 ## Smoke and ground transitions
 

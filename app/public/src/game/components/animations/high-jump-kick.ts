@@ -1,15 +1,13 @@
-import Phaser from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { isBoardCell } from "./helpers"
+import { addProceduralEffect, clamp01, isBoardCell } from "./helpers"
 
 const DURATION = 850
 const TAKEOFF = 100
 const CONTACT = 260
 const SIZE = 1.5
 const MANA_SIZE = 1.25
-const clamp = Phaser.Math.Clamp
 
 export const highJumpKickAnimation: AbilityAnimation = ({
   scene,
@@ -51,24 +49,14 @@ export const highJumpKickAnimation: AbilityAnimation = ({
       (endY - startY) * progress -
       Math.sin(progress * Math.PI) * arcHeight
   })
-  const haloBack = scene.add.graphics().setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const effect = scene.add.graphics().setDepth(DEPTH.ABILITY)
-  scene.abilitiesVfxGroup?.add(haloBack)
-  scene.abilitiesVfxGroup?.add(effect)
 
-  const timeline = scene.tweens.addCounter({
-    from: 0,
-    to: DURATION,
+  const [haloBack, effect] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.ABILITY],
     duration: DURATION,
-    delay: Math.max(0, delay),
-    onUpdate: (counter) => {
-      if (!effect.active || !haloBack.active) return
-      const time = counter.getValue() ?? 0
-      effect.clear()
-      haloBack.clear()
-
+    delay,
+    onUpdate: (time) => {
       if (time < 520) {
-        const alpha = clamp(time / 55, 0, 1) * clamp((520 - time) / 180, 0, 1)
+        const alpha = clamp01(time / 55) * clamp01((520 - time) / 180)
         haloBack.lineStyle(3, 0xb87db6, alpha * 0.9)
         haloBack.beginPath()
         haloBack.arc(startX, casterY, 29, Math.PI, Math.PI * 2)
@@ -80,7 +68,7 @@ export const highJumpKickAnimation: AbilityAnimation = ({
       }
 
       if (time < 180) {
-        const alpha = clamp(time / 35, 0, 1) * clamp((180 - time) / 80, 0, 1)
+        const alpha = clamp01(time / 35) * clamp01((180 - time) / 80)
         effect.lineStyle(3 * SIZE, 0xb87db6, alpha * 0.8)
         effect.beginPath()
         effect.arc(
@@ -124,8 +112,8 @@ export const highJumpKickAnimation: AbilityAnimation = ({
 
       if (time >= CONTACT) {
         const elapsed = time - CONTACT
-        const impact = clamp(1 - elapsed / 190, 0, 1)
-        const flash = clamp(1 - elapsed / 85, 0, 1)
+        const impact = clamp01(1 - elapsed / 190)
+        const flash = clamp01(1 - elapsed / 85)
         const expansion = elapsed * 0.09
         const angle = Math.atan2(endY - point(0.94).y, endX - point(0.94).x)
 
@@ -150,7 +138,7 @@ export const highJumpKickAnimation: AbilityAnimation = ({
           effect.fillCircle(endX, endY, (10 + elapsed * 0.025) * SIZE)
         }
 
-        const sparkAlpha = clamp(1 - elapsed / 340, 0, 1)
+        const sparkAlpha = clamp01(1 - elapsed / 340)
         for (let i = 0; i < 6; i++) {
           const sparkAngle = angle + (i * Math.PI * 2) / 6 + 0.3
           const distance = (10 + elapsed * (0.08 + (i % 3) * 0.025)) * SIZE
@@ -165,7 +153,7 @@ export const highJumpKickAnimation: AbilityAnimation = ({
 
       if (ppLost && time >= 300 && time < 490) {
         const age = time - 300
-        const alpha = clamp(age / 40, 0, 1) * clamp((190 - age) / 100, 0, 1)
+        const alpha = clamp01(age / 40) * clamp01((190 - age) / 100)
         for (let i = 0; i < 4; i++) {
           const angle = (i * Math.PI) / 2 + 0.4
           const distance = (22 - age * 0.055) * MANA_SIZE
@@ -188,7 +176,7 @@ export const highJumpKickAnimation: AbilityAnimation = ({
             endY +
             (casterY - endY) * progress +
             Math.sin(progress * Math.PI) * 25
-          const alpha = clamp(age / 35, 0, 1) * clamp((230 - age) / 30, 0, 1)
+          const alpha = clamp01(age / 35) * clamp01((230 - age) / 30)
           effect.fillStyle(0x2266ec, alpha * 0.65)
           effect.fillCircle(x, y, 7 * MANA_SIZE)
           effect.fillStyle(0x51a6ff, alpha)
@@ -200,7 +188,7 @@ export const highJumpKickAnimation: AbilityAnimation = ({
 
       if (ppGained && time >= 640 && time < DURATION) {
         const age = time - 640
-        const alpha = clamp(age / 35, 0, 1) * clamp((210 - age) / 150, 0, 1)
+        const alpha = clamp01(age / 35) * clamp01((210 - age) / 150)
         haloBack.lineStyle(3 * MANA_SIZE, 0x2266ec, alpha * 0.85)
         haloBack.beginPath()
         haloBack.arc(startX, casterY, 29 * MANA_SIZE, Math.PI, Math.PI * 2)
@@ -210,12 +198,6 @@ export const highJumpKickAnimation: AbilityAnimation = ({
         effect.arc(startX, casterY, 29 * MANA_SIZE, 0, Math.PI)
         effect.strokePath()
       }
-    },
-    onComplete: () => {
-      effect.destroy()
-      haloBack.destroy()
     }
   })
-  effect.once(Phaser.GameObjects.Events.DESTROY, () => timeline.stop())
-  haloBack.once(Phaser.GameObjects.Events.DESTROY, () => timeline.stop())
 }

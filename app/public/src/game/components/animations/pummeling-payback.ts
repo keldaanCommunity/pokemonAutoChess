@@ -3,8 +3,10 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  clamp01,
+  findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
-  getShadowWorldCenter,
+  getPokemonGroundPoint,
   isBoardCell
 } from "./helpers"
 
@@ -63,17 +65,11 @@ export const pummelingPaybackAnimation: AbilityAnimation = ({
     targetY,
     flip
   )
-  const casterSprite = pokemonsOnBoard.find(
-    (pokemon) =>
-      pokemon.positionX === positionX && pokemon.positionY === positionY
-  )
-  const shadow = casterSprite?.shadow
-  const shadowCenter = shadow
-    ? getShadowWorldCenter(shadow)
-    : {
-        x: casterSprite?.x ?? casterX,
-        y: (casterSprite?.y ?? casterY) + 5
-      }
+  const casterSprite = findPokemonAt(pokemonsOnBoard, positionX, positionY)
+  const shadowCenter = getPokemonGroundPoint(casterSprite, {
+    x: casterSprite?.x ?? casterX,
+    y: (casterSprite?.y ?? casterY) + 5
+  })
   const dx = targetCenterX - casterX
   const dy = targetCenterY - casterY
   const length = Math.hypot(dx, dy)
@@ -186,7 +182,7 @@ export const pummelingPaybackAnimation: AbilityAnimation = ({
       ease: Phaser.Math.Easing.Cubic.In,
       onUpdate: (counter) => {
         if (!shard.active) return
-        const progress = Phaser.Math.Clamp(counter.getValue() ?? 0, 0, 1)
+        const progress = clamp01(counter.getValue() ?? 0)
         const point = pointOnBezier(start, control1, control2, end, progress)
         const nextPoint = pointOnBezier(
           start,
@@ -199,7 +195,7 @@ export const pummelingPaybackAnimation: AbilityAnimation = ({
           .setPosition(point.x, point.y)
           .setRotation(Math.atan2(nextPoint.y - point.y, nextPoint.x - point.x))
           .setScale(fragmentScale * (0.82 + progress * 0.18))
-          .setAlpha(Phaser.Math.Clamp(progress / 0.08, 0, 1))
+          .setAlpha(clamp01(progress / 0.08))
       },
       onComplete: () => shard.destroy()
     })
@@ -282,8 +278,8 @@ export const pummelingPaybackAnimation: AbilityAnimation = ({
     duration: 620,
     onUpdate: (counter) => {
       if (!recovery.active) return
-      const progress = Phaser.Math.Clamp(counter.getValue() ?? 0, 0, 1)
-      const fade = Phaser.Math.Clamp((1 - progress) / 0.18, 0, 1)
+      const progress = clamp01(counter.getValue() ?? 0)
+      const fade = clamp01((1 - progress) / 0.18)
       const pulse = 0.88 + 0.12 * Math.sin(progress * Math.PI * 6)
       recovery.clear()
 
@@ -305,10 +301,9 @@ export const pummelingPaybackAnimation: AbilityAnimation = ({
         groundRingWidth * GROUND_EFFECT_HEIGHT_RATIO
       )
 
-      const gathering = Phaser.Math.Clamp(progress / 0.5, 0, 1)
+      const gathering = clamp01(progress / 0.5)
       const gatheringAlpha =
-        Phaser.Math.Clamp(progress / 0.08, 0, 1) *
-        Phaser.Math.Clamp((0.6 - progress) / 0.22, 0, 1)
+        clamp01(progress / 0.08) * clamp01((0.6 - progress) / 0.22)
       for (let i = 0; i < 10; i++) {
         const angle = (i * Math.PI * 2) / 10 + progress * 0.8
         const radius = 42 - gathering * 18
@@ -325,8 +320,7 @@ export const pummelingPaybackAnimation: AbilityAnimation = ({
       }
 
       const healingAlpha =
-        Phaser.Math.Clamp(progress / 0.1, 0, 1) *
-        Phaser.Math.Clamp((0.86 - progress) / 0.3, 0, 1)
+        clamp01(progress / 0.1) * clamp01((0.86 - progress) / 0.3)
       const healingY = 2 - progress * 16
       recovery.fillStyle(0x9fffc5, 0.24 * healingAlpha * pulse)
       recovery.fillEllipse(0, healingY, 24 + progress * 14, 17 + progress * 10)

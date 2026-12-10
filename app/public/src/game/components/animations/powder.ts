@@ -8,10 +8,13 @@ import { Pkm } from "../../../../../types/enum/Pokemon"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  addProceduralEffect,
+  clamp01,
   drawSmokeCloud,
   drawWavyGust,
+  findPokemonAt,
   getImpactCells,
-  getShadowWorldCenter,
+  getPokemonGroundPoint,
   isBoardCell
 } from "./helpers"
 
@@ -25,7 +28,6 @@ const GUST_OVERSHOOT = CELL_WIDTH * 0.4
 const POWDER_PARTICLE_COUNT = 34
 const POWDER_PARTICLE_SPREAD = 1.3
 const POWDER_IMPACT_SCALE = 0.85
-const { Clamp } = Phaser.Math
 
 type PowderPalette = {
   powderColors: readonly number[]
@@ -189,12 +191,8 @@ function getTargetPosition(
   target: PowderImpact,
   flip: boolean
 ): { x: number; y: number } {
-  const shadow = target.sprite?.active ? target.sprite.shadow : undefined
-  if (shadow?.active) {
-    return getShadowWorldCenter(shadow)
-  }
   const [x, y] = transformEntityCoordinates(target.x, target.y, flip)
-  return { x, y }
+  return getPokemonGroundPoint(target.sprite, { x, y })
 }
 
 function drawPowderParticles(
@@ -241,17 +239,14 @@ function drawPowderImpacts(
   for (const [index, impact] of impacts.entries()) {
     const elapsed = time - impact.arrival
     if (elapsed < 0 || elapsed > IMPACT_SMOKE_DURATION) continue
-    const progress = Clamp(elapsed / IMPACT_SMOKE_DURATION, 0, 1)
-    const fadeProgress = Clamp(
+    const progress = clamp01(elapsed / IMPACT_SMOKE_DURATION)
+    const fadeProgress = clamp01(
       (elapsed - (IMPACT_SMOKE_DURATION - GUST_FADE_DURATION)) /
-        GUST_FADE_DURATION,
-      0,
-      1
+        GUST_FADE_DURATION
     )
     const spread = Phaser.Math.Easing.Quadratic.Out(progress)
     const alpha =
-      Clamp(elapsed / 25, 0, 1) *
-      (1 - Phaser.Math.Easing.Sine.InOut(fadeProgress))
+      clamp01(elapsed / 25) * (1 - Phaser.Math.Easing.Sine.InOut(fadeProgress))
     const position = getTargetPosition(impact, flip)
     drawSmokeCloud(
       graphics,
@@ -268,12 +263,7 @@ function drawPowderImpacts(
 
 export const powderAnimation: AbilityAnimation = (args) => {
   const { scene, positionX, positionY, targetX, targetY, flip } = args
-  const casterSprite = args.pokemonsOnBoard.find(
-    (pokemon) =>
-      pokemon.active &&
-      pokemon.positionX === positionX &&
-      pokemon.positionY === positionY
-  )
+  const casterSprite = findPokemonAt(args.pokemonsOnBoard, positionX, positionY)
   const casterName = casterSprite?.pokemon.name
   const palette =
     (casterName && POWDER_PALETTES[casterName]) ?? DEFAULT_POWDER_PALETTE
@@ -300,49 +290,28 @@ export const powderAnimation: AbilityAnimation = (args) => {
   const pathDirectionX = pathLength > 0 ? pathDeltaX / pathLength : 0
   const pathDirectionY = pathLength > 0 ? pathDeltaY / pathLength : 0
   const visualLength = pathLength + GUST_OVERSHOOT
-  const targetSprite = args.pokemonsOnBoard.find(
-    (pokemon) =>
-      pokemon.active &&
-      pokemon.positionX === targetX &&
-      pokemon.positionY === targetY
-  )
+  const targetSprite = findPokemonAt(args.pokemonsOnBoard, targetX, targetY)
   const impacts = getImpactCells(args.data).map((cell): PowderImpact => {
     const [cellX, cellY] = transformEntityCoordinates(cell.x, cell.y, flip)
-    const hitProgress = Clamp(
+    const hitProgress = clamp01(
       visualLength > 0
         ? ((cellX - pathStart.x) * pathDirectionX +
             (cellY - 18 - pathStart.y) * pathDirectionY) /
             visualLength
-        : 1,
-      0,
-      1
+        : 1
     )
     return {
       ...cell,
       arrival: GUST_TRAVEL_DURATION * (1 - Math.sqrt(1 - hitProgress)),
-      sprite: args.pokemonsOnBoard.find(
-        (pokemon) =>
-          pokemon.active &&
-          pokemon.positionX === cell.x &&
-          pokemon.positionY === cell.y
-      )
+      sprite: findPokemonAt(args.pokemonsOnBoard, cell.x, cell.y)
     }
   })
 
-  const wind = scene.add.graphics().setDepth(DEPTH.BOOST_FRONT)
-  const smoke = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  scene.abilitiesVfxGroup?.add(wind)
-  scene.abilitiesVfxGroup?.add(smoke)
-
-  let completed = false
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: GUST_DURATION,
+  const [wind, smoke] = addProceduralEffect(scene, {
+    depths: [DEPTH.BOOST_FRONT, DEPTH.HIT_FX_ABOVE_POKEMON],
     duration: GUST_DURATION,
-    delay: Math.max(0, args.delay ?? 0),
-    onUpdate: (counter) => {
-      if (!wind.active || !smoke.active) return
-      const time = counter.getValue() ?? 0
+    delay: args.delay,
+    onUpdate: (time) => {
       const start = casterSprite?.active
         ? casterSprite.getWorldTransformMatrix().transformPoint(0, -22)
         : { x: casterCell[0], y: casterCell[1] - 22 }
@@ -359,7 +328,6 @@ export const powderAnimation: AbilityAnimation = (args) => {
               y: end.y + (directionY / distance) * GUST_OVERSHOOT
             }
           : end
-      wind.clear()
       const gust = drawWavyGust(
         wind,
         start,
@@ -393,16 +361,6 @@ export const powderAnimation: AbilityAnimation = (args) => {
         impactColor,
         impactSizeScale
       )
-    },
-    onComplete: () => {
-      completed = true
-      wind.destroy()
-      smoke.destroy()
     }
   })
-  for (const effect of [wind, smoke]) {
-    effect.once(Phaser.GameObjects.Events.DESTROY, () => {
-      if (!completed) tween.stop()
-    })
-  }
 }

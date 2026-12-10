@@ -6,10 +6,12 @@ import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   addAbilitySprite,
+  clamp01,
   drawFourPointStar,
   drawGlaciateCasterWind,
   drawIceShard,
   drawSnowflake,
+  findPokemonAt,
   getGlaciateCrystalFrames,
   isBoardCell
 } from "./helpers"
@@ -20,7 +22,6 @@ const FADE_DURATION = 180
 const ORBIT_SCALE = 0.38
 const ICE = 0x9deaff
 const PALE_ICE = 0xd9fbff
-const { Clamp } = Phaser.Math
 
 export const sheerColdAnimation: AbilityAnimation = (args) => {
   const { scene, positionX, positionY, targetX, targetY, flip } = args
@@ -34,15 +35,9 @@ export const sheerColdAnimation: AbilityAnimation = (args) => {
   const targetCell = isBoardCell(targetX, targetY)
     ? transformEntityCoordinates(targetX, targetY, flip)
     : null
-  const caster = args.pokemonsOnBoard.find(
-    (pokemon) =>
-      pokemon.positionX === positionX && pokemon.positionY === positionY
-  )
+  const caster = findPokemonAt(args.pokemonsOnBoard, positionX, positionY)
   const target = targetCell
-    ? args.pokemonsOnBoard.find(
-        (pokemon) =>
-          pokemon.positionX === targetX && pokemon.positionY === targetY
-      )
+    ? findPokemonAt(args.pokemonsOnBoard, targetX, targetY)
     : undefined
   const back = scene.add.graphics().setDepth(DEPTH.ABILITY_BELOW_POKEMON)
   const front = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
@@ -134,7 +129,7 @@ export const sheerColdAnimation: AbilityAnimation = (args) => {
       )
       if (!end) return
 
-      const progress = Clamp(time / TRAVEL_DURATION, 0, 1)
+      const progress = clamp01(time / TRAVEL_DURATION)
       const dx = end.x - start.x
       const dy = end.y - start.y
       const angle = Math.atan2(dy, dx)
@@ -144,7 +139,7 @@ export const sheerColdAnimation: AbilityAnimation = (args) => {
         lance.setFrame(
           `GLACIAL_LANCE/00${Math.min(5, Math.floor(progress * 6))}.png`
         )
-        lance.setAlpha(time < TRAVEL_DURATION ? Clamp(time / 40, 0, 1) : 0)
+        lance.setAlpha(time < TRAVEL_DURATION ? clamp01(time / 40) : 0)
       }
 
       if (time < TRAVEL_DURATION) {
@@ -156,14 +151,14 @@ export const sheerColdAnimation: AbilityAnimation = (args) => {
             start.x + dx * trailProgress - Math.sin(angle) * offset,
             start.y + dy * trailProgress + Math.cos(angle) * offset,
             2.5 + (index % 2),
-            Clamp(time / 50, 0, 1) * (0.8 - index * 0.08),
+            clamp01(time / 50) * (0.8 - index * 0.08),
             PALE_ICE
           )
         }
       } else {
-        const hit = Clamp((time - TRAVEL_DURATION) / 580, 0, 1)
+        const hit = clamp01((time - TRAVEL_DURATION) / 580)
         const spread = Phaser.Math.Easing.Quadratic.Out(hit)
-        const alpha = Clamp((time - TRAVEL_DURATION) / 35, 0, 1) * (1 - hit)
+        const alpha = clamp01((time - TRAVEL_DURATION) / 35) * (1 - hit)
         crystals.forEach((crystal, index) => {
           const direction = (index / crystals.length) * Math.PI * 2 + 0.3
           const distance = spread * (36 + (index % 4) * 10)
@@ -177,7 +172,7 @@ export const sheerColdAnimation: AbilityAnimation = (args) => {
         })
         for (let index = 0; index < 5; index++) {
           const age = time - TRAVEL_DURATION - index * 35
-          const glint = Clamp(age / 30, 0, 1) * Clamp((260 - age) / 160, 0, 1)
+          const glint = clamp01(age / 30) * clamp01((260 - age) / 160)
           if (glint <= 0) continue
           const direction = index * 2.4
           const distance = index === 0 ? 0 : 18 + index * 5

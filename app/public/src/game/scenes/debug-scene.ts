@@ -20,7 +20,7 @@ import {
 } from "../../../../types/Animation"
 import { Ability } from "../../../../types/enum/Ability"
 import type { DungeonPMDO } from "../../../../types/enum/Dungeon"
-import { Orientation, Stat } from "../../../../types/enum/Game"
+import { Orientation, OrientationFlip, Stat } from "../../../../types/enum/Game"
 import { Pkm, PkmByIndex, PkmIndex } from "../../../../types/enum/Pokemon"
 import { Status } from "../../../../types/enum/Status"
 import { Weather } from "../../../../types/enum/Weather"
@@ -88,6 +88,10 @@ export class DebugScene extends Phaser.Scene {
   target?: PokemonSprite
   previewTargets: PokemonSprite[] = []
   abilityPreview?: AbilityPreviewOptions
+  /** Called when the caster is clicked, so the viewer's orientation control stays the source of truth. */
+  onCasterOrientationChange?: (orientation: Orientation) => void
+  /** Orientations chosen by clicking dummy targets, keyed by board cell, kept across rebuilds. */
+  private previewTargetOrientations = new Map<string, Orientation>()
   uid = "debug"
   mapName: DungeonPMDO | "town" = "town"
   tilemap: DesignTiled | undefined
@@ -336,6 +340,18 @@ export class DebugScene extends Phaser.Scene {
     )
     if (speed !== undefined) this.pokemonSprite.pokemon.speed = speed
     this.pokemonSprite.orientation = orientation
+    const casterForRotation = this.pokemonSprite
+    this.enableClickRotation(casterForRotation, (next) => {
+      if (this.onCasterOrientationChange) {
+        this.onCasterOrientationChange(next)
+      } else {
+        casterForRotation.orientation = next
+        this.animationManager?.play(casterForRotation, AnimationType.Idle, {
+          flip,
+          repeat: -1
+        })
+      }
+    })
     this.pokemonSprite.pokemon.positionX = caster.x
     this.pokemonSprite.pokemon.positionY = caster.y
     this.pokemonSprite.sprite.setTint(
@@ -777,11 +793,54 @@ export class DebugScene extends Phaser.Scene {
     )
     sprite.pokemon.positionX = x
     sprite.pokemon.positionY = y
+    const key = `${x},${y}`
+    sprite.orientation =
+      this.previewTargetOrientations.get(key) ?? sprite.orientation
+    this.enableClickRotation(sprite, (next) => {
+      this.previewTargetOrientations.set(key, next)
+      sprite.orientation = next
+      this.animationManager?.play(sprite, AnimationType.Idle, {
+        flip,
+        repeat: -1
+      })
+    })
     this.animationManager?.play(sprite, AnimationType.Idle, {
       flip,
       repeat: -1
     })
     return sprite
+  }
+
+  /**
+   * Left click turns the sprite one step clockwise as seen on screen
+   * (DOWNLEFT, LEFT, UPLEFT, UP...), accounting for the flipped board.
+   * Replaces the emote on left click; other buttons keep the default handling.
+   */
+  private enableClickRotation(
+    sprite: PokemonSprite,
+    rotate: (next: Orientation) => void
+  ) {
+    sprite.off("pointerdown")
+    sprite.on(
+      "pointerdown",
+      (
+        pointer: Phaser.Input.Pointer,
+        _x: number,
+        _y: number,
+        event: Phaser.Types.Input.EventData
+      ) => {
+        if (!pointer.leftButtonDown()) {
+          sprite.onPointerDown(pointer, event)
+          return
+        }
+        const flip = this.abilityPreview?.flip ?? false
+        const shown = flip
+          ? OrientationFlip[sprite.orientation]
+          : sprite.orientation
+        const nextShown = String((Number(shown) + 7) % 8) as Orientation
+        rotate(flip ? OrientationFlip[nextShown] : nextShown)
+      }
+    )
   }
 
   showPreviewTargets() {

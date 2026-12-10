@@ -4,17 +4,18 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  clamp01,
+  findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
   getImpactCells,
-  getQuadraticBezierPoint,
-  getShadowWorldCenter
+  getPokemonGroundPoint,
+  getQuadraticBezierPoint
 } from "./helpers"
 
 const DURATION = 1000
 const WAVE_START = 150
 const WAVE_TRAVEL = 480
 const WAVE_END = WAVE_START + WAVE_TRAVEL
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 const CREST_FOAM = [
   [0.04, 0.2, -0.02],
   [0.14, 0.29, 0.05],
@@ -106,25 +107,23 @@ export const originPulseAnimation: AbilityAnimation = (args) => {
             cell.y,
             flip
           )
-          const targetSprite = args.pokemonsOnBoard.find(
-            (pokemon) =>
-              pokemon.positionX === cell.x && pokemon.positionY === cell.y
+          const targetSprite = findPokemonAt(
+            args.pokemonsOnBoard,
+            cell.x,
+            cell.y
           )
-          const shadow = targetSprite?.shadow
-          const shadowCenter =
-            shadow?.active && targetSprite?.active
-              ? getShadowWorldCenter(shadow)
-              : null
+          const ground = getPokemonGroundPoint(targetSprite, {
+            x: targetSprite?.x ?? cellX,
+            y: (targetSprite?.active ? targetSprite.y : cellY) + 5
+          })
           return {
             cellX: cell.x,
-            x: shadowCenter?.x ?? targetSprite?.x ?? cellX,
-            y:
-              shadowCenter?.y ??
-              (targetSprite?.active ? targetSprite.y : cellY) + 5,
+            x: ground.x,
+            y: ground.y,
             targetSprite,
             arrivalTime:
               WAVE_START +
-              clamp(((cellX - sweepStartX) * sweepDirection) / waveDistance) *
+              clamp01(((cellX - sweepStartX) * sweepDirection) / waveDistance) *
                 WAVE_TRAVEL
           }
         })
@@ -144,9 +143,10 @@ export const originPulseAnimation: AbilityAnimation = (args) => {
     water.clear()
     foreground.clear()
 
-    const chargeAlpha = clamp(elapsed / 35) * (1 - clamp((elapsed - 110) / 90))
+    const chargeAlpha =
+      clamp01(elapsed / 35) * (1 - clamp01((elapsed - 110) / 90))
     if (chargeAlpha > 0) {
-      const chargeScale = 0.85 + 0.15 * clamp(elapsed / 110)
+      const chargeScale = 0.85 + 0.15 * clamp01(elapsed / 110)
       foreground.fillStyle(0x43cfff, chargeAlpha * 0.18)
       foreground.fillEllipse(
         casterX,
@@ -175,11 +175,11 @@ export const originPulseAnimation: AbilityAnimation = (args) => {
     }
 
     if (validRow) {
-      const progress = clamp((elapsed - WAVE_START) / WAVE_TRAVEL)
+      const progress = clamp01((elapsed - WAVE_START) / WAVE_TRAVEL)
       const frontX = sweepStartX + (sweepEndX - sweepStartX) * progress
       const waveAlpha =
-        elapsed <= WAVE_END ? 1 : 1 - clamp((elapsed - WAVE_END) / 350)
-      const foamExitFade = 1 - clamp((elapsed - WAVE_END) / 60)
+        elapsed <= WAVE_END ? 1 : 1 - clamp01((elapsed - WAVE_END) / 350)
+      const foamExitFade = 1 - clamp01((elapsed - WAVE_END) / 60)
 
       if (progress > 0 && waveAlpha > 0) {
         const trailLength = Math.abs(frontX - sweepStartX)
@@ -188,7 +188,7 @@ export const originPulseAnimation: AbilityAnimation = (args) => {
         const waterEdge = (x: number, side: number) => {
           const phase = ((x - sweepStartX) * sweepDirection) / 48 - elapsed / 95
           const distance = (x - sweepStartX) * sweepDirection
-          const tailTaper = clamp(distance / (CELL_WIDTH * 0.75))
+          const tailTaper = clamp01(distance / (CELL_WIDTH * 0.75))
           const center =
             rowY +
             Math.sin(phase * 0.38 + 1.1) * 8 +
@@ -238,7 +238,7 @@ export const originPulseAnimation: AbilityAnimation = (args) => {
             const upperEdge = waterEdge(x, -1) + 1
             const lowerEdge = waterEdge(x, 1) - 1
             const sheetCenter = (upperEdge + lowerEdge) / 2
-            const tailTaper = clamp(distance / (CELL_WIDTH * 0.75))
+            const tailTaper = clamp01(distance / (CELL_WIDTH * 0.75))
             const phase = distance / (CELL_WIDTH * 0.58) - elapsed / 140
             const bandPhase = phase + band.phase
             const centerOffset =
@@ -349,7 +349,7 @@ export const originPulseAnimation: AbilityAnimation = (args) => {
         drawCrestEdge()
         water.strokePath()
 
-        const foamAlpha = waveAlpha * clamp(progress * 5) * foamExitFade
+        const foamAlpha = waveAlpha * clamp01(progress * 5) * foamExitFade
         const seamWidth = Math.max(2, Math.min(8, crestHeight * 0.2))
         foreground.lineStyle(seamWidth, 0x8beeff, foamAlpha * 0.46)
         foreground.beginPath()
@@ -379,7 +379,7 @@ export const originPulseAnimation: AbilityAnimation = (args) => {
             CELL_WIDTH * sizeScale * 0.68,
             crestHeight * 0.44
           )
-          const edgeFade = clamp(Math.min(t, 1 - t) * 6)
+          const edgeFade = clamp01(Math.min(t, 1 - t) * 6)
           const localFoamAlpha = foamAlpha * (0.38 + edgeFade * 0.62)
           foreground.fillStyle(0x24afd5, localFoamAlpha * 0.24)
           foreground.fillEllipse(x, y + size * 0.06, size * 1.7, size * 1.12)
@@ -422,19 +422,18 @@ export const originPulseAnimation: AbilityAnimation = (args) => {
 
       for (const impact of impacts) {
         const impactTime = elapsed - impact.arrivalTime
-        const impactProgress = clamp(impactTime / 220)
+        const impactProgress = clamp01(impactTime / 220)
         const impactExpansion = 1 - (1 - impactProgress) ** 2
         const impactAlpha =
-          clamp(impactTime / 22) * (1 - clamp((impactTime - 150) / 190))
+          clamp01(impactTime / 22) * (1 - clamp01((impactTime - 150) / 190))
         if (impactAlpha <= 0) continue
 
-        const shadow = impact.targetSprite?.shadow
-        const impactCenter =
-          impact.targetSprite?.active && shadow?.active
-            ? getShadowWorldCenter(shadow)
-            : impact.targetSprite?.active
-              ? { x: impact.targetSprite.x, y: impact.targetSprite.y + 5 }
-              : { x: impact.x, y: impact.y }
+        const impactCenter = getPokemonGroundPoint(
+          impact.targetSprite,
+          impact.targetSprite?.active
+            ? { x: impact.targetSprite.x, y: impact.targetSprite.y + 5 }
+            : { x: impact.x, y: impact.y }
+        )
         const impactX = impactCenter.x
         const baseY = impactCenter.y
         const targetPhase = impact.cellX * 1.37
@@ -491,9 +490,9 @@ export const originPulseAnimation: AbilityAnimation = (args) => {
         for (let i = 0; i < SPLASH_BUBBLES.length; i++) {
           const [offsetX, lift, sizeScale, delay] = SPLASH_BUBBLES[i]
           const bubbleTime = impactTime - delay
-          const bubbleProgress = clamp(bubbleTime / 190)
+          const bubbleProgress = clamp01(bubbleTime / 190)
           const bubbleAlpha =
-            clamp(bubbleTime / 16) * (1 - clamp((bubbleTime - 118) / 92))
+            clamp01(bubbleTime / 16) * (1 - clamp01((bubbleTime - 118) / 92))
           if (bubbleAlpha <= 0) continue
 
           const endX = impactX + offsetX * CELL_WIDTH * targetScale

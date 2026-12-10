@@ -3,9 +3,8 @@ import { CELL_WIDTH } from "../../../../../config"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { isBoardCell } from "./helpers"
+import { clamp01, isBoardCell } from "./helpers"
 
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 const impactRayAngles = [-2.8, -2.2, -1.55, -0.85, -0.25, 0.35, 1, 1.7, 2.4]
 
 function drawSlashBand(
@@ -147,13 +146,13 @@ export const behemothBladeAnimation: AbilityAnimation = ({
     onUpdate: (counter) => {
       if (!blade.active || !impact.active) return
       const time = counter.getValue() ?? 0
-      const swing = Phaser.Math.Easing.Sine.InOut(clamp(time / 220))
+      const swing = Phaser.Math.Easing.Sine.InOut(clamp01(time / 220))
       blade.setRotation(angle - 0.85 + swing * 1.7)
-      blade.setAlpha(clamp((340 - time) / 110))
+      blade.setAlpha(clamp01((340 - time) / 110))
       impact.clear()
 
-      const reveal = clamp((time - 35) / 150)
-      const fade = clamp((390 - time) / 190)
+      const reveal = clamp01((time - 35) / 150)
+      const fade = clamp01((390 - time) / 190)
       if (reveal > 0 && fade > 0) {
         drawSlashBand(impact, 22, 0x159dda, fade * 0.1, reveal)
         drawSlashBand(impact, 17, 0x28c6ef, fade * 0.18, reveal)
@@ -162,9 +161,12 @@ export const behemothBladeAnimation: AbilityAnimation = ({
         drawSlashBand(impact, 2.5, 0xffffff, fade * 0.85, reveal)
       }
 
-      const flash = Math.min(clamp((time - 90) / 25), clamp((280 - time) / 120))
+      const flash = Math.min(
+        clamp01((time - 90) / 25),
+        clamp01((280 - time) / 120)
+      )
       if (flash > 0) {
-        const expansion = 0.75 + clamp((time - 90) / 100) * 0.25
+        const expansion = 0.75 + clamp01((time - 90) / 100) * 0.25
         impact.fillStyle(0xffb819, flash * 0.28)
         impact.fillEllipse(0, 0, 76, 52)
         for (let i = 0; i < impactRayAngles.length; i++) {
@@ -193,8 +195,8 @@ export const behemothBladeAnimation: AbilityAnimation = ({
         impact.fillTriangle(0, -28, 3, 0, 0, 26)
       }
 
-      const sparkAge = clamp((time - 100) / 280)
-      const sparkAlpha = clamp((time - 100) / 30) * (1 - sparkAge)
+      const sparkAge = clamp01((time - 100) / 280)
+      const sparkAlpha = clamp01((time - 100) / 30) * (1 - sparkAge)
       if (sparkAlpha > 0) {
         for (let i = 0; i < 7; i++) {
           const sign = i % 2 === 0 ? 1 : -1

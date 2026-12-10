@@ -1,5 +1,5 @@
 {
-  "version": "7.0.1.2026-12-07.1",
+  "version": "7.0.1.2026-12-10.0",
   "packs": {
     "abilities": {
       "name": "abilities",
@@ -991,9 +991,6 @@
         },
         "SNIPE_SHOT/shoot": {
           "frames": 4
-        },
-        "SOAK": {
-          "frames": 43
         },
         "SOFT_BOILED": {
           "frames": 29

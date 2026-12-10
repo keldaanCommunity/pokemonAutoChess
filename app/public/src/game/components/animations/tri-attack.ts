@@ -2,14 +2,14 @@ import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimationArgs } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { isBoardCell } from "./helpers"
+import { addProceduralEffect, clamp01, isBoardCell } from "./helpers"
 
 const ORB_REVEAL = 220
 const FLIGHT = 250
 const IMPACT_DURATION = 340
 const TOTAL_DURATION = ORB_REVEAL + FLIGHT + IMPACT_DURATION
 const ORB_BEAM_ORIGIN_RADIUS = 12.5
-const { Clamp, Linear } = Phaser.Math
+const { Linear } = Phaser.Math
 
 type Element = "fire" | "electric" | "ice"
 
@@ -178,7 +178,7 @@ function drawFireImpact(
     graphics.fillStyle(0xffd84a, fade * 0.92)
     graphics.fillPoints(flamePoints(0.42), true)
   }
-  const flash = Clamp(1 - progress * 1.15, 0, 1)
+  const flash = clamp01(1 - progress * 1.15)
   graphics.fillStyle(0xffa31b, fade * 0.42)
   graphics.fillCircle(x, y, radius * 0.58)
   graphics.fillStyle(0xfff4b0, fade * flash)
@@ -319,8 +319,6 @@ export const triAttackAnimation = ({
     x: orbCenter.x + Math.cos(angle) * ORB_BEAM_ORIGIN_RADIUS,
     y: orbCenter.y + Math.sin(angle) * ORB_BEAM_ORIGIN_RADIUS
   }
-  const effect = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  scene.abilitiesVfxGroup?.add(effect)
 
   const drawBeam = (
     endX: number,
@@ -361,7 +359,7 @@ export const triAttackAnimation = ({
 
     if (element === "fire") {
       for (let ember = 0; ember < 5; ember++) {
-        const t = Clamp(progress - ember * 0.065, 0, 1)
+        const t = clamp01(progress - ember * 0.065)
         const x = Linear(startPoint.x, targetPoint.x, t)
         const y = Linear(startPoint.y, targetPoint.y, t)
         const spread = Math.sin(time / 26 + ember * 4) * 5
@@ -374,7 +372,7 @@ export const triAttackAnimation = ({
       }
     } else {
       for (let shard = 0; shard < 5; shard++) {
-        const t = Clamp(progress - shard * 0.09, 0, 1)
+        const t = clamp01(progress - shard * 0.09)
         const x = Linear(startPoint.x, targetPoint.x, t)
         const y = Linear(startPoint.y, targetPoint.y, t)
         const size = 3 + (shard % 2) * 2
@@ -391,18 +389,14 @@ export const triAttackAnimation = ({
     }
   }
 
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: TOTAL_DURATION,
+  const [effect] = addProceduralEffect(scene, {
+    depths: [DEPTH.HIT_FX_ABOVE_POKEMON],
     duration: TOTAL_DURATION,
-    delay: Math.max(0, delay),
-    onUpdate: (counter) => {
-      if (!effect.active) return
-      const time = counter.getValue() ?? 0
-      effect.clear()
-      const reveal = Clamp(time / ORB_REVEAL, 0, 1)
+    delay,
+    onUpdate: (time) => {
+      const reveal = clamp01(time / ORB_REVEAL)
       const flightTime = time - ORB_REVEAL
-      const orbFade = Clamp((TOTAL_DURATION - time) / 100, 0, 1)
+      const orbFade = clamp01((TOTAL_DURATION - time) / 100)
 
       for (let index = 0; index < elements.length; index++) {
         const orb = orbOffsets[index]
@@ -417,8 +411,8 @@ export const triAttackAnimation = ({
       }
 
       if (validTarget && flightTime >= 0 && flightTime < FLIGHT + 90) {
-        const progress = Clamp(flightTime / FLIGHT, 0, 1)
-        const fade = Clamp(1 - (flightTime - FLIGHT) / 90, 0, 1)
+        const progress = clamp01(flightTime / FLIGHT)
+        const fade = clamp01(1 - (flightTime - FLIGHT) / 90)
         const endX = Linear(startPoint.x, targetPoint.x, progress)
         const endY = Linear(startPoint.y, targetPoint.y, progress)
         drawBeam(endX, endY, progress, fade, time)
@@ -426,8 +420,8 @@ export const triAttackAnimation = ({
 
       if (validTarget && flightTime >= FLIGHT) {
         const impactTime = flightTime - FLIGHT
-        const progress = Clamp(impactTime / 90, 0, 1)
-        const fade = Clamp(1 - impactTime / IMPACT_DURATION, 0, 1)
+        const progress = clamp01(impactTime / 90)
+        const fade = clamp01(1 - impactTime / IMPACT_DURATION)
         if (element === "fire") {
           drawFireImpact(effect, targetPoint.x, targetPoint.y, progress, fade)
         } else if (element === "electric") {
@@ -442,8 +436,6 @@ export const triAttackAnimation = ({
           drawIceImpact(effect, targetPoint.x, targetPoint.y, progress, fade)
         }
       }
-    },
-    onComplete: () => effect.destroy()
+    }
   })
-  effect.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
 }
