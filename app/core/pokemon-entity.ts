@@ -960,6 +960,8 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
   // called after every attack, no matter if it's successful or not
   onAttack({
     target,
+    targetX,
+    targetY,
     board,
     physicalDamage,
     specialDamage,
@@ -972,6 +974,8 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     crit
   }: {
     target: PokemonEntity
+    targetX: number
+    targetY: number
     board: Board
     physicalDamage: number
     specialDamage: number
@@ -993,6 +997,8 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
       effect.apply({
         pokemon: this,
         target,
+        targetX,
+        targetY,
         board,
         physicalDamage,
         specialDamage,

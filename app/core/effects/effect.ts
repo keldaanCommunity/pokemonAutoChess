@@ -340,6 +340,8 @@ export class OnHitEffect extends Effect {
 interface OnAttackEffectArgs {
   pokemon: PokemonEntity
   target: PokemonEntity | null
+  targetX: number // where the target stood when attacked
+  targetY: number
   board: Board
   physicalDamage: number
   specialDamage: number

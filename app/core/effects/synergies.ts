@@ -389,10 +389,16 @@ export class FlyingProtectionEffect extends BeforeTakingDamageEffect {
           hpRatioAfterDamage < firstHpThreshold)
       ) {
         this.flyingProtection--
-        pokemon.flyAway(board)
         if (!canDodge(pokemon, attacker)) {
+          // fly away next tick: skydiving now would block the rest of this hit
+          pokemon.commands.push(
+            new DelayedCommand(() => {
+              if (pokemon.hp > 0) pokemon.flyAway(board)
+            }, 0)
+          )
           return {} // triggers the fly away but doesn't dodge the damage
         }
+        pokemon.flyAway(board)
         pokemon.count.dodgeCount++
         return {
           newDeath: false,
