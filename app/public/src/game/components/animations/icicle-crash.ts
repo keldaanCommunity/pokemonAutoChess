@@ -16,30 +16,35 @@ import {
 } from "./helpers"
 
 // Timeline in ms from the cast; damage is applied at the cast.
-const DURATION = 1260
-const MAIN_ICICLES = 5
-const MAIN_STAGGER = 75
-const FALL = 130
+// One large icicle crashes on the main target, then shards spread to
+// each adjacent enemy actually hit, so the move reads as a single hit.
+const DURATION = 1200
+const FALL = 160
+const FALL_HEIGHT = 140
+const ICICLE_LENGTH = 90
+const ICICLE_WIDTH = 26
 // The icicle stays planted in the ground this long before shattering.
 const STICK = 60
-const STICK_DEPTH = 4
-const FALL_HEIGHT = 110
-const LAND_SPREAD = 26
+const STICK_DEPTH = 6
+const SHATTER = FALL + STICK
 const FLASH_LIFETIME = 110
 const FLASH_CORE_HOLD = 35
-const SHARD_LIFETIME = 320
+const SHARD_LIFETIME = 340
 const SHARD_GRAVITY = 0.0005
-const SECONDARY_START = FALL + 60
-const SECONDARY_STAGGER = 40
+const MAIN_SHARDS = 9
+const SPREAD_TRAVEL = 130
+const SPREAD_ARC = 18
 const MIST_PUFFS = 4
-const MIST_LIFETIME = 700
+const MIST_LIFETIME = 490
 const FROST_RISE = [FALL, FALL + 180]
 const FROST_FADE = [800, 1100]
 const FROST_WIDTH = 80
+// Pale ice marker on the ground under the main target while the icicle falls.
+const SHADOW_WIDTH = [18, 60]
+const SHADOW_ALPHA = [0.1, 0.4]
 const FROST_EDGE_POINTS = 18
 const FROST_CRYSTALS = 9
-const CASTER_CRYSTALS = 4
-const CASTER_RISE = 220
+const CASTER_RISE = 240
 const CASTER_RISE_HEIGHT = 90
 
 const ICE_BODY = 0xe6eeff
@@ -53,17 +58,8 @@ const FROST_RING = 0x8fbaf2
 const random = Phaser.Math.FloatBetween
 
 type Shard = { angle: number; speed: number; spin: number; length: number }
-type Icicle = {
-  start: number
-  offsetX: number
-  offsetY: number
-  length: number
-  width: number
-  front: boolean
-  shards: Shard[]
-}
 
-/** Downward crystal spike with its tip at (x, tipY) and a faint streak above. */
+/** Crystal spike with its tip at (x, tipY); a negative length points it up. */
 function drawIcicle(
   graphics: GameObjects.Graphics,
   x: number,
@@ -90,7 +86,7 @@ function drawIcicle(
     point(0, 0),
     point(half, -length * 0.35),
     point(half * 0.8, -length),
-    point(0, -length - 2),
+    point(0, -length - Math.sign(length) * 2),
     point(-half * 0.8, -length),
     point(-half, -length * 0.35)
   ]
@@ -110,99 +106,78 @@ function drawIcicle(
   graphics.lineStyle(1, ICE_EDGE, 0.95 * alpha)
   graphics.strokePoints(outline, true)
   graphics.fillStyle(0xffffff, 0.95 * alpha)
-  graphics.fillRect(x - half * 0.45, tipY - length * 0.88, 1, length * 0.55)
+  graphics.fillRect(
+    x - half * 0.45,
+    tipY - length * 0.88,
+    Math.max(1, width / 10),
+    length * 0.55
+  )
 }
 
-function makeShards(count: number): Shard[] {
+function makeShards(
+  count: number,
+  fan: number,
+  speed: [number, number],
+  length: [number, number]
+): Shard[] {
   return Array.from({ length: count }, (_, index) => ({
     angle:
-      -Math.PI * 0.92 +
-      (index / Math.max(1, count - 1)) * Math.PI * 0.84 +
+      -Math.PI / 2 +
+      fan * ((index / Math.max(1, count - 1)) * 2 - 1) +
       random(-0.15, 0.15),
-    speed: random(0.07, 0.13),
+    speed: random(speed[0], speed[1]),
     spin: random(-0.02, 0.02),
-    length: random(6, 9)
+    length: random(length[0], length[1])
   }))
 }
 
-/** Icicle fall, then its shatter flash and shards at the landing point. */
-function drawIcicleStrike(
-  back: GameObjects.Graphics,
+/** Shatter flash and flying splinters, `local` ms after contact. */
+function drawShatter(
   front: GameObjects.Graphics,
-  icicle: Icicle,
-  elapsed: number,
   x: number,
   y: number,
-  sourceY: number,
+  local: number,
   flashSize: number,
-  strongFlash: boolean
+  strong: boolean,
+  shards: Shard[]
 ) {
-  const landX = x + icicle.offsetX
-  const landY = y + icicle.offsetY
-  const t = (elapsed - icicle.start) / FALL
-  if (t >= 0 && t < 1) {
-    drawIcicle(
-      icicle.front ? front : back,
-      landX,
-      Phaser.Math.Linear(sourceY, landY, Phaser.Math.Easing.Quadratic.In(t)),
-      icicle.length,
-      icicle.width,
-      clamp01(t * 5)
-    )
-  }
-
-  // Planted: tip sunk into the ground, body slightly compressed by the blow.
-  const planted = elapsed - icicle.start - FALL
-  if (planted >= 0 && planted < STICK) {
-    const squash = 1 - 0.08 * Math.sin((planted / STICK) * Math.PI)
-    drawIcicle(
-      icicle.front ? front : back,
-      landX,
-      landY + STICK_DEPTH,
-      icicle.length * squash,
-      icicle.width * (2 - squash),
-      1
-    )
-  }
-
-  const local = planted - STICK
   if (local < 0) return
   const flash = local / FLASH_LIFETIME
   if (flash < 1) {
     const size = flashSize * (0.45 + 0.55 * flash)
-    drawFourPointStar(front, landX, landY - 4, size, FLASH_OUTER, 1 - flash)
+    drawFourPointStar(front, x, y, size, FLASH_OUTER, 1 - flash)
+    const hold = strong ? FLASH_CORE_HOLD : 0
     const coreAlpha =
-      strongFlash && local < FLASH_CORE_HOLD
-        ? 1
-        : 1 -
-          clamp01(
-            (local - (strongFlash ? FLASH_CORE_HOLD : 0)) / FLASH_LIFETIME
-          )
-    const core = strongFlash ? 0.7 : 0.55
-    drawFourPointStar(front, landX, landY - 4, size * core, 0xffffff, coreAlpha)
-    if (strongFlash && local < FLASH_CORE_HOLD) {
+      local < hold ? 1 : 1 - clamp01((local - hold) / FLASH_LIFETIME)
+    drawFourPointStar(
+      front,
+      x,
+      y,
+      size * (strong ? 0.7 : 0.55),
+      0xffffff,
+      coreAlpha
+    )
+    if (local < hold) {
       front.fillStyle(0xffffff, 0.85)
-      front.fillCircle(landX, landY - 4, flashSize * 0.22)
+      front.fillCircle(x, y, flashSize * 0.22)
     }
   }
   const s = local / SHARD_LIFETIME
-  if (s < 1) {
-    for (const shard of icicle.shards) {
-      drawIceShard(
-        front,
-        landX + Math.cos(shard.angle) * shard.speed * local,
-        landY -
-          4 +
-          Math.sin(shard.angle) * shard.speed * local +
-          SHARD_GRAVITY * local * local,
-        shard.angle + Math.PI / 2 + shard.spin * local,
-        shard.length,
-        shard.length * 0.4,
-        1 - s * s,
-        ICE_BODY,
-        ICE_EDGE
-      )
-    }
+  if (s >= 1) return
+  for (const shard of shards) {
+    drawIceShard(
+      front,
+      x + Math.cos(shard.angle) * shard.speed * local,
+      y +
+        Math.sin(shard.angle) * shard.speed * local +
+        SHARD_GRAVITY * local * local,
+      shard.angle + Math.PI / 2 + shard.spin * local,
+      shard.length,
+      shard.length * 0.4,
+      1 - s * s,
+      ICE_BODY,
+      ICE_EDGE
+    )
   }
 }
 
@@ -224,15 +199,20 @@ export const icicleCrashAnimation: AbilityAnimation = ({
   const casterSprite = hasCaster
     ? findPokemonAt(pokemonsOnBoard, positionX, positionY)
     : undefined
-  const casterCrystals = Array.from(
-    { length: CASTER_CRYSTALS },
-    (_, index) => ({
-      start: index * 35 + random(0, 15),
-      offsetX: random(-10, 10),
-      drift: random(-6, 6),
-      length: random(12, 16),
-      width: random(5, 6)
-    })
+
+  const hasTarget = isBoardCell(targetX, targetY)
+  const targetCell = hasTarget
+    ? transformEntityCoordinates(targetX, targetY, flip)
+    : [0, 0]
+  const targetSprite = hasTarget
+    ? findPokemonAt(pokemonsOnBoard, targetX, targetY)
+    : undefined
+
+  const mainShards = makeShards(
+    MAIN_SHARDS,
+    Math.PI * 0.4,
+    [0.05, 0.09],
+    [7, 11]
   )
   // Irregular frost rim and small crystals growing on it.
   const frostEdge = Array.from({ length: FROST_EDGE_POINTS }, () =>
@@ -244,61 +224,24 @@ export const icicleCrashAnimation: AbilityAnimation = ({
     length: random(4, 6.5),
     tilt: random(-0.35, 0.35)
   }))
-
-  const hasTarget = isBoardCell(targetX, targetY)
-  const targetCell = hasTarget
-    ? transformEntityCoordinates(targetX, targetY, flip)
-    : [0, 0]
-  const targetSprite = hasTarget
-    ? findPokemonAt(pokemonsOnBoard, targetX, targetY)
-    : undefined
-
-  // Two of the five land behind the target for volume.
-  const mainIcicles: Icicle[] = Array.from(
-    { length: MAIN_ICICLES },
-    (_, index) => {
-      const front = index % 2 === 0
-      return {
-        start: index * MAIN_STAGGER + random(0, 15),
-        offsetX: random(-LAND_SPREAD, LAND_SPREAD),
-        offsetY: front ? random(0, 9) : random(-9, -2),
-        length: random(42, 50),
-        width: random(12, 14),
-        front,
-        shards: makeShards(index % 2 === 0 ? 5 : 4)
-      }
-    }
-  )
   const mist = Array.from({ length: MIST_PUFFS }, (_, index) => ({
-    start: 250 + index * 60 + random(0, 25),
+    start: SHATTER + 30 + index * 50 + random(0, 25),
     angle: (index / MIST_PUFFS) * Math.PI * 2 + random(-0.35, 0.35),
     size: random(14, 18),
     phase: random(0, Math.PI * 2)
   }))
 
-  const secondaries = getImpactCells(data)
-    .filter((cell) => !hasTarget || cell.x !== targetX || cell.y !== targetY)
-    .map((cell, index) => {
-      const fallback = transformEntityCoordinates(cell.x, cell.y, flip)
-      return {
-        sprite: findPokemonAt(pokemonsOnBoard, cell.x, cell.y),
-        fallback,
-        icicle: {
-          start: SECONDARY_START + index * SECONDARY_STAGGER + random(0, 20),
-          offsetX: random(-6, 6),
-          offsetY: random(1, 5),
-          length: random(32, 36),
-          width: 10,
-          front: true,
-          shards: makeShards(3)
-        } satisfies Icicle,
-        puff: {
-          angle: random(0, Math.PI * 2),
-          size: random(10, 13),
-          phase: random(0, Math.PI * 2)
-        }
-      }
-    })
+  // Spread: one shard thrown from the main impact to each other enemy hit.
+  const victims = hasTarget
+    ? getImpactCells(data)
+        .filter((cell) => cell.x !== targetX || cell.y !== targetY)
+        .map((cell) => ({
+          sprite: findPokemonAt(pokemonsOnBoard, cell.x, cell.y),
+          fallback: transformEntityCoordinates(cell.x, cell.y, flip),
+          start: SHATTER + random(0, 20),
+          splinters: makeShards(3, Math.PI * 0.45, [0.06, 0.1], [5, 7])
+        }))
+    : []
 
   const [ground, back, front] = addProceduralEffect(scene, {
     depths: [
@@ -310,8 +253,14 @@ export const icicleCrashAnimation: AbilityAnimation = ({
     delay,
     onUpdate: (elapsed) => {
       if (hasCaster) drawCaster(elapsed)
-      if (hasTarget) drawTarget(elapsed)
-      for (const victim of secondaries) drawSecondary(victim, elapsed)
+      if (!hasTarget) return
+      const anchors = getPokemonAnchors(
+        targetSprite,
+        { x: targetCell[0], y: targetCell[1] },
+        60
+      )
+      drawTarget(elapsed, anchors)
+      for (const victim of victims) drawVictim(victim, elapsed, anchors)
     }
   })
 
@@ -339,9 +288,9 @@ export const icicleCrashAnimation: AbilityAnimation = ({
     )
   }
 
-  // Cold crystals launched skyward from the caster at the cast.
+  // A single cold crystal launched skyward from the caster at the cast.
   const drawCaster = (elapsed: number) => {
-    if (elapsed > CASTER_RISE + CASTER_CRYSTALS * 50) return
+    if (elapsed > CASTER_RISE) return
     const { x, top } = getPokemonAnchors(
       casterSprite,
       { x: casterCell[0], y: casterCell[1] },
@@ -359,29 +308,21 @@ export const icicleCrashAnimation: AbilityAnimation = ({
       )
       drawFourPointStar(front, x, top + 2, 6, 0xffffff, glow)
     }
-    for (const crystal of casterCrystals) {
-      const r = (elapsed - crystal.start) / CASTER_RISE
-      if (r < 0 || r >= 1) continue
-      const rise = Phaser.Math.Easing.Quadratic.In(r)
-      drawIcicle(
-        front,
-        x + crystal.offsetX + crystal.drift * r,
-        top - rise * CASTER_RISE_HEIGHT,
-        -crystal.length,
-        crystal.width,
-        clamp01(r * 6) * (1 - clamp01((r - 0.6) / 0.4))
-      )
-    }
+    const r = elapsed / CASTER_RISE
+    drawIcicle(
+      front,
+      x,
+      top - Phaser.Math.Easing.Quadratic.In(r) * CASTER_RISE_HEIGHT,
+      -18,
+      7,
+      clamp01(r * 6) * (1 - clamp01((r - 0.6) / 0.4))
+    )
   }
 
-  const drawTarget = (elapsed: number) => {
-    const { x, y, top } = getPokemonAnchors(
-      targetSprite,
-      { x: targetCell[0], y: targetCell[1] },
-      60
-    )
-    const sourceY = Math.min(top, y - 50) - FALL_HEIGHT
-
+  const drawTarget = (
+    elapsed: number,
+    { x, y, top }: { x: number; y: number; top: number }
+  ) => {
     const frost =
       clamp01((elapsed - FROST_RISE[0]) / (FROST_RISE[1] - FROST_RISE[0])) *
       (1 - clamp01((elapsed - FROST_FADE[0]) / (FROST_FADE[1] - FROST_FADE[0])))
@@ -417,9 +358,51 @@ export const icicleCrashAnimation: AbilityAnimation = ({
       }
     }
 
-    for (const icicle of mainIcicles) {
-      drawIcicleStrike(back, front, icicle, elapsed, x, y, sourceY, 24, true)
+    if (elapsed < SHATTER) {
+      const approach = Phaser.Math.Easing.Quadratic.In(clamp01(elapsed / FALL))
+      const width = Phaser.Math.Linear(
+        SHADOW_WIDTH[0],
+        SHADOW_WIDTH[1],
+        approach
+      )
+      const alpha = Phaser.Math.Linear(
+        SHADOW_ALPHA[0],
+        SHADOW_ALPHA[1],
+        approach
+      )
+      const height = width * GROUND_EFFECT_HEIGHT_RATIO
+      ground.fillStyle(FROST_RING, alpha)
+      ground.fillEllipse(x, y + 2, width, height)
+      ground.lineStyle(1.5, FROST_FILL, alpha * 1.7)
+      ground.strokeEllipse(x, y + 2, width, height)
     }
+
+    const landY = y + 4
+    if (elapsed < FALL) {
+      const t = elapsed / FALL
+      const sourceY = Math.min(top, y - 50) - FALL_HEIGHT
+      drawIcicle(
+        front,
+        x,
+        Phaser.Math.Linear(sourceY, landY, Phaser.Math.Easing.Quadratic.In(t)),
+        ICICLE_LENGTH,
+        ICICLE_WIDTH,
+        clamp01(t * 5)
+      )
+    } else if (elapsed < SHATTER) {
+      // Planted: tip sunk into the ground, body briefly compressed.
+      const squash = 1 - 0.08 * Math.sin(((elapsed - FALL) / STICK) * Math.PI)
+      drawIcicle(
+        front,
+        x,
+        landY + STICK_DEPTH,
+        ICICLE_LENGTH * squash,
+        ICICLE_WIDTH * (2 - squash),
+        1
+      )
+    }
+
+    drawShatter(front, x, y - 10, elapsed - SHATTER, 30, true, mainShards)
 
     for (const puff of mist) {
       drawMistPuff(
@@ -434,36 +417,42 @@ export const icicleCrashAnimation: AbilityAnimation = ({
     }
   }
 
-  const drawSecondary = (
-    victim: (typeof secondaries)[number],
-    elapsed: number
+  const drawVictim = (
+    victim: (typeof victims)[number],
+    elapsed: number,
+    origin: { x: number; y: number }
   ) => {
-    if (elapsed < victim.icicle.start) return
-    const { x, y, top } = getPokemonAnchors(
+    const local = elapsed - victim.start
+    if (local < 0) return
+    const { x, y } = getPokemonAnchors(
       victim.sprite,
       { x: victim.fallback[0], y: victim.fallback[1] },
       60
     )
-    const sourceY = Math.min(top, y - 40) - FALL_HEIGHT * 0.8
-    drawIcicleStrike(
-      back,
-      front,
-      victim.icicle,
-      elapsed,
-      x,
-      y,
-      sourceY,
-      14,
-      false
-    )
-    drawMistPuff(
-      x,
-      y,
-      victim.puff.angle,
-      victim.puff.size,
-      victim.puff.phase,
-      (elapsed - victim.icicle.start - FALL - STICK) / (MIST_LIFETIME * 0.8),
-      18
-    )
+    const startX = origin.x
+    const startY = origin.y - 10
+    const endY = y - 10
+    const t = local / SPREAD_TRAVEL
+    if (t < 1) {
+      const shardX = Phaser.Math.Linear(startX, x, t)
+      const shardY =
+        Phaser.Math.Linear(startY, endY, t) - Math.sin(t * Math.PI) * SPREAD_ARC
+      // Orient the shard's point along its arc.
+      const dx = x - startX
+      const dy = endY - startY - Math.cos(t * Math.PI) * Math.PI * SPREAD_ARC
+      drawIceShard(
+        front,
+        shardX,
+        shardY,
+        Math.atan2(dy, dx) + Math.PI / 2,
+        16,
+        6,
+        clamp01(t * 6),
+        ICE_BODY,
+        ICE_EDGE
+      )
+    }
+    const contact = local - SPREAD_TRAVEL
+    drawShatter(front, x, endY, contact, 18, false, victim.splinters)
   }
 }
