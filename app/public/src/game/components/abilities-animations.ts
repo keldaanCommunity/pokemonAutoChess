@@ -117,6 +117,7 @@ import {
   mysticalFireAnimation,
   nightDazeAnimation,
   nightmareAnimation,
+  nuzzleAnimation,
   oblivionWingAnimation,
   originPulseAnimation,
   overheatAnimation,
@@ -938,6 +939,7 @@ export const AbilitiesAnimations: {
     ability: Ability.AROMATHERAPY
   }),
   [Ability.NIGHTMARE]: nightmareAnimation,
+  [Ability.NUZZLE]: nuzzleAnimation,
   [Ability.AQUA_TAIL]: projectile({
     ability: Ability.SPIN_OUT,
     tint: 0x80eeff,

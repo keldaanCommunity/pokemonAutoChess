@@ -31,6 +31,9 @@ const OVERSHOOT = CELL_WIDTH * 0.5
 const SPIN_TRAIL_SPAN = 1.5
 const SPIN_TRAIL_STEPS = 6
 const STREAM_DROP = 8
+// Every leaf shares one orientation and turns slowly (about 1 turn per second).
+const LEAF_SPIN = 0.006
+const LEAF_TUMBLE = 0.016
 const SLASH_SWEEP = 60
 const SLASH_END = 220
 const SLASH_STAGGER = 40
@@ -217,6 +220,8 @@ export const razorLeafAnimation: AbilityAnimation = ({
     !!endCell && (endCell.x !== positionX || endCell.y !== positionY)
   const dir = length > 1 ? { x: dx / length, y: dy / length } : { x: 1, y: 0 }
   const normal = { x: -dir.y, y: dir.x }
+  // The convex edge leads, like a thrown sickle.
+  const travelAngle = Math.atan2(dir.y, dir.x)
   const travel = hasPath ? length + OVERSHOOT : 0
 
   const orbitStart = random(0, Math.PI * 2)
@@ -228,9 +233,6 @@ export const razorLeafAnimation: AbilityAnimation = ({
     lane: lanes[index % lanes.length] + random(-2, 2),
     wavePhase: random(0, Math.PI * 2),
     waveAmplitude: random(2, 4),
-    spin: (index % 2 === 0 ? 1 : -1) * random(0.045, 0.06),
-    spinPhase: random(0, Math.PI * 2),
-    tumble: random(0.012, 0.02),
     size: random(13, 15)
   }))
 
@@ -310,8 +312,8 @@ export const razorLeafAnimation: AbilityAnimation = ({
   const drawLeaves = (elapsed: number) => {
     for (const leaf of leaves) {
       const flying = elapsed - leaf.launch
-      const spinAngle = leaf.spinPhase + elapsed * leaf.spin
-      const width = 0.8 + 0.2 * Math.abs(Math.cos(elapsed * leaf.tumble))
+      const spinAngle = travelAngle + elapsed * LEAF_SPIN
+      const width = 0.8 + 0.2 * Math.abs(Math.cos(elapsed * LEAF_TUMBLE))
 
       if (flying < 0) {
         if (!leaf.orbit) continue
@@ -349,7 +351,7 @@ export const razorLeafAnimation: AbilityAnimation = ({
       if (alpha <= 0) continue
 
       // White motion arc swept by the leading tip as the crescent spins.
-      const turn = Math.sign(leaf.spin)
+      const turn = Math.sign(LEAF_SPIN)
       const lead = spinAngle + turn * CRESCENT_TIP_ANGLE
       const trailRadius = leaf.size * 1.1
       for (let step = 0; step < SPIN_TRAIL_STEPS; step++) {
