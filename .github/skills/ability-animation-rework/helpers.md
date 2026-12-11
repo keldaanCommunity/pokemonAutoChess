@@ -1,6 +1,6 @@
 # Shared helpers and code organization
 
-Read alongside **Reuse shared logic** in `SKILL.md`. Helpers live in `app/public/src/game/components/animations/helpers.ts`; read a helper and its callers before using it, since the summaries below do not list every edge case.
+Helpers live in `app/public/src/game/components/animations/helpers.ts`; read a helper and its callers before using it, since the summaries below do not list every edge case.
 
 ## Catalog
 
@@ -35,7 +35,7 @@ Read alongside **Reuse shared logic** in `SKILL.md`. Helpers live in `app/public
 4. Generalizing a helper with an optional parameter whose default keeps current behavior (`getImpactCells(data, key = "targets")`) is preferable to a near-duplicate.
 5. A shared material change differs from an ability-local adjustment: before changing a shared drawing helper's appearance, identify its consumers and confirm the new style should apply to all of them. Keep placement, size, density, palette and timing in callers. Preview every affected ability after an approved shared change.
 6. After an extraction, compare old and new results for every caller (orientation, bounds, order, timing) and preview the unchanged consumers too (for the tint overlay: Registeel's `IRON_HEAD` and Zekrom's `FUSION_BOLT`).
-7. When a reference points to an existing project sprite, inspect its frames at native scale (early, full, dissipating), check the atlas key, frame names, animation registration, bounds and other callers, and reuse it through `addAbilitySprite` or the matching helper instead of copying frames. If its registered playback does not fit the cast timeline, stop it and drive inspected frames from the cast's clock. Set origin, scale, depth, alpha and AP scaling explicitly. Treat this as a replacement for the requested layer only.
+7. To reuse a project sprite, inspect its frames at native scale (tile them with ffmpeg), check the atlas key, frame names, bounds and every other caller, and never edit shared frames (`ULTRA_THRUSTERS` also plays `MYSTICAL_FIRE`). Ability animations play at `FPS_EFFECTS` (20 fps, 50 ms per frame) for the `frames` count in `atlas.json`. Inside a longer sequence, create the sprite hidden as a companion of the procedural effect and `setFrame` it from the cast clock (`mystical-fire.ts`), so it follows delays, seeking and clearing. Set origin, scale (`1 + ap / 200` like `addAbilitySprite`), depth and alpha explicitly.
 8. When two abilities share a visual, map both registry keys to one function; verify each ability's cast event independently. When a reference move shares only a motif, extract just its drawing primitive (`PAYDAY` reuses `MAKE_IT_RAIN`'s coin, not its rain).
 
 ## Code organization

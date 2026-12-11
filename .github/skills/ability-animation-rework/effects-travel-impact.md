@@ -1,0 +1,38 @@
+# Projectiles, strikes and impacts
+
+Patterns for anything that travels from the caster and lands on a target. General sizes and palettes are in [visual-basics.md](visual-basics.md).
+
+## Silhouette and travel
+
+- Establish a recognizable projectile or weapon silhouette before adding trails, sparks or glow, and orient it from its actual path. A trail or same-depth creation order must not hide the object. If it is unreadable, fix shape, contrast or layering rather than enlarging everything; when resizing only the projectile, scale its body and internal strokes around its moving center.
+- Precompute per-cast randomness and stagger particles that leave the caster; do not reveal stationary particles along the path.
+- Time each contact from the projected distance and the inverse of the travel easing. Check the installed easing rather than assuming linear: `Power2` is `Cubic.Out`, `1 - (1 - t)^3`, so arrival at normalized distance `f` is `1 - cbrt(1 - f)` outbound and `cbrt(1 - f)` after a yoyo turnaround. A speed-dependent trail length comes from the easing's speed and is capped by the distance traveled.
+- Comets that sweep before diving: put the curve's controls above the higher endpoint and swing them sideways in screen space (perpendicular offsets collapse on short or vertical paths). Per-axis `Phaser.Math.Interpolation.CubicBezier` allows S-curves; draw the trail between `ease(u - tail)` and `ease(u)` and let `u` run past 1 so the tail slides into contact. Give the first streak a short direct path.
+- Falling debris that should suggest a caster origin: offset each start toward the cast origin captured at launch, keep the landing cell, and keep the arc offset at zero on arrival.
+- Lashes and vines that turn around a target follow one continuous path (approach, turn, return); the turn's apex meets the visible target and gives the hit cue's point and time. Attach thorns along the local tangent.
+- Swarms that circle and return use a precomputed arc-length route with bounded per-cast lane variations. If the route revisits a cell, choose explicitly which passage triggers its impact.
+
+## Material recipes
+
+- Water stream: irregular moving foam, translucent water and fine spray, not a smooth beam or regular beads (`hydroPumpAnimation`).
+- Flame breath: one connected irregular silhouette with moving internal highlights, not stacked flame sprites; rings along it only when requested.
+- Fireball: a comet of overlapping circles (red edge, orange, gold, white core) shrinking backward with a small wobble, plus a trail of four-point stars that linger about 250 ms (`mystical-fire.ts`).
+- Multicolor energy orb: blended translucent hues and a few moving filaments, not pie-slice wedges (they read as a beach ball).
+- Spinning drill: tilt gently around the traveling tip if a wobble is wanted, so contact point and timing stay fixed; rocky contact uses brief flashes and angular debris from the tip.
+- Traveling slashes: each blade's impact comes from its own endpoint and arrival; match the reference's edge treatment rather than assuming a smooth crescent.
+
+## Held weapons
+
+- A swing rotates the blade around a grip kept near the relevant sprite feature; it does not translate to the target. Orient a transverse slash perpendicular to the transformed caster-to-target axis and sync its crossing with the swing. Attach the weapon to the moving `PokemonSprite` above the image and below the health bar. Locate the caster conservatively (its model position may already have changed) and never fall back to a nearest, unrelated sprite.
+
+## Contact
+
+- The projectile's disappearance, the flash and the first particle positions share one endpoint and one timeline boundary. Center contact on the target's shadow unless the reference says otherwise, and reused impact sprites too (origin 0.5 on `getPokemonAnchors(...).x/.y`).
+- Make contact readable with a brief local flash or burst matching the reference, not a default symmetric star or lingering aura. Check it against the target at normal scale; if it disappears, strengthen its local contrast, footprint or hold only.
+- Radial sharp rays read as branches; prefer a smooth contact shape with moving particles for dissipation.
+- For a balanced burst in opposing directions, pair opposite angles and check the full width-to-height silhouette; shorten and widen a core that mirroring made too tall rather than adding a layer.
+- Check background burst and outward fragments separately and together: the target or burst can hide small fragments even above the Pokemon.
+- In a falling barrage, keep most landings near the target and sync a few readable impacts to individual particles' real landing times. Visual hits never add damage ticks, and pending effects stay in the cleanup group so a clear cannot produce late impacts.
+- Faceted rock fragments on short arcs add sharp contact detail without another eruption layer; start them from the existing contact cue.
+- Beam contacts that swirl use tapered curved arcs oriented to the beam (`drawBeamImpactArcs`), with a brief flash.
+- When correcting only placement, keep the established impact time.

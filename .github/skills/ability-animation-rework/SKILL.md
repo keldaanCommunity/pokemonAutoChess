@@ -6,52 +6,67 @@ argument-hint: "[ability] [visual direction or reference]"
 
 # Ability animation rework
 
-The workflow has five steps: understand, propose, implement, verify, iterate. This file holds the rules that apply to every rework. Read the reference that matches the step you are on:
+Five steps: understand, propose, implement, verify, iterate. This file holds the rules for every rework. Read a reference file only when its row applies:
 
-| Reference | Read when |
+| Read | When |
 | --- | --- |
-| [reference-analysis.md](reference-analysis.md) | Locating and analyzing the user's videos, gifs and screenshots. |
-| [targeting.md](targeting.md) | Tracing the server strategy, broadcasts, affected cells, team effects, lines, multi-shot and resource changes. |
-| [helpers.md](helpers.md) | Choosing or extracting shared helpers, and organizing files. |
-| [feedback.md](feedback.md) | Writing the proposal and interpreting later feedback. |
-| [visual-effects.md](visual-effects.md) | Materials, silhouettes, projectiles, water, smoke, terrain, healing, role-specific resizing. |
-| [rendering.md](rendering.md) | Anchors, depth, battlefield context, masks, sprite layers, lifecycle and performance. |
-| [verification.md](verification.md) | Code checks, preview procedure, iterating against the reference. |
-| [sprite-viewer.md](sprite-viewer.md) | Driving the sprite viewer with Playwright. |
+| [reference-analysis.md](reference-analysis.md) | Analyzing the user's videos, gifs and screenshots. |
+| [targeting.md](targeting.md) | Tracing the strategy and broadcast; per-victim, line, area, team or resource payloads. |
+| [helpers.md](helpers.md) | Picking a shared helper, reusing a sprite, extracting code, file organization. |
+| [feedback.md](feedback.md) | Writing the proposal, timing versus damage, reading feedback. |
+| [visual-basics.md](visual-basics.md) | Always before drawing: readable sizes, palettes, ground ratio, resizing, Phaser pitfalls. |
+| [effects-travel-impact.md](effects-travel-impact.md) | Projectiles, strikes, held weapons, contact bursts. |
+| [effects-area.md](effects-area.md) | Beams, sweeps, terrain, falling water, smoke. |
+| [effects-caster.md](effects-caster.md) | Caster cues, rings and halos, buffs and heals. |
+| [rendering.md](rendering.md) | Anchors, depth, masks, layers inside Pokemon containers, lifecycle, performance. |
+| [verification.md](verification.md) | Code checks, local tooling, what to preview, reporting. |
+| [viewer.md](viewer.md) | Driving the sprite viewer with Playwright. |
+| [viewer-scenarios.md](viewer-scenarios.md) | Viewer setups for beams, payloads, forms, orientation, movement. |
 
 ## 1. Understand the effect
 
-1. **References.** Find and analyze the user's material ([reference-analysis.md](reference-analysis.md)). Compare all variants with same-rate overviews, then sample one representative clip densely. Form a phase-by-phase breakdown (caster, travel or sweep, contact, dissipation) with silhouette, material, size relative to the Pokemon, layer order and motion. Video gives motion and timing; frames give shape and material.
-2. **Gameplay.** Resolve the name to its `Ability` key (check the locale: French **Détrempage** is `SOAK`), list the Pokemon that actually use it, and read the strategy and its broadcast ([targeting.md](targeting.md)). Note what the server does beyond the main-series move: `SOAK` also restores 10 PP to every ally, caster included, which no reference shows. Determine the actually affected cells and whether damage is immediate. Also find every other event that plays the same animation: a passive that replays it (`WATER_SPRING` with `MUD_BUBBLE`) may need a lighter variant.
-3. **Current rendering.** Find the registry entry in `abilities-animations.ts` and its implementation. Inspect the current sprite's frames; it may be unrelated to the move. Search for other users of the sprite, texture or helper so the rework does not change them. Check battlefield context (maps, weather, status overlays, shadows, HUD; see [rendering.md](rendering.md)).
-4. **Shared logic.** Check [helpers.md](helpers.md) and `animations/helpers.ts` for the operations you need (cell lists, Pokemon lookup, shadow and body anchors, procedural lifecycle, tint overlays, puffs, ground ratio, beams) before writing local code, and note duplicated code in other animations that should become a helper.
-5. Ground-plane halos, ripples, waves and dome footprints use `GROUND_EFFECT_HEIGHT_RATIO` (0.50).
+1. **References** ([reference-analysis.md](reference-analysis.md)). Compare all variants at the same sampling rate, then sample one clip densely. Break it into phases (caster, travel or sweep, contact, dissipation) with silhouette, material, size relative to the Pokemon, layer order and motion.
+2. **Gameplay** ([targeting.md](targeting.md)). Resolve the name to its `Ability` key through the locale, list the Pokemon that use it, read the strategy and broadcast, find the affected cells and whether damage is immediate, note what the server adds to the main-series move, and find every other event that replays the animation.
+3. **Current rendering.** Find the registry entry in `abilities-animations.ts` and tile the current sprite's frames: it may be unrelated to the move, or the part the user wants to keep. Find every other user of that sprite or helper. Check battlefield context ([rendering.md](rendering.md#battlefield-context-and-depth)).
+4. **Shared logic.** Look up the operations you need in [helpers.md](helpers.md) before writing local code, and note duplicates worth extracting.
 
 ## 2. Propose before implementing
 
-- Ask for approval with the actual visual sequence in the question itself (the user may see only the dialog): phases with timing, colors, layers, area and targeting, plus any broadcast change. Start lean: no decorative layer the reference or the request doesn't show. Put independent decisions in separate questions (main sequence, a cue for a game-specific mechanic, what to do with a now-unused asset) and recommend one option in each.
-- A heal or buff ability needs a visible recovery cue in the first proposal, drawn from the ability's own material.
-- Wait for approval before editing. Never delay damage, heals or other gameplay to fit a visual without explicit approval; with immediate gameplay, the visual starts at cast time.
-- For later feedback, apply explicit narrow adjustments directly and ask when the affected layer or scope is ambiguous. See [feedback.md](feedback.md) for revision patterns.
+- Ask for approval with the actual sequence in the question itself (the user may see only the dialog): phases with timing, colors, layers, area, targeting and any broadcast change. Start lean. Put independent decisions in separate questions and recommend one option each ([feedback.md](feedback.md)).
+- With immediate gameplay, the visual starts at the cast and its contact lands about 300 ms later. Never delay damage, heals or status for a visual without explicit approval.
+- A heal or buff shows its recovery in the first proposal, drawn from the ability's own material.
+- Wait for approval before editing.
 
 ## 3. Implement
 
-- One file per ability in `animations/<ability-name>.ts`, exported from `animations/index.ts` and mapped in `abilities-animations.ts` (wiring only). See [helpers.md](helpers.md#code-organization) for shared configuration and preview durations.
-- Server changes stay minimal and preserve gameplay order and values. When the visual needs authoritative cells (victims, affected allies), suppress the default event with `super.process(..., true)` and broadcast once with `data`, the original target cell and crit-adjusted AP. Report only the units actually affected ([targeting.md](targeting.md)).
-- Board positions come from `transformEntityCoordinates` with `flip`. Find Pokemon with `findPokemonAt`, and get their ground and body points with `getPokemonGroundPoint` or `getPokemonAnchors`, always passing the transformed cell as fallback. Choose depths deliberately ([rendering.md](rendering.md)).
-- Draw procedural layers through `addProceduralEffect` with precomputed randomness. It registers a single owner in `scene.abilitiesVfxGroup`, which stops the tween and destroys the other layers and `companions` (including tint overlays attached to Pokemon containers). Use `clamp01` for 0–1 fades and phase progress.
-- Extract a helper when the same logic exists in another animation, switch the existing callers, and preview them.
-- Preserve unrelated mappings, assets, sounds and gameplay unless asked.
-- Add one line under `# Changes to Pokemon & Abilities` in the upcoming patch notes (the highest `patch-X.Y.md` in `app/public/dist/client/changelog`), using the English ability name and the line of the first Pokemon that uses it: `- New visual animation for Hex (Litwick line)`. If the rework also changed gameplay or the broadcast in a way players notice, describe that in the same line. Skip it if the ability already has an entry in that file.
+- One file per ability, `animations/<ability-name>.ts`, exported from `animations/index.ts` and mapped in `abilities-animations.ts` (wiring only).
+- Server changes stay minimal. When the visual needs authoritative cells, suppress the default event with `super.process(..., true)` and broadcast once with `data`, the original target cell and crit-adjusted AP.
+- Positions come from `transformEntityCoordinates` with `flip`; Pokemon from `findPokemonAt`; ground and body points from `getPokemonAnchors` with the transformed cell as fallback. Contacts land on the target's shadow center.
+- Draw through `addProceduralEffect` with precomputed randomness; sprites and tint overlays go in its `companions`. Use `clamp01` for fades and phase progress. Choose depths from `depths.ts` deliberately.
+- Preserve unrelated mappings, assets, sounds and gameplay.
+- Add one line under `# Changes to Pokemon & Abilities` in the highest `patch-X.Y.md` of `app/public/dist/client/changelog` (`- New visual animation for Hex (Litwick line)`), unless the ability already has one; mention any change players would notice.
 
 ## 4. Verify
 
-- Run `npx @biomejs/biome check --write <changed files>`, check with `git diff --stat` that only your lines changed, and run `npm run typecheck`. No new automated tests unless requested.
-- Preview in the sprite viewer ([verification.md](verification.md), [sprite-viewer.md](sprite-viewer.md)): confirm the served bundle has the change, select the Pokemon by `Pkm` value, use a textured map (`BarrenValley`) at 100%, and capture each phase plus a frame after completion. Test the representative, dense and empty payloads, the flipped board, and every consumer of an extracted helper.
-- Report code checks, viewer checks and real battle checks separately, and list what was not verified (actual battle, server reload, mid-cast clearing, simultaneous casts).
+- `./node_modules/.bin/biome check --write <files>`, `git diff --stat`, `./node_modules/.bin/tsc --noEmit` ([verification.md](verification.md)). No new automated tests unless asked.
+- Preview in the viewer ([viewer.md](viewer.md)): served bundle confirmed, `BarrenValley`, 100% zoom, each phase plus a frame after completion, representative, dense and empty payloads, both flips.
+- Before showing the user anything, fix every layer you could not see at 100%.
+- Report code checks, viewer checks and battle checks separately, with what was not verified.
 
 ## 5. Iterate
 
-- Compare each phase with the reference at equivalent progress, not just with the previous version. After the first preview, name the weak points you saw (a pour reading as light rain, an obscured target, competing layers) and fix them within the approved direction or propose ranked fixes.
-- Change only what feedback names; keep approved phases, colors, timing and targeting ([feedback.md](feedback.md)).
-- Leave the viewer on the reworked Pokemon in **Ability** mode with a useful scenario playing, and delete temporary frames.
+- Compare each phase with the reference at equivalent progress. After the first preview, name the weak points you saw and fix them within the approved direction or propose ranked fixes.
+- Change only what feedback names; keep approved phases, colors, timing and targeting.
+- Leave the viewer playing the reworked Pokemon in **Ability** mode, and delete temporary frames.
+
+## Keeping this skill efficient
+
+When a session teaches something worth keeping, update the skill before finishing, following these rules:
+
+- **Edit the `.github/skills/ability-animation-rework/` copy**; `.claude/skills/` points to it.
+- **Amend before adding.** Search the skill for the topic first and rewrite the existing bullet rather than appending a near-duplicate.
+- **Write a rule, not a story.** An imperative, the reason if it is not obvious, and at most one ability in parentheses as an example. No "X was approved then removed" narratives, no session history.
+- **Put it where the routing table sends that topic.** `SKILL.md` only takes rules that apply to every rework. If no file fits, add a section to the closest one and its row in the table.
+- **Keep only what recurs.** A one-off user preference, a machine hiccup or a fact about one ability that no other rework needs goes to memory or nowhere.
+- **Delete what is obsolete**: rules now enforced by a helper, workarounds for fixed bugs, examples whose file was renamed.
+- **Stay within budget.** `SKILL.md` under 1,400 words, each reference under 1,800 words. Check with `wc -w .github/skills/ability-animation-rework/*.md`. Over budget, merge or prune first; split by topic only if every rule is still needed, and update the table.

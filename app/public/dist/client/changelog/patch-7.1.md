@@ -8,6 +8,7 @@
 - New visual animation for Fusion Bolt (Zekrom)
 - New visual animation for Icicle Crash (Swinub line)
 - New visual animation for Mud Bubble (Mudkip line)
+- New visual animation for Mystical Fire (Fennekin line)
 
 
 # Changes to Synergies
