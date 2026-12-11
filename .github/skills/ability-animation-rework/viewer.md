@@ -12,7 +12,7 @@ How to open, set up, seek and capture the viewer at `http://localhost:9000/sprit
 
 ## Served bundle
 
-- Before previewing, confirm the hashed script referenced by the index contains your edit: `curl` the index, then the script, and search for a literal that survives minification (a string, a property name, a color in decimal: `0x8fd6ff` is `9426687`). Comments and local names are stripped or renamed, so their absence proves nothing. Scope the check to a slice around a distinctive expression of your ability. If the watcher replaced the script meanwhile, refetch the index; poll a few seconds after saving before calling it stale.
+- Before previewing, confirm the served script contains your edit. The dev build writes it unminified to `app/public/dist/client/index-<hash>.js` (one line-heavy 20 MB file; `curl` the index to confirm the hash). Read it with `node -e` and `includes`/`indexOf` rather than `grep -o` with wide context, which fails on it. Comments survive, but esbuild suffixes colliding top-level names (`GOLD` becomes `GOLD2`, `target` becomes `target3`), so search a comment, a number or a string, or use a regex allowing a digit suffix; a miss on a name proves nothing. If the watcher replaced the script meanwhile, re-list the folder; poll a few seconds after saving before calling it stale.
 
 ## Setup
 

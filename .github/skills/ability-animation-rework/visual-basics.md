@@ -9,6 +9,7 @@ Rules for every effect: readability, sizes, palettes, ground perspective, resizi
 - Details at a caster's feet hide behind the sprite, and shapes in the background's hue vanish. Move them toward the footprint's edge and give them a dark outline or contrasting tone before enlarging them.
 - Scale detail to on-screen time: a fast projectile needs a clear silhouette and a few high-contrast cues, not filaments.
 - When particles mix two materials, give each a random mix value over 0–1 and interpolate fill, outline, highlight and alpha with `interpolateColor`; intermediate tones (murky water) read better than two fixed variants.
+- Low-alpha warm fills (a gold or orange disc or halo) over grey or dark ground read as a muddy stain, and thin strokes fading linearly turn into brown dashes. Prefer opaque cores or a stroke, fade halos with a steep (cubic) falloff, and keep streaks opaque for most of their life before a short fade.
 - Judge proportions against the reference and the Pokemon at normal scale, not against the old effect. Skip per-target cues that status visuals would hide.
 - A brief FILL tint of the target in the move's main color sells contact or a status cheaply (`addPokemonTintOverlay`; contact: peak about 0.5 within 60 ms, gone by about 280 ms; soaked: peak 0.5, short hold).
 

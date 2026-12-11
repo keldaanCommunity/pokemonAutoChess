@@ -61,7 +61,7 @@ Five steps: understand, propose, implement, verify, iterate. This file holds the
 
 ## Keeping this skill efficient
 
-When a session teaches something worth keeping, update the skill before finishing, following these rules:
+When a session teaches something worth keeping, update the skill once the user's feedback on the rework has settled (an example pointing to a layer later reverted goes stale), following these rules:
 
 - **Edit the `.github/skills/ability-animation-rework/` copy**; `.claude/skills/` points to it.
 - **Amend before adding.** Search the skill for the topic first and rewrite the existing bullet rather than appending a near-duplicate.
