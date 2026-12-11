@@ -1447,12 +1447,19 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     }
 
     // make enemies lose aggro after target flies away
-    board.cells
-      .filter(
-        (e): e is PokemonEntity =>
-          e instanceof PokemonEntity && e.hp > 0 && e.targetEntityId === this.id
-      )
-      .forEach((e) => e.setTarget(null))
+    // next tick: the attack in progress still reads attacker.targetX/Y
+    this.commands.push(
+      new DelayedCommand(() => {
+        board.cells
+          .filter(
+            (e): e is PokemonEntity =>
+              e instanceof PokemonEntity &&
+              e.hp > 0 &&
+              e.targetEntityId === this.id
+          )
+          .forEach((e) => e.setTarget(null))
+      }, 0)
+    )
 
     return flyAwayCell
   }

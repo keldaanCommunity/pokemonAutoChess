@@ -168,7 +168,6 @@ export default abstract class PokemonState {
           pokemon.atk *
           ([2, 2, 2, 5][pokemon.stars - 1] ?? 5) *
           (1 + pokemon.ap / 100)
-        pokemon.effects.delete(EffectEnum.LOCK_ON)
       }
       if (pokemon.effects.has(EffectEnum.RAINBOW_BEAN_STEEL)) {
         trueDamagePart += 0.1
@@ -251,6 +250,9 @@ export default abstract class PokemonState {
         totalTakenDamage += takenDamage
         if (death) hasAttackKilled = true
       }
+
+      // consumed only once the damage is dealt, so that canDodge() still sees it
+      pokemon.effects.delete(EffectEnum.LOCK_ON)
 
       pokemon.onAttack({
         target,
