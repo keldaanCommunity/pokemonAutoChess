@@ -2,3 +2,4 @@
 - In Double Up Mode, Regirock and Celebi atlas nodes now give half their HP
 - Nerf Kaiju Attack: now deals half the damage to adjacent enemies
 - Buff Looplet: base stats: 50 → 100 SHIELD, Pink Buff 20 → 30 LUCK, Red Buff 20 → 30% base ATK, Yellow Buff 20 → 30 SPEED, Green buff 20 → 30% base max HP, heals for 20 → 30% of all damage dealt, Blue buff 20 → 30 PP
+- Revert Flying 8 buff: 200 → 150% ATK skydive damage ; Nerf Flying 4: 2 → 1 second dodge
