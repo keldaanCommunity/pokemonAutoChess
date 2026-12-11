@@ -128,6 +128,7 @@ import {
   psychicSurgeAnimation,
   psystrikeAnimation,
   pummelingPaybackAnimation,
+  razorLeafAnimation,
   schoolingAnimation,
   searingShotAnimation,
   seedFlareAnimation,
@@ -1927,7 +1928,7 @@ export const AbilitiesAnimations: {
     duration: 2000,
     oriented: true
   }),
-  [Ability.RAZOR_LEAF]: projectile({ distance: 8, duration: 2000 }),
+  [Ability.RAZOR_LEAF]: razorLeafAnimation,
   [Ability.PSYCHO_CUT]: range(1, 3).map((i) =>
     projectile({
       distance: 8,

@@ -21,7 +21,7 @@ How to open, set up, seek and capture the viewer at `http://localhost:9000/sprit
 - Then `#sprite-viewer-anim-type` → `Ability`, `#preview-map` → a dungeon id such as `BarrenValley`, and `#preview-flip` (read `isChecked()` before toggling with `press('Space')`).
 - Positions are `<select>`s: `#preview-caster-x/-y`, `#preview-target-mode` (`Custom`, `Auto`, `None`), `#preview-target-x/-y`. Set positions before applying a preset, and reapply it after moving units. Presets: `#preview-preset-target`, `-adjacent` (centered on the target), `-enemies` (centered on the caster), `-allies`, `-none`. Presets do not change the aim point. `#preview-speed` overrides the caster's speed (0–300): use it to check speed-scaled caster animations and timings at high speed (300).
 - The default target is adjacent to the caster, which hides travel: for traveling effects use caster `(2, 1)` and a **Custom** target such as `(4, 3)` or `(5, 4)`.
-- Custom payload: open **Ability data (JSON)**, fill `#preview-payload`, press `#preview-apply`, and confirm in `#preview-applied-data`.
+- Custom payload: open **Ability data (JSON)** only if `#preview-payload` is hidden (clicking an open panel closes it), fill `#preview-payload`, press `#preview-apply`, and confirm in `#preview-applied-data`.
 - Wait for `#preview-ready[data-ready="true"]` before seeking or replaying. A reload restores a `?preview=` scenario from the URL or resets everything: set every control you rely on again. `#preview-share` then `#preview-share-url` gives a link that restores map, flip, coordinates and applied JSON.
 - Press buttons with `locator.press('Enter')` when clicks miss.
 

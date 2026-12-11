@@ -11,6 +11,7 @@
 - New visual animation for Mystical Fire (Fennekin line)
 - New visual animation for Heavy Slam (Aron line): the damage now lands with the slam, 0.4 s after the cast (sooner with high attack speed)
 - New visual animation for Acid Armor (Goomy line), with a cue on melee attackers when they lose DEF
+- New visual animation for Razor Leaf (Seedot line), with a cut on every enemy hit along the line
 
 
 # Changes to Synergies
