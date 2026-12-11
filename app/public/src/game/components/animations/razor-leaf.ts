@@ -28,7 +28,9 @@ const LAUNCH_STAGGER = 35
 const SPEED = CELL_WIDTH / 70
 const DEPARTURE_BLEND = 40
 const OVERSHOOT = CELL_WIDTH * 0.5
-const STREAK_LENGTH = 22
+const SPIN_TRAIL_SPAN = 1.5
+const SPIN_TRAIL_STEPS = 6
+const STREAM_DROP = 8
 const SLASH_SWEEP = 60
 const SLASH_END = 220
 const SLASH_STAGGER = 40
@@ -39,17 +41,26 @@ const TINT_END = 280
 const TINT_ALPHA = 0.45
 const SCATTER_LEAVES = 3
 const SCATTER_END = 450
+const CRESCENT_SPAN = 2.5
+const CRESCENT_THICKNESS = 0.6
+// Polar angle of a crescent tip around the leaf's drawn center.
+const CRESCENT_TIP_ANGLE = 1.94
 
-const OUTLINE = 0x2e7d1e
-const LEAF = 0x5ac631
-const LEAF_LIGHT = 0x8cff63
+const OUTLINE = 0x22561a
+const LEAF = 0x4f9a2f
+const TINT = 0x5ac631
+const LEAF_LIGHT = 0x8fd45a
 const SLASH_EDGE = 0xfff6a0
 
 const random = Phaser.Math.FloatBetween
 
 type Point = { x: number; y: number }
 
-/** Pointed blade leaf with a slight crescent bend, a light upper half and a midrib. */
+/**
+ * Sickle-shaped leaf like the anime's Razor Leaf: a crescent between an outer
+ * arc and an inner arc that meet at two sharp tips, lit along the outer edge.
+ * `size` is the outer radius; `width` squashes it across its chord (tumble).
+ */
 function drawBladeLeaf(
   graphics: GameObjects.Graphics,
   x: number,
@@ -61,35 +72,36 @@ function drawBladeLeaf(
 ) {
   const cos = Math.cos(angle)
   const sin = Math.sin(angle)
-  const point = (along: number, across: number) =>
-    new Phaser.Math.Vector2(
-      x + cos * along - sin * across,
-      y + sin * along + cos * across
+  // Local frame: the crescent bulges toward +x, its chord lies along y.
+  // Centered on the body's middle rather than on the circle's center.
+  const shift = size * 0.72
+  const point = (radius: number, a: number) => {
+    const lx = (Math.cos(a) * radius - shift) * width
+    const ly = Math.sin(a) * radius
+    return new Phaser.Math.Vector2(
+      x + cos * lx - sin * ly,
+      y + sin * lx + cos * ly
     )
-  const steps = 6
-  const upper: Phaser.Math.Vector2[] = []
-  const lower: Phaser.Math.Vector2[] = []
-  const light: Phaser.Math.Vector2[] = []
-  const rib: Phaser.Math.Vector2[] = []
-  for (let i = 0; i <= steps; i++) {
-    const u = (i / steps) * 2 - 1
-    const body = 1 - u * u
-    const bend = body * size * 0.2
-    const along = u * size
-    upper.push(point(along, bend - body ** 0.8 * size * 0.42 * width))
-    lower.push(point(along, bend + body * size * 0.16 * width))
-    light.push(point(along, bend - body ** 0.8 * size * 0.26 * width))
-    rib.push(point(along * 0.75, bend * 0.9))
   }
-  const outline = [...upper, ...lower.reverse()]
+  const steps = 10
+  const outer: Phaser.Math.Vector2[] = []
+  const inner: Phaser.Math.Vector2[] = []
+  const light: Phaser.Math.Vector2[] = []
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps
+    const a = (u - 0.5) * CRESCENT_SPAN
+    const thickness = Math.sin(Math.PI * u) ** 0.85 * size * CRESCENT_THICKNESS
+    outer.push(point(size, a))
+    inner.push(point(size - thickness, a))
+    light.push(point(size - thickness * 0.22, a))
+  }
+  const outline = [...outer, ...inner.slice().reverse()]
   graphics.fillStyle(LEAF, alpha)
   graphics.fillPoints(outline, true)
   graphics.fillStyle(LEAF_LIGHT, alpha)
-  graphics.fillPoints([...light, ...rib.slice().reverse()], true)
+  graphics.fillPoints([...outer, ...light.reverse()], true)
   graphics.lineStyle(1.5, OUTLINE, alpha)
   graphics.strokePoints(outline, true)
-  graphics.lineStyle(1, 0xffffff, alpha * 0.85)
-  graphics.strokePoints(rib, false)
 }
 
 /** Tapered white-yellow crescent cut, swept from one tip to the other. */
@@ -176,7 +188,7 @@ export const razorLeafAnimation: AbilityAnimation = ({
     y: casterCell[1]
   })
   // Body height above the cell, applied along the whole line.
-  const lift = casterCell[1] - caster.center
+  const lift = casterCell[1] - caster.center - STREAM_DROP
 
   // A replay without payload (Magic Bounce) hits the aimed cell only.
   const hasTarget = isBoardCell(targetX, targetY)
@@ -194,7 +206,7 @@ export const razorLeafAnimation: AbilityAnimation = ({
         : { x: targetX, y: targetY }
 
   // The stream follows the line at body height, from the caster's body center.
-  const start = { x: caster.x, y: caster.center }
+  const start = { x: caster.x, y: caster.center + STREAM_DROP }
   const endWorld = endCell
     ? transformEntityCoordinates(endCell.x, endCell.y, flip)
     : undefined
@@ -216,7 +228,7 @@ export const razorLeafAnimation: AbilityAnimation = ({
     lane: lanes[index % lanes.length] + random(-2, 2),
     wavePhase: random(0, Math.PI * 2),
     waveAmplitude: random(2, 4),
-    spin: (index % 2 === 0 ? 1 : -1) * random(0.02, 0.034),
+    spin: (index % 2 === 0 ? 1 : -1) * random(0.045, 0.06),
     spinPhase: random(0, Math.PI * 2),
     tumble: random(0.012, 0.02),
     size: random(13, 15)
@@ -236,7 +248,7 @@ export const razorLeafAnimation: AbilityAnimation = ({
           sprite,
           fallback: { x: world[0], y: world[1] },
           angle: Math.atan2(dir.y, dir.x),
-          overlay: addPokemonTintOverlay(scene, sprite, LEAF),
+          overlay: addPokemonTintOverlay(scene, sprite, TINT),
           scatter: Array.from({ length: SCATTER_LEAVES }, (_, index) => ({
             angle:
               Math.atan2(dir.y, dir.x) +
@@ -299,7 +311,7 @@ export const razorLeafAnimation: AbilityAnimation = ({
     for (const leaf of leaves) {
       const flying = elapsed - leaf.launch
       const spinAngle = leaf.spinPhase + elapsed * leaf.spin
-      const width = 0.65 + 0.35 * Math.abs(Math.cos(elapsed * leaf.tumble))
+      const width = 0.8 + 0.2 * Math.abs(Math.cos(elapsed * leaf.tumble))
 
       if (flying < 0) {
         if (!leaf.orbit) continue
@@ -336,15 +348,24 @@ export const razorLeafAnimation: AbilityAnimation = ({
         clamp01((travel - distance) / OVERSHOOT)
       if (alpha <= 0) continue
 
-      // Short white speed streak behind each leaf, opaque until it fades.
-      const streak = Math.min(STREAK_LENGTH, distance)
-      if (streak > 4) {
-        front.lineStyle(2, 0xffffff, alpha * 0.75)
+      // White motion arc swept by the leading tip as the crescent spins.
+      const turn = Math.sign(leaf.spin)
+      const lead = spinAngle + turn * CRESCENT_TIP_ANGLE
+      const trailRadius = leaf.size * 1.1
+      for (let step = 0; step < SPIN_TRAIL_STEPS; step++) {
+        const a0 = lead - turn * (step / SPIN_TRAIL_STEPS) * SPIN_TRAIL_SPAN
+        const a1 =
+          lead - turn * ((step + 1) / SPIN_TRAIL_STEPS) * SPIN_TRAIL_SPAN
+        front.lineStyle(
+          2,
+          0xffffff,
+          alpha * 0.85 * (1 - step / SPIN_TRAIL_STEPS)
+        )
         front.lineBetween(
-          position.x - dir.x * streak,
-          position.y - dir.y * streak,
-          position.x,
-          position.y
+          position.x + Math.cos(a0) * trailRadius,
+          position.y + Math.sin(a0) * trailRadius,
+          position.x + Math.cos(a1) * trailRadius,
+          position.y + Math.sin(a1) * trailRadius
         )
       }
       drawBladeLeaf(
