@@ -5,40 +5,41 @@ import { Ability } from "../../../../../types/enum/Ability"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  addPokemonTintOverlay,
   addProceduralEffect,
   clamp01,
   drawFourPointStar,
   findPokemonAt,
   getPokemonAnchors,
   interpolateColor,
-  isBoardCell
+  isBoardCell,
+  syncPokemonTintOverlay
 } from "./helpers"
 
 // Timeline in ms from the cast; damage and the AP loss are applied at the cast.
-const RING_TRACE_DURATION = 170
-const RING_FLAME_START = 110
-const RING_FLAME_STAGGER = 12
-const RING_BREAK_START = 290
-const RING_BREAK_DURATION = 150
-const FIREBALL = [240, 460]
+const RING_TRACE_DURATION = 110
+const RING_FLAME_START = 70
+const RING_FLAME_STAGGER = 8
+const RING_FLAME_GROW = 60
+const RING_BREAK_START = 200
+const RING_BREAK_DURATION = 130
+const FIREBALL = [150, 300]
 const IMPACT = FIREBALL[1]
 const SPARKS_DURATION = 300
 const SPRITE_FRAMES = 22
 const SPRITE_FRAME_DURATION = 50
-const DRAIN_START = 1380
-const DRAIN_STAGGER = 45
-const DRAIN_DURATION = 360
-const DRAIN_COUNT = 5
+const IMPACT_TINT_PEAK = IMPACT + 60
+const IMPACT_TINT_END = IMPACT + 280
+const IMPACT_TINT_ALPHA = 0.5
+const WAND_GLOW_FADE = 80
 const TRAIL_LIFETIME = 280
-const DURATION = DRAIN_START + DRAIN_STAGGER * DRAIN_COUNT + DRAIN_DURATION
+const DURATION = IMPACT + SPRITE_FRAMES * SPRITE_FRAME_DURATION
 
 const RING_OFFSET = CELL_WIDTH * 0.35
 const RING_RADIUS = 22
 const RING_PUFFS = 12
 const FIREBALL_SIZE = 11
 const SPRITE_SCALE = 1.5
-// The flames of the sprite start near the bottom of its 64 px frame.
-const SPRITE_ORIGIN_Y = 0.9
 
 const PINK = 0xff5fd2
 const PINK_GLOW = 0xff9ae6
@@ -47,8 +48,6 @@ const RED = 0xe0401c
 const ORANGE = 0xff8a1e
 const GOLD = 0xffd23f
 const CORE = 0xfff4c4
-const DRAIN_BLUE = 0x2f9cf0
-const DRAIN_LIGHT = 0xd6f3ff
 
 const random = Phaser.Math.FloatBetween
 
@@ -118,28 +117,6 @@ function drawFireball(
   }
 }
 
-function drawDiamond(
-  graphics: GameObjects.Graphics,
-  x: number,
-  y: number,
-  size: number,
-  alpha: number
-) {
-  if (alpha <= 0) return
-  graphics.fillStyle(DRAIN_BLUE, alpha)
-  graphics.fillPoints(
-    [
-      new Phaser.Math.Vector2(x, y - size),
-      new Phaser.Math.Vector2(x + size, y),
-      new Phaser.Math.Vector2(x, y + size),
-      new Phaser.Math.Vector2(x - size, y)
-    ],
-    true
-  )
-  graphics.fillStyle(DRAIN_LIGHT, alpha)
-  graphics.fillRect(x - size * 0.35, y - size * 0.35, size * 0.7, size * 0.7)
-}
-
 export const mysticalFireAnimation: AbilityAnimation = ({
   scene,
   ap,
@@ -167,7 +144,7 @@ export const mysticalFireAnimation: AbilityAnimation = ({
   const caster = getPokemonAnchors(casterSprite, casterFallback)
   const launchTarget = getPokemonAnchors(targetSprite, targetFallback)
   const dx = launchTarget.x - caster.x
-  const dy = launchTarget.center - caster.center
+  const dy = launchTarget.y - caster.center
   const distance = Math.hypot(dx, dy)
   const aim =
     hasTarget && distance > 1
@@ -188,7 +165,7 @@ export const mysticalFireAnimation: AbilityAnimation = ({
     drift: random(10, 18)
   }))
   const trail = Array.from({ length: 18 }, (_, index) => ({
-    emitAt: Phaser.Math.Linear(FIREBALL[0] + 20, IMPACT, index / 17),
+    emitAt: Phaser.Math.Linear(FIREBALL[0] + 15, IMPACT, index / 17),
     magenta: index % 5 !== 2,
     offset: random(-5, 5),
     driftX: random(-10, 10),
@@ -201,13 +178,6 @@ export const mysticalFireAnimation: AbilityAnimation = ({
     length: random(8, 12),
     magenta: index % 3 === 1
   }))
-  const drains = Array.from({ length: DRAIN_COUNT }, (_, index) => ({
-    start: DRAIN_START + index * DRAIN_STAGGER,
-    offsetX: (index - (DRAIN_COUNT - 1) / 2) * 11 + random(-3, 3),
-    offsetY: random(-14, 6),
-    fall: random(16, 24),
-    size: random(4.5, 5.5)
-  }))
 
   const impactSprite =
     hasTarget &&
@@ -215,18 +185,21 @@ export const mysticalFireAnimation: AbilityAnimation = ({
     scene.textures.get("abilities").has("MYSTICAL_FIRE/000.png")
       ? scene.add
           .sprite(0, 0, "abilities", `${Ability.MYSTICAL_FIRE}/000.png`)
-          .setOrigin(0.5, SPRITE_ORIGIN_Y)
+          .setOrigin(0.5, 0.5)
           .setScale(SPRITE_SCALE * Math.min(10, 1 + ap / 200))
           .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
           .setVisible(false)
       : undefined
+  const tintOverlay = hasTarget
+    ? addPokemonTintOverlay(scene, targetSprite, ORANGE)
+    : undefined
 
   const fireballAt = (progress: number) => {
     const target = getPokemonAnchors(targetSprite, targetFallback)
     const eased = Phaser.Math.Easing.Sine.In(progress)
     return {
       x: Phaser.Math.Linear(ringCenter.x, target.x, eased),
-      y: Phaser.Math.Linear(ringCenter.y, target.center, eased)
+      y: Phaser.Math.Linear(ringCenter.y, target.y, eased)
     }
   }
 
@@ -234,13 +207,12 @@ export const mysticalFireAnimation: AbilityAnimation = ({
     depths: [DEPTH.HIT_FX_ABOVE_POKEMON, DEPTH.HIT_FX_BELOW_POKEMON],
     duration: DURATION,
     delay,
-    companions: [impactSprite],
+    companions: [impactSprite, tintOverlay],
     onUpdate: (elapsed) => {
       drawRing(elapsed)
       if (!hasTarget) return
       drawTravel(elapsed)
       drawImpact(elapsed)
-      drawDrain(elapsed)
     }
   })
 
@@ -248,7 +220,7 @@ export const mysticalFireAnimation: AbilityAnimation = ({
     // Pink trace, then flames along it, then embers scattering outward.
     const trace = clamp01(elapsed / RING_TRACE_DURATION)
     const traceAlpha =
-      clamp01(elapsed / 40) * clamp01((RING_BREAK_START + 40 - elapsed) / 160)
+      clamp01(elapsed / 40) * clamp01((RING_BREAK_START + 30 - elapsed) / 120)
     if (trace > 0 && traceAlpha > 0) {
       const points: Phaser.Math.Vector2[] = []
       const steps = Math.ceil(36 * trace)
@@ -271,12 +243,32 @@ export const mysticalFireAnimation: AbilityAnimation = ({
       }
     }
 
+    // Glowing wand tip leading the trace.
+    const glow =
+      clamp01(elapsed / 30) *
+      clamp01((RING_TRACE_DURATION + WAND_GLOW_FADE - elapsed) / WAND_GLOW_FADE)
+    if (glow > 0) {
+      const tip = getRingPoint(
+        ringCenter,
+        aim,
+        ringSquash,
+        RING_RADIUS,
+        startAngle + trace * Math.PI * 2
+      )
+      front.fillStyle(PINK_GLOW, 0.45 * glow)
+      front.fillCircle(tip.x, tip.y, 7)
+      front.fillStyle(PINK, glow)
+      front.fillCircle(tip.x, tip.y, 4)
+      front.fillStyle(CORE, glow)
+      front.fillCircle(tip.x, tip.y, 2)
+    }
+
     const breakProgress = clamp01(
       (elapsed - RING_BREAK_START) / RING_BREAK_DURATION
     )
     if (breakProgress >= 1) return
     for (const puff of puffs) {
-      const grow = clamp01((elapsed - puff.start) / 90)
+      const grow = clamp01((elapsed - puff.start) / RING_FLAME_GROW)
       if (grow <= 0) continue
       const flicker = 1 + 0.18 * Math.sin(elapsed * 0.045 + puff.phase)
       const radius = RING_RADIUS + puff.drift * breakProgress
@@ -332,6 +324,15 @@ export const mysticalFireAnimation: AbilityAnimation = ({
 
   const drawImpact = (elapsed: number) => {
     const target = getPokemonAnchors(targetSprite, targetFallback)
+    syncPokemonTintOverlay(
+      tintOverlay,
+      targetSprite?.sprite,
+      IMPACT_TINT_ALPHA *
+        clamp01((elapsed - IMPACT) / (IMPACT_TINT_PEAK - IMPACT)) *
+        clamp01(
+          (IMPACT_TINT_END - elapsed) / (IMPACT_TINT_END - IMPACT_TINT_PEAK)
+        )
+    )
     if (impactSprite) {
       const frame = Math.floor((elapsed - IMPACT) / SPRITE_FRAME_DURATION)
       const playing = frame >= 0 && frame < SPRITE_FRAMES
@@ -359,27 +360,9 @@ export const mysticalFireAnimation: AbilityAnimation = ({
       )
       front.lineBetween(
         target.x + cos * tail,
-        target.center + sin * tail * 0.8,
+        target.y + sin * tail * 0.8,
         target.x + cos * head,
-        target.center + sin * head * 0.8
-      )
-    }
-  }
-
-  const drawDrain = (elapsed: number) => {
-    const target = getPokemonAnchors(targetSprite, targetFallback)
-    for (const drain of drains) {
-      const progress = (elapsed - drain.start) / DRAIN_DURATION
-      if (progress < 0 || progress > 1) continue
-      const alpha = clamp01(progress / 0.2) * (1 - progress)
-      drawDiamond(
-        front,
-        target.x + drain.offsetX,
-        target.center +
-          drain.offsetY +
-          drain.fall * Phaser.Math.Easing.Quadratic.In(progress),
-        drain.size,
-        alpha
+        target.y + sin * head * 0.8
       )
     }
   }
