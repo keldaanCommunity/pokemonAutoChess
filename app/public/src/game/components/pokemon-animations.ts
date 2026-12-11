@@ -743,7 +743,7 @@ export const PokemonAnimations: {
   },
   [Pkm.AGGRON]: {
     attack: AnimationType.Attack,
-    ability: AnimationType.DigOut,
+    ability: AnimationType.Hop,
     emote: AnimationType.Shoot,
     attackSprite: AttackSprite.ROCK_MELEE
   },

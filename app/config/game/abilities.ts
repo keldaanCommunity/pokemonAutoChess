@@ -12,6 +12,11 @@ export const AbilityConfigs = {
   [Ability.GLACIATE]: {
     impactDelay: 300
   },
+  [Ability.HEAVY_SLAM]: {
+    // the casters' Hop animation at time scale 1: total and landing frame
+    hopDuration: 666,
+    landingTime: 590
+  },
   [Ability.FLOWER_TRICK]: {
     explosionDelay: 3000
   },

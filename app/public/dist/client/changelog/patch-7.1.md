@@ -9,6 +9,7 @@
 - New visual animation for Icicle Crash (Swinub line)
 - New visual animation for Mud Bubble (Mudkip line)
 - New visual animation for Mystical Fire (Fennekin line)
+- New visual animation for Heavy Slam (Aron line): the damage now lands with the slam, 0.4 s after the cast (sooner with high attack speed)
 
 
 # Changes to Synergies
@@ -16,6 +17,8 @@
 # Changes to Items
 
 # Gameplay
+
+- Ability animations of Pokemon now speed up with attack speed so they never last longer than one attack
 
 # UI
 

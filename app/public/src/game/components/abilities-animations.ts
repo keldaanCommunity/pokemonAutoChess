@@ -90,6 +90,7 @@ import {
   grassySurgeAnimation,
   headSmashAnimation,
   heartSwapAnimation,
+  heavySlamAnimation,
   hexAnimation,
   hiddenPowerAnimation,
   highJumpKickAnimation,
@@ -703,7 +704,7 @@ export const AbilitiesAnimations: {
     scale: 3
   }),
   [Ability.POWER_HUG]: onTarget({ ability: Ability.ANCHOR_SHOT }),
-  [Ability.HEAVY_SLAM]: [onCasterScale2, shakeCamera({})],
+  [Ability.HEAVY_SLAM]: heavySlamAnimation,
   [Ability.MORTAL_SPIN]: onCaster({
     ability: Ability.HEAVY_SLAM,
     scale: 1.5,
