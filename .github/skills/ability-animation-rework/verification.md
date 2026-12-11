@@ -1,38 +1,39 @@
 # Verification
 
-Read alongside **Verify and iterate** in `SKILL.md`. Viewer mechanics are in `sprite-viewer.md`.
+What to check after implementing. How to drive the viewer is in [viewer.md](viewer.md).
 
 ## Code checks
 
-- Run `npx @biomejs/biome check --write <changed files>` and `npm run typecheck`. The "configuration schema version does not match" notice is unrelated noise. `--write` reformats files: run `git diff --stat` afterwards to confirm only your own lines changed, and re-read a file before editing it again.
-- Do not write automated tests for animation reworks unless asked. Use existing tests and focused checks for broadcasts, targeting, clipping, affected and unaffected cells, board edges and flip.
-- When changing broadcasts or extracting shared timing, a focused in-memory strategy check can verify phase counts, timing, payloads and unchanged damage or resource gains:
-  - delayed target-centered attack: movement, current occupants, allies, cells outside the area;
-  - resource steals: normal transfer, no available PP, item-blocked loss, independently blocked loss and gain, amount limits, cast cost, counters and crit-adjusted AP;
-  - approved damage delay: no damage before firing, current line occupants, allies and off-line exclusions, copied ability keys, negative endpoints, empty hit list;
-  - geometry refactor: endpoints and ordered affected cells against the original calculation, not just the rendered direction.
-- If typecheck fails, determine whether diagnostics touch changed code; leave unrelated baseline errors and report their location.
-- Report code checks separately from previews, and say whether the running server picked up server-side changes: the viewer only exercises the client.
-- If a rebase or staged changes are involved, preserve the user's index and report any fix left unstaged or new file left untracked; a working-tree check does not validate the staged snapshot.
+- Run `./node_modules/.bin/biome check --write <changed files>` and `./node_modules/.bin/tsc --noEmit`, not `npx` (it can stall on a registry check). The "configuration schema version does not match" notice is noise. `--write` reformats: run `git diff --stat` to confirm only your lines changed and re-read a file before editing it again.
+- If typecheck fails, separate diagnostics in changed code from baseline errors and report the latter's location.
+- No new automated tests for animation reworks unless asked. When broadcasts or shared timing change, a focused in-memory strategy check can confirm phase counts, payloads and unchanged damage or resource gains: moving targets and current occupants for delayed area attacks; transfer, blocked loss or gain and caps for resource steals; no early damage and copied ability keys for approved delays; endpoints and ordered cells against the original for geometry refactors.
+- If the index has staged changes or a rebase is involved, preserve it and report anything left unstaged or untracked.
+
+## Tooling on this machine
+
+- `python` is not usable (no PIL, and a call can hang the shell): inspect images with `ffmpeg`/`ffprobe`, script with `node`, and make multi-step source edits with the Edit tool.
+- Keep `app/public/dist` out of searches (Grep tool with a `!**/dist/**` glob); its bundles turn a recursive grep into minutes of output.
+- Put generated files in a new scratchpad subfolder per run and delete it by absolute path; a relative glob such as `rm -rf cap/*` is blocked by the safety check.
 
 ## Preview procedure
 
-1. Reuse a live viewer page if one exists; otherwise confirm the app URL from the running task and open `/sprite-viewer`. If a shared page ID returns `Page not found`, open the confirmed URL again and use the new ID. Confirm the served bundle contains your change (see `sprite-viewer.md`), reload if the watcher replaced the script, wait for assets, and re-verify the selected Pokemon and mode after any reload.
-2. If no client is running, inspect the startup task before starting anything and ask the user to start it when it touches shared services (`npm run dev` boots the lobby, cron jobs and the Mongo connection from `MONGO_URI`; `esbuild.js` deletes old hashed client files and rewrites the built index). Recheck the known viewer URL right before preparing an isolated preview. Prefer a running instance or an isolated client bundle in temporary storage served through a local read-only proxy to existing assets. Never kill an existing process to free a port; clean up only your own files and processes.
-3. Select a Pokemon that has the ability, **Ability** mode, relevant orientations and a textured map such as `BarrenValley` as well as the plain background: the flat default hid washed-out colors and alpha steps that textured ground exposed. Make sure the caster and every target are inside the visible canvas before concluding an effect is missing; narrow viewports clip units.
-4. Make `DebugScene.previewDuration` exceed the whole sequence (movement waits, staggered cues, fade, one cleanup frame). Schedule delayed follow-up hits in `DebugScene` with the server's timing and data. Any extra per-phase target list must also create deduplicated substitute sprites.
-5. Seek and pause at each phase, confirm the elapsed readout, and capture: start, intermediate progress, impact or recovery, fade, and a frame after nominal completion with nothing left. For a sprite-backed layer, inspect emergence, full silhouette, frame transitions, fade and overlap. For outward-fanning particles, compare the start of the fade with the last visible frame. For repeated strikes, inspect first, intermediate and final arrivals and any persistent caster halo.
-6. Judge at 100% zoom. The fit-board canvas is small (about 716 px wide for the whole board), so make detail crops with ffmpeg (`crop=...,scale=...:flags=neighbor`) from canvas screenshots, but base readability judgments on the unscaled frame. A first downpour with 14 drops of 3 px read as light rain at that scale; density and stroke width are usually the fix.
-7. Data-driven effects: test the representative payload, a dense payload, the empty list and an absent field. For team cues, include the caster cell when the server includes it. Test center and edge casts and both flipped views.
-8. Clear the ability group mid-cast and check that nothing reappears; do not seek or replay for this, since they start a new cast. Note it as not done if the scene is not reachable.
-9. After a shared-helper extraction, preview every consumer.
-10. Leave the viewer on the reworked Pokemon in **Ability** mode with a useful scenario applied and playback running. Delete temporary frames.
+1. Use the running client. If none answers, ask the user to start it: `npm run dev` boots the lobby, cron jobs and the Mongo connection from `MONGO_URI`, and `esbuild.js` rewrites the built index. Never kill an existing process to free a port; an isolated preview must only touch temporary files.
+2. Confirm the served bundle contains the change, then select a Pokemon that has the ability, **Ability** mode, a textured map (`BarrenValley`) and, when colors matter, the plain background too. Make sure caster and targets are inside the canvas.
+3. Make `DebugScene.previewDuration` cover the whole sequence (export a `*_DURATION` past the 2000 ms default) and reproduce delayed follow-up events with the server's timing and data.
+4. Seek and capture each phase: start, mid-progress, contact or recovery, fade, and one frame after completion with nothing left. For sprite-backed layers, also check emergence, full silhouette and frame transitions.
+5. Judge at 100% zoom. Name each layer that does not read at that size and fix it before showing the user (see the minimum sizes in [visual-basics.md](visual-basics.md#readability)).
+6. Test the representative, dense and empty payloads and an absent field; center and edge casts; both flipped views; and a horizontal and a diagonal aim for directional effects. For team cues, include the caster cell when the server does.
+7. Clear the ability group mid-cast without seeking or replaying (both start a new cast) and confirm nothing reappears; report it as not done if the scene is unreachable.
+8. After extracting or changing a shared helper, preview every consumer.
+9. Leave the viewer playing on the reworked Pokemon and delete temporary frames.
 
 ## Iterating against the reference
 
-- Compare motion and phase order with video samples, allowing for approved gameplay and timing differences, and appearance with screenshots or full-size key frames at equivalent phases (not equal timestamps or zoom). Check the defining silhouette, material, effect-to-Pokemon proportions and layer order before adding detail.
-- Inspect each repeated projectile in flight as well as at contact: a strong caster effect or bright impact must not hide an unrecognizable traveling object. When feedback reveals a missed feature, revisit the source frames before inventing a decorative layer.
-- For textured or randomized impacts, inspect several casts plus contact and dissipation at normal zoom; compare the center with the target once the effect clears, in both flipped views. For layered target impacts, check one target and maximum density.
-- Ground geometry uses the `0.50` ratio. Compare alternatives only when the user requests an exception, with a fixed setup. If timing differs from the previous version, compare the same absolute time and the same normalized progress; keep gameplay timing unchanged unless approved.
-- Movement-synchronized animations need an actual battle or a simulated movement preview with the real `PokemonSprite` and movement manager; check missing targets, negative projected endpoints, simultaneous effects, completion and cleanup during playback.
-- The viewer does not verify server events, authoritative targets, server movement or battle layering. When relevant, preview an actual battle with representative weather and maps, including flipped and edge casts, or an isolated Phaser preview using the real implementation, assets, transforms and weather. Report which checks ran and which did not; do not claim visual fidelity from typechecking or a single contact sheet.
+- Compare motion and phase order with video samples and appearance with full-size key frames, at equivalent phase progress rather than equal timestamps. Check silhouette, material, proportions and layer order before adding detail.
+- Inspect projectiles in flight as well as at contact: a strong caster effect or bright impact must not mask an unrecognizable traveling object. When feedback reveals a missed feature, revisit the source frames before inventing a layer.
+- For randomized impacts, inspect several casts and compare the impact center with the target once the effect has cleared, in both flips.
+- If timing changed from the previous version, compare equal absolute time and equal normalized progress.
+
+## Reporting
+
+- Report code checks, viewer checks and real battle checks separately. The viewer does not exercise server events, authoritative targets, server movement or battle layering; say which of these, mid-cast clearing and simultaneous casts were not verified, and whether a server-side change was picked up.

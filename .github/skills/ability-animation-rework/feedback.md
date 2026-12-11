@@ -1,27 +1,25 @@
 # Proposals and revisions
 
-Read alongside **Propose before implementing** in `SKILL.md`.
+How to write the proposal and how to read later feedback.
 
 ## Writing the proposal
 
-- Start lean. Decorative extras (ground light discs, upward flares, a caster charge orb) were each removed on review of one rework: add a layer only when the reference or requested direction shows it, and put gameplay-relevant cues (the swept area, a contact cue on each real victim) first.
-- Describe the applicable phases separately (anticipation, travel, impact, fade) with style, colors, relative timing, area and targeting, plus any broadcast change. For healing or other non-damaging effects, describe the recovery or status cue instead of inventing an impact. A heal or buff ability needs its recovery cue in the first proposal: a sequence that is all flavor and never shows the heal will come back as feedback. Use references as visual direction, not as gameplay or duration; avoid literal props or motifs the reference doesn't support.
-- If proposing to reuse an existing sprite, name it and compare its silhouette, palette and proportions with the reference; approval of a generic description does not approve asset reuse.
-- Put independent decisions in separate questions of the same form: the main sequence, a game-specific mechanic's cue (`SOAK`'s ally PP restore: local sprinkle vs droplets launched from the target vs none), and housekeeping such as what to do with a now-unused sprite. Recommend one option for each.
-- Status-like cues that recolor the target can conflict with the game's meaning (Soak does not change the type here): offer the cue with and without such a change when it might mislead.
+- Start lean: add a layer only when the reference or the request shows it. Decorative extras (ground light discs, upward flares, caster charge orbs, debuff sparkles in a borrowed color) have each been removed on review. Put gameplay-relevant cues first: the swept area, a contact cue on each real victim, the recovery of a heal.
+- Describe each phase (anticipation, travel, contact, fade) with style, colors, timing, layers, area and targeting, plus any broadcast change. A heal or buff needs its recovery cue in the first proposal. Use references for visual direction, not for gameplay or duration.
+- To keep or reuse a sprite, name it and compare it with the reference; approval of a generic description does not approve reusing an asset. Ask where it should be anchored (default: centered on the target's shadow).
+- Put independent decisions in separate questions and recommend one option in each: the main sequence; a cue for a game-specific mechanic no reference shows (PP restore, AP loss); housekeeping such as an unused sprite. For such a mechanic, recommend **none** or a cue built from the move's dominant material.
+- A cue that recolors the target can imply a gameplay change that does not exist (Soak does not change the type here): offer it with and without that recolor.
 
 ## Timing and gameplay
 
-- Delaying damage to match a charge phase changes gameplay. Obtain explicit approval before introducing a `DelayedCommand`, and state whether the aim is locked at launch and whether affected enemies are selected at launch or firing time. With immediate damage, start the damaging visual at cast time and run anticipation layers concurrently. If a requested sequence delays an impact, heal or cleanse cue after the immediate gameplay effect, explain the mismatch; if a lead-in or caster movement must precede the visual, ask whether to accept that delay or overlap the phases. Never delay gameplay silently.
+- Damage, heals and status are applied at the cast, so the health bar and numbers move before the visual contact. Under about 150 ms the gap goes unnoticed, up to about 300 ms it reads as travel, past about 500 ms players see the health drop before the hit and the target may have moved or died. Existing animations range from 150 ms to 850 ms (a propagating wave).
+- Propose a contact at about 300 ms from the cast and compress the lead-in to fit; run anticipation layers concurrently with the cast.
+- Delaying gameplay (`DelayedCommand`) needs explicit approval, stating whether aim is locked at launch and whether victims are chosen at launch or at firing time. Never delay gameplay silently.
 
 ## Interpreting feedback
 
-- For later feedback, implement an explicitly requested narrow adjustment directly; ask again when scope or visual behavior is ambiguous.
-- When feedback could describe several layers ("less wavy" could mean the caster halo, the ribbons or the ally arrival cue), ask which layers to change. For each revision, identify what changes and which layers stay. Treat separate uses of one motif independently: removing ice shards from a projectile does not remove them from its impact. "Strengthen the whole sequence" applies to all phases; naming one layer (even a projectile or bomb sprite) preserves the approved explosion, smoke, other phases, colors, timing and targeting.
-- Keep phase- and role-specific particle pools distinct (caster-burst sweets versus target-orbit sweets) so removing one cue cannot remove another use of the motif. If every distinct particle type should appear on orbits, deduplicate source entries, distribute all unique types among lanes and verify each moves along its lane at more than one point.
-- After additive revisions, reassess the combined silhouette instead of adding another layer. If targets look overloaded, inventory overlapping effects and propose removal or sequencing with one primary contact cue and supporting dissipation. Get approval before removing approved layers unless the user asked for their replacement (smoke and rock fragments can replace an overly geometric starburst without touching caster or travel).
-- An impact that looks branch-like usually comes from sharp radial rays: if they are not reference-defining, reduce or remove them before adding curved strokes. Prefer a smooth contact shape with existing moving droplets for dissipation.
-- For more impact in opposing directions, inspect each layer's footprint before mirroring; mirroring a tall core at full size can stretch the explosion. Recheck width-to-height at normal scale and reshape existing layers before adding geometry.
-- For a color-only revision, preserve geometry, placement, timing and layer order. If the user points to an existing colored shape ("yellow like the inner blue circle"), recolor that shape rather than adding geometry to carry the color.
-- For narrow sprite tint adjustments, inspect the rendered atlas sprite at normal scale beside the companion colors; the tint value alone does not predict the result. Iterate on the requested property before touching opacity, blend mode or other layers.
-- After the first preview, list the weak points you observed (obscured Pokemon, competing layers, unreadable motion, a pour that reads as light rain) and either fix them as part of meeting the approved direction or propose ranked fixes; never silently restyle approved choices.
+- Apply an explicit narrow adjustment directly. Ask when it could describe several layers ("less wavy": the halo, the ribbons or the ally cue?).
+- For each revision, name what changes and what stays. Naming one layer keeps every other phase, color, timing and target. Separate uses of one motif are independent: removing shards from a projectile keeps them in its impact. Keep particle pools per phase and role so removing one cue cannot remove another.
+- Color-only feedback keeps geometry, placement, timing and layer order; recolor the shape the user points to rather than adding geometry. For a sprite tint, check the rendered sprite beside its companions: the tint value alone does not predict the result.
+- After several additive revisions, reassess the combined silhouette before adding anything. If targets look overloaded, propose one primary contact cue with supporting dissipation, and get approval before removing approved layers unless the user asked for the replacement.
+- After the first preview, list the weak points you saw (obscured Pokemon, competing layers, unreadable motion, invisible particles) and fix them within the approved direction or propose ranked fixes. Never silently restyle approved choices.

@@ -1,6 +1,6 @@
 # Analyzing visual references
 
-Read alongside **Understand the effect** in `SKILL.md`.
+How to find and read the user's videos, gifs and screenshots, and what the breakdown in the proposal must contain.
 
 ## Finding the material
 
@@ -26,4 +26,4 @@ Read alongside **Understand the effect** in `SKILL.md`.
 - Phase by phase: caster effect, traveling object or sweep, contact, dissipation, as applicable. For each, the defining silhouette, material cues, size relative to the Pokemon, layer order and motion. Distinguish a solid object from its motion blur or trail, and dust from light, sparks or metallic bands. Do not substitute generic ribbons, rings or flashes for recognizable reference features. Keep this breakdown in the proposal rather than a separate document.
 - Note cues that change the target itself (for `SOAK`, the target briefly turns blue): they are often the most recognizable part of a status-like move and are cheap with `addPokemonTintOverlay`.
 - If a defining feature is still ambiguous, inspect denser frames or a larger crop first. Ask for a screenshot only when the evidence remains insufficient. Do not assume every effect should be procedural or share one style.
-- Ground-plane halos, waves and dome footprints use the project-wide `0.50` height/width ratio (see **Ground-plane perspective** in `visual-effects.md`).
+- Ground-plane halos, waves and dome footprints use the project-wide `0.50` height/width ratio ([visual-basics.md](visual-basics.md#ground-perspective)).
