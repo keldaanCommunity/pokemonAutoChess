@@ -112,6 +112,7 @@ import {
   mistySurgeAnimation,
   moongeistBeamAnimation,
   mudBubbleAnimation,
+  mysticalFireAnimation,
   nightDazeAnimation,
   nightmareAnimation,
   oblivionWingAnimation,
@@ -459,7 +460,7 @@ export const AbilitiesAnimations: {
     oriented: true,
     rotation: +Math.PI / 2
   }),
-  [Ability.MYSTICAL_FIRE]: onTarget({ scale: 1.5 }),
+  [Ability.MYSTICAL_FIRE]: mysticalFireAnimation,
   [Ability.FLAME_CHARGE]: onCaster({
     oriented: true,
     rotation: +Math.PI / 2,
