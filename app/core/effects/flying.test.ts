@@ -9,6 +9,7 @@ import { Weather } from "../../types/enum/Weather"
 import { Board } from "../board"
 import { PokemonEntity } from "../pokemon-entity"
 import type Simulation from "../simulation"
+import { loadedDiceOnAttackEffect } from "./items"
 import { FlyingProtectionEffect } from "./synergies"
 
 function setup(targetName: Pkm = Pkm.YVELTAL) {
@@ -201,4 +202,67 @@ test("Flying dodges a lethal hit from above the threshold before Yveltal can coc
     assert.equal(yveltal.name, Pkm.YVELTAL)
     assert.equal(flying.flyingProtection, charges - 1)
   }
+})
+
+test("Lock-On and X-Ray attacks land in full on the hit that triggers a Flying escape", () => {
+  for (const tier of [
+    EffectEnum.TAILWIND,
+    EffectEnum.FEATHER_DANCE,
+    EffectEnum.MAX_AIRSTREAM,
+    EffectEnum.SKYDIVE
+  ]) {
+    for (const bypass of ["xray", "lock-on"] as const) {
+      const hit = (withFlying: boolean) => {
+        const { pokemon, board, create } = setup(Pkm.PIDGEOT)
+        const attacker = create(Pkm.MAGIKARP, 7, 7, Team.RED_TEAM)
+        const flying = new FlyingProtectionEffect(tier)
+        if (withFlying) {
+          flying.flyingProtection = 1
+          pokemon.effects.add(tier)
+          pokemon.effectsSet.add(flying)
+        }
+        if (bypass === "xray") {
+          attacker.items.add(Item.XRAY_VISION)
+          attacker.items.add(Item.RED_ORB) // splits the hit into two damage types
+        } else {
+          attacker.effects.add(EffectEnum.LOCK_ON)
+        }
+        attacker.critChance = 0
+        attacker.atk = Math.ceil(pokemon.maxHP * 0.05)
+        pokemon.hp = Math.ceil(pokemon.maxHP * 0.21)
+        attacker.state.attack(attacker, board, pokemon)
+        assert.equal(attacker.effects.has(EffectEnum.LOCK_ON), false)
+        return { pokemon, flying }
+      }
+
+      const unprotected = hit(false)
+      const { pokemon, flying } = hit(true)
+      assert.equal(flying.flyingProtection, 0, `${tier} ${bypass} escapes`)
+      assert.equal(pokemon.hp, unprotected.pokemon.hp, `${tier} ${bypass}`)
+      pokemon.update(16, pokemon.simulation.board, undefined)
+      assert.notDeepEqual([pokemon.positionX, pokemon.positionY], [3, 3])
+    }
+  }
+})
+
+test("Loaded Dice bounces from where the target was hit, not where it flew to", (t) => {
+  t.mock.method(Math, "random", () => 0)
+  const { pokemon, board, create } = setup(Pkm.PIDGEOT)
+  const attacker = create(Pkm.MAGIKARP, 3, 2, Team.RED_TEAM)
+  const neighbor = create(Pkm.MAGIKARP, 4, 3, Team.BLUE_TEAM)
+  attacker.effectsSet.add(loadedDiceOnAttackEffect)
+  attacker.critChance = 0
+  pokemon.effects.add(EffectEnum.TAILWIND)
+  pokemon.effectsSet.add(new FlyingProtectionEffect(EffectEnum.TAILWIND))
+  pokemon.hp = Math.ceil(pokemon.maxHP * 0.21)
+  attacker.atk = Math.ceil(pokemon.maxHP * 0.05)
+  const hp = pokemon.hp
+  const neighborHp = neighbor.hp
+
+  attacker.setTarget(pokemon)
+  attacker.state.attack(attacker, board, pokemon)
+
+  assert.notDeepEqual([pokemon.positionX, pokemon.positionY], [3, 3])
+  assert.equal(pokemon.hp, hp)
+  assert.ok(neighbor.hp < neighborHp)
 })
