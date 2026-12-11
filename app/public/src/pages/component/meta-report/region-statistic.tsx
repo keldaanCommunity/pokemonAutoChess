@@ -18,11 +18,7 @@ export default function RegionStatistic(props: {
       {details && (
         <img
           src={`/assets/maps/${props.region.name}-preview.png`}
-          style={{
-            width: "48px",
-            height: "48px",
-            objectFit: "cover"
-          }}
+          className="region-preview"
           alt={props.region.name}
         ></img>
       )}
