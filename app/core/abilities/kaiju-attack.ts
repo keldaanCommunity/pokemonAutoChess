@@ -12,7 +12,7 @@ export class KaijuAttackStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit)
-    // Gain [100,100,100,120,150,SP]% additional base max HP and lets out a terrifying howl that causes all ennemies FLINCH for 4 seconds.
+    // Gain [100,100,100,120,150]% additional base max HP and lets out a terrifying howl that causes all ennemies FLINCH for 4 seconds.
     // Then target the enemy with the highest max HP and hurls a huge rock that deals [100,200,300,400,800,SP] SPECIAL to it and ADJACENT enemies.
     const hpGain = [100, 100, 100, 120, 150][pokemon.stars - 1] ?? 150
     const flinchDuration = 4
@@ -21,8 +21,8 @@ export class KaijuAttackStrategy extends AbilityStrategy {
     pokemon.addMaxHP(
       Math.round(pokemon.baseHP * (hpGain / 100)),
       pokemon,
-      1,
-      crit
+      0,
+      false
     )
     const enemies: PokemonEntity[] = []
 
