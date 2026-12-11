@@ -13,11 +13,13 @@ let hashIndexPlugin = {
     build.onStart(() => {
       const files = fs.readdirSync("app/public/dist/client")
       files.forEach((file) => {
-        // remove old files
-        if (file.startsWith("index-") && file.endsWith(".js")) {
-          fs.unlinkSync(`app/public/dist/client/${file}`)
-        }
-        if (file.startsWith("index-") && file.endsWith(".css")) {
+        // remove old hashed bundles and their source maps
+        if (
+          file.startsWith("index-") &&
+          (file.endsWith(".js") ||
+            file.endsWith(".css") ||
+            file.endsWith(".map"))
+        ) {
           fs.unlinkSync(`app/public/dist/client/${file}`)
         }
       })
