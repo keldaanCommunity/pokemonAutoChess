@@ -13,7 +13,7 @@ How to open, set up, seek and capture the viewer at `http://localhost:9000/sprit
 
 ## Served bundle
 
-- Before previewing, confirm the served script contains your edit. The dev build writes it unminified to `app/public/dist/client/index-<hash>.js` (one line-heavy 20 MB file; `curl` the index to confirm the hash). Read it with `node -e` and `includes`/`indexOf` rather than `grep -o` with wide context, which fails on it. Comments survive, but esbuild suffixes colliding top-level names (`GOLD` becomes `GOLD2`, `target` becomes `target3`), so search a comment, a number or a string, or use a regex allowing a digit suffix; a miss on a name proves nothing. If the watcher replaced the script meanwhile, re-list the folder; poll a few seconds after saving before calling it stale.
+- Before previewing, confirm the served script contains your edit. The dev build writes it unminified to `app/public/dist/client/index-<hash>.js` (one line-heavy 20 MB file; `curl` the index to confirm the hash). Read it with `node -e` and `includes`/`indexOf` rather than `grep -o` with wide context, which fails on it. Comments are stripped and esbuild suffixes colliding top-level names (`GOLD` becomes `GOLD2`, `target` becomes `target3`), so search a string or a constant with a regex allowing a digit suffix (`/HARDENED_RADIUS\d* = 2/`); a miss on a comment or a bare name proves nothing. If the watcher replaced the script meanwhile, re-list the folder; poll a few seconds after saving before calling it stale.
 
 ## Setup
 

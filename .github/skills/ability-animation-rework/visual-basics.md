@@ -5,7 +5,7 @@ Rules for every effect: readability, sizes, palettes, ground perspective, resizi
 ## Readability
 
 - Build a clear anticipation, motion, contact and fade. Do not hide units, health bars or neighboring cells longer than needed, and avoid large flashes.
-- Size for the fit-board canvas at 100% (720–820 px for the whole board, slightly under one screen pixel per world pixel). Minimums that read: particles 4–6 px, spark strokes 3 px, drops 4–6 px wide. A contact cue must reach beyond any flash drawn over it, and a body cue must wait until opaque layers over the body have thinned out.
+- Size for the fit-board canvas at 100% (720–820 px for the whole board, slightly under one screen pixel per world pixel). Minimums that read: particles 4–6 px, spark strokes 3 px, drops 4–6 px wide; over a body of the same hue, double them (drops 7–8 px with a dark outline, tendril strokes 6 px at the base). A contact cue must reach beyond any flash drawn over it, and a body cue must wait until opaque layers over the body have thinned out.
 - Details at a caster's feet hide behind the sprite, and shapes in the background's hue vanish. Move them toward the footprint's edge and give them a dark outline or contrasting tone before enlarging them.
 - Scale detail to on-screen time: a fast projectile needs a clear silhouette and a few high-contrast cues, not filaments.
 - When particles mix two materials, give each a random mix value over 0–1 and interpolate fill, outline, highlight and alpha with `interpolateColor`; intermediate tones (murky water) read better than two fixed variants.

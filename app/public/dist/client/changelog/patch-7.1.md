@@ -10,6 +10,7 @@
 - New visual animation for Mud Bubble (Mudkip line)
 - New visual animation for Mystical Fire (Fennekin line)
 - New visual animation for Heavy Slam (Aron line): the damage now lands with the slam, 0.4 s after the cast (sooner with high attack speed)
+- New visual animation for Acid Armor (Goomy line)
 
 
 # Changes to Synergies

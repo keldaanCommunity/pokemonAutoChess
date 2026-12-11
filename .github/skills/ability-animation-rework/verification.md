@@ -11,7 +11,7 @@ What to check after implementing. How to drive the viewer is in [viewer.md](view
 
 ## Tooling on this machine
 
-- `python` is not usable (no PIL, and a call can hang the shell): inspect images with `ffmpeg`/`ffprobe`, script with `node`, and make multi-step source edits with the Edit tool.
+- `python` has no PIL: inspect images with `ffmpeg`/`ffprobe`. Scripted multi-replacement edits work with `open(..., newline='')` to keep LF; assert each old text occurs once.
 - Keep `app/public/dist` out of searches (Grep tool with a `!**/dist/**` glob); its bundles turn a recursive grep into minutes of output.
 - Put generated files in a new scratchpad subfolder per run and delete it by absolute path; a relative glob such as `rm -rf cap/*` is blocked by the safety check.
 
