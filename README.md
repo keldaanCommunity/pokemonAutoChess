@@ -169,6 +169,23 @@ You might want to have full access rights on your local version. To do so, you c
 - The game use precomputed data stored in `app/models/precomputed` folder ; You will need to run `npm run precompute` everytime you change pokemon or synergy data
 - We recommend VSCode and the extension Biome for formatting and linting
 
+## Scenario Builder (dev mode only)
+
+Build two teams with any Pokémon and items, then watch them fight, without playing a game up to that point. Useful to reproduce bugs and check balance changes.
+
+It needs `MODE=dev`: the Docker setup already sets it, otherwise add `MODE=dev` to your `.env` and restart `npm run dev`. In production builds the page is hidden and the server ignores scenarios.
+
+1. Join the lobby and click **Scenario Builder** in the sidebar (or open [http://localhost:9000/scenario](http://localhost:9000/scenario)).
+2. Pick a Pokémon, then click a cell to place it. Drag items onto a Pokémon. Right-click removes.
+3. Switch between **Your team** and **Opponent**, and optionally pick a region for each (Test Dungeon by default).
+4. Click **Simulate fight**.
+
+Teams and regions are saved in your browser, and **Save** / **Load** export a single board as JSON. If you stay in the game, the same boards fight again each round.
+
+Things to keep in mind:
+- Fights keep the normal randomness (crits, targeting, weather).
+- As in a real match, either side can be the home side, so the fight is drawn on one of the two regions.
+
 ## How to deploy your own Pokemon Auto Chess
 
 See this [README](https://github.com/keldaanCommunity/pokemonAutoChess/blob/master/deployment/README.md)
