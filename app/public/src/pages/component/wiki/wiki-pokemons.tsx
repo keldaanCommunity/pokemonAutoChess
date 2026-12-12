@@ -34,8 +34,16 @@ export default function WikiPokemons() {
   const [tabIndex, setTabIndex] = useState(0)
   const [preferences, setPreferences] = usePreferences()
 
-  useEffect(() => {
-    if (selectedPkm) {
+  function selectPkmFromSearchBar(pkm: Pkm | "") {
+    setSelectedPkm(pkm)
+    if (
+      pkm &&
+      filterPokemonsAccordingToPreferences(
+        Object.values(Pkm),
+        preferences
+      ).includes(pkm) === false
+    ) {
+      // if the selected pokemon is not visible according to user filters, reset all filters
       setPreferences({
         showEvolutions: true,
         showAltForms: true,
@@ -44,6 +52,11 @@ export default function WikiPokemons() {
         showAdditionalPool: true,
         showRegionalPool: true
       })
+    }
+  }
+
+  useEffect(() => {
+    if (selectedPkm) {
       if (NonPkm.includes(selectedPkm)) {
         setTabIndex(tabs.length)
       } else {
@@ -65,7 +78,7 @@ export default function WikiPokemons() {
         <PokemonFilters />
         <PokemonTypeahead
           value={selectedPkm}
-          onChange={(pkm) => setSelectedPkm(pkm)}
+          onChange={(pkm) => selectPkmFromSearchBar(pkm)}
         />
       </div>
       <TabList>
