@@ -25,8 +25,6 @@ const PUFF_FADE = 150
 const PUFF_LIFETIME = (PUFF_LAST_FRAME + 1) * PUFF_FRAME_MS + PUFF_FADE
 const BITS_WINDOW = [60, 380]
 const BIT_LIFETIME = 300
-const LINES_WINDOW = [20, 440]
-const LINE_LIFETIME = 90
 const DURATION =
   CONTACT +
   Math.max(
@@ -42,13 +40,14 @@ const PINK = 0xff86b8
 const PINK_DARK = 0xb8306a
 const YELLOW = 0xffe040
 const ORANGE = 0xe07818
-const WHITE = 0xffffff
 
 const DART_SIZE = 14
 const DART_ARC = 18
-const PUFF_SCALE = 2
-const CLOUD_RX = 28
-const CLOUD_RY = 17
+// Slightly see-through so the target stays readable inside the cloud.
+const PUFF_ALPHA = 0.8
+const PUFF_SCALE = 1.7
+const CLOUD_RX = 24
+const CLOUD_RY = 15
 
 const random = Phaser.Math.FloatBetween
 
@@ -114,24 +113,10 @@ export const playRoughAnimation: AbilityAnimation = ({
       spin: random(-6, 6)
     }
   })
-  // Speed lines flick across the cloud edges, alternating sides.
-  const lineCount = 7
-  const lines = Array.from({ length: lineCount }, (_, index) => ({
-    start:
-      CONTACT +
-      Phaser.Math.Linear(
-        LINES_WINDOW[0],
-        LINES_WINDOW[1],
-        index / (lineCount - 1)
-      ),
-    side: index % 2 === 0 ? 1 : -1,
-    offsetY: random(-CLOUD_RY - 8, CLOUD_RY + 6),
-    length: random(18, 32)
-  }))
   // Shuffle the bits so hearts and stars do not leave in a fixed order.
   Phaser.Utils.Array.Shuffle(bits)
 
-  // Sprites are created before the graphics so stars and lines draw above
+  // Sprites are created before the graphics so stars and hearts draw above
   // them, in spawn order so each new puff covers the older ones.
   const atlas = scene.textures.get("abilities")
   const visiblePuffs = puffs.filter((puff) => atlas.has(`${puff.key}/000.png`))
@@ -161,7 +146,6 @@ export const playRoughAnimation: AbilityAnimation = ({
       const cloud = { x: target.x, y: target.center }
       drawDart(elapsed, { x: caster.x, y: caster.center }, cloud)
       updatePuffs(elapsed, cloud)
-      drawLines(elapsed, cloud)
       drawBits(elapsed, cloud)
     }
   })
@@ -217,7 +201,7 @@ export const playRoughAnimation: AbilityAnimation = ({
       sprite
         .setVisible(true)
         .setFrame(`${puff.key}/${String(frame).padStart(3, "0")}.png`)
-        .setAlpha(1 - fade * fade)
+        .setAlpha(PUFF_ALPHA * (1 - fade * fade))
         .setScale(puff.scale * cloudScale * (1 + Math.sin(wobble * 0.8) * 0.07))
         .setPosition(
           cloud.x + (puff.offsetX + Math.sin(wobble) * 2.5) * cloudScale,
@@ -245,24 +229,6 @@ export const playRoughAnimation: AbilityAnimation = ({
       } else {
         drawStar(front, x, y, bit.size * pop, bit.spin * p, alpha)
       }
-    }
-  }
-
-  /** Short white streaks crossing the cloud edges, flicking outward. */
-  const drawLines = (elapsed: number, cloud: Point) => {
-    for (const line of lines) {
-      const p = (elapsed - line.start) / LINE_LIFETIME
-      if (p < 0 || p >= 1) continue
-      const edge = CLOUD_RX * cloudScale + 10
-      const inner = cloud.x + line.side * (edge - 14 + p * 16)
-      const length = line.length * (1 - p * 0.4)
-      const x = line.side > 0 ? inner : inner - length
-      const y = Math.round((cloud.y + line.offsetY) / 2) * 2
-      const alpha = p < 0.6 ? 1 : 1 - (p - 0.6) / 0.4
-      front.fillStyle(PINK_DARK, 0.5 * alpha)
-      front.fillRect(x, y + 2, length, 2)
-      front.fillStyle(WHITE, alpha)
-      front.fillRect(x, y, length, 3)
     }
   }
 }
