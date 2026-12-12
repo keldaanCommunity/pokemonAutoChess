@@ -12,11 +12,17 @@ import {
   addPokemonTintOverlay,
   addProceduralEffect,
   clamp01,
+  createFlamePool,
   drawSmokeCloud,
+  FIRE_SPARK_FRAME,
+  FLAME_LOOP_FRAMES,
+  FLAME_ORIGIN_Y,
   findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
   getBoardBounds,
   getImpactCells,
+  getLifeFrame,
+  getLoopFrame,
   getPokemonAnchors,
   interpolateColor,
   isBoardCell,
@@ -65,16 +71,6 @@ const SMOKE_DARK = 0x2a0808
 const CASTER_GLOW = 0xffb43c
 const BURN_TINT = 0xff5a1e
 
-// Pixel flames from the FIRE ability sprite: frame 0 is the spawn spark (a
-// white disc, shown at Victini's feet at ignition and on each victim at contact),
-// frames 1–8 a flame's life from spark through full flames (3–6) to a wisp.
-const FLAME_FRAME_COUNT = 8
-const FLAME_LOOP_FIRST = 2
-const FLAME_LOOP_FRAMES = 4
-const FLAME_LOOP_MS = 70
-const FLAME_ORIGIN_Y = 23 / 24
-const FIRE_SPARK_FRAME = "FIRE/000.png"
-
 const random = Phaser.Math.FloatBetween
 
 type Point = { x: number; y: number }
@@ -91,72 +87,6 @@ function getAreaCells(centerX: number, centerY: number) {
     }
   }
   return cells
-}
-
-/** Atlas frame of the FIRE sprite for flame frame `index` (0–7). */
-function getFlameFrameName(index: number) {
-  return `FIRE/${String(index + 1).padStart(3, "0")}.png`
-}
-
-/** Frame for a flame that lives once, `age` going from 0 to 1. */
-function getLifeFrame(age: number) {
-  return Math.min(FLAME_FRAME_COUNT - 1, Math.floor(age * FLAME_FRAME_COUNT))
-}
-
-/** Frame for a flame that keeps burning. */
-function getLoopFrame(elapsed: number, offset: number) {
-  return (
-    FLAME_LOOP_FIRST +
-    (Math.floor(elapsed / FLAME_LOOP_MS + offset) % FLAME_LOOP_FRAMES)
-  )
-}
-
-/** Fixed set of flame images at one depth, shown in draw order each update. */
-function createFlamePool(
-  scene: Phaser.Scene,
-  depth: number,
-  size: number,
-  companions: { destroy(): unknown }[]
-) {
-  const images: GameObjects.Image[] = []
-  if (scene.textures.get("abilities").has(getFlameFrameName(0))) {
-    for (let index = 0; index < size; index++) {
-      const image = scene.add
-        .image(0, 0, "abilities", getFlameFrameName(0))
-        .setOrigin(0.5, FLAME_ORIGIN_Y)
-        .setDepth(depth)
-        .setVisible(false)
-      images.push(image)
-      companions.push(image)
-    }
-  }
-  let next = 0
-  return {
-    begin() {
-      next = 0
-    },
-    draw(
-      x: number,
-      y: number,
-      frame: number,
-      scale: number,
-      flipX = false,
-      alpha = 1
-    ) {
-      const image = images[next++]
-      if (!image?.active) return
-      image
-        .setPosition(Math.round(x / 2) * 2, Math.round(y / 2) * 2)
-        .setFrame(getFlameFrameName(frame))
-        .setScale(scale)
-        .setFlipX(flipX)
-        .setAlpha(alpha)
-        .setVisible(true)
-    },
-    end() {
-      for (; next < images.length; next++) images[next]?.setVisible(false)
-    }
-  }
 }
 
 /** Vertical fire streak on a 2 px grid: dark red edges, red-orange, yellow core. */

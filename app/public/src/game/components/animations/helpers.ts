@@ -1824,3 +1824,79 @@ export const poppingIcon: AbilityAnimationMaker<
     scale: options.scale ?? 0.25,
     tweenProps: { scale: options?.maxScale ?? 3, ...(options.tweenProps ?? {}) }
   })(args)
+
+// Pixel flames from the FIRE ability sprite: frame 0 is the spawn spark (a
+// white disc shown where a fire starts), frames 1–8 one flame's life from spark
+// through full flames (3–6) to a wisp. Pool them with `createFlamePool`.
+export const FLAME_FRAME_COUNT = 8
+export const FLAME_LOOP_FIRST = 2
+export const FLAME_LOOP_FRAMES = 4
+export const FLAME_LOOP_MS = 70
+export const FLAME_ORIGIN_Y = 23 / 24
+export const FIRE_SPARK_FRAME = "FIRE/000.png"
+
+/** Atlas frame of the FIRE sprite for flame frame `index` (0–7). */
+export function getFlameFrameName(index: number) {
+  return `FIRE/${String(index + 1).padStart(3, "0")}.png`
+}
+
+/** Frame for a flame that lives once, `age` going from 0 to 1. */
+export function getLifeFrame(age: number) {
+  return Math.min(FLAME_FRAME_COUNT - 1, Math.floor(age * FLAME_FRAME_COUNT))
+}
+
+/** Frame for a flame that keeps burning. */
+export function getLoopFrame(elapsed: number, offset: number) {
+  return (
+    FLAME_LOOP_FIRST +
+    (Math.floor(elapsed / FLAME_LOOP_MS + offset) % FLAME_LOOP_FRAMES)
+  )
+}
+
+/** Fixed set of flame images at one depth, shown in draw order each update. */
+export function createFlamePool(
+  scene: Phaser.Scene,
+  depth: number,
+  size: number,
+  companions: { destroy(): unknown }[]
+) {
+  const images: GameObjects.Image[] = []
+  if (scene.textures.get("abilities").has(getFlameFrameName(0))) {
+    for (let index = 0; index < size; index++) {
+      const image = scene.add
+        .image(0, 0, "abilities", getFlameFrameName(0))
+        .setOrigin(0.5, FLAME_ORIGIN_Y)
+        .setDepth(depth)
+        .setVisible(false)
+      images.push(image)
+      companions.push(image)
+    }
+  }
+  let next = 0
+  return {
+    begin() {
+      next = 0
+    },
+    draw(
+      x: number,
+      y: number,
+      frame: number,
+      scale: number,
+      flipX = false,
+      alpha = 1
+    ) {
+      const image = images[next++]
+      if (!image?.active) return
+      image
+        .setPosition(Math.round(x / 2) * 2, Math.round(y / 2) * 2)
+        .setFrame(getFlameFrameName(frame))
+        .setScale(scale)
+        .setFlipX(flipX)
+        .setAlpha(alpha)
+        .setVisible(true)
+    },
+    end() {
+      for (; next < images.length; next++) images[next]?.setVisible(false)
+    }
+  }
+}

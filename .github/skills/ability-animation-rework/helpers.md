@@ -19,7 +19,7 @@ Helpers live in `app/public/src/game/components/animations/helpers.ts`; read a h
 | Pixel-art puff, smoke or spray | `drawSmokeCloud(g, x, y, rx, ry, color, alpha, phase)` | Pixel-stepped outline with internal shading; caller owns placement, drift and timing. A pale foam color makes water spray (`SOAK`). |
 | Ground perspective | `GROUND_EFFECT_HEIGHT_RATIO` (0.5) | For every ground halo, ripple, wave and dome footprint. |
 | Caster ground halo | `addCasterHalo(args, x, y, duration, colors?)` | Attached under the caster image, follows the shadow. |
-| Pixel flames | atlas `FIRE` frames | Frames 1–8 are one flame's life (spark, full flames 3–6, wisp), frame 0 the spawn spark; origin `(0.5, 23/24)`, scale 1.5–2.5, pooled images set from the cast clock (`searing-shot.ts`). |
+| Pixel flames | `createFlamePool`, `getLifeFrame`, `getLoopFrame`, `FIRE_SPARK_FRAME` | Atlas `FIRE` frames 1–8 are one flame's life (spark, full flames 3–6, wisp), frame 0 the spawn spark; origin `FLAME_ORIGIN_Y`, scale 1.5–2.5. The pool draws images from the cast clock between `begin()` and `end()` (`searing-shot.ts`, `sunsteel-strike.ts`). |
 | Water bubble, snowflake, star, ice shard, coin, petal | `drawWaterBubble`, `drawSnowflake`, `drawFourPointStar`, `drawIceShard`, `drawGoldCoin`, `drawFlowerPetal` | Shape primitives; color and alpha come from the caller where parameterized. |
 | Curves and color | `getQuadraticBezierPoint`, `interpolateColor` | Prefer Phaser's `Math.Interpolation`, `Linear`, `FloatBetween` for the rest. |
 | Beams | `getBoardBeamLine`, `getBeamImpactArrival`, `drawBeamImpactArcs`, `drawBoardEdgeMask`, `getBoardBounds` | A beam extended to the board edge is not interchangeable with one ending at its target. |

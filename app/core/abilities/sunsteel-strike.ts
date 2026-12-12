@@ -18,6 +18,18 @@ export class SunsteelStrikeStrategy extends AbilityStrategy {
       )
 
     if (mostSurroundedCoordinate) {
+      const originX = pokemon.positionX
+      const originY = pokemon.positionY
+      const ap = Math.round(pokemon.ap * (crit ? pokemon.critPower : 1))
+      pokemon.broadcastAbility({
+        skill: Ability.SUNSTEEL_STRIKE,
+        ap,
+        positionX: originX,
+        positionY: originY,
+        targetX: mostSurroundedCoordinate.x,
+        targetY: mostSurroundedCoordinate.y,
+        data: { phase: "takeoff" }
+      })
       pokemon.skydiveTo(
         mostSurroundedCoordinate.x,
         mostSurroundedCoordinate.y,
@@ -26,10 +38,13 @@ export class SunsteelStrikeStrategy extends AbilityStrategy {
       pokemon.commands.push(
         new DelayedCommand(() => {
           pokemon.broadcastAbility({
-            positionX: mostSurroundedCoordinate.x,
-            positionY: mostSurroundedCoordinate.y,
+            skill: Ability.SUNSTEEL_STRIKE,
+            ap,
+            positionX: originX,
+            positionY: originY,
             targetX: mostSurroundedCoordinate.x,
-            targetY: mostSurroundedCoordinate.y
+            targetY: mostSurroundedCoordinate.y,
+            data: { phase: "fall" }
           })
         }, 500)
       )
@@ -40,17 +55,12 @@ export class SunsteelStrikeStrategy extends AbilityStrategy {
             mostSurroundedCoordinate.x,
             mostSurroundedCoordinate.y
           )
-          pokemon.broadcastAbility({
-            skill: Ability.SEARING_SHOT,
-            positionX: mostSurroundedCoordinate.x,
-            positionY: mostSurroundedCoordinate.y,
-            targetX: mostSurroundedCoordinate.x,
-            targetY: mostSurroundedCoordinate.y
-          })
           pokemon.status.skydiving = false // ensure skydiving status is disabled to allow retalation damage
 
+          const targets: { x: number; y: number }[] = []
           cells.forEach((cell) => {
             if (cell.value && cell.value.team !== pokemon.team) {
+              targets.push({ x: cell.x, y: cell.y })
               cell.value.handleSpecialDamage(
                 [40, 60, 80, 150][pokemon.stars - 1] ?? 150,
                 board,
@@ -59,6 +69,15 @@ export class SunsteelStrikeStrategy extends AbilityStrategy {
                 crit
               )
             }
+          })
+          pokemon.broadcastAbility({
+            skill: Ability.SUNSTEEL_STRIKE,
+            ap,
+            positionX: mostSurroundedCoordinate.x,
+            positionY: mostSurroundedCoordinate.y,
+            targetX: mostSurroundedCoordinate.x,
+            targetY: mostSurroundedCoordinate.y,
+            data: { phase: "impact", targets }
           })
         }, 1000)
       )

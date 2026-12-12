@@ -2,6 +2,7 @@
 
 # Changes to Pokemon & Abilities
 
+- New visual animation for Sunsteel Strike (Solgaleo): the landing effect now matches the damaged area (adjacent cells) instead of a wider Searing Shot ring
 - New visual animation for Hex (Litwick line), with an extra burst when the target has a status and takes double damage
 - New visual animation for Soak (Poliwag line, Tatsugiri)
 - New visual animation for Leech Life (Zubat line)

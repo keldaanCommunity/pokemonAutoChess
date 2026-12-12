@@ -147,6 +147,7 @@ import {
   storedPowerAnimation,
   storedPowerHitAnimation,
   storedPowerTargetAnimation,
+  sunsteelStrikeAnimation,
   takeHeartAnimation,
   tidalWaveAnimation,
   timeTravelAnimation,
@@ -1282,7 +1283,7 @@ export const AbilitiesAnimations: {
     }),
     onTarget({ ability: Ability.HEAVY_SLAM, scale: 1, delay: 300 })
   ],
-  [Ability.SUNSTEEL_STRIKE]: skyfall({ hitAnim: shakeCamera({}), scale: 1 }),
+  [Ability.SUNSTEEL_STRIKE]: sunsteelStrikeAnimation,
   [Ability.EXPLOSION_Y]: skyfall({
     ability: Ability.SUNSTEEL_STRIKE,
     scale: 0.75,
