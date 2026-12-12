@@ -76,6 +76,7 @@ export {
 export { mistySurgeAnimation } from "./misty-surge"
 export { moongeistBeamAnimation } from "./moongeist-beam"
 export { mudBubbleAnimation } from "./mud-bubble"
+export { multiAttackAnimation } from "./multi-attack"
 export { mysticalFireAnimation } from "./mystical-fire"
 export { nightDazeAnimation } from "./night-daze"
 export { nightmareAnimation } from "./nightmare"

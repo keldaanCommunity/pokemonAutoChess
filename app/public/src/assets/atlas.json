@@ -1,5 +1,5 @@
 {
-  "version": "7.0.1.2026-12-10.0",
+  "version": "7.0.1.2026-12-12.0",
   "packs": {
     "abilities": {
       "name": "abilities",
@@ -706,9 +706,6 @@
         },
         "MUD_SHOT": {
           "frames": 6
-        },
-        "MULTI_ATTACK": {
-          "frames": 15
         },
         "MYSTICAL_FIRE": {
           "frames": 22

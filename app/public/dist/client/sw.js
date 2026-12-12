@@ -1,7 +1,7 @@
 /* Change this cache name every time you want to force players 
   to invalidate their cache and download all assets again */
 
-const CACHE_NAME = "CACHE v7.0.1.2026-12-10.0"
+const CACHE_NAME = "CACHE v7.0.1.2026-12-12.0"
 
 // Cache-first strategy
 const cacheFirst = (event) => {

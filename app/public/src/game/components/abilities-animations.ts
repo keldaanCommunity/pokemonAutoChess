@@ -116,6 +116,7 @@ import {
   mistySurgeAnimation,
   moongeistBeamAnimation,
   mudBubbleAnimation,
+  multiAttackAnimation,
   mysticalFireAnimation,
   nightDazeAnimation,
   nightmareAnimation,
@@ -503,7 +504,7 @@ export const AbilitiesAnimations: {
   }),
   [Ability.DARK_VOID]: darkVoidAnimation,
   [Ability.SEED_FLARE]: seedFlareAnimation,
-  [Ability.MULTI_ATTACK]: onCasterScale4,
+  [Ability.MULTI_ATTACK]: multiAttackAnimation,
   [Ability.ROCK_SLIDE]: onTarget({ scale: 2, origin: [0.5, 0.9] }),
   [Ability.FLAMETHROWER]: onCaster({
     oriented: true,
