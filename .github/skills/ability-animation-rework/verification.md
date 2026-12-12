@@ -11,7 +11,7 @@ What to check after implementing. How to drive the viewer is in [viewer.md](view
 
 ## Tooling on this machine
 
-- `python` is not usable (no PIL, and a call can hang the shell): inspect images with `ffmpeg`/`ffprobe`, script with `node`, and make multi-step source edits with the Edit tool.
+- `python` has no PIL: inspect images with `ffmpeg`/`ffprobe`; count opaque colors with `ffmpeg -i f.png -f rawvideo -pix_fmt rgba - | od -An -tx1 -v -w4 | awk '$4!="00"{print $1$2$3}' | sort | uniq -c | sort -rn`. Scripted multi-replacement edits work with `open(..., newline='')` to keep LF; assert each old text occurs once.
 - Keep `app/public/dist` out of searches (Grep tool with a `!**/dist/**` glob); its bundles turn a recursive grep into minutes of output.
 - Put generated files in a new scratchpad subfolder per run and delete it by absolute path; a relative glob such as `rm -rf cap/*` is blocked by the safety check.
 
@@ -22,7 +22,7 @@ What to check after implementing. How to drive the viewer is in [viewer.md](view
 3. Make `DebugScene.previewDuration` cover the whole sequence (export a `*_DURATION` past the 2000 ms default) and reproduce delayed follow-up events with the server's timing and data.
 4. Seek and capture each phase: start, mid-progress, contact or recovery, fade, and one frame after completion with nothing left. For sprite-backed layers, also check emergence, full silhouette and frame transitions.
 5. Judge at 100% zoom. Name each layer that does not read at that size and fix it before showing the user (see the minimum sizes in [visual-basics.md](visual-basics.md#readability)).
-6. Test the representative, dense and empty payloads and an absent field; center and edge casts; both flipped views; and a horizontal and a diagonal aim for directional effects. For team cues, include the caster cell when the server does.
+6. Test the representative, dense and empty payloads, an absent field and the default preset's payload (what the user sees first); center and edge casts; both flipped views; and a horizontal and a diagonal aim for directional effects. For team cues, include the caster cell when the server does.
 7. Clear the ability group mid-cast without seeking or replaying (both start a new cast) and confirm nothing reappears; report it as not done if the scene is unreachable.
 8. After extracting or changing a shared helper, preview every consumer.
 9. Leave the viewer playing on the reworked Pokemon and delete temporary frames.

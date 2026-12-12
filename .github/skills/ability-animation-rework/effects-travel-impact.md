@@ -4,7 +4,7 @@ Patterns for anything that travels from the caster and lands on a target. Genera
 
 ## Silhouette and travel
 
-- Establish a recognizable projectile or weapon silhouette before adding trails, sparks or glow, and orient it from its actual path. A trail or same-depth creation order must not hide the object. If it is unreadable, fix shape, contrast or layering rather than enlarging everything; when resizing only the projectile, scale its body and internal strokes around its moving center.
+- Establish a recognizable projectile or weapon silhouette before adding trails, sparks or glow, and orient it from its actual path. A trail or same-depth creation order must not hide the object. A tumble that squashes the width keeps at least about 65% of it, and a streak touches its object, or it reads as dashes. If it is unreadable, fix shape, contrast or layering rather than enlarging everything; when resizing only the projectile, scale its body and internal strokes around its moving center.
 - Precompute per-cast randomness and stagger particles that leave the caster; do not reveal stationary particles along the path.
 - Time each contact from the projected distance and the inverse of the travel easing. Check the installed easing rather than assuming linear: `Power2` is `Cubic.Out`, `1 - (1 - t)^3`, so arrival at normalized distance `f` is `1 - cbrt(1 - f)` outbound and `cbrt(1 - f)` after a yoyo turnaround. A speed-dependent trail length comes from the easing's speed and is capped by the distance traveled.
 - Comets that sweep before diving: put the curve's controls above the higher endpoint and swing them sideways in screen space (perpendicular offsets collapse on short or vertical paths). Per-axis `Phaser.Math.Interpolation.CubicBezier` allows S-curves; draw the trail between `ease(u - tail)` and `ease(u)` and let `u` run past 1 so the tail slides into contact. Give the first streak a short direct path.
@@ -15,7 +15,7 @@ Patterns for anything that travels from the caster and lands on a target. Genera
 ## Material recipes
 
 - Water stream: irregular moving foam, translucent water and fine spray, not a smooth beam or regular beads (`hydroPumpAnimation`).
-- Flame breath: one connected irregular silhouette with moving internal highlights, not stacked flame sprites; rings along it only when requested.
+- Flame breath or jet: per color layer (red, orange, gold, cream), one connected polygon whose noisy half-width tapers from source to tip, with round end caps and bright blobs racing inside; not stacked flame sprites. Rings along it only when a reference shows them: split each ring into its caster-side half drawn before the jet and the other after.
 - Fireball: a comet of overlapping circles (red edge, orange, gold, white core) shrinking backward with a small wobble, plus a trail of four-point stars that linger about 250 ms (`mystical-fire.ts`).
 - Multicolor energy orb: blended translucent hues and a few moving filaments, not pie-slice wedges (they read as a beach ball).
 - Spinning drill: tilt gently around the traveling tip if a wobble is wanted, so contact point and timing stay fixed; rocky contact uses brief flashes and angular debris from the tip.
@@ -28,6 +28,7 @@ Patterns for anything that travels from the caster and lands on a target. Genera
 ## Contact
 
 - The projectile's disappearance, the flash and the first particle positions share one endpoint and one timeline boundary. Center contact on the target's shadow unless the reference says otherwise, and reused impact sprites too (origin 0.5 on `getPokemonAnchors(...).x/.y`).
+- Fire contact: a cloud of flame puffs bursting from the shadow center to about the target's width and rising as it fades, a brief white-gold core and radial streaks, then small flame tongues climbing the body for about 600 ms (`mystical-fire.ts`).
 - Make contact readable with a brief local flash or burst matching the reference, not a default symmetric star or lingering aura. Check it against the target at normal scale; if it disappears, strengthen its local contrast, footprint or hold only.
 - Radial sharp rays read as branches; prefer a smooth contact shape with moving particles for dissipation.
 - For a balanced burst in opposing directions, pair opposite angles and check the full width-to-height silhouette; shorten and widen a core that mirroring made too tall rather than adding a layer.

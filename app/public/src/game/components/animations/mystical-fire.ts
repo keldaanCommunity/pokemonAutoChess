@@ -1,7 +1,6 @@
 import Phaser, { type GameObjects } from "phaser"
 import { CELL_WIDTH } from "../../../../../config"
 import type { AbilityAnimation } from "../../../../../types/Animation"
-import { Ability } from "../../../../../types/enum/Ability"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
@@ -25,21 +24,26 @@ const RING_BREAK_START = 200
 const RING_BREAK_DURATION = 130
 const FIREBALL = [150, 300]
 const IMPACT = FIREBALL[1]
+const FLASH_DURATION = 160
+const EXPLOSION_DURATION = 160
 const SPARKS_DURATION = 300
-const SPRITE_FRAMES = 22
-const SPRITE_FRAME_DURATION = 50
+const STAR_SPRAY_DURATION = 350
 const IMPACT_TINT_PEAK = IMPACT + 60
 const IMPACT_TINT_END = IMPACT + 280
 const IMPACT_TINT_ALPHA = 0.5
+const BURN_FLAMES = 12
+const BURN_START = IMPACT + 60
+const BURN_SPREAD = 340
+const BURN_LIFETIME = 300
 const WAND_GLOW_FADE = 80
 const TRAIL_LIFETIME = 280
-const DURATION = IMPACT + SPRITE_FRAMES * SPRITE_FRAME_DURATION
+const DURATION = BURN_START + BURN_SPREAD + 30 + BURN_LIFETIME
 
 const RING_OFFSET = CELL_WIDTH * 0.35
 const RING_RADIUS = 22
 const RING_PUFFS = 12
 const FIREBALL_SIZE = 11
-const SPRITE_SCALE = 1.5
+const BURN_HALF_WIDTH = 15
 
 const PINK = 0xff5fd2
 const PINK_GLOW = 0xff9ae6
@@ -87,6 +91,36 @@ function drawFlamePuff(
   graphics.fillCircle(x, y - size * 0.24, size * 0.2)
 }
 
+/** Upward flame tongue: a round base and a pointed, swaying tip. */
+function drawFlameTongue(
+  graphics: GameObjects.Graphics,
+  x: number,
+  y: number,
+  size: number,
+  sway: number,
+  alpha: number
+) {
+  if (size <= 0.5 || alpha <= 0) return
+  const layers = [
+    { color: RED, alpha: 0.85, scale: 1 },
+    { color: ORANGE, alpha: 0.95, scale: 0.72 },
+    { color: GOLD, alpha: 1, scale: 0.44 }
+  ]
+  for (const layer of layers) {
+    const s = size * layer.scale
+    graphics.fillStyle(layer.color, layer.alpha * alpha)
+    graphics.fillCircle(x, y - s * 0.3, s)
+    graphics.fillTriangle(
+      x - s * 0.9,
+      y - s * 0.5,
+      x + s * 0.9,
+      y - s * 0.5,
+      x + sway * layer.scale,
+      y - s * 2.6
+    )
+  }
+}
+
 /** Comet-shaped fireball: a bright head with a flickering tail behind it. */
 function drawFireball(
   graphics: GameObjects.Graphics,
@@ -95,15 +129,19 @@ function drawFireball(
   aim: Point,
   elapsed: number
 ) {
+  // The outer layers shift toward magenta along the tail; the head stays fiery.
   const layers = [
-    { color: RED, alpha: 0.75, scale: 1 },
-    { color: ORANGE, alpha: 0.95, scale: 0.76 },
-    { color: GOLD, alpha: 1, scale: 0.5 },
-    { color: CORE, alpha: 1, scale: 0.26 }
+    { color: RED, tail: MAGENTA, tailMix: 1, alpha: 0.75, scale: 1 },
+    { color: ORANGE, tail: PINK, tailMix: 1, alpha: 0.95, scale: 0.76 },
+    { color: GOLD, tail: PINK_GLOW, tailMix: 0.7, alpha: 1, scale: 0.5 },
+    { color: CORE, tail: CORE, tailMix: 0, alpha: 1, scale: 0.26 }
   ]
   for (const layer of layers) {
-    graphics.fillStyle(layer.color, layer.alpha)
     for (let i = 4; i >= 0; i--) {
+      graphics.fillStyle(
+        interpolateColor(layer.color, layer.tail, (i / 4) * layer.tailMix),
+        layer.alpha
+      )
       const back = i * FIREBALL_SIZE * 0.55
       const wobble = Math.sin(elapsed * 0.05 + i * 1.7) * i * 1.1
       const size = FIREBALL_SIZE * layer.scale * (1 - i * 0.17)
@@ -119,7 +157,6 @@ function drawFireball(
 
 export const mysticalFireAnimation: AbilityAnimation = ({
   scene,
-  ap,
   positionX,
   positionY,
   targetX,
@@ -172,24 +209,35 @@ export const mysticalFireAnimation: AbilityAnimation = ({
     driftY: random(-14, 4),
     size: random(4, 6)
   }))
-  const sparks = Array.from({ length: 8 }, (_, index) => ({
-    angle: (index / 8) * Math.PI * 2 + random(-0.25, 0.25),
-    reach: random(30, 44),
-    length: random(8, 12),
+  const explosion = Array.from({ length: 10 }, (_, index) => ({
+    angle: (index / 10) * Math.PI * 2 + random(-0.3, 0.3),
+    reach: random(14, 22),
+    size: random(7, 9),
+    start: IMPACT + random(0, 30),
+    rise: random(6, 12)
+  }))
+  const starSpray = Array.from({ length: 6 }, (_, index) => ({
+    angle: (index / 6) * Math.PI * 2 + random(-0.3, 0.3),
+    reach: random(28, 40),
+    swirl: random(0.9, 1.4),
+    size: random(5, 6.5)
+  }))
+  const sparks = Array.from({ length: 10 }, (_, index) => ({
+    angle: (index / 10) * Math.PI * 2 + random(-0.25, 0.25),
+    reach: random(36, 50),
+    length: random(9, 13),
     magenta: index % 3 === 1
   }))
+  const burnFlames = Array.from({ length: BURN_FLAMES }, (_, index) => ({
+    start: BURN_START + (index / BURN_FLAMES) * BURN_SPREAD + random(0, 30),
+    offsetX: (index % 2 === 0 ? 1 : -1) * random(0.1, 1),
+    height: random(0, 0.75),
+    size: random(6, 8),
+    rise: random(10, 16),
+    sway: random(-5, 5),
+    ember: index % 3 === 0
+  }))
 
-  const impactSprite =
-    hasTarget &&
-    scene.textures.exists("abilities") &&
-    scene.textures.get("abilities").has("MYSTICAL_FIRE/000.png")
-      ? scene.add
-          .sprite(0, 0, "abilities", `${Ability.MYSTICAL_FIRE}/000.png`)
-          .setOrigin(0.5, 0.5)
-          .setScale(SPRITE_SCALE * Math.min(10, 1 + ap / 200))
-          .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-          .setVisible(false)
-      : undefined
   const tintOverlay = hasTarget
     ? addPokemonTintOverlay(scene, targetSprite, ORANGE)
     : undefined
@@ -207,12 +255,14 @@ export const mysticalFireAnimation: AbilityAnimation = ({
     depths: [DEPTH.HIT_FX_ABOVE_POKEMON, DEPTH.HIT_FX_BELOW_POKEMON],
     duration: DURATION,
     delay,
-    companions: [impactSprite, tintOverlay],
+    companions: [tintOverlay],
     onUpdate: (elapsed) => {
       drawRing(elapsed)
       if (!hasTarget) return
+      const target = getPokemonAnchors(targetSprite, targetFallback)
       drawTravel(elapsed)
-      drawImpact(elapsed)
+      drawBurn(elapsed, target)
+      drawImpact(elapsed, target)
     }
   })
 
@@ -322,8 +372,7 @@ export const mysticalFireAnimation: AbilityAnimation = ({
     drawFireball(front, head.x, head.y, aim, elapsed)
   }
 
-  const drawImpact = (elapsed: number) => {
-    const target = getPokemonAnchors(targetSprite, targetFallback)
+  const drawImpact = (elapsed: number, target: Point) => {
     syncPokemonTintOverlay(
       tintOverlay,
       targetSprite?.sprite,
@@ -333,15 +382,46 @@ export const mysticalFireAnimation: AbilityAnimation = ({
           (IMPACT_TINT_END - elapsed) / (IMPACT_TINT_END - IMPACT_TINT_PEAK)
         )
     )
-    if (impactSprite) {
-      const frame = Math.floor((elapsed - IMPACT) / SPRITE_FRAME_DURATION)
-      const playing = frame >= 0 && frame < SPRITE_FRAMES
-      impactSprite.setVisible(playing)
-      if (playing) {
-        impactSprite.setPosition(target.x, target.y)
-        impactSprite.setFrame(
-          `${Ability.MYSTICAL_FIRE}/${String(frame).padStart(3, "0")}.png`
-        )
+
+    // Fire cloud bursting out of the contact point, then rising away.
+    for (const puff of explosion) {
+      const age = (elapsed - puff.start) / EXPLOSION_DURATION
+      if (age < 0 || age > 1) continue
+      const reach = puff.reach * Phaser.Math.Easing.Quadratic.Out(age)
+      const size =
+        puff.size * Math.min(1, age * 4) * (1 - Math.max(0, age - 0.5))
+      drawFlamePuff(
+        front,
+        target.x + Math.cos(puff.angle) * reach,
+        target.y + Math.sin(puff.angle) * reach * 0.8 - puff.rise * age,
+        size,
+        1 - age * age
+      )
+    }
+
+    const flash = (elapsed - IMPACT) / FLASH_DURATION
+    if (flash >= 0 && flash < 1) {
+      const radius = Phaser.Math.Linear(16, 26, flash)
+      // A translucent halo over the ground turns muddy: keep it brief.
+      front.fillStyle(GOLD, 0.6 * (1 - flash) ** 3)
+      front.fillCircle(target.x, target.y, radius)
+      front.fillStyle(CORE, 1 - flash)
+      front.fillCircle(target.x, target.y, radius * 0.55)
+    }
+
+    // Magenta stars spiraling out past the fire cloud.
+    const spray = (elapsed - IMPACT) / STAR_SPRAY_DURATION
+    if (spray >= 0 && spray < 1) {
+      const reach = Phaser.Math.Easing.Quadratic.Out(spray)
+      const alpha = clamp01((1 - spray) / 0.4)
+      for (const star of starSpray) {
+        const angle = star.angle + star.swirl * spray
+        const distance = 10 + star.reach * reach
+        const x = target.x + Math.cos(angle) * distance
+        const y = target.y + Math.sin(angle) * distance * 0.8 - 6 * spray
+        const size = star.size * (1 - spray * 0.4)
+        drawFourPointStar(front, x, y, size, MAGENTA, alpha)
+        drawFourPointStar(front, x, y, size * 0.4, CORE, alpha)
       }
     }
 
@@ -351,12 +431,12 @@ export const mysticalFireAnimation: AbilityAnimation = ({
     for (const spark of sparks) {
       const cos = Math.cos(spark.angle)
       const sin = Math.sin(spark.angle)
-      const head = 12 + spark.reach * reach
-      const tail = Math.max(4, head - spark.length * (1 - burst * 0.5))
+      const head = 16 + spark.reach * reach
+      const tail = Math.max(6, head - spark.length * (1 - burst * 0.5))
       front.lineStyle(
         3,
         spark.magenta ? MAGENTA : interpolateColor(GOLD, ORANGE, burst),
-        1 - burst
+        clamp01((1 - burst) / 0.4)
       )
       front.lineBetween(
         target.x + cos * tail,
@@ -364,6 +444,26 @@ export const mysticalFireAnimation: AbilityAnimation = ({
         target.x + cos * head,
         target.y + sin * head * 0.8
       )
+    }
+  }
+
+  const drawBurn = (
+    elapsed: number,
+    target: { x: number; y: number; top: number }
+  ) => {
+    // Flames wrapping the target's body, rising and dying out.
+    for (const flame of burnFlames) {
+      const age = (elapsed - flame.start) / BURN_LIFETIME
+      if (age < 0 || age > 1) continue
+      const x = target.x + flame.offsetX * BURN_HALF_WIDTH
+      const y =
+        Phaser.Math.Linear(target.y, target.top, flame.height) -
+        flame.rise * age
+      const size = flame.size * Math.sin(Math.PI * (0.15 + 0.85 * age))
+      if (flame.ember) {
+        drawFourPointStar(front, x, y - 8, 3.5 * (1 - age), MAGENTA, 1 - age)
+      }
+      drawFlameTongue(front, x, y, size, flame.sway, 1 - age * age)
     }
   }
 }

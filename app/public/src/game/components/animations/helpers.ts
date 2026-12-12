@@ -764,14 +764,16 @@ export function addCasterHalo(
 }
 
 /**
- * Adds a FILL-tinted copy of a Pokemon's image just above it in its container,
- * hidden until synced. Returns undefined when the image is missing or still the
- * loading placeholder. The caller owns the copy's cleanup.
+ * Adds a FILL-tinted copy of a Pokemon's image just above it in its container
+ * (or just below it with `below`), hidden until synced. Returns undefined when
+ * the image is missing or still the loading placeholder. The caller owns the
+ * copy's cleanup.
  */
 export function addPokemonTintOverlay(
   scene: AbilityAnimationArgs["scene"],
   pokemon: PokemonSprite | undefined,
-  tint: number
+  tint: number,
+  below = false
 ) {
   const source = pokemon?.sprite
   if (!pokemon || !source?.active || source.texture.key === "loading_pokeball")
@@ -782,7 +784,7 @@ export function addPokemonTintOverlay(
     .setTint(tint)
     .setAlpha(0)
     .setVisible(false)
-  pokemon.addAt(overlay, pokemon.getIndex(source) + 1)
+  pokemon.addAt(overlay, pokemon.getIndex(source) + (below ? 0 : 1))
   return overlay
 }
 

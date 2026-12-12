@@ -41,6 +41,7 @@ import type GameScene from "../scenes/game-scene"
 
 import {
   accelerockAnimation,
+  acidArmorAnimation,
   aquaJetAnimation,
   aquaRingAnimation,
   aquaSwirlAnimation,
@@ -90,6 +91,7 @@ import {
   grassySurgeAnimation,
   headSmashAnimation,
   heartSwapAnimation,
+  heavySlamAnimation,
   hexAnimation,
   hiddenPowerAnimation,
   highJumpKickAnimation,
@@ -115,6 +117,7 @@ import {
   mysticalFireAnimation,
   nightDazeAnimation,
   nightmareAnimation,
+  nuzzleAnimation,
   oblivionWingAnimation,
   originPulseAnimation,
   overheatAnimation,
@@ -126,6 +129,7 @@ import {
   psychicSurgeAnimation,
   psystrikeAnimation,
   pummelingPaybackAnimation,
+  razorLeafAnimation,
   schoolingAnimation,
   searingShotAnimation,
   seedFlareAnimation,
@@ -369,7 +373,7 @@ export const AbilitiesAnimations: {
   [Ability.ELECTRO_WEB]: onTargetScale2,
   [Ability.PSYSHIELD_BASH]: onTargetScale2,
   [Ability.LIQUIDATION]: onTargetScale2,
-  [Ability.ACID_ARMOR]: onCasterScale2,
+  [Ability.ACID_ARMOR]: acidArmorAnimation,
   [Ability.AIR_SLASH]: onTargetScale2,
   [Ability.DREAM_EATER]: onTargetScale2,
   [Ability.BURN_UP]: onTargetScale3,
@@ -703,7 +707,7 @@ export const AbilitiesAnimations: {
     scale: 3
   }),
   [Ability.POWER_HUG]: onTarget({ ability: Ability.ANCHOR_SHOT }),
-  [Ability.HEAVY_SLAM]: [onCasterScale2, shakeCamera({})],
+  [Ability.HEAVY_SLAM]: heavySlamAnimation,
   [Ability.MORTAL_SPIN]: onCaster({
     ability: Ability.HEAVY_SLAM,
     scale: 1.5,
@@ -935,6 +939,7 @@ export const AbilitiesAnimations: {
     ability: Ability.AROMATHERAPY
   }),
   [Ability.NIGHTMARE]: nightmareAnimation,
+  [Ability.NUZZLE]: nuzzleAnimation,
   [Ability.AQUA_TAIL]: projectile({
     ability: Ability.SPIN_OUT,
     tint: 0x80eeff,
@@ -1925,7 +1930,7 @@ export const AbilitiesAnimations: {
     duration: 2000,
     oriented: true
   }),
-  [Ability.RAZOR_LEAF]: projectile({ distance: 8, duration: 2000 }),
+  [Ability.RAZOR_LEAF]: razorLeafAnimation,
   [Ability.PSYCHO_CUT]: range(1, 3).map((i) =>
     projectile({
       distance: 8,

@@ -425,7 +425,8 @@ export default class AnimationManager {
       flip?: boolean
       repeat?: number
       lock?: boolean
-      timeScale?: number
+      /** Fixed scale, or one computed from the animation's natural duration in ms. */
+      timeScale?: number | ((naturalDuration: number) => number)
       animConfig?: Partial<Phaser.Types.Animations.PlayAnimationConfig>
     } = {}
   ) {
@@ -464,17 +465,30 @@ export default class AnimationManager {
     )
       return
 
+    let timeScale: number | undefined
+    if (typeof config.timeScale === "function") {
+      const anim = this.game.anims.get(animKey)
+      const naturalDuration =
+        anim?.frames.reduce(
+          (total, frame) => total + (frame.duration || anim.msPerFrame),
+          0
+        ) ?? 0
+      timeScale = config.timeScale(naturalDuration)
+    } else {
+      timeScale = config.timeScale
+    }
+
     pkmSprite.sprite.anims.play({
       key: animKey,
       repeat: config.repeat,
-      timeScale: config.timeScale,
+      timeScale,
       ...config.animConfig
     })
     if (pkmSprite.shadow) {
       pkmSprite.shadow.anims.play({
         key: shadowKey,
         repeat: config.repeat,
-        timeScale: config.timeScale,
+        timeScale,
         ...config.animConfig
       })
     }

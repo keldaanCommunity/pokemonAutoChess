@@ -27,7 +27,7 @@ Five steps: understand, propose, implement, verify, iterate. This file holds the
 
 1. **References** ([reference-analysis.md](reference-analysis.md)). Compare all variants at the same sampling rate, then sample one clip densely. Break it into phases (caster, travel or sweep, contact, dissipation) with silhouette, material, size relative to the Pokemon, layer order and motion.
 2. **Gameplay** ([targeting.md](targeting.md)). Resolve the name to its `Ability` key through the locale, list the Pokemon that use it, read the strategy and broadcast, find the affected cells and whether damage is immediate, note what the server adds to the main-series move, and find every other event that replays the animation.
-3. **Current rendering.** Find the registry entry in `abilities-animations.ts` and tile the current sprite's frames: it may be unrelated to the move, or the part the user wants to keep. Find every other user of that sprite or helper. Check battlefield context ([rendering.md](rendering.md#battlefield-context-and-depth)).
+3. **Current rendering.** Find the registry entry in `abilities-animations.ts` and tile the current sprite's frames: it may be unrelated to the move, or the part the user wants to keep. Find every other user of that sprite or helper. Note each caster's own ability sprite animation and its timing ([feedback.md](feedback.md#timing-and-gameplay)): a hop leaves the caster airborne at the default contact time. Check battlefield context ([rendering.md](rendering.md#battlefield-context-and-depth)).
 4. **Shared logic.** Look up the operations you need in [helpers.md](helpers.md) before writing local code, and note duplicates worth extracting.
 
 ## 2. Propose before implementing
@@ -61,7 +61,7 @@ Five steps: understand, propose, implement, verify, iterate. This file holds the
 
 ## Keeping this skill efficient
 
-When a session teaches something worth keeping, update the skill before finishing, following these rules:
+When a session teaches something worth keeping, update the skill once the user's feedback on the rework has settled (an example pointing to a layer later reverted goes stale), following these rules:
 
 - **Edit the `.github/skills/ability-animation-rework/` copy**; `.claude/skills/` points to it.
 - **Amend before adding.** Search the skill for the topic first and rewrite the existing bullet rather than appending a near-duplicate.
