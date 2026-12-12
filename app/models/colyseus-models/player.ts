@@ -372,6 +372,7 @@ export default class Player extends Schema implements IPlayer {
     carryOverPermanentStats(newPokemon, [pokemon])
     carryOverChangedAbilities(newPokemon, [pokemon], this)
     carryOverTeraShards(newPokemon, [pokemon])
+    newPokemon.cook = pokemon.cook
     newPokemon.dishes = pokemon.dishes
     newPokemon.positionX = pokemon.positionX
     newPokemon.positionY = pokemon.positionY
