@@ -74,6 +74,7 @@ import {
   fairyLockAnimation,
   fairyWindAnimation,
   featherAnimation,
+  fellStingerAnimation,
   fickleBeamAnimation,
   fieryDanceAnimation,
   fieryDanceHitAnimation,
@@ -669,11 +670,7 @@ export const AbilitiesAnimations: {
   }),
   [Ability.NIGHT_SLASH]: onTargetScale2,
   [Ability.KOWTOW_CLEAVE]: onTarget({ ability: Ability.NIGHT_SLASH, scale: 3 }),
-  [Ability.FELL_STINGER]: onTarget({
-    ability: Ability.VENOSHOCK,
-    tint: 0xc0ffc0,
-    origin: [0.5, 1]
-  }),
+  [Ability.FELL_STINGER]: fellStingerAnimation,
   [Ability.NASTY_PLOT]: onCaster({ positionOffset: [0, -50] }),
   [Ability.ROCK_TOMB]: onTarget({ origin: [0.5, 0.9], scale: 1 }),
   [Ability.SLACK_OFF]: onCaster({ ability: Ability.CAMOUFLAGE, scale: 1 }),
