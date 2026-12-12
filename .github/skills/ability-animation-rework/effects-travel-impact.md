@@ -17,6 +17,7 @@ Patterns for anything that travels from the caster and lands on a target. Genera
 
 - Water stream: irregular moving foam, translucent water and fine spray, not a smooth beam or regular beads (`hydroPumpAnimation`).
 - Flame breath or jet: per color layer (red, orange, gold, cream), one connected polygon whose noisy half-width tapers from source to tip, with round end caps and bright blobs racing inside; not stacked flame sprites. Rings along it only when a reference shows them: split each ring into its caster-side half drawn before the jet and the other after.
+- Lightning: a sharp zigzag whose joints alternate sides with large offsets (5–10 px), an optional short fork, appearing whole and cut out after about 100 ms, re-struck with a new precomputed shape rather than held. Smooth small jitter, progressive growth, a dot at the tip or a long hold read as tentacles; a fast alpha oscillation reads as blinking (`dark-void.ts`).
 - Fireball: a comet of overlapping circles (red edge, orange, gold, white core) shrinking backward with a small wobble, plus a trail of four-point stars that linger about 250 ms (`mystical-fire.ts`).
 - Multicolor energy orb: blended translucent hues and a few moving filaments, not pie-slice wedges (they read as a beach ball).
 - Spinning drill: tilt gently around the traveling tip if a wobble is wanted, so contact point and timing stay fixed; rocky contact uses brief flashes and angular debris from the tip.

@@ -58,6 +58,7 @@ import {
   closeCombatAnimation,
   crabHammerAnimation,
   darkAuraAnimation,
+  darkVoidAnimation,
   decorateAnimation,
   diamondStormAnimation,
   dizzyPunchAnimation,
@@ -500,11 +501,7 @@ export const AbilitiesAnimations: {
     tint: 0xffc0c0,
     scale: 3
   }),
-  [Ability.DARK_VOID]: onTarget({
-    ability: Ability.SHADOW_BALL,
-    scale: 6,
-    depth: DEPTH.ABILITY_BELOW_POKEMON
-  }),
+  [Ability.DARK_VOID]: darkVoidAnimation,
   [Ability.SEED_FLARE]: seedFlareAnimation,
   [Ability.MULTI_ATTACK]: onCasterScale4,
   [Ability.ROCK_SLIDE]: onTarget({ scale: 2, origin: [0.5, 0.9] }),

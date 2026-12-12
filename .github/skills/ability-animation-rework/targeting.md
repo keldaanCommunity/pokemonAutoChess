@@ -28,7 +28,7 @@ How to trace what the server does and what the client receives. Keep gameplay or
 
 - A delayed target-centered attack emits its impact event with the authoritative center when damage is applied, keeping the cast event, rather than replaying launch coordinates.
 - One area explosion is one event at the center rendered once over the footprint; victim lists only drive cues that imply a hit. If the user wants the explosion on every affected cell, render the server's cell shape, empty or allied cells included.
-- Expanding ellipses with contact cues: derive each arrival from the transformed offset, both radii and the inverse easing; check cardinal and diagonal targets. If a smaller ring cannot reach an affected cell, ask instead of clamping it.
+- Expanding ellipses with contact cues: derive each arrival from the transformed offset, both radii and the inverse easing; check cardinal and diagonal targets. A 2:1 ring cannot cover a Euclidean radius vertically: keep such a wave decorative and time each victim cue by its real cell distance instead of growing or clamping the ring; prefer it to a 1:1 overlay of the affected cells (`DARK_VOID`). Check the ring against the hit area while writing the proposal, and ask there when it is meant to imply hits.
 - Particles that imply coverage follow in-bounds affected cell centers; a wider atmospheric layer must look different from the hit area. Visual overflow past the board never extends the hit list.
 - Test center and edge casts, both flips, and cells at and just past the boundary.
 

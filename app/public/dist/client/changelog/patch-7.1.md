@@ -14,6 +14,7 @@
 - New visual animation for Razor Leaf (Seedot line), with a cut on every enemy hit along the line
 - New visual animation for Nuzzle (Pichu line, Pachirisu)
 - New visual animation for Aura Sphere (Riolu line), with a burst on every enemy hit along the line
+- New visual animation for Dark Void (Darkrai), with a black hole opening under every enemy hit
 
 
 # Changes to Synergies
