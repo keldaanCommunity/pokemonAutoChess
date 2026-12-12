@@ -1,5 +1,5 @@
 {
-  "version": "7.0.1.2026-12-12.0",
+  "version": "7.0.1.2026-12-12.1",
   "packs": {
     "abilities": {
       "name": "abilities",
@@ -351,6 +351,9 @@
         },
         "FIGHTING_KNOCKBACK": {
           "frames": 6
+        },
+        "FIRE": {
+          "frames": 9
         },
         "FIRESTARTER": {
           "frames": 15

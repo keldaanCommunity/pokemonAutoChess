@@ -16,6 +16,7 @@
 - New visual animation for Aura Sphere (Riolu line), with a burst on every enemy hit along the line
 - New visual animation for Dark Void (Darkrai), with a black hole opening under every enemy hit
 - New visual animation for Multi-Attack (Silvally), with claw slashes on every adjacent enemy hit, colored by the held memory
+- New visual animation for Searing Shot (Victini), with a fire burst and burn glow on every enemy hit
 
 
 # Changes to Synergies
