@@ -95,9 +95,9 @@ type Point = { x: number; y: number }
 
 type Slash = {
   start: number
-  top: Point
+  entry: Point
   control: Point
-  bottom: Point
+  exit: Point
 }
 
 type Spark = {
@@ -114,15 +114,15 @@ function slashPoint(slash: Slash, t: number): Point {
   const u = 1 - t
   return {
     x:
-      u * u * slash.top.x +
+      u * u * slash.entry.x +
       2 * u * t * slash.control.x +
-      t * t * slash.bottom.x,
+      t * t * slash.exit.x,
     y:
-      u * u * slash.top.y + 2 * u * t * slash.control.y + t * t * slash.bottom.y
+      u * u * slash.entry.y + 2 * u * t * slash.control.y + t * t * slash.exit.y
   }
 }
 
-/** A tall claw mark cut from top to bottom, then thinned to a fine line. */
+/** A claw mark cut in the sweep's direction, then thinned to a fine line. */
 function drawSlash(
   body: GameObjects.Graphics,
   light: GameObjects.Graphics,
@@ -250,7 +250,7 @@ export const multiAttackAnimation: AbilityAnimation = ({
       from: center - side * (ARC_SWEEP / 2)
     }
   })
-  /** Time at which a sweep's head passes the direction of a transformed cell. */
+  /** When a sweep's head passes the direction of a transformed cell, and which way it turns. */
   const sweepArrival = (x: number, y: number) => {
     const angle = Math.atan2(
       (y - casterCellY) / GROUND_EFFECT_HEIGHT_RATIO,
@@ -259,7 +259,10 @@ export const multiAttackAnimation: AbilityAnimation = ({
     const arc = arcs[Math.sin(angle) >= 0 ? 0 : 1]
     let offset = (angle - arc.from) * arc.side
     offset = Phaser.Math.Wrap(offset, 0, Math.PI * 2)
-    return arc.start + clamp01(offset / ARC_SWEEP) * ARC_TRAVEL
+    return {
+      at: arc.start + clamp01(offset / ARC_SWEEP) * ARC_TRAVEL,
+      side: arc.side
+    }
   }
   const casterSparks: Spark[] = Array.from(
     { length: CASTER_SPARK_COUNT },
@@ -285,7 +288,7 @@ export const multiAttackAnimation: AbilityAnimation = ({
     const target = findPokemonAt(pokemonsOnBoard, cell.x, cell.y)
     const [cx, cy] = transformEntityCoordinates(cell.x, cell.y, flip)
     const anchors = getPokemonAnchors(target, { x: cx, y: cy }, 50)
-    const at = sweepArrival(cx, cy)
+    const { at, side } = sweepArrival(cx, cy)
     if (target) {
       tints.push({
         at,
@@ -295,15 +298,30 @@ export const multiAttackAnimation: AbilityAnimation = ({
     }
     const length = Phaser.Math.Clamp(anchors.y - anchors.top + 26, 60, 90)
     const lean = FloatBetween(2, 5) * (index % 2 ? -1 : 1)
+    // Cut along the sweep's tangent at the victim, in the way it travels: vertical
+    // beside the caster, horizontal in front and behind, diagonal at the corners.
+    const radial = Math.atan2(cy - casterCellY, cx - casterCellX)
+    const out = { x: Math.cos(radial), y: Math.sin(radial) }
+    const along = { x: -out.y * side, y: out.x * side }
+    const mid = { x: anchors.x, y: anchors.y + 8 - length / 2 }
     for (let k = 0; k < 2; k++) {
-      const x = anchors.x + (k ? 8 : -8) + FloatBetween(-1.5, 1.5)
-      const top = { x: x + lean, y: anchors.y + 8 - length }
-      const bottom = { x: x - lean, y: anchors.y + 8 }
+      const shift = (k ? 8 : -8) + FloatBetween(-1.5, 1.5)
+      const x = mid.x + out.x * shift
+      const y = mid.y + out.y * shift
+      const entry = {
+        x: x - (along.x * length) / 2 + out.x * lean,
+        y: y - (along.y * length) / 2 + out.y * lean
+      }
+      const exit = {
+        x: x + (along.x * length) / 2 - out.x * lean,
+        y: y + (along.y * length) / 2 - out.y * lean
+      }
       slashes.push({
         start: at + k * SLASH_GAP,
-        top,
-        bottom,
-        control: { x: (top.x + bottom.x) / 2 + 6, y: (top.y + bottom.y) / 2 }
+        entry,
+        exit,
+        // Bowed outward, like the crescent that made it.
+        control: { x: x + out.x * 6, y: y + out.y * 6 }
       })
     }
     const center = { x: anchors.x, y: anchors.center }
