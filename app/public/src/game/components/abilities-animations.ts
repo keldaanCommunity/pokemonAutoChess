@@ -45,6 +45,7 @@ import {
   aquaJetAnimation,
   aquaRingAnimation,
   aquaSwirlAnimation,
+  auraSphereAnimation,
   auroraBeamAnimation,
   auroraVeilAnimation,
   behemothBladeAnimation,
@@ -1966,11 +1967,7 @@ export const AbilitiesAnimations: {
     scale: 2.5,
     animOptions: { repeat: 1 }
   }),
-  [Ability.AURASPHERE]: projectile({
-    distance: 8,
-    duration: 2000,
-    oriented: true
-  }),
+  [Ability.AURASPHERE]: auraSphereAnimation,
   [Ability.ULTRA_THRUSTERS]: [
     onCaster({ ability: Ability.LANDS_WRATH }),
     (args) => {
