@@ -383,10 +383,12 @@ export class FlyingProtectionEffect extends BeforeTakingDamageEffect {
         EffectConfigs.MAX_AIRSTREAM.firstHpThresholdPercent / 100
 
       if (
-        (this.flyingProtection === 1 && hpRatioAfterDamage < lastHpThreshold) ||
-        (shouldProcAt50 &&
-          this.flyingProtection === 2 &&
-          hpRatioAfterDamage < firstHpThreshold)
+        ((this.flyingProtection === 1 &&
+          hpRatioAfterDamage < lastHpThreshold) ||
+          (shouldProcAt50 &&
+            this.flyingProtection === 2 &&
+            hpRatioAfterDamage < firstHpThreshold)) &&
+        residualDamage < pokemon.maxHP // damage ceiling to not proc on OHKO/Curse
       ) {
         this.flyingProtection--
         if (!canDodge(pokemon, attacker)) {

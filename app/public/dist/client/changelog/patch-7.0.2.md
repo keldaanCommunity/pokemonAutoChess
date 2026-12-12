@@ -3,3 +3,4 @@
 - Nerf Kaiju Attack: now deals half the damage to adjacent enemies ; remove AP scaling on the HP gain
 - Buff Looplet: base stats: 50 → 100 SHIELD, Pink Buff 20 → 30 LUCK, Red Buff 20 → 30% base ATK, Yellow Buff 20 → 30 SPEED, Green buff 20 → 30% base max HP, heals for 20 → 30% of all damage dealt, Blue buff 20 → 30 PP
 - Revert Flying 8 buff: 200 → 150% ATK skydive damage ; Nerf Flying 4: 2 → 1 second dodge
+- Add a ceiling to the damage that can be dodged by Flying, so that Curse and OHKO moves can no longer be dodged.
