@@ -15,7 +15,7 @@ Rules for every effect: readability, sizes, palettes, ground perspective, resizi
 
 ## Assets and palettes
 
-- Sample colors from opaque pixels of several frames in `app/public/src/assets/abilities{tps}` (or the Pokemon's sprite, or the game icon), not from a composited screenshot. Use the sampled shadow, midtone and highlight for procedural parts; keep the ability's palette unless a change was asked.
+- Sample colors from opaque pixels of several frames in `app/public/src/assets/abilities{tps}` (or the Pokemon's sprite, or the game icon), not from a composited screenshot. Use the sampled shadow, midtone and highlight for procedural parts; keep the ability's palette unless a change was asked or the references all show another material.
 - Before drawing a material procedurally, ask whether a source sprite sheet exists and offer adding it to `abilities{tps}` (the user repacks the atlas); generating a texture in code is the fallback. Inspect every frame at native size before naming its role (the `FIRE` frame 0 is a spawn spark, not a ring).
 - Next to pixel sprites, draw procedural strokes and dots on a 2 px grid with `fillRect`; smooth lines, circles and outlines read as a different style.
 - To reproduce an asset's material without its sprites, inspect early, full and dissipating frames enlarged with nearest-neighbor, then reproduce its contour steps, internal shading, tone count and fragmentation with bounded geometry, not a recolored ellipse.

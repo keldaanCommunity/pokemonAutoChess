@@ -43,7 +43,10 @@ const COLUMN_END = 300
 const COLUMN_HEIGHT = 320
 
 // Fall
-const FALL_OFFSET_X = 240
+// The dive leans toward the takeoff column: vertical within one column,
+// steeper the farther Solgaleo took off, capped so it never looks flat.
+const FALL_LEAN_PER_PX = 0.45
+const FALL_MAX_OFFSET_X = 200
 const FALL_HEIGHT = 520
 const METEOR_SCALE = 0.7
 const METEOR_ORIGIN_Y = 142 / 192 // center of the sprite's white core
@@ -265,8 +268,12 @@ function playFall(
   const { scene, flip, ap } = args
   const [originX] = transformEntityCoordinates(origin.x, origin.y, flip)
   const [landX, landY] = transformEntityCoordinates(landing.x, landing.y, flip)
-  const side = Math.sign(originX - landX) || 1
-  const start = { x: landX + side * FALL_OFFSET_X, y: landY - FALL_HEIGHT }
+  const offsetX = Phaser.Math.Clamp(
+    (originX - landX) * FALL_LEAN_PER_PX,
+    -FALL_MAX_OFFSET_X,
+    FALL_MAX_OFFSET_X
+  )
+  const start = { x: landX + offsetX, y: landY - FALL_HEIGHT }
   const dx = landX - start.x
   const dy = landY - start.y
   const length = Math.hypot(dx, dy)

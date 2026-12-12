@@ -7,6 +7,7 @@ import {
   addProceduralEffect,
   clamp01,
   drawFourPointStar,
+  drawHeart,
   findPokemonAt,
   getPokemonAnchors,
   isBoardCell,
@@ -149,34 +150,6 @@ function drawStarburst(
   graphics.fillPoints(shape(0.78), true)
   graphics.fillStyle(WHITE, alpha)
   graphics.fillPoints(shape(0.5), true)
-}
-
-function drawHeart(
-  graphics: GameObjects.Graphics,
-  x: number,
-  y: number,
-  size: number,
-  alpha: number
-) {
-  if (alpha <= 0) return
-  const lobe = size * 0.3
-  const fill = (color: number, grow: number, a: number) => {
-    graphics.fillStyle(color, a)
-    graphics.fillCircle(x - lobe, y - lobe * 0.4, lobe + grow)
-    graphics.fillCircle(x + lobe, y - lobe * 0.4, lobe + grow)
-    graphics.fillTriangle(
-      x - size * 0.6 - grow,
-      y - grow * 0.2,
-      x + size * 0.6 + grow,
-      y - grow * 0.2,
-      x,
-      y + size * 0.62 + grow * 1.4
-    )
-  }
-  fill(PINK_DARK, 1, alpha)
-  fill(PINK, 0, alpha)
-  graphics.fillStyle(0xffffff, 0.85 * alpha)
-  graphics.fillRect(x - lobe - 1, y - lobe, 2, 2)
 }
 
 const kinks = (count: number) =>
@@ -445,7 +418,9 @@ export const nuzzleAnimation: AbilityAnimation = ({
           cx + heart.offsetX + Math.sin(heart.sway + t * 6) * 3,
           targetAnchors.top - 4 - Phaser.Math.Easing.Quadratic.Out(t) * 22,
           heart.size * (t < 0.2 ? 0.6 + 2 * t : 1),
-          t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4
+          t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4,
+          PINK,
+          PINK_DARK
         )
       }
 

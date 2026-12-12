@@ -615,6 +615,40 @@ export function drawFourPointStar(
   )
 }
 
+/**
+ * Draws a heart centered at (x, y) with a 1 px outline and a white glint.
+ * `size` is about the heart's half width.
+ */
+export function drawHeart(
+  graphics: GameObjects.Graphics,
+  x: number,
+  y: number,
+  size: number,
+  alpha: number,
+  color: number,
+  outline: number
+) {
+  if (alpha <= 0) return
+  const lobe = size * 0.3
+  const fill = (fillColor: number, grow: number) => {
+    graphics.fillStyle(fillColor, alpha)
+    graphics.fillCircle(x - lobe, y - lobe * 0.4, lobe + grow)
+    graphics.fillCircle(x + lobe, y - lobe * 0.4, lobe + grow)
+    graphics.fillTriangle(
+      x - size * 0.6 - grow,
+      y - grow * 0.2,
+      x + size * 0.6 + grow,
+      y - grow * 0.2,
+      x,
+      y + size * 0.62 + grow * 1.4
+    )
+  }
+  fill(outline, 1)
+  fill(color, 0)
+  graphics.fillStyle(0xffffff, 0.85 * alpha)
+  graphics.fillRect(x - lobe - 1, y - lobe, 2, 2)
+}
+
 /** Draws a translucent water bubble centered at the given position. */
 export function drawWaterBubble(
   graphics: GameObjects.Graphics,
