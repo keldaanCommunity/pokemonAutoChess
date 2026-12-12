@@ -2,7 +2,7 @@
 
 # Changes to Pokemon & Abilities
 
-- New visual animation for Hex (Litwick line)
+- New visual animation for Hex (Litwick line), with an extra burst when the target has a status and takes double damage
 - New visual animation for Soak (Poliwag line, Tatsugiri)
 - New visual animation for Leech Life (Zubat line)
 - New visual animation for Fusion Bolt (Zekrom)
