@@ -24,7 +24,7 @@ Setups for particular effects. Basic controls are in [viewer.md](viewer.md). Vie
 
 ## Movement
 
-- Simulate a moving caster with `#preview-dash-enabled`, `#preview-dash-x/-y`; reapply **Adjacent allies** after changing the destination (it then centers there and excludes the start cell). Replay restores the caster to its origin. The viewer uses the real movement manager but not the server's destination choice, timing or occupancy.
+- Simulate a moving caster with `#preview-dash-enabled`, `#preview-dash-x/-y`; reapply **Adjacent allies** after changing the destination (it then centers there and excludes the start cell). Replay restores the caster to its origin. The viewer uses the real movement manager and speed formula, but places the destination by hand, starts the move in the cast frame and never walks on after the cast: judge dash timing in battle.
 - For precise checks in a development build, `DebugScene.pokemonSprite` may be reachable through the `DebugSceneContainer` React fiber's ref. Bound the traversal with a count and a visited set, return only small primitives, never raw fibers or scenes. Setting a sprite position by hand checks following, not the movement manager.
 - For movement-dependent timing, the cast tween can start well after the viewer's clock: identify its counter in `scene.tweens.getTweens()` and read `getValue()` instead of trusting elapsed time.
 
@@ -34,4 +34,5 @@ Setups for particular effects. Basic controls are in [viewer.md](viewer.md). Vie
 
 ## Changing the viewer itself
 
+- Keep server logic (targeting, destination rules) out of the viewer, even shared: set cells by hand and fix timing in the animation instead.
 - Preserve control IDs, applied-payload and share-link behavior. Use the existing `Checkbox` component (the global CSS hides the native input and expects its styled span); check keyboard use, disabled states and narrow layouts. If `setChecked()` times out on a custom label, press Space or click the wrapping label once.

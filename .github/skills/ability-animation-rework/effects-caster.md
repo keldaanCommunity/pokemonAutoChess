@@ -4,6 +4,7 @@ Patterns for effects centered on the caster or on allies. Team payloads are in [
 
 ## Caster cues
 
+- A body envelope or aura that follows the silhouette is made of FILL-tinted copies of the image placed behind it (`addPokemonTintOverlay(..., below = true)`), offset a few px in 8 directions (outer rim first, inner lighter rim above it); animate the offset radius to undulate or tighten (`acid-armor.ts`). Never scale a copy: frames are padded and asymmetric, so it slides off the body.
 - Anything that surrounds a Pokemon (halo, storm, spiral, rings) is split into a layer behind and a layer in front of the sprite, with the front part translucent and brief so the Pokemon stays readable; leave the center clear.
 - A cue placed in front of the caster is positioned from the transformed launch direction and checked while the projectile emerges: same-depth creation order can hide a focal star behind the projectile, but it must not cover the projectile for its whole flight.
 - A ring drawn in the air before firing through it sits about 0.35 cell toward the target at body height, flattened along the aim (squash about 0.42 for a horizontal aim, 0.8 for a vertical one). Reveal it as a stroke led by a glowing tip, fill it with the move's material, then break it outward as the projectile leaves its center (`mystical-fire.ts`). Wide casters still overlap it a little.

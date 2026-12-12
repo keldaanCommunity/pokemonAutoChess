@@ -12,6 +12,10 @@ import {
   ItemStats
 } from "../../../../config"
 import {
+  getAbilityAnimTimeScale,
+  getAttackSpeed
+} from "../../../../config/game/ability-animation-speed"
+import {
   SYNERGY_COLORS,
   SynergyTiersThresholds
 } from "../../../../config/game/synergies"
@@ -1231,10 +1235,13 @@ export default class PokemonSprite extends DraggableObject {
       this.sprite.setScale(2 + 0.5 * pokemon.count.ult)
     }
 
+    const attackSpeed = getAttackSpeed(pokemon.speed, pokemon.status.paralysis)
     this.scene.animationManager?.play(this, anim, {
       flip: this.flip,
       lock: true,
-      repeat: 0
+      repeat: 0,
+      timeScale: (duration) =>
+        getAbilityAnimTimeScale(duration, attackSpeed, pokemon.skill)
     })
   }
 

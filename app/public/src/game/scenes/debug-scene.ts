@@ -9,6 +9,10 @@ import {
   RegionDetails
 } from "../../../../config"
 import { AbilityConfigs } from "../../../../config/game/abilities"
+import {
+  getAbilityAnimTimeScale,
+  getAttackSpeed
+} from "../../../../config/game/ability-animation-speed"
 import { StatusConfigs } from "../../../../config/game/statuses"
 import type { DesignTiled } from "../../../../core/design"
 import PokemonFactory from "../../../../models/pokemon-factory"
@@ -1221,10 +1225,20 @@ export class DebugScene extends Phaser.Scene {
       PokemonAnimations[caster.name]?.ability ??
       DEFAULT_POKEMON_ANIMATION_CONFIG.ability
     caster.animationLocked = false
+    const attackSpeed = getAttackSpeed(
+      caster.pokemon.speed,
+      "status" in caster.pokemon && caster.pokemon.status.paralysis
+    )
     this.animationManager?.play(caster, animation, {
       flip: caster.flip,
       lock: true,
-      repeat: 0
+      repeat: 0,
+      timeScale: (duration) =>
+        getAbilityAnimTimeScale(
+          duration,
+          attackSpeed,
+          this.abilityPreview?.ability ?? caster.pokemon.skill
+        )
     })
     const showAbilityAnim = () => {
       const caster = this.pokemonSprite
