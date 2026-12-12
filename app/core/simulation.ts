@@ -2073,4 +2073,8 @@ export default class Simulation extends Schema implements ISimulation {
       })
     }
   }
+
+  hasPokemonId(pokemonId: string): boolean {
+    return this.blueTeam.has(pokemonId) || this.redTeam.has(pokemonId)
+  }
 }
