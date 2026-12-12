@@ -185,8 +185,7 @@ export default class BattleManager {
       const pokemonSprite = this.pokemonSprites.get(pokemon.id)!
       if (
         pokemon.passive === Passive.INANIMATE &&
-        (this.simulation.blueTeam.has(pokemon.id) ||
-          this.simulation.redTeam.has(pokemon.id))
+        this.simulation.hasPokemonId(pokemon.id)
       ) {
         // pillar is thrown, skip death animation
         setTimeout(() => pokemonSprite.destroy(), 500)
