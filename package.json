@@ -40,6 +40,7 @@
     "build-server-prod": "tsc --version && tsc -p tsconfig.prod.json --noCheck",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test \"app/**/*.test.ts\" \"edit/**/*.test.ts\"",
+    "test:coverage": "tsx --test --experimental-test-coverage --test-coverage-exclude=\"**/node_modules/**\" --test-coverage-exclude=\"**/*.test.ts\" --test-coverage-exclude=\"app/core/test-helpers.ts\" \"app/**/*.test.ts\" \"edit/**/*.test.ts\"",
     "prebuild-server": "npm run clean-dist",
     "prebuild-server-prod": "npm run clean-dist",
     "clean-dist": "rimraf ./app/public/dist/server",

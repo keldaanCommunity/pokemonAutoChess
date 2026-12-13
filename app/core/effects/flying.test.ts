@@ -1,42 +1,18 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import PokemonFactory from "../../models/pokemon-factory"
 import { EffectEnum } from "../../types/enum/Effect"
 import { AttackType, Team } from "../../types/enum/Game"
 import { Item } from "../../types/enum/Item"
 import { Pkm } from "../../types/enum/Pokemon"
-import { Weather } from "../../types/enum/Weather"
-import { Board } from "../board"
-import { PokemonEntity } from "../pokemon-entity"
-import type Simulation from "../simulation"
+import { createTestBattle } from "../test-helpers"
 import { loadedDiceOnAttackEffect } from "./items"
 import { FlyingProtectionEffect } from "./synergies"
 
 function setup(targetName: Pkm = Pkm.YVELTAL) {
-  const board = new Board(8, 8)
-  const simulation = {
-    board,
-    weather: Weather.NEUTRAL,
-    room: { state: { time: 0 } },
-    blueAbilitiesCast: [],
-    redAbilitiesCast: [],
-    blueTeam: new Map(),
-    redTeam: new Map(),
-    blueEffects: new Set(),
-    redEffects: new Set(),
-    hasPokemonId(this: Simulation, id: string) {
-      return this.blueTeam.has(id) || this.redTeam.has(id)
-    },
-    applySynergyEffects() {},
-    applyItemsEffects() {},
-    broadcastToSpectators() {}
-  } as unknown as Simulation
-  const create = (name: Pkm, x: number, y: number, team: Team) => {
-    const pokemon = PokemonFactory.createPokemonFromName(name)
-    const entity = new PokemonEntity(pokemon, x, y, team, simulation)
-    board.setEntityOnCell(x, y, entity)
-    return entity
-  }
+  const battle = createTestBattle()
+  const { board } = battle
+  const create = (name: Pkm, x: number, y: number, team: Team) =>
+    battle.spawn(name, x, y, team)
   const pokemon = create(targetName, 3, 3, Team.BLUE_TEAM)
   const damage = (amount: number) =>
     pokemon.handleDamage({
@@ -51,7 +27,7 @@ function setup(targetName: Pkm = Pkm.YVELTAL) {
 
 test("Flyaway dodge avoids all basic attack damage and expires", () => {
   const { pokemon, board, create } = setup(Pkm.PIDGEOT)
-  const attacker = create(Pkm.MAGIKARP, 7, 7, Team.RED_TEAM)
+  const attacker = create(Pkm.MAGIKARP, 7, 5, Team.RED_TEAM)
   attacker.effects.add(EffectEnum.SPECIAL_ATTACKS)
   attacker.items.add(Item.RED_ORB)
   const hp = pokemon.hp
@@ -72,7 +48,7 @@ test("Flyaway dodge avoids all basic attack damage and expires", () => {
 test("Flyaway dodge follows the normal attack dodge exceptions", () => {
   for (const bypass of ["xray", "lock-on"] as const) {
     const { pokemon, board, create } = setup(Pkm.PIDGEOT)
-    const attacker = create(Pkm.MAGIKARP, 7, 7, Team.RED_TEAM)
+    const attacker = create(Pkm.MAGIKARP, 7, 5, Team.RED_TEAM)
     if (bypass === "xray") {
       attacker.items.add(Item.XRAY_VISION)
     } else {
@@ -88,7 +64,7 @@ test("Flyaway dodge follows the normal attack dodge exceptions", () => {
 
 test("Flyaway dodge only avoids attacks, not direct ability damage", () => {
   const { pokemon, board, create } = setup(Pkm.PIDGEOT)
-  const attacker = create(Pkm.MAGIKARP, 7, 7, Team.RED_TEAM)
+  const attacker = create(Pkm.MAGIKARP, 7, 5, Team.RED_TEAM)
   pokemon.status.triggerFlyawayDodge(2000)
 
   const result = pokemon.handleSpecialDamage(
@@ -105,7 +81,7 @@ test("Flyaway dodge only avoids attacks, not direct ability damage", () => {
 test("Flying flyaway dodge cannot trigger in cocoon form, but remains available after healing", () => {
   for (const tier of [EffectEnum.TAILWIND, EffectEnum.FEATHER_DANCE]) {
     const { pokemon: yveltal, damage, create } = setup()
-    create(Pkm.MAGIKARP, 7, 7, Team.RED_TEAM)
+    create(Pkm.MAGIKARP, 7, 5, Team.RED_TEAM)
     const flying = new FlyingProtectionEffect(tier)
     yveltal.effects.add(tier)
     yveltal.effectsSet.add(flying)
@@ -138,7 +114,7 @@ test("Higher Flying tiers dodge hits that would drop Yveltal below 50% and 20%",
   for (const tier of [EffectEnum.MAX_AIRSTREAM, EffectEnum.SKYDIVE]) {
     const { pokemon: yveltal, damage, board, create } = setup()
     yveltal.status.enrageDelay = 10000
-    create(Pkm.MAGIKARP, 7, 7, Team.RED_TEAM)
+    create(Pkm.MAGIKARP, 7, 5, Team.RED_TEAM)
     const flying = new FlyingProtectionEffect(tier)
     yveltal.effects.add(tier)
     yveltal.effectsSet.add(flying)
@@ -173,7 +149,7 @@ test("Higher Flying tiers dodge hits that would drop Yveltal below 50% and 20%",
 test("Yveltal cocoons on crossing below 20% after spending its last Flying charge", () => {
   for (const tier of [EffectEnum.TAILWIND, EffectEnum.FEATHER_DANCE]) {
     const { pokemon: yveltal, damage, create } = setup()
-    create(Pkm.MAGIKARP, 7, 7, Team.RED_TEAM)
+    create(Pkm.MAGIKARP, 7, 5, Team.RED_TEAM)
     const flying = new FlyingProtectionEffect(tier)
     yveltal.effects.add(tier)
     yveltal.effectsSet.add(flying)
@@ -219,7 +195,7 @@ test("Lock-On and X-Ray attacks land in full on the hit that triggers a Flying e
     for (const bypass of ["xray", "lock-on"] as const) {
       const hit = (withFlying: boolean) => {
         const { pokemon, board, create } = setup(Pkm.PIDGEOT)
-        const attacker = create(Pkm.MAGIKARP, 7, 7, Team.RED_TEAM)
+        const attacker = create(Pkm.MAGIKARP, 7, 5, Team.RED_TEAM)
         const flying = new FlyingProtectionEffect(tier)
         if (withFlying) {
           flying.flyingProtection = 1

@@ -8,15 +8,13 @@ import { AttackType, Team } from "../../types/enum/Game"
 import { Item } from "../../types/enum/Item"
 import { Passive } from "../../types/enum/Passive"
 import { Pkm, PkmIndex } from "../../types/enum/Pokemon"
-import { Weather } from "../../types/enum/Weather"
-import { Board } from "../board"
 import {
   OnAbilityCastEffect,
   OnDamageDealtEffect,
   OnSimulationStartEffect
 } from "../effects/effect"
-import { PokemonEntity } from "../pokemon-entity"
-import type Simulation from "../simulation"
+import type { PokemonEntity } from "../pokemon-entity"
+import { createTestBattle } from "../test-helpers"
 import { SkillSwapStrategy } from "./abilities"
 import { CamouflageStrategy } from "./camouflage"
 import { DarkAuraStrategy } from "./dark-aura"
@@ -26,30 +24,10 @@ import { TransformStrategy } from "./transform"
 import { TrickOrTreatStrategy } from "./trick-or-treat"
 
 function setup() {
-  const board = new Board(8, 8)
-  const simulation = {
-    board,
-    weather: Weather.NEUTRAL,
-    room: { state: { time: 0 } },
-    blueAbilitiesCast: [],
-    redAbilitiesCast: [],
-    blueTeam: new Map(),
-    redTeam: new Map(),
-    blueEffects: new Set(),
-    redEffects: new Set(),
-    hasPokemonId(this: Simulation, id: string) {
-      return this.blueTeam.has(id) || this.redTeam.has(id)
-    },
-    applySynergyEffects() {},
-    applyItemsEffects() {},
-    broadcastToSpectators() {}
-  } as unknown as Simulation
-  const create = (name: Pkm, x: number, y: number, team: Team) => {
-    const pokemon = PokemonFactory.createPokemonFromName(name)
-    const entity = new PokemonEntity(pokemon, x, y, team, simulation)
-    board.setEntityOnCell(x, y, entity)
-    return entity
-  }
+  const battle = createTestBattle()
+  const { board } = battle
+  const create = (name: Pkm, x: number, y: number, team: Team) =>
+    battle.spawn(name, x, y, team)
   const yveltal = create(Pkm.YVELTAL, 3, 3, Team.BLUE_TEAM)
   const damage = (amount: number) =>
     yveltal.handleDamage({
