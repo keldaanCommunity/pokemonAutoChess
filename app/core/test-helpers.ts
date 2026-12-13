@@ -1,0 +1,308 @@
+/**
+ * Shared helpers for simulation tests (node:test).
+ *
+ * `createTestBattle()` builds a *real* Simulation (real board, real
+ * addPokemon / synergy / item hooks) with real Player and GameState objects.
+ * Only the Colyseus room is faked: broadcasts are recorded and the clock is
+ * driven manually through `advance()` / `runSimulation()`.
+ *
+ * Two ways to put pokemons in the fight:
+ * - `blue` / `red` options: the pokemons are placed on the players' boards
+ *   *before* the simulation starts, like in a real game (synergies, items,
+ *   beforeSimulationStart and OnSimulationStart hooks all apply);
+ * - `spawn()`: adds a pokemon directly to a running simulation.
+ */
+import Player from "../models/colyseus-models/player"
+import type { Pokemon } from "../models/colyseus-models/pokemon"
+import PokemonFactory from "../models/pokemon-factory"
+import type GameRoom from "../rooms/game-room"
+import GameState from "../rooms/states/game-state"
+import { Role } from "../types"
+import { GameMode, Team } from "../types/enum/Game"
+import type { Item } from "../types/enum/Item"
+import { Pkm } from "../types/enum/Pokemon"
+import { Weather } from "../types/enum/Weather"
+import { equipItems } from "./effects/items"
+import type { PokemonEntity } from "./pokemon-entity"
+import Simulation from "./simulation"
+
+export interface RecordedBroadcast {
+  type: string
+  data: unknown
+}
+
+interface PendingTimer {
+  at: number
+  callback: () => void
+  cleared: boolean
+}
+
+export interface BoardPokemonSetup {
+  name: Pkm
+  /** player board coordinates: x in 0..7, y in 1..3 (row 1 is the front) */
+  x: number
+  y: number
+  items?: Item[]
+  /** dishes waiting to be eaten when the fight starts */
+  dishes?: Item[]
+  stars?: number
+}
+
+export interface TestBattleOptions {
+  weather?: Weather
+  stageLevel?: number
+  blue?: BoardPokemonSetup[]
+  red?: BoardPokemonSetup[]
+}
+
+export interface SpawnOptions {
+  items?: Item[]
+  stars?: number
+  ap?: number
+}
+
+/** A real GameState, as created for a custom lobby game. */
+export function createTestGameState(): GameState {
+  const state = new GameState(
+    "test-preparation",
+    "test-game",
+    true,
+    GameMode.CUSTOM_LOBBY,
+    null,
+    null,
+    null
+  )
+  state.time = 0
+  return state
+}
+
+/** A real Player, registered in `state.players`. */
+export function createTestPlayer(state: GameState, id: string): Player {
+  const player = new Player(
+    id,
+    id,
+    1000,
+    0,
+    "0019/Normal",
+    false,
+    1,
+    new Map(),
+    "",
+    Role.BASIC,
+    state
+  )
+  state.players.set(id, player)
+  return player
+}
+
+export function createTestBattle(options: TestBattleOptions = {}) {
+  const state = createTestGameState()
+  const bluePlayer = createTestPlayer(state, "blue-player")
+  const redPlayer = createTestPlayer(state, "red-player")
+
+  const placeOnBoard = (player: Player, setups: BoardPokemonSetup[] = []) => {
+    for (const setup of setups) {
+      const pokemon = PokemonFactory.createPokemonFromName(setup.name, player)
+      if (setup.stars) pokemon.stars = setup.stars
+      pokemon.positionX = setup.x
+      pokemon.positionY = setup.y
+      player.board.set(pokemon.id, pokemon)
+      if (setup.items) equipItems(pokemon, setup.items, player)
+      setup.dishes?.forEach((dish) => pokemon.dishes.add(dish))
+    }
+    player.updateSynergies()
+  }
+  placeOnBoard(bluePlayer, options.blue)
+  placeOnBoard(redPlayer, options.red)
+
+  const broadcasts: RecordedBroadcast[] = []
+  const timers: PendingTimer[] = []
+  let now = 0
+
+  const room = {
+    state,
+    clients: [],
+    clock: {
+      get currentTime() {
+        return now
+      },
+      setTimeout(callback: () => void, delay: number) {
+        const timer = { at: now + delay, callback, cleared: false }
+        timers.push(timer)
+        return {
+          clear() {
+            timer.cleared = true
+          }
+        }
+      }
+    },
+    broadcast(type: string, data: unknown) {
+      broadcasts.push({ type, data })
+    },
+    spawnOnBench() {},
+    checkEvolutionsAfterPokemonAcquired() {
+      return false
+    },
+    computeRoundDamage() {
+      return 0
+    },
+    rankPlayers() {}
+  } as unknown as GameRoom
+
+  const simulation = new Simulation(
+    "test-simulation",
+    room,
+    bluePlayer,
+    redPlayer,
+    options.stageLevel ?? 10,
+    options.weather ?? Weather.NEUTRAL
+  )
+  simulation.broadcastToSpectators = (type, data) => {
+    broadcasts.push({ type, data })
+  }
+  state.simulations.set(simulation.id, simulation)
+  bluePlayer.simulationId = simulation.id
+  redPlayer.simulationId = simulation.id
+
+  /** Puts a new pokemon on the battle board (board coordinates, y in 0..5). */
+  function spawn(
+    name: Pkm,
+    x: number,
+    y: number,
+    team: Team,
+    spawnOptions: SpawnOptions = {}
+  ): PokemonEntity {
+    const player = team === Team.BLUE_TEAM ? bluePlayer : redPlayer
+    const pokemon: Pokemon = PokemonFactory.createPokemonFromName(name, player)
+    if (spawnOptions.stars) pokemon.stars = spawnOptions.stars
+    spawnOptions.items?.forEach((item) => pokemon.items.add(item))
+    const entity = simulation.addPokemon(pokemon, x, y, team)
+    if (spawnOptions.ap !== undefined) entity.ap = spawnOptions.ap
+    return entity
+  }
+
+  /**
+   * Advances time without running the units' AI: only delayed commands
+   * (simulation-level and per-entity) and room clock timers are executed.
+   */
+  function advance(ms: number, step = 50) {
+    for (let elapsed = 0; elapsed < ms; elapsed += step) {
+      now += step
+      state.time += step
+      simulation.commands.forEach((command) => command.update(step))
+      simulation.commands = simulation.commands.filter((c) => !c.executed)
+      for (const team of [simulation.blueTeam, simulation.redTeam]) {
+        team.forEach((entity) => entity.state.updateCommands(entity, step))
+      }
+      const due = timers.filter((t) => !t.cleared && t.at <= now)
+      due.forEach((timer) => {
+        timer.cleared = true
+        timer.callback()
+      })
+    }
+  }
+
+  /** Runs the full simulation loop (AI, attacks, abilities) for `ms`. */
+  function runSimulation(ms: number, step = 50) {
+    for (
+      let elapsed = 0;
+      elapsed < ms && !simulation.finished;
+      elapsed += step
+    ) {
+      now += step
+      state.time += step
+      simulation.update(step)
+      const due = timers.filter((t) => !t.cleared && t.at <= now)
+      due.forEach((timer) => {
+        timer.cleared = true
+        timer.callback()
+      })
+    }
+  }
+
+  return {
+    simulation,
+    board: simulation.board,
+    room,
+    state,
+    bluePlayer,
+    redPlayer,
+    broadcasts,
+    spawn,
+    advance,
+    runSimulation
+  }
+}
+
+export type TestBattle = ReturnType<typeof createTestBattle>
+
+/**
+ * Small deterministic PRNG (mulberry32), to replace Math.random in tests:
+ * `t.mock.method(Math, "random", seededRandom(42))`
+ */
+export function seededRandom(seed: number): () => number {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let r = Math.imul(a ^ (a >>> 15), 1 | a)
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** Throws if a numeric stat became NaN / Infinity / out of bounds. */
+export function assertEntitySane(
+  entity: PokemonEntity,
+  label: string = entity.name
+) {
+  const numeric: Array<[string, number]> = [
+    ["hp", entity.hp],
+    ["maxHP", entity.maxHP],
+    ["shield", entity.shield],
+    ["pp", entity.pp],
+    ["atk", entity.atk],
+    ["def", entity.def],
+    ["speDef", entity.speDef],
+    ["ap", entity.ap],
+    ["speed", entity.speed],
+    ["positionX", entity.positionX],
+    ["positionY", entity.positionY]
+  ]
+  for (const [stat, value] of numeric) {
+    if (!Number.isFinite(value)) {
+      throw new Error(`${label}: ${stat} is not finite (${value})`)
+    }
+  }
+  if (entity.hp < 0 || entity.hp > entity.maxHP) {
+    throw new Error(`${label}: hp ${entity.hp} out of [0, ${entity.maxHP}]`)
+  }
+  if (entity.shield < 0) {
+    throw new Error(`${label}: negative shield ${entity.shield}`)
+  }
+}
+
+/** Default 2v2 opponents used by the smoke tests. */
+export const DEFAULT_RED_TEAM: BoardPokemonSetup[] = [
+  { name: Pkm.GEODUDE, x: 3, y: 1 },
+  { name: Pkm.ODDISH, x: 5, y: 2 }
+]
+
+/**
+ * Builds a battle, starts it, runs it for up to `ms` and checks that every
+ * remaining unit is sane. Throws (with `label` in the message) otherwise.
+ */
+export function playFight(
+  options: TestBattleOptions,
+  label: string,
+  ms = 30_000
+): TestBattle {
+  const battle = createTestBattle(options)
+  battle.simulation.start()
+  battle.runSimulation(ms)
+  for (const team of [battle.simulation.blueTeam, battle.simulation.redTeam]) {
+    team.forEach((entity) =>
+      assertEntitySane(entity, [label, entity.name].join(" "))
+    )
+  }
+  return battle
+}
