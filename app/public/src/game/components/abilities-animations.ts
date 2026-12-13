@@ -103,6 +103,7 @@ import {
   hydroPumpAnimation,
   hyperBeamAnimation,
   hyperBeamChargeAnimation,
+  iceBallAnimation,
   icicleCrashAnimation,
   ironHeadAnimation,
   judgementAnimation,
@@ -1313,7 +1314,7 @@ export const AbilitiesAnimations: {
       duration: 300
     })(args),
   [Ability.ROLLOUT]: projectile({ duration: 1000 }),
-  [Ability.ICE_BALL]: projectile({ duration: (8 * 1000) / 15 }),
+  [Ability.ICE_BALL]: iceBallAnimation,
   [Ability.PRESENT]: projectile({ duration: 1000 }),
   [Ability.TOPSY_TURVY]: projectile({}),
   [Ability.WHIRLWIND]: projectile({ duration: 1000 }),

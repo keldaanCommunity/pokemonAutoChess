@@ -20,6 +20,7 @@
 - New visual animation for Multi-Attack (Silvally), with claw slashes on every adjacent enemy hit, colored by the held memory
 - New visual animation for Searing Shot (Victini), with a fire burst and burn glow on every enemy hit
 - New visual animation for Fell Stinger (Poipole line): the stinger is fired from the tail and grows with the caster's base ATK, showing the stacks gained from its passive; on a KO, the target's energy flows back into the caster
+- New visual animation for Ice Ball (Spheal line, Alolan Sandshrew line)
 
 
 # Changes to Synergies
