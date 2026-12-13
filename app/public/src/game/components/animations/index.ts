@@ -69,6 +69,7 @@ export { judgementAnimation } from "./judgement"
 export { leechLifeAnimation } from "./leech-life"
 export { lunarBlessingAnimation } from "./lunar-blessing"
 export { makeItRainAnimation } from "./make-it-rain"
+export { megaDrainAnimation } from "./mega-drain"
 export { meteorMashAnimation } from "./meteor-mash"
 export {
   lusterPurgeAnimation,

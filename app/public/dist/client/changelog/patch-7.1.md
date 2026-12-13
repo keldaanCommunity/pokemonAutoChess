@@ -2,6 +2,7 @@
 
 # Changes to Pokemon & Abilities
 
+- New visual animation for Mega Drain (Bulbasaur line): only enemies actually drained show the effect
 - New visual animation for Play Rough (Azurill line, Mega Mawile)
 - New visual animation for Sunsteel Strike (Solgaleo): the landing effect now matches the damaged area (adjacent cells) instead of a wider Searing Shot ring
 - New visual animation for Hex (Litwick line), with an extra burst when the target has a status and takes double damage

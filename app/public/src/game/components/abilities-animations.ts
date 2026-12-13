@@ -113,6 +113,7 @@ import {
   lusterPurgeAnimation,
   lusterPurgeHitAnimation,
   makeItRainAnimation,
+  megaDrainAnimation,
   meteorMashAnimation,
   mistBallAnimation,
   mistBallHitAnimation,
@@ -215,24 +216,7 @@ export const AbilitiesAnimations: {
   [Ability.MAGIC_POWDER]: onCasterScale2,
   [Ability.LANDS_WRATH]: onCasterScale2,
   [Ability.NIGHT_DAZE]: nightDazeAnimation,
-  [Ability.MEGA_DRAIN]: [
-    (args) =>
-      OrientationArray.map((o) =>
-        projectile({
-          startCoords: [
-            args.positionX + OrientationVector[o][0],
-            args.positionY + OrientationVector[o][1]
-          ],
-          ability: Ability.SUCTION_HEAL,
-          endCoords: "caster",
-          scale: 2,
-          duration: 400,
-          tint: 0xc0ffff,
-          rotation: OrientationAngle[o]
-        })(args)
-      ),
-    onCaster({ ability: "GRASS_HEAL", delay: 300 })
-  ],
+  [Ability.MEGA_DRAIN]: megaDrainAnimation,
   [Ability.BITTER_MALICE]: onTarget({ ability: Ability.HEX, scale: 2 }),
   [Ability.POWER_WHIP]: powerWhipAnimation,
   [Ability.STORED_POWER]: storedPowerAnimation,
