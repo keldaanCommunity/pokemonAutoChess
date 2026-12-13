@@ -26,6 +26,7 @@ Where effects sit on the battlefield and how they are owned and cleaned up.
   - A layer created by the helper can be moved into a Pokemon container (`close-combat.ts`), with a world-space fallback.
   - Static drawings need `clear: false`.
 - Sprite frames inside a longer cast are set from that cast's clock, not a second playback that drifts.
+- A phase driven by a separate server event can start a frame or two late: hold the previous phase's object about 90 ms past its end (squashed or fading) so the handoff never shows an empty frame.
 - Keep a hand-written lifecycle only when the owner is a container, sprite or mask or the cast chains tweens: one counter per clock, tween stopped and companions destroyed from the owner's `DESTROY` listener. Phaser emits `DESTROY` before `active` turns false, so guard reentrant cleanup; never let two objects registered in the group destroy each other. `Tween.stop()` already guards removed tweens and `isDelayed()` does not exist here.
 - To delay a whole `scene.tweens.chain`, set `delay` on the chain config, not on its first tween.
 - If a size change is requested, verify the rendered size throughout the tween: an update callback can overwrite an initial scale.

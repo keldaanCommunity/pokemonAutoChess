@@ -9,6 +9,7 @@ import {
   drawSmokeCloud,
   findPokemonAt,
   getPokemonAnchors,
+  interpolateColor,
   isBoardCell,
   syncPokemonTintOverlay
 } from "./helpers"
@@ -26,6 +27,19 @@ const SHADOW_LIFETIME = 450
 const SHADOW_COUNT = 10
 const TINT_RISE = [300, 550]
 const TINT_FADE = [850, 1100]
+// Empowered cast (target had a status, double damage).
+const EMPOWERED_WISP_GROW = 70
+const DART = [370, 450]
+const BURST = 450
+const FLASH_LIFETIME = 100
+const BURST_LIFETIME = 300
+const GHOST_LIFETIME = 350
+const GHOST_SPLIT = 16
+const GHOST_ALPHA = 1
+// The target's own flare stays darker than the ghosts so they read apart.
+const FLARE_MIX = 0.55
+const TONGUE_COUNT = 8
+const TONGUE_REACH = 40
 
 const MIST = 0x2a1038
 const MIST_LIGHT = 0x5b286d
@@ -71,6 +85,40 @@ function drawSpiral(
   graphics.strokePoints(points)
   graphics.lineStyle(2.5, MAGENTA, alpha)
   graphics.strokePoints(points)
+}
+
+/** Flame tongue from a base near (x, y) to a tip `length` away along `angle`. */
+function drawTongue(
+  graphics: GameObjects.Graphics,
+  x: number,
+  y: number,
+  angle: number,
+  start: number,
+  length: number,
+  width: number,
+  color: number,
+  alpha: number
+) {
+  const cos = Math.cos(angle)
+  const sin = Math.sin(angle) * 0.85
+  const bx = x + cos * start
+  const by = y + sin * start
+  const tx = x + cos * (start + length)
+  const ty = y + sin * (start + length)
+  const nx = -Math.sin(angle) * width
+  const ny = Math.cos(angle) * width
+  const mx = x + cos * (start + length * 0.35)
+  const my = y + sin * (start + length * 0.35)
+  graphics.fillStyle(color, alpha)
+  graphics.fillPoints(
+    [
+      new Phaser.Math.Vector2(bx, by),
+      new Phaser.Math.Vector2(mx + nx, my + ny),
+      new Phaser.Math.Vector2(tx, ty),
+      new Phaser.Math.Vector2(mx - nx, my - ny)
+    ],
+    true
+  )
 }
 
 /** Teardrop flame with its round base at (x, y) and a swaying tip above. */
@@ -145,7 +193,8 @@ export const hexAnimation: AbilityAnimation = ({
   targetY,
   pokemonsOnBoard,
   flip,
-  delay = 0
+  delay = 0,
+  data
 }) => {
   const casterCell = transformEntityCoordinates(positionX, positionY, flip)
   const casterSprite = findPokemonAt(pokemonsOnBoard, positionX, positionY)
@@ -159,6 +208,13 @@ export const hexAnimation: AbilityAnimation = ({
   const overlay = hasTarget
     ? addPokemonTintOverlay(scene, targetSprite, HEX_TINT)
     : undefined
+  const empowered = hasTarget && data?.empowered === true
+  const ghosts = empowered
+    ? [-1, 1].map((side) => ({
+        side,
+        sprite: addPokemonTintOverlay(scene, targetSprite, MAGENTA, true)
+      }))
+    : []
 
   const mist = Array.from({ length: 6 }, (_, index) => ({
     angle: (index / 6) * Math.PI * 2 + random(-0.3, 0.3),
@@ -176,12 +232,17 @@ export const hexAnimation: AbilityAnimation = ({
     phase: random(0, Math.PI * 2),
     front: index % 2 === 0
   }))
+  const tongues = Array.from({ length: TONGUE_COUNT }, (_, index) => ({
+    angle: (index / TONGUE_COUNT) * Math.PI * 2 + random(-0.25, 0.25),
+    reach: random(0.8, 1.15),
+    width: random(4, 5.5)
+  }))
 
   const [front, back] = addProceduralEffect(scene, {
     depths: [DEPTH.HIT_FX_ABOVE_POKEMON, DEPTH.HIT_FX_BELOW_POKEMON],
     duration: DURATION,
     delay,
-    companions: [overlay],
+    companions: [overlay, ...ghosts.map((ghost) => ghost.sprite)],
     onUpdate: (elapsed) => {
       drawCaster(elapsed)
       if (hasTarget) drawTarget(elapsed)
@@ -265,8 +326,27 @@ export const hexAnimation: AbilityAnimation = ({
         )
       }
 
-      const grow = clamp01((elapsed - WISP_START) / 140)
+      const grow = clamp01(
+        (elapsed - WISP_START) / (empowered ? EMPOWERED_WISP_GROW : 140)
+      )
       if (grow <= 0) continue
+      if (empowered) {
+        if (elapsed >= DART[1]) continue
+        // The wisps dart into the target's body.
+        const dart = Phaser.Math.Easing.Sine.InOut(
+          clamp01((elapsed - DART[0]) / (DART[1] - DART[0]))
+        )
+        drawWisp(
+          front,
+          Phaser.Math.Linear(sx, x, dart),
+          Phaser.Math.Linear(center + 6, center + 4, dart),
+          WISP_WIDTH * grow * (1 - dart * 0.35),
+          WISP_HEIGHT * grow * (1 - dart * 0.45),
+          -sideSign * dart * 8,
+          1
+        )
+        continue
+      }
       const fade = clamp01(
         (elapsed - WISP_FADE[0]) / (WISP_FADE[1] - WISP_FADE[0])
       )
@@ -318,14 +398,81 @@ export const hexAnimation: AbilityAnimation = ({
       )
     }
 
+    if (empowered) drawBurst(elapsed, x, center)
+
     const tint =
       TINT_ALPHA *
       clamp01((elapsed - TINT_RISE[0]) / (TINT_RISE[1] - TINT_RISE[0])) *
       (1 - clamp01((elapsed - TINT_FADE[0]) / (TINT_FADE[1] - TINT_FADE[0])))
+    const sourceAlpha = targetSprite?.sprite.alpha ?? 1
+    const flare = empowered
+      ? 1 - clamp01((elapsed - BURST) / GHOST_LIFETIME)
+      : 0
+    const flaring = empowered && elapsed >= BURST && flare > 0
+    overlay?.setTint(
+      flaring
+        ? interpolateColor(HEX_TINT, MAGENTA, flare * FLARE_MIX)
+        : HEX_TINT
+    )
     syncPokemonTintOverlay(
       overlay,
       targetSprite?.sprite,
-      tint * (targetSprite?.sprite.alpha ?? 1)
+      (flaring ? Math.max(tint, 0.6 * flare) : tint) * sourceAlpha
     )
+
+    // Two magenta copies split apart behind the target: the damage doubles.
+    for (const ghost of ghosts) {
+      const p = (elapsed - BURST) / GHOST_LIFETIME
+      const alpha = p >= 0 && p < 1 ? GHOST_ALPHA * (1 - p) * sourceAlpha : 0
+      syncPokemonTintOverlay(ghost.sprite, targetSprite?.sprite, alpha)
+      if (alpha > 0 && ghost.sprite) {
+        ghost.sprite.x +=
+          ghost.side * GHOST_SPLIT * Phaser.Math.Easing.Quartic.Out(p)
+      }
+    }
+  }
+
+  /** Flame tongues behind an afflicted target and a flash on its body. */
+  const drawBurst = (elapsed: number, x: number, center: number) => {
+    const p = (elapsed - BURST) / BURST_LIFETIME
+    if (p < 0 || p >= 1) return
+    const spread = Phaser.Math.Easing.Quadratic.Out(p)
+    const alpha = (1 - p) ** 0.8
+    for (const tongue of tongues) {
+      const reach = TONGUE_REACH * tongue.reach
+      const start = 6 + reach * 0.5 * spread
+      const length = (reach * 0.5 + 6) * (0.5 + spread * 0.5) * (1 - p * 0.4)
+      const width = tongue.width * (1 - p * 0.5)
+      drawTongue(
+        back,
+        x,
+        center,
+        tongue.angle,
+        start,
+        length,
+        width * 1.5,
+        VIOLET,
+        0.75 * alpha
+      )
+      drawTongue(
+        back,
+        x,
+        center,
+        tongue.angle,
+        start + 1,
+        length * 0.8,
+        width,
+        MAGENTA,
+        alpha
+      )
+    }
+    const flash = clamp01((elapsed - BURST) / FLASH_LIFETIME)
+    if (flash < 1) {
+      const radius = 9 * (1 - flash)
+      front.fillStyle(MAGENTA, 0.5 * (1 - flash))
+      front.fillCircle(x, center, radius + 3)
+      front.fillStyle(WISP_CORE, 0.85 * (1 - flash))
+      front.fillCircle(x, center, radius)
+    }
   }
 }

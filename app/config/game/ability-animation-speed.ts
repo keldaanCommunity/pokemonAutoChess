@@ -7,7 +7,9 @@ import { StatusConfigs } from "./statuses"
  * through `getAbilityAnimTimeScale` on both sides.
  */
 export const AbilityAnimationBaseTimeScale: Partial<Record<Ability, number>> = {
-  [Ability.HEAVY_SLAM]: 1.5
+  [Ability.HEAVY_SLAM]: 1.5,
+  // The tail strike fires the stinger: bring it close to the cast.
+  [Ability.FELL_STINGER]: 2.2
 }
 
 /** Speed used for attack timings, paralysis included. */

@@ -1,5 +1,5 @@
 {
-  "version": "7.0.1.2026-12-10.0",
+  "version": "7.0.1.2026-12-12.2",
   "packs": {
     "abilities": {
       "name": "abilities",
@@ -351,6 +351,9 @@
         },
         "FIGHTING_KNOCKBACK": {
           "frames": 6
+        },
+        "FIRE": {
+          "frames": 9
         },
         "FIRESTARTER": {
           "frames": 15
@@ -707,9 +710,6 @@
         "MUD_SHOT": {
           "frames": 6
         },
-        "MULTI_ATTACK": {
-          "frames": 15
-        },
         "MYSTICAL_FIRE": {
           "frames": 22
         },
@@ -833,6 +833,9 @@
           "frames": 7
         },
         "PUFF_RED": {
+          "frames": 7
+        },
+        "PUFF_WHITE": {
           "frames": 7
         },
         "PYRO_BALL": {

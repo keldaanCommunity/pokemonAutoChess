@@ -27,6 +27,9 @@ function setup() {
     redTeam: new Map(),
     blueEffects: new Set(),
     redEffects: new Set(),
+    hasPokemonId(this: Simulation, id: string) {
+      return this.blueTeam.has(id) || this.redTeam.has(id)
+    },
     broadcastToSpectators(
       type: Transfer,
       data: { targetX?: number; targetY?: number; ap?: number }

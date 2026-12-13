@@ -45,6 +45,7 @@ import {
   aquaJetAnimation,
   aquaRingAnimation,
   aquaSwirlAnimation,
+  auraSphereAnimation,
   auroraBeamAnimation,
   auroraVeilAnimation,
   behemothBladeAnimation,
@@ -57,6 +58,7 @@ import {
   closeCombatAnimation,
   crabHammerAnimation,
   darkAuraAnimation,
+  darkVoidAnimation,
   decorateAnimation,
   diamondStormAnimation,
   dizzyPunchAnimation,
@@ -72,6 +74,7 @@ import {
   fairyLockAnimation,
   fairyWindAnimation,
   featherAnimation,
+  fellStingerAnimation,
   fickleBeamAnimation,
   fieryDanceAnimation,
   fieryDanceHitAnimation,
@@ -114,6 +117,7 @@ import {
   mistySurgeAnimation,
   moongeistBeamAnimation,
   mudBubbleAnimation,
+  multiAttackAnimation,
   mysticalFireAnimation,
   nightDazeAnimation,
   nightmareAnimation,
@@ -122,6 +126,7 @@ import {
   originPulseAnimation,
   overheatAnimation,
   paydayAnimation,
+  playRoughAnimation,
   powderAnimation,
   powerWhipAnimation,
   precipiceBladesAnimation,
@@ -144,6 +149,7 @@ import {
   storedPowerAnimation,
   storedPowerHitAnimation,
   storedPowerTargetAnimation,
+  sunsteelStrikeAnimation,
   takeHeartAnimation,
   tidalWaveAnimation,
   timeTravelAnimation,
@@ -390,7 +396,7 @@ export const AbilitiesAnimations: {
   }),
   [Ability.SAND_TOMB]: onTargetScale2,
   [Ability.FIRST_IMPRESSION]: onTarget({ ability: "PUFF_BROWN", scale: 3 }),
-  [Ability.PLAY_ROUGH]: onTargetScale2,
+  [Ability.PLAY_ROUGH]: playRoughAnimation,
   [Ability.ANCHOR_SHOT]: onTargetScale1,
   [Ability.LEAF_BLADE]: onTargetScale2,
   [Ability.SLASHING_CLAW]: onTargetScale2,
@@ -499,13 +505,9 @@ export const AbilitiesAnimations: {
     tint: 0xffc0c0,
     scale: 3
   }),
-  [Ability.DARK_VOID]: onTarget({
-    ability: Ability.SHADOW_BALL,
-    scale: 6,
-    depth: DEPTH.ABILITY_BELOW_POKEMON
-  }),
+  [Ability.DARK_VOID]: darkVoidAnimation,
   [Ability.SEED_FLARE]: seedFlareAnimation,
-  [Ability.MULTI_ATTACK]: onCasterScale4,
+  [Ability.MULTI_ATTACK]: multiAttackAnimation,
   [Ability.ROCK_SLIDE]: onTarget({ scale: 2, origin: [0.5, 0.9] }),
   [Ability.FLAMETHROWER]: onCaster({
     oriented: true,
@@ -669,11 +671,7 @@ export const AbilitiesAnimations: {
   }),
   [Ability.NIGHT_SLASH]: onTargetScale2,
   [Ability.KOWTOW_CLEAVE]: onTarget({ ability: Ability.NIGHT_SLASH, scale: 3 }),
-  [Ability.FELL_STINGER]: onTarget({
-    ability: Ability.VENOSHOCK,
-    tint: 0xc0ffc0,
-    origin: [0.5, 1]
-  }),
+  [Ability.FELL_STINGER]: fellStingerAnimation,
   [Ability.NASTY_PLOT]: onCaster({ positionOffset: [0, -50] }),
   [Ability.ROCK_TOMB]: onTarget({ origin: [0.5, 0.9], scale: 1 }),
   [Ability.SLACK_OFF]: onCaster({ ability: Ability.CAMOUFLAGE, scale: 1 }),
@@ -1283,7 +1281,7 @@ export const AbilitiesAnimations: {
     }),
     onTarget({ ability: Ability.HEAVY_SLAM, scale: 1, delay: 300 })
   ],
-  [Ability.SUNSTEEL_STRIKE]: skyfall({ hitAnim: shakeCamera({}), scale: 1 }),
+  [Ability.SUNSTEEL_STRIKE]: sunsteelStrikeAnimation,
   [Ability.EXPLOSION_Y]: skyfall({
     ability: Ability.SUNSTEEL_STRIKE,
     scale: 0.75,
@@ -1966,11 +1964,7 @@ export const AbilitiesAnimations: {
     scale: 2.5,
     animOptions: { repeat: 1 }
   }),
-  [Ability.AURASPHERE]: projectile({
-    distance: 8,
-    duration: 2000,
-    oriented: true
-  }),
+  [Ability.AURASPHERE]: auraSphereAnimation,
   [Ability.ULTRA_THRUSTERS]: [
     onCaster({ ability: Ability.LANDS_WRATH }),
     (args) => {

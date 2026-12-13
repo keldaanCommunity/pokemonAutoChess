@@ -28,5 +28,6 @@ Patterns for effects that cover cells or the board. Targeting rules for areas ar
 
 - Billowing smoke needs irregular volutes and restrained shading (`drawSmokeCloud`), not transparent circles, mirrored rows or evenly spaced clouds with identical motion. The caller owns each puff's center, drift, delay and phase; precompute them once.
 - Separate texture from placement: a texture request keeps density, drift and timing; a placement request moves origin or drift only.
+- Smoke crowning a fire column sits above the flame tips, small and dark: behind same-depth flames it vanishes, and a large flat crimson cloud reads as a stain.
 - To soften a pillar's ground junction, overlap some smoke with its foot instead of two detached side clouds.
 - Flattened or aligned overlapping clouds can look cut off without any mask; diagnose with [rendering.md](rendering.md#clipping-and-masks) first. If smoke hides the main effect, try a small downward offset before adding brightness or layers.

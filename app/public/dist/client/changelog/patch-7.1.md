@@ -2,7 +2,9 @@
 
 # Changes to Pokemon & Abilities
 
-- New visual animation for Hex (Litwick line)
+- New visual animation for Play Rough (Azurill line, Mega Mawile)
+- New visual animation for Sunsteel Strike (Solgaleo): the landing effect now matches the damaged area (adjacent cells) instead of a wider Searing Shot ring
+- New visual animation for Hex (Litwick line), with an extra burst when the target has a status and takes double damage
 - New visual animation for Soak (Poliwag line, Tatsugiri)
 - New visual animation for Leech Life (Zubat line)
 - New visual animation for Fusion Bolt (Zekrom)
@@ -13,6 +15,11 @@
 - New visual animation for Acid Armor (Goomy line), with a cue on melee attackers when they lose DEF
 - New visual animation for Razor Leaf (Seedot line), with a cut on every enemy hit along the line
 - New visual animation for Nuzzle (Pichu line, Pachirisu)
+- New visual animation for Aura Sphere (Riolu line), with a burst on every enemy hit along the line
+- New visual animation for Dark Void (Darkrai), with a black hole opening under every enemy hit
+- New visual animation for Multi-Attack (Silvally), with claw slashes on every adjacent enemy hit, colored by the held memory
+- New visual animation for Searing Shot (Victini), with a fire burst and burn glow on every enemy hit
+- New visual animation for Fell Stinger (Poipole line): the stinger is fired from the tail and grows with the caster's base ATK, showing the stacks gained from its passive; on a KO, the target's energy flows back into the caster
 
 
 # Changes to Synergies
