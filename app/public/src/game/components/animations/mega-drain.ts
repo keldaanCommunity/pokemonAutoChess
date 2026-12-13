@@ -19,6 +19,8 @@ import {
 } from "./helpers"
 
 // Timeline in ms from the cast; damage and heal are applied at the cast.
+const BUBBLE_SWELL = 200
+const BUBBLE_END = 400
 const VINE_EXTEND = 220
 const CONTACT = 280
 const VINE_RETRACT_END = 460
@@ -45,6 +47,9 @@ const VINE_OUTLINE = 0x316b00
 const VINE_BODY = 0x42ad00
 const VINE_LIGHT = 0x84bd5a
 const IMPACT = 0xd6ff5c
+const BUBBLE_FILL = 0x9dffb4
+const BUBBLE_RING = 0x52e0b0
+const BUBBLE_RING_LIGHT = 0xc8fff0
 const TINT = 0x6dff7d
 const RING_GOLD = 0xffd84a
 const RING_LIGHT = 0xfff6c0
@@ -179,6 +184,45 @@ function strokeVine(
     points.map((p) => new Phaser.Math.Vector2(p.x, p.y - 1.5)),
     false
   )
+}
+
+/** Green sphere around a victim, swelling until the vine strikes it, then popping. */
+function drawBubble(
+  graphics: GameObjects.Graphics,
+  body: Body,
+  time: number,
+  spin: number
+) {
+  if (time >= BUBBLE_END) return
+  const swell = Easing.Back.Out(clamp01(time / BUBBLE_SWELL))
+  const pop = clamp01((time - CONTACT) / (BUBBLE_END - CONTACT))
+  const radius = 24 * body.scale * (0.35 + 0.65 * swell) * (1 + 0.15 * pop)
+  const alpha = clamp01(time / 60) * (1 - pop) ** 2
+  const { x, y } = body
+
+  graphics.fillStyle(BUBBLE_FILL, 0.12 * alpha)
+  graphics.fillCircle(x, y, radius)
+  graphics.lineStyle(2, BUBBLE_RING, 0.9 * alpha)
+  graphics.strokeCircle(x, y, radius)
+
+  // Two rotating ellipse bands give the sphere its spinning-ring look.
+  const band = radius * 2 * 0.86
+  const turn = spin + time / 140
+  graphics.lineStyle(2, BUBBLE_RING_LIGHT, 0.7 * alpha)
+  graphics.strokeEllipse(x, y, band, band * Math.abs(Math.cos(turn)))
+  graphics.strokeEllipse(x, y, band * Math.abs(Math.sin(turn)), band)
+
+  graphics.lineStyle(3, 0xffffff, 0.85 * alpha)
+  graphics.beginPath()
+  graphics.arc(x, y, radius * 0.72, Math.PI * 1.08, Math.PI * 1.42)
+  graphics.strokePath()
+
+  const pulse = 1 + 0.25 * Math.sin(time / 35)
+  const coreGrow = clamp01(time / CONTACT)
+  graphics.fillStyle(IMPACT, 0.35 * alpha)
+  graphics.fillCircle(x, y, (4 + 4 * coreGrow) * pulse)
+  graphics.fillStyle(0xf6ffd8, alpha)
+  graphics.fillCircle(x, y, (2 + 2 * coreGrow) * pulse)
 }
 
 function drawImpact(graphics: GameObjects.Graphics, body: Body, time: number) {
@@ -372,6 +416,7 @@ export const megaDrainAnimation: AbilityAnimation = ({
       body,
       orbs,
       vine,
+      spin: FloatBetween(0, Math.PI),
       overlay: addPokemonTintOverlay(scene, sprite, TINT)
     }
   })
@@ -405,6 +450,7 @@ export const megaDrainAnimation: AbilityAnimation = ({
           target.sprite?.sprite,
           tint * (target.sprite?.sprite.alpha ?? 1)
         )
+        drawBubble(front, target.body, time, target.spin)
         drawVine(back, front, target.vine, time)
         drawImpact(front, target.body, time)
         for (const orb of target.orbs) {
