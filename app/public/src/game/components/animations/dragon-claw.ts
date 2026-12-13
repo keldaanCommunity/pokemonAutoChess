@@ -51,14 +51,16 @@ const TINT_PEAK = 60
 const TINT_END = 200
 const TINT_ALPHA = 0.5
 
+// Deep dragon blue, kept away from Ghost purples.
 const WHITE = 0xffffff
-const CYAN = 0x8af0ff
-const PINK = 0xff6ad5
-const MAGENTA = 0xd23cff
-const VIOLET = 0x7a3cff
-const RIM = 0x4a1a9a
-const INDIGO = 0x2a1a8c
-const TINT = 0xffc8f0
+const EDGE = 0xd8f0ff
+const FLASH_GLOW = 0xb8e8ff
+const CORE = 0x8a9cff
+const CORE_DIM = 0x4a4ae0
+const GLOW = 0x3a3ad8
+const RIM = 0x1a1460
+const CUT_LINE = 0x1c1a80
+const TINT = 0xc8d8ff
 
 type Point = { x: number; y: number }
 
@@ -95,7 +97,7 @@ function streakPoint(streak: Streak, t: number): Point {
 
 /**
  * A claw blade sweeping in from above the body with a lit leading edge, its run-up
- * retracting behind it; the cut left behind thins to a dark indigo line.
+ * retracting behind it; the cut left behind thins to a dark navy line.
  */
 function drawStreak(
   body: GameObjects.Graphics,
@@ -116,8 +118,8 @@ function drawStreak(
   const width = streak.width * (1 - (1 - 1.5 / STREAK_WIDTH) * thin)
   const alpha =
     1 - clamp01((age - STREAK_THIN_END) / (STREAK_FADE_END - STREAK_THIN_END))
-  const glow = interpolateColor(MAGENTA, INDIGO, thin)
-  const core = interpolateColor(PINK, VIOLET, thin)
+  const glow = interpolateColor(GLOW, CUT_LINE, thin)
+  const core = interpolateColor(CORE, CORE_DIM, thin)
   const coreAlpha = alpha * (1 - thin) ** 2
   const segments = 18
   let previous = streakPoint(streak, tail)
@@ -141,12 +143,12 @@ function drawStreak(
       body.lineStyle(Math.max(1, w * 0.55), core, coreAlpha)
       body.lineBetween(previous.x, previous.y, point.x, point.y)
       if (w > 3) {
-        light.lineStyle(w * 0.25, WHITE, coreAlpha)
+        light.lineStyle(w * 0.25, EDGE, coreAlpha)
         light.lineBetween(previous.x, previous.y, point.x, point.y)
       }
     }
     if (moving && f > head - STREAK_EDGE) {
-      light.lineStyle(Math.max(2, w * 0.7), WHITE, alpha)
+      light.lineStyle(Math.max(2, w * 0.7), EDGE, alpha)
       light.lineBetween(previous.x, previous.y, point.x, point.y)
     }
     previous = point
@@ -185,9 +187,9 @@ function drawSpark(
 }
 
 /**
- * Dragon Claw: the caster's claw glows violet, then three parallel claw streaks cut
- * down across the slashed unit with a white-cyan flash and magenta shards, before
- * thinning to dark indigo cut lines.
+ * Dragon Claw: the caster's claw glows dragon blue, then three parallel claw streaks cut
+ * down across the slashed unit with a pale cyan flash and blue shards, before
+ * thinning to dark navy cut lines.
  */
 export const dragonClawAnimation: AbilityAnimation = ({
   scene,
@@ -326,12 +328,12 @@ export const dragonClawAnimation: AbilityAnimation = ({
       drawTint(t)
       drawGlow(t)
       for (const spark of casterSparks) {
-        drawSpark(body, spark, PINK, VIOLET, t)
+        drawSpark(body, spark, CORE, GLOW, t)
       }
       for (const streak of streaks) drawStreak(body, light, streak, t)
       if (hasTarget) drawFlash(t)
       for (const shard of shards) {
-        drawSpark(body, shard, PINK, MAGENTA, t, RIM, 4)
+        drawSpark(body, shard, CORE, GLOW, t, RIM, 4)
       }
     }
   })
@@ -344,7 +346,7 @@ export const dragonClawAnimation: AbilityAnimation = ({
     if (grow <= 0 || alpha <= 0) return
     const r = 6 * grow * (1 + 0.12 * Math.sin(t / 30))
     body.fillStyle(RIM, alpha).fillCircle(claw.x, claw.y, r + 1.5)
-    body.fillStyle(MAGENTA, alpha).fillCircle(claw.x, claw.y, r)
+    body.fillStyle(GLOW, alpha).fillCircle(claw.x, claw.y, r)
     light.fillStyle(WHITE, alpha).fillCircle(claw.x, claw.y, r * 0.5)
   }
 
@@ -353,7 +355,7 @@ export const dragonClawAnimation: AbilityAnimation = ({
     if (p < 0 || p >= 1) return
     const alpha = Math.sin(Math.PI * p)
     const size = (13 + 8 * p) * scale
-    drawFourPointStar(light, center.x, center.y, size, CYAN, 0.8 * alpha)
+    drawFourPointStar(light, center.x, center.y, size, FLASH_GLOW, 0.8 * alpha)
     drawFourPointStar(light, center.x, center.y, size * 0.47, WHITE, alpha)
   }
 
