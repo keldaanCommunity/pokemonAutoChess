@@ -24,6 +24,9 @@ function setup(targetName: Pkm = Pkm.YVELTAL) {
     redTeam: new Map(),
     blueEffects: new Set(),
     redEffects: new Set(),
+    hasPokemonId(id: string) {
+      return this.blueTeam.has(id) || this.redTeam.has(id)
+    },
     applySynergyEffects() {},
     applyItemsEffects() {},
     broadcastToSpectators() {}
@@ -197,8 +200,10 @@ test("Flying dodges a lethal hit from above the threshold before Yveltal can coc
     yveltal.effects.add(tier)
     yveltal.effectsSet.add(flying)
     const charges = flying.flyingProtection
-    assert.deepEqual(damage(300), { death: false, takenDamage: 0 })
-    assert.equal(yveltal.hp, 300)
+    // Flying cannot dodge damage of at least max HP, so start below it.
+    yveltal.hp = 200
+    assert.deepEqual(damage(250), { death: false, takenDamage: 0 })
+    assert.equal(yveltal.hp, 200)
     assert.equal(yveltal.name, Pkm.YVELTAL)
     assert.equal(flying.flyingProtection, charges - 1)
   }

@@ -37,6 +37,9 @@ function setup() {
     redTeam: new Map(),
     blueEffects: new Set(),
     redEffects: new Set(),
+    hasPokemonId(id: string) {
+      return this.blueTeam.has(id) || this.redTeam.has(id)
+    },
     applySynergyEffects() {},
     applyItemsEffects() {},
     broadcastToSpectators() {}
