@@ -5,9 +5,9 @@ import { DEPTH } from "../../depths"
 import {
   addProceduralEffect,
   clamp01,
+  drawDrainOrb,
   drawFourPointStar,
   findPokemonAt,
-  getQuadraticBezierPoint,
   getSpriteVerticalAnchors,
   isBoardCell
 } from "./helpers"
@@ -153,79 +153,6 @@ function drawBiteFlash(
   }
   graphics.fillStyle(0xfffbe0, fade * 0.7)
   graphics.fillCircle(x, y + 1, 7 * (1 - progress) + 2)
-}
-
-function drawDrainOrb(
-  graphics: GameObjects.Graphics,
-  curve: Parameters<typeof getQuadraticBezierPoint>[0],
-  progress: number,
-  sparkle: boolean,
-  motes: readonly { offset: number; side: number }[]
-) {
-  const tail = Math.max(0, progress - 0.32)
-  const stream: Phaser.Math.Vector2[] = []
-  for (let i = 0; i <= 8; i++) {
-    const p = getQuadraticBezierPoint(
-      curve,
-      Easing.Sine.InOut(Linear(tail, progress, i / 8))
-    )
-    stream.push(new Phaser.Math.Vector2(p.x, p.y))
-  }
-  const streamFade = 1 - clamp01((progress - 0.8) / 0.2)
-  // Tapered glow: thin and faint at the tail, wider and brighter near the head.
-  for (let i = 1; i < stream.length; i++) {
-    const k = i / (stream.length - 1)
-    const a = stream[i - 1]
-    const b = stream[i]
-    graphics.lineStyle(1 + k * 6, 0x4dffa6, (0.04 + k * 0.22) * streamFade)
-    graphics.lineBetween(a.x, a.y, b.x, b.y)
-    if (k > 0.5) {
-      graphics.lineStyle(
-        1 + (k - 0.5) * 3,
-        0xd8fff0,
-        (k - 0.5) * 0.9 * streamFade
-      )
-      graphics.lineBetween(a.x, a.y, b.x, b.y)
-    }
-  }
-  const head = getQuadraticBezierPoint(curve, Easing.Sine.InOut(progress))
-  const before = getQuadraticBezierPoint(
-    curve,
-    Easing.Sine.InOut(Math.max(0, progress - 0.02))
-  )
-  const dirX = head.x - before.x
-  const dirY = head.y - before.y
-  const length = Math.hypot(dirX, dirY) || 1
-  for (const mote of motes) {
-    const t = progress - mote.offset
-    if (t <= 0) continue
-    const p = getQuadraticBezierPoint(curve, Easing.Sine.InOut(t))
-    const drift = mote.side * (2 + mote.offset * 30)
-    graphics.fillStyle(0xc8ffe4, 0.9 * (1 - mote.offset / 0.4) * streamFade)
-    graphics.fillCircle(
-      p.x - (dirY / length) * drift,
-      p.y + (dirX / length) * drift,
-      1.6
-    )
-  }
-  for (let i = 3; i >= 1; i--) {
-    const t = progress - i * 0.07
-    if (t <= 0) continue
-    const p = getQuadraticBezierPoint(curve, Easing.Sine.InOut(t))
-    graphics.fillStyle(0x7dffc0, 0.32 * (1 - i / 4))
-    graphics.fillCircle(p.x, p.y, 4.5 - i)
-  }
-  if (sparkle && progress > 0.14) {
-    const p = getQuadraticBezierPoint(curve, Easing.Sine.InOut(progress - 0.14))
-    drawFourPointStar(graphics, p.x, p.y, 3.5, 0xe2fff0, 0.85)
-  }
-  const arrival = 1 - clamp01((progress - 0.85) / 0.15)
-  graphics.fillStyle(0x4dffa6, 0.3 * arrival)
-  graphics.fillCircle(head.x, head.y, 8)
-  graphics.fillStyle(0x8affc9, 0.95 * arrival)
-  graphics.fillCircle(head.x, head.y, 4.5)
-  graphics.fillStyle(0xf3fff8, arrival)
-  graphics.fillCircle(head.x, head.y, 2)
 }
 
 function drawHealGlow(

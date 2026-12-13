@@ -698,6 +698,106 @@ export function getQuadraticBezierPoint(
   }
 }
 
+export type DrainOrbPalette = {
+  glow: number
+  highlight: number
+  mote: number
+  trail: number
+  sparkle: number
+  head: number
+  core: number
+}
+
+export const LEECH_LIFE_ORB_PALETTE: DrainOrbPalette = {
+  glow: 0x4dffa6,
+  highlight: 0xd8fff0,
+  mote: 0xc8ffe4,
+  trail: 0x7dffc0,
+  sparkle: 0xe2fff0,
+  head: 0x8affc9,
+  core: 0xf3fff8
+}
+
+/**
+ * Draws a life-drain orb at `progress` (0..1) along `curve`: a tapered glowing
+ * stream, drifting motes, an optional trailing sparkle and a bright head that
+ * fades on arrival. `motes` offsets are in progress units behind the head.
+ */
+export function drawDrainOrb(
+  graphics: GameObjects.Graphics,
+  curve: Parameters<typeof getQuadraticBezierPoint>[0],
+  progress: number,
+  sparkle: boolean,
+  motes: readonly { offset: number; side: number }[],
+  palette: DrainOrbPalette = LEECH_LIFE_ORB_PALETTE
+) {
+  const { Easing, Linear } = Phaser.Math
+  const tail = Math.max(0, progress - 0.32)
+  const stream: Phaser.Math.Vector2[] = []
+  for (let i = 0; i <= 8; i++) {
+    const p = getQuadraticBezierPoint(
+      curve,
+      Easing.Sine.InOut(Linear(tail, progress, i / 8))
+    )
+    stream.push(new Phaser.Math.Vector2(p.x, p.y))
+  }
+  const streamFade = 1 - clamp01((progress - 0.8) / 0.2)
+  // Tapered glow: thin and faint at the tail, wider and brighter near the head.
+  for (let i = 1; i < stream.length; i++) {
+    const k = i / (stream.length - 1)
+    const a = stream[i - 1]
+    const b = stream[i]
+    graphics.lineStyle(1 + k * 6, palette.glow, (0.04 + k * 0.22) * streamFade)
+    graphics.lineBetween(a.x, a.y, b.x, b.y)
+    if (k > 0.5) {
+      graphics.lineStyle(
+        1 + (k - 0.5) * 3,
+        palette.highlight,
+        (k - 0.5) * 0.9 * streamFade
+      )
+      graphics.lineBetween(a.x, a.y, b.x, b.y)
+    }
+  }
+  const head = getQuadraticBezierPoint(curve, Easing.Sine.InOut(progress))
+  const before = getQuadraticBezierPoint(
+    curve,
+    Easing.Sine.InOut(Math.max(0, progress - 0.02))
+  )
+  const dirX = head.x - before.x
+  const dirY = head.y - before.y
+  const length = Math.hypot(dirX, dirY) || 1
+  for (const mote of motes) {
+    const t = progress - mote.offset
+    if (t <= 0) continue
+    const p = getQuadraticBezierPoint(curve, Easing.Sine.InOut(t))
+    const drift = mote.side * (2 + mote.offset * 30)
+    graphics.fillStyle(palette.mote, 0.9 * (1 - mote.offset / 0.4) * streamFade)
+    graphics.fillCircle(
+      p.x - (dirY / length) * drift,
+      p.y + (dirX / length) * drift,
+      1.6
+    )
+  }
+  for (let i = 3; i >= 1; i--) {
+    const t = progress - i * 0.07
+    if (t <= 0) continue
+    const p = getQuadraticBezierPoint(curve, Easing.Sine.InOut(t))
+    graphics.fillStyle(palette.trail, 0.32 * (1 - i / 4))
+    graphics.fillCircle(p.x, p.y, 4.5 - i)
+  }
+  if (sparkle && progress > 0.14) {
+    const p = getQuadraticBezierPoint(curve, Easing.Sine.InOut(progress - 0.14))
+    drawFourPointStar(graphics, p.x, p.y, 3.5, palette.sparkle, 0.85)
+  }
+  const arrival = 1 - clamp01((progress - 0.85) / 0.15)
+  graphics.fillStyle(palette.glow, 0.3 * arrival)
+  graphics.fillCircle(head.x, head.y, 8)
+  graphics.fillStyle(palette.head, 0.95 * arrival)
+  graphics.fillCircle(head.x, head.y, 4.5)
+  graphics.fillStyle(palette.core, arrival)
+  graphics.fillCircle(head.x, head.y, 2)
+}
+
 /** World-space anchors along the sprite origin's vertical axis within its trimmed frame. */
 export function getSpriteVerticalAnchors(
   sprite: GameObjects.Sprite | undefined

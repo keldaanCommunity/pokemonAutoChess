@@ -63,6 +63,7 @@ import {
   diamondStormAnimation,
   dizzyPunchAnimation,
   doubleIronBashAnimation,
+  dragonClawAnimation,
   dragonDartsAnimation,
   dragonEnergyAnimation,
   drainPunchAnimation,
@@ -103,6 +104,7 @@ import {
   hydroPumpAnimation,
   hyperBeamAnimation,
   hyperBeamChargeAnimation,
+  iceBallAnimation,
   icicleCrashAnimation,
   ironHeadAnimation,
   judgementAnimation,
@@ -111,6 +113,7 @@ import {
   lusterPurgeAnimation,
   lusterPurgeHitAnimation,
   makeItRainAnimation,
+  megaDrainAnimation,
   meteorMashAnimation,
   mistBallAnimation,
   mistBallHitAnimation,
@@ -213,24 +216,7 @@ export const AbilitiesAnimations: {
   [Ability.MAGIC_POWDER]: onCasterScale2,
   [Ability.LANDS_WRATH]: onCasterScale2,
   [Ability.NIGHT_DAZE]: nightDazeAnimation,
-  [Ability.MEGA_DRAIN]: [
-    (args) =>
-      OrientationArray.map((o) =>
-        projectile({
-          startCoords: [
-            args.positionX + OrientationVector[o][0],
-            args.positionY + OrientationVector[o][1]
-          ],
-          ability: Ability.SUCTION_HEAL,
-          endCoords: "caster",
-          scale: 2,
-          duration: 400,
-          tint: 0xc0ffff,
-          rotation: OrientationAngle[o]
-        })(args)
-      ),
-    onCaster({ ability: "GRASS_HEAL", delay: 300 })
-  ],
+  [Ability.MEGA_DRAIN]: megaDrainAnimation,
   [Ability.BITTER_MALICE]: onTarget({ ability: Ability.HEX, scale: 2 }),
   [Ability.POWER_WHIP]: powerWhipAnimation,
   [Ability.STORED_POWER]: storedPowerAnimation,
@@ -968,7 +954,7 @@ export const AbilitiesAnimations: {
   [Ability.CRUSH_CLAW]: onTargetScale2,
   [Ability.ICE_SPINNER]: onTarget({ scale: 1 }),
   [Ability.METAL_CLAW]: onTarget({ ability: Ability.CRUSH_CLAW, scale: 2 }),
-  [Ability.DRAGON_CLAW]: onTargetScale1,
+  [Ability.DRAGON_CLAW]: dragonClawAnimation,
   [Ability.PRECIPICE_BLADES]: precipiceBladesAnimation,
   [Ability.OCTAZOOKA]: projectile({
     ability: Ability.ARMOR_CANNON,
@@ -1313,7 +1299,7 @@ export const AbilitiesAnimations: {
       duration: 300
     })(args),
   [Ability.ROLLOUT]: projectile({ duration: 1000 }),
-  [Ability.ICE_BALL]: projectile({ duration: (8 * 1000) / 15 }),
+  [Ability.ICE_BALL]: iceBallAnimation,
   [Ability.PRESENT]: projectile({ duration: 1000 }),
   [Ability.TOPSY_TURVY]: projectile({}),
   [Ability.WHIRLWIND]: projectile({ duration: 1000 }),
