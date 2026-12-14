@@ -249,51 +249,34 @@ export type PokemonAnimationConfig = {
   eat?: AnimationType
   shinyUnavailable?: boolean
   noShadow?: boolean
-  attackSprite?: AttackSprite
+  /** Ranged auto attack projectile; melee when absent. */
+  projectile?: AutoAttackProjectile
   hitSprite?: HitSprite | HitSprite[]
   animationsOriented?: { [anim in AnimationType]?: boolean }
 }
 
-export enum AttackSprite {
-  BUG_MELEE = "BUG/melee",
-  BUG_RANGE = "BUG/range",
-  DARK_MELEE = "DARK/melee",
-  DARK_RANGE = "DARK/range",
-  DRAGON_MELEE = "DRAGON/melee",
-  DRAGON_RANGE = "DRAGON/range",
-  DRAGON_GREEN_RANGE = "DRAGON_GREEN/range",
-  ELECTRIC_MELEE = "ELECTRIC/melee",
-  ELECTRIC_RANGE = "ELECTRIC/range",
-  FAIRY_MELEE = "FAIRY/melee",
-  FAIRY_RANGE = "FAIRY/range",
-  FIGHTING_MELEE = "FIGHTING/melee",
-  FIGHTING_RANGE = "FIGHTING/range",
-  FIRE_MELEE = "FIRE/melee",
-  FIRE_RANGE = "FIRE/range",
-  FLORA_RANGE = "FLORA/range",
-  FLYING_MELEE = "FLYING/melee",
-  FLYING_RANGE = "FLYING/range",
-  GHOST_MELEE = "GHOST/melee",
-  GHOST_RANGE = "GHOST/range",
-  GRASS_MELEE = "GRASS/melee",
-  GRASS_RANGE = "GRASS/range",
-  GROUND_MELEE = "GROUND/melee",
-  ICE_MELEE = "ICE/melee",
-  ICE_RANGE = "ICE/range",
-  NORMAL_MELEE = "NORMAL/melee",
-  NORMAL_RANGE = "NORMAL/range",
-  POISON_MELEE = "POISON/melee",
-  POISON_RANGE = "POISON/range",
-  PSYCHIC_MELEE = "PSYCHIC/melee",
-  PSYCHIC_RANGE = "PSYCHIC/range",
-  WATER_MELEE = "WATER/melee",
-  WATER_RANGE = "WATER/range",
-  ROCK_MELEE = "ROCK/melee",
-  ROCK_RANGE = "ROCK/range",
-  SOUND_RANGE = "SOUND/range",
-  STEEL_MELEE = "STEEL/melee",
-  STEEL_RANGE = "STEEL/range",
-  WILD_MELEE = "WILD/melee"
+/** Pixel art projectile of a ranged auto attack; a Pokemon without one attacks in melee. */
+export enum AutoAttackProjectile {
+  BUG = "BUG",
+  DARK = "DARK",
+  DRAGON = "DRAGON",
+  DRAGON_GREEN = "DRAGON_GREEN",
+  ELECTRIC = "ELECTRIC",
+  FAIRY = "FAIRY",
+  FIGHTING = "FIGHTING",
+  FIRE = "FIRE",
+  FLORA = "FLORA",
+  FLYING = "FLYING",
+  GHOST = "GHOST",
+  GRASS = "GRASS",
+  ICE = "ICE",
+  NORMAL = "NORMAL",
+  POISON = "POISON",
+  PSYCHIC = "PSYCHIC",
+  ROCK = "ROCK",
+  SOUND = "SOUND",
+  STEEL = "STEEL",
+  WATER = "WATER"
 }
 
 export enum HitSprite {
@@ -318,32 +301,11 @@ export enum HitSprite {
   PSYCHIC_HIT = "PSYCHIC/hit"
 }
 
-/** Atlas sprites only: pixel art sprites (BUG, DARK, DRAGON, DRAGON_GREEN, ELECTRIC, FAIRY, FIGHTING, FIRE, FLORA, FLYING, GHOST, GRASS, ICE, POISON, PSYCHIC, ROCK, SOUND, STEEL and WATER range and hit, NORMAL range, NORMAL_HIT, GROUND_HIT and WILD_HIT) are drawn at ART_SCALE. */
-export const AttackSpriteScale: {
-  [sprite in AttackSprite | HitSprite]?: [number, number]
-} = {
-  "BUG/melee": [1.5, 1.5],
+/** Atlas hit sprites only: the other hit sprites are pixel art drawn at ART_SCALE. */
+export const HitSpriteScale: { [sprite in HitSprite]?: [number, number] } = {
   // Hit scales normalize visible bounds to the former NORMAL/hit atlas sprite at scale 1.
   "BUG/hit": [1.2, 1.2],
-  "DARK/melee": [1.5, 1.5],
-  "DRAGON/melee": [1, 1],
-  "ELECTRIC/melee": [1, 1],
-  "FAIRY/melee": [2, 2],
   "FAIRY/hit": [0.91, 0.91],
-  "FIGHTING/melee": [2, 2],
-  "FIRE/melee": [1.5, 1.5],
-  "FLYING/melee": [1, 1],
-  "GHOST/melee": [1, 1],
-  "GRASS/melee": [1, 1],
-  "GROUND/melee": [1, 1],
-  "ICE/melee": [1, 1],
-  "NORMAL/melee": [1, 1],
-  "POISON/melee": [2, 2],
-  "PSYCHIC/melee": [1.5, 1.5],
-  "ROCK/melee": [1.5, 1.5],
-  "STEEL/melee": [1.5, 1.5],
-  "WATER/melee": [1.5, 1.5],
-  "WILD/melee": [2, 2],
   // Kept for Food Fight, which plays the WILD/hit atlas sprite; auto attacks draw WILD_HIT as pixel art.
   "WILD/hit": [1.76, 1.76]
 }

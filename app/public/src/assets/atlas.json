@@ -1,5 +1,5 @@
 {
-  "version": "7.0.1.2026-12-14.6",
+  "version": "7.0.1.2026-12-14.8",
   "packs": {
     "abilities": {
       "name": "abilities",
@@ -285,6 +285,9 @@
         "DRUM_BEATING": {
           "frames": 12
         },
+        "DYNAMIC_PUNCH": {
+          "frames": 2
+        },
         "ECHO": {
           "frames": 23
         },
@@ -540,6 +543,10 @@
           "frames": 4,
           "repeat": -1
         },
+        "HYPNOSIS": {
+          "frames": 39,
+          "repeat": 5
+        },
         "ICE_BALL": {
           "frames": 8,
           "fps": 15
@@ -645,6 +652,9 @@
           "frames": 1
         },
         "LOCK_ON": {
+          "frames": 26
+        },
+        "LOVELY_KISS": {
           "frames": 26
         },
         "MAGICAL_LEAF": {
@@ -1303,88 +1313,27 @@
         "BUG/hit": {
           "frames": 4
         },
-        "BUG/melee": {
-          "frames": 4
-        },
-        "DARK/melee": {
-          "frames": 7
-        },
-        "DRAGON/melee": {
-          "frames": 11
-        },
-        "ELECTRIC/melee": {
-          "frames": 4
-        },
         "FAIRY/hit": {
           "frames": 11
-        },
-        "FAIRY/melee": {
-          "frames": 26
-        },
-        "FIGHTING/melee": {
-          "frames": 2
         },
         "FIRE/cell": {
           "frames": 57
         },
-        "FIRE/melee": {
-          "frames": 8
-        },
-        "FLYING/melee": {
-          "frames": 18
-        },
-        "GHOST/melee": {
-          "frames": 9
-        },
         "GRASS/cell": {
           "frames": 20
-        },
-        "GRASS/melee": {
-          "frames": 5
-        },
-        "GROUND/melee": {
-          "frames": 12
         },
         "ICE/cell": {
           "frames": 15
         },
-        "ICE/melee": {
-          "frames": 6
-        },
         "NORMAL/cell": {
           "frames": 52
-        },
-        "NORMAL/melee": {
-          "frames": 3
-        },
-        "POISON/melee": {
-          "frames": 11
-        },
-        "PSYCHIC/melee": {
-          "frames": 14
-        },
-        "PSYCHIC/range": {
-          "frames": 39,
-          "repeat": 5
-        },
-        "ROCK/melee": {
-          "frames": 11
-        },
-        "STEEL/melee": {
-          "frames": 8
         },
         "WATER/cell": {
           "frames": 7
         },
-        "WATER/melee": {
-          "frames": 8
-        },
         "WILD/hit": {
           "frames": 13,
           "fps": 40
-        },
-        "WILD/melee": {
-          "frames": 4
         }
       }
     },

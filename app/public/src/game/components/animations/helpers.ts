@@ -12,7 +12,7 @@ import type {
   AbilityAnimationOptions,
   HitSprite
 } from "../../../../../types/Animation"
-import { AttackSpriteScale } from "../../../../../types/Animation"
+import { HitSpriteScale } from "../../../../../types/Animation"
 import type { Ability } from "../../../../../types/enum/Ability"
 import type { Orientation } from "../../../../../types/enum/Game"
 import { distanceM } from "../../../../../utils/distance"
@@ -1348,7 +1348,7 @@ export function displayHit(
   hitSprite
     .setOrigin(0.5, 0.5)
     .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-    .setScale(...(AttackSpriteScale[hitSpriteType] ?? [1, 1]))
+    .setScale(...(HitSpriteScale[hitSpriteType] ?? [1, 1]))
   hitSprite.anims.play(hitSpriteType)
   hitSprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
     hitSprite.destroy()

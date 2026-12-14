@@ -1,5 +1,6 @@
 import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
+import { Ability } from "../../../../../types/enum/Ability"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import { clamp01, drawEllipseArc, isBoardCell } from "./helpers"
@@ -156,14 +157,14 @@ export const dynamicPunchAnimation: AbilityAnimation = ({
         const endX = targetScreenX - directionX * 5 + normalX * aimOffset
         const endY = targetScreenY - 18 + directionY * -5 + normalY * aimOffset
         const fist = scene.add
-          .sprite(startX, startY, "attacks", "FIGHTING/melee/000.png")
+          .sprite(startX, startY, "abilities", "DYNAMIC_PUNCH/000.png")
           .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
           .setScale(scale * 0.8)
           .setRotation(Math.atan2(endY - startY, endX - startX))
           .setTint(0xffc64a)
           .setAlpha(0)
-        if (scene.anims.exists("FIGHTING/melee")) {
-          fist.play({ key: "FIGHTING/melee", repeat: -1 })
+        if (scene.anims.exists(Ability.DYNAMIC_PUNCH)) {
+          fist.play({ key: Ability.DYNAMIC_PUNCH, repeat: -1 })
         }
         scene.abilitiesVfxGroup?.add(fist)
 

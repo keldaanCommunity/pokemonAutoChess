@@ -10,8 +10,7 @@ import { Dishes, type IPokemonEntity, Item } from "../../../../types"
 import {
   type AbilityAnimation,
   type AbilityAnimationArgs,
-  AnimationType,
-  AttackSprite
+  AnimationType
 } from "../../../../types/Animation"
 import { Ability } from "../../../../types/enum/Ability"
 import {
@@ -303,8 +302,6 @@ export const AbilitiesAnimations: {
   [Ability.STEEL_WING]: onCasterScale2,
   [Ability.HYPNOSIS]: projectile({
     oriented: true,
-    textureKey: "attacks",
-    ability: AttackSprite.PSYCHIC_RANGE,
     scale: 2,
     distance: 1
   }),
@@ -821,14 +818,11 @@ export const AbilitiesAnimations: {
   [Ability.SING]: poppingIcon({ ability: Ability.RELIC_SONG, maxScale: 2 }),
   [Ability.DISARMING_VOICE]: onCaster({ ability: Ability.RELIC_SONG }),
   [Ability.LOVELY_KISS]: poppingIcon({
-    textureKey: "attacks",
-    ability: AttackSprite.FAIRY_MELEE,
     maxScale: 2,
     startPositionOffset: [0, -50]
   }),
   [Ability.CHARM]: poppingIcon({
-    textureKey: "attacks",
-    ability: AttackSprite.FAIRY_MELEE,
+    ability: Ability.LOVELY_KISS,
     maxScale: 3,
     startPositionOffset: [0, -50]
   }),

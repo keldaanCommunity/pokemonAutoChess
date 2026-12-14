@@ -1,6 +1,6 @@
 import type Phaser from "phaser"
 import type { GameObjects } from "phaser"
-import { AttackSprite } from "../../../../../types/Animation"
+import { AutoAttackProjectile } from "../../../../../types/Animation"
 import { DEPTH } from "../../depths"
 import { BUG_BEE, BUG_IMPACT, BUG_LAUNCH, BUG_TRAIL } from "./bug"
 import { DARK_IMPACT, DARK_LAUNCH, DARK_ORB, DARK_TRAIL } from "./dark"
@@ -68,8 +68,9 @@ type ProjectileRenderer = (
   scene: Phaser.Scene
 ) => void
 
-const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
-  [AttackSprite.BUG_RANGE]: createPixelProjectileRenderer({
+/** Every projectile draws its own launch, flight and impact, so no generic hit is added. */
+const projectileRenderers: Record<AutoAttackProjectile, ProjectileRenderer> = {
+  [AutoAttackProjectile.BUG]: createPixelProjectileRenderer({
     head: BUG_BEE,
     trail: BUG_TRAIL,
     launch: BUG_LAUNCH,
@@ -77,7 +78,7 @@ const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
     trailInterval: 40,
     trailJitter: 4
   }),
-  [AttackSprite.DARK_RANGE]: createPixelProjectileRenderer({
+  [AutoAttackProjectile.DARK]: createPixelProjectileRenderer({
     head: DARK_ORB,
     trail: DARK_TRAIL,
     launch: DARK_LAUNCH,
@@ -85,7 +86,7 @@ const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
     trailInterval: 50,
     trailJitter: 3
   }),
-  [AttackSprite.DRAGON_RANGE]: createPixelProjectileRenderer({
+  [AutoAttackProjectile.DRAGON]: createPixelProjectileRenderer({
     head: DRAGON_ORB,
     trail: DRAGON_TRAIL,
     launch: DRAGON_LAUNCH,
@@ -93,7 +94,7 @@ const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
     trailInterval: 45,
     trailJitter: 4
   }),
-  [AttackSprite.DRAGON_GREEN_RANGE]: createPixelProjectileRenderer({
+  [AutoAttackProjectile.DRAGON_GREEN]: createPixelProjectileRenderer({
     head: DRAGON_GREEN_ORB,
     trail: DRAGON_GREEN_TRAIL,
     launch: DRAGON_GREEN_LAUNCH,
@@ -101,7 +102,7 @@ const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
     trailInterval: 45,
     trailJitter: 4
   }),
-  [AttackSprite.ELECTRIC_RANGE]: createPixelProjectileRenderer({
+  [AutoAttackProjectile.ELECTRIC]: createPixelProjectileRenderer({
     head: ELECTRIC_SPARK,
     trail: ELECTRIC_TRAIL,
     launch: ELECTRIC_LAUNCH,
@@ -109,7 +110,7 @@ const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
     trailInterval: 28,
     trailJitter: 4
   }),
-  [AttackSprite.FAIRY_RANGE]: createPixelProjectileRenderer({
+  [AutoAttackProjectile.FAIRY]: createPixelProjectileRenderer({
     head: FAIRY_HEART,
     trail: FAIRY_TRAIL,
     launch: FAIRY_LAUNCH,
@@ -117,7 +118,7 @@ const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
     trailInterval: 50,
     trailJitter: 5
   }),
-  [AttackSprite.FIGHTING_RANGE]: createPixelProjectileRenderer({
+  [AutoAttackProjectile.FIGHTING]: createPixelProjectileRenderer({
     head: FIGHTING_BALL,
     trail: FIGHTING_TRAIL,
     launch: FIGHTING_LAUNCH,
@@ -125,7 +126,7 @@ const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
     trailInterval: 50,
     trailJitter: 3
   }),
-  [AttackSprite.FIRE_RANGE]: createPixelProjectileRenderer({
+  [AutoAttackProjectile.FIRE]: createPixelProjectileRenderer({
     head: FIRE_BALL,
     trail: FIRE_TRAIL,
     launch: FIRE_LAUNCH,
@@ -133,7 +134,7 @@ const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
     trailInterval: 35,
     trailJitter: 3
   }),
-  [AttackSprite.FLORA_RANGE]: createPixelProjectileRenderer({
+  [AutoAttackProjectile.FLORA]: createPixelProjectileRenderer({
     head: FLORA_FLOWER,
     trail: FLORA_TRAIL,
     launch: FLORA_LAUNCH,
@@ -141,7 +142,7 @@ const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
     trailInterval: 55,
     trailJitter: 4
   }),
-  [AttackSprite.FLYING_RANGE]: createPixelProjectileRenderer({
+  [AutoAttackProjectile.FLYING]: createPixelProjectileRenderer({
     head: FLYING_GUST,
     trail: FLYING_TRAIL,
     launch: FLYING_LAUNCH,
@@ -149,7 +150,7 @@ const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
     trailInterval: 50,
     trailJitter: 4
   }),
-  [AttackSprite.GHOST_RANGE]: createPixelProjectileRenderer({
+  [AutoAttackProjectile.GHOST]: createPixelProjectileRenderer({
     head: GHOST_SPIRIT,
     trail: GHOST_TRAIL,
     launch: GHOST_LAUNCH,
@@ -157,7 +158,7 @@ const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
     trailInterval: 50,
     trailJitter: 3
   }),
-  [AttackSprite.GRASS_RANGE]: createPixelProjectileRenderer({
+  [AutoAttackProjectile.GRASS]: createPixelProjectileRenderer({
     head: GRASS_LEAF,
     trail: GRASS_TRAIL,
     launch: GRASS_LAUNCH,
@@ -165,7 +166,7 @@ const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
     trailInterval: 45,
     trailJitter: 3
   }),
-  [AttackSprite.ICE_RANGE]: createPixelProjectileRenderer({
+  [AutoAttackProjectile.ICE]: createPixelProjectileRenderer({
     head: ICE_FLAKE,
     trail: ICE_TRAIL,
     launch: ICE_LAUNCH,
@@ -173,7 +174,7 @@ const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
     trailInterval: 55,
     trailJitter: 3
   }),
-  [AttackSprite.NORMAL_RANGE]: createPixelProjectileRenderer({
+  [AutoAttackProjectile.NORMAL]: createPixelProjectileRenderer({
     head: NORMAL_PELLET,
     trail: NORMAL_TRAIL,
     launch: NORMAL_LAUNCH,
@@ -181,7 +182,7 @@ const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
     trailInterval: 45,
     trailJitter: 0
   }),
-  [AttackSprite.POISON_RANGE]: createPixelProjectileRenderer({
+  [AutoAttackProjectile.POISON]: createPixelProjectileRenderer({
     head: POISON_SLUDGE,
     trail: POISON_TRAIL,
     launch: POISON_LAUNCH,
@@ -189,7 +190,7 @@ const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
     trailInterval: 50,
     trailJitter: 3
   }),
-  [AttackSprite.PSYCHIC_RANGE]: createPixelProjectileRenderer({
+  [AutoAttackProjectile.PSYCHIC]: createPixelProjectileRenderer({
     head: PSYCHIC_ORB,
     trail: PSYCHIC_TRAIL,
     launch: PSYCHIC_LAUNCH,
@@ -198,7 +199,7 @@ const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
     trailInterval: 60,
     trailJitter: 0
   }),
-  [AttackSprite.ROCK_RANGE]: createPixelProjectileRenderer({
+  [AutoAttackProjectile.ROCK]: createPixelProjectileRenderer({
     head: ROCK_BOULDER,
     trail: ROCK_TRAIL,
     launch: ROCK_LAUNCH,
@@ -206,7 +207,7 @@ const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
     trailInterval: 45,
     trailJitter: 2
   }),
-  [AttackSprite.SOUND_RANGE]: createPixelProjectileRenderer({
+  [AutoAttackProjectile.SOUND]: createPixelProjectileRenderer({
     head: SOUND_NOTE,
     trail: SOUND_TRAIL,
     launch: SOUND_LAUNCH,
@@ -214,7 +215,7 @@ const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
     trailInterval: 60,
     trailJitter: 4
   }),
-  [AttackSprite.STEEL_RANGE]: createPixelProjectileRenderer({
+  [AutoAttackProjectile.STEEL]: createPixelProjectileRenderer({
     head: STEEL_GEAR,
     trail: STEEL_TRAIL,
     launch: STEEL_LAUNCH,
@@ -222,7 +223,7 @@ const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
     trailInterval: 35,
     trailJitter: 3
   }),
-  [AttackSprite.WATER_RANGE]: createPixelProjectileRenderer({
+  [AutoAttackProjectile.WATER]: createPixelProjectileRenderer({
     head: WATER_DROPLET,
     trail: WATER_TRAIL,
     launch: WATER_LAUNCH,
@@ -233,54 +234,25 @@ const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
   })
 }
 
-/** Projectiles that draw their own impact burst, so the generic hit sprite is skipped. */
-const projectilesWithOwnImpact = new Set<AttackSprite>([
-  AttackSprite.BUG_RANGE,
-  AttackSprite.DARK_RANGE,
-  AttackSprite.DRAGON_RANGE,
-  AttackSprite.DRAGON_GREEN_RANGE,
-  AttackSprite.ELECTRIC_RANGE,
-  AttackSprite.FAIRY_RANGE,
-  AttackSprite.FIGHTING_RANGE,
-  AttackSprite.FIRE_RANGE,
-  AttackSprite.FLORA_RANGE,
-  AttackSprite.FLYING_RANGE,
-  AttackSprite.GHOST_RANGE,
-  AttackSprite.GRASS_RANGE,
-  AttackSprite.ICE_RANGE,
-  AttackSprite.NORMAL_RANGE,
-  AttackSprite.POISON_RANGE,
-  AttackSprite.PSYCHIC_RANGE,
-  AttackSprite.ROCK_RANGE,
-  AttackSprite.SOUND_RANGE,
-  AttackSprite.STEEL_RANGE,
-  AttackSprite.WATER_RANGE
-])
-
-export function autoAttackProjectileOwnsImpact(attackSprite: AttackSprite) {
-  return projectilesWithOwnImpact.has(attackSprite)
-}
-
 export function createAutoAttackProjectile(
   scene: Phaser.Scene,
-  attackSprite: AttackSprite,
+  projectile: AutoAttackProjectile,
   startX: number,
   startY: number,
   targetX: number,
   targetY: number
-): GameObjects.Container | undefined {
-  const drawProjectile = projectileRenderers[attackSprite]
-  if (!drawProjectile) return
+): GameObjects.Container {
+  const drawProjectile = projectileRenderers[projectile]
 
-  const projectile = scene.add
+  const container = scene.add
     .container()
     .setPosition(startX, startY)
     .setRotation(Math.atan2(targetY - startY, targetX - startX))
     .setDepth(DEPTH.PROJECTILE)
     .setVisible(false)
   const graphics = scene.add.graphics()
-  projectile.add(graphics)
+  container.add(graphics)
 
-  drawProjectile(graphics, projectile, scene)
-  return projectile
+  drawProjectile(graphics, container, scene)
+  return container
 }

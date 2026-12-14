@@ -730,9 +730,8 @@ export default class BattleManager {
               ? PokemonTint.SHINY
               : PokemonTint.NORMAL
             pkmSprite.unloadAnimations(this.scene, previousIndex, tint)
-            pkmSprite.attackSprite =
-              PokemonAnimations[PkmByIndex[value as string]]?.attackSprite ??
-              pkmSprite.attackSprite
+            pkmSprite.projectile =
+              PokemonAnimations[PkmByIndex[value as string]]?.projectile
             // load the new ones
             pkmSprite.lazyLoadAnimations(this.scene).then(() => {
               pkmSprite.animationLocked = false

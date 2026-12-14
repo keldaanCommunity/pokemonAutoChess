@@ -33,9 +33,7 @@ import {
 import {
   type AbilityAnimationArgs,
   AnimationType,
-  type AttackSprite,
-  AttackSpriteScale,
-  type HitSprite
+  type AutoAttackProjectile
 } from "../../../../types/Animation"
 import { Ability } from "../../../../types/enum/Ability"
 import {
@@ -76,14 +74,10 @@ import type GameScene from "../scenes/game-scene"
 import {
   addAbilitySprite,
   displayAbility,
-  displayBoost,
-  displayHit
+  displayBoost
 } from "./abilities-animations"
 import { drawFourPointStar } from "./animations/helpers"
-import {
-  autoAttackProjectileOwnsImpact,
-  createAutoAttackProjectile
-} from "./auto-attack-projectiles"
+import { createAutoAttackProjectile } from "./auto-attack-projectiles"
 import {
   getAutoAttackLaunchPoint,
   HomingProjectileFlight,
@@ -199,19 +193,12 @@ function resolveProjectileArrival(
   }
 }
 
-/** Hit at the exact arrival point (none when the projectile draws its own), plus a white flash on the target. */
+/** The projectile draws its own impact: confirm it with a white flash on the target. */
 function showProjectileImpact(
   scene: GameScene | DebugScene,
-  x: number,
-  y: number,
-  target: PokemonSprite | undefined,
-  hitSprites: HitSprite | HitSprite[] | null,
-  flip: boolean
+  target: PokemonSprite | undefined
 ) {
   if (!scene.sys?.isActive()) return
-  if (hitSprites) {
-    displayHit(scene, hitSprites, x, y, flip)
-  }
   if (target?.active) target.flashHit()
 }
 
@@ -239,7 +226,8 @@ export default class PokemonSprite extends DraggableObject {
   id: string
   targetX: number | null
   targetY: number | null
-  attackSprite: AttackSprite
+  /** Ranged auto attack projectile; melee when absent. */
+  projectile: AutoAttackProjectile | undefined
   itemsContainer: ItemsContainer
   orientation: Orientation
   action: PokemonActionState
@@ -329,9 +317,7 @@ export default class PokemonSprite extends DraggableObject {
     this.targetX = null
     this.targetY = null
     this.emoteBubble = null
-    this.attackSprite =
-      PokemonAnimations[pokemon.name]?.attackSprite ??
-      DEFAULT_POKEMON_ANIMATION_CONFIG.attackSprite
+    this.projectile = PokemonAnimations[pokemon.name]?.projectile
     this.inBattle = inBattle
     const m = <MoveToPlugin>scene.plugins.get("rexMoveTo")
     this.moveManager = m.add(this, {
@@ -808,11 +794,11 @@ export default class PokemonSprite extends DraggableObject {
     targetPokemon?: PokemonSprite
   ) {
     const scene = this.scene
-    const isRange = this.attackSprite.endsWith("/range")
-    if (!isRange) {
+    const projectile = this.projectile
+    if (!projectile) {
       const targetIsLungingBack =
         targetPokemon?.action === PokemonActionState.ATTACK &&
-        !targetPokemon.attackSprite.endsWith("/range") &&
+        !targetPokemon.ranged &&
         targetPokemon.targetX === this.positionX &&
         targetPokemon.targetY === this.positionY
       const minimumTargetGap = targetPokemon
@@ -840,243 +826,103 @@ export default class PokemonSprite extends DraggableObject {
       onComplete?.()
       return
     }
-    const startX = isRange ? this.positionX : targetX
-    const startY = isRange ? this.positionY : targetY
     const LATENCY_COMPENSATION = 20
-    const attackSprite = this.attackSprite
+    const coordinatesTarget = transformEntityCoordinates(
+      targetX,
+      targetY,
+      this.flip
+    )
+    const bodyCenter = this.getBodyWorldCenter()
+    const aim = targetPokemon?.active
+      ? targetPokemon.getBodyWorldCenter()
+      : { x: coordinatesTarget[0], y: coordinatesTarget[1] }
+    const launchPoint = getAutoAttackLaunchPoint(
+      bodyCenter.x,
+      bodyCenter.y,
+      aim.x,
+      aim.y,
+      this.getVisibleWorldRect()
+    )
+    const projectileSprite = createAutoAttackProjectile(
+      scene,
+      projectile,
+      launchPoint.x,
+      launchPoint.y,
+      coordinatesTarget[0],
+      coordinatesTarget[1]
+    )
+    const projectileDuration = min(250)(travelTime)
+    const incoming = targetPokemon?.registerIncomingProjectile(
+      this.id,
+      this.pokemon.index,
+      scene.time.now +
+        delayBeforeShoot -
+        LATENCY_COMPENSATION +
+        projectileDuration
+    )
 
-    if (startX != null && startY != null) {
-      const coordinates = transformEntityCoordinates(startX, startY, this.flip)
-      const scale = AttackSpriteScale[attackSprite] ?? [1, 1]
-
-      const coordinatesTarget = transformEntityCoordinates(
-        targetX,
-        targetY,
-        this.flip
-      )
-      const bodyCenter = isRange ? this.getBodyWorldCenter() : undefined
-      const aim = targetPokemon?.active
-        ? targetPokemon.getBodyWorldCenter()
-        : { x: coordinatesTarget[0], y: coordinatesTarget[1] }
-      const launchPoint =
-        bodyCenter &&
-        getAutoAttackLaunchPoint(
-          bodyCenter.x,
-          bodyCenter.y,
-          aim.x,
-          aim.y,
-          this.getVisibleWorldRect()
-        )
-      const customProjectile =
-        launchPoint &&
-        createAutoAttackProjectile(
-          scene,
-          attackSprite,
-          launchPoint.x,
-          launchPoint.y,
-          coordinatesTarget[0],
-          coordinatesTarget[1]
-        )
-      const projectileDuration = min(250)(travelTime)
-      // Captured now: the caster may die and be destroyed while its projectile flies.
-      const flip = this.flip
-      const hitSprites =
-        PokemonAnimations[this.pokemon.name]?.hitSprite ??
-        DEFAULT_POKEMON_ANIMATION_CONFIG.hitSprite
-      const incoming = targetPokemon?.registerIncomingProjectile(
-        this.id,
-        this.pokemon.index,
-        scene.time.now +
-          delayBeforeShoot -
-          LATENCY_COMPENSATION +
-          projectileDuration
-      )
-
-      if (customProjectile) {
-        projectiles?.add(customProjectile)
-        const flight = new HomingProjectileFlight(
-          launchPoint.x,
-          launchPoint.y,
-          coordinatesTarget[0],
-          coordinatesTarget[1],
-          targetPokemon,
-          randomBetween(-5, 5),
-          randomBetween(-5, 5)
-        )
-        const followFlight = (progress: number) => {
-          flight.update(progress)
-          customProjectile
-            .setPosition(flight.position.x, flight.position.y)
-            .setRotation(flight.angle)
-        }
-        followFlight(0)
-        let completionTimer: Phaser.Time.TimerEvent | undefined
-        addProjectileFlightTween(scene, customProjectile, {
-          duration: projectileDuration,
-          delay: delayBeforeShoot - LATENCY_COMPENSATION,
-          onUpdate: followFlight,
-          onComplete: () => {
-            followFlight(1)
-            // The impact takes over at once: a projectile left on screen reads as a second hit.
-            customProjectile.setVisible(false)
-            customProjectile.emit("arrive")
-            const finish = () => {
-              completionTimer = scene.time.delayedCall(1000 / 60, () => {
-                if (!customProjectile.active) return
-                customProjectile.destroy()
-                onComplete?.()
-              })
-            }
-            resolveProjectileArrival(
-              scene,
-              incoming,
-              () => {
-                if (!customProjectile.active) return
-                customProjectile.emit("impact")
-                showProjectileImpact(
-                  scene,
-                  customProjectile.x,
-                  customProjectile.y,
-                  targetPokemon,
-                  autoAttackProjectileOwnsImpact(attackSprite)
-                    ? null
-                    : hitSprites,
-                  flip
-                )
-                finish()
-              },
-              () => {
-                if (customProjectile.active) finish()
-              }
-            )
-          },
-          onStop: (projectileDestroyed) => {
-            completionTimer?.remove()
-            if (!projectileDestroyed) customProjectile.destroy()
-          },
-          onStart: () => {
-            customProjectile.setVisible(true)
-            customProjectile.emit("launch")
-          }
-        })
-        return
-      }
-
-      const projectileStartX = coordinates[0]
-      const projectileStartY = coordinates[1] - 10
-      const projectile = scene.add.sprite(
-        projectileStartX,
-        projectileStartY,
-        "attacks",
-        `${attackSprite}/000.png`
-      )
-      projectiles?.add(projectile)
-
-      projectile
-        .setScale(scale[0], scale[1])
-        .setDepth(DEPTH.PROJECTILE)
-        .setVisible(false)
-
-      if (!isRange) {
-        projectile.anims.play({
-          key: attackSprite,
-          showOnStart: true,
-          delay: delayBeforeShoot - LATENCY_COMPENSATION
-        })
-        projectile.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () =>
-          projectile.destroy()
-        )
-        onComplete?.()
-      } else {
-        const projectileAnimation = scene.anims.get(attackSprite)
-        if (!projectileAnimation) {
-          throw new Error(`Missing attack animation: ${attackSprite}`)
-        }
-        const projectileFrameRate =
-          projectileAnimation.getTotalFrames() / (projectileDuration / 1000)
-        let projectileArrived = false
-        let animationCompleted = false
-        let completionTimer: Phaser.Time.TimerEvent | undefined
-        const flight = new HomingProjectileFlight(
-          projectileStartX,
-          projectileStartY,
-          coordinatesTarget[0],
-          coordinatesTarget[1],
-          targetPokemon,
-          randomBetween(-5, 5),
-          randomBetween(-5, 5)
-        )
-        const followFlight = (progress: number) => {
-          flight.update(progress)
-          projectile.setPosition(flight.position.x, flight.position.y)
-        }
-        const completeIfReady = () => {
-          if (!projectileArrived || !animationCompleted || completionTimer) {
-            return
-          }
-
+    projectiles?.add(projectileSprite)
+    const flight = new HomingProjectileFlight(
+      launchPoint.x,
+      launchPoint.y,
+      coordinatesTarget[0],
+      coordinatesTarget[1],
+      targetPokemon,
+      randomBetween(-5, 5),
+      randomBetween(-5, 5)
+    )
+    const followFlight = (progress: number) => {
+      flight.update(progress)
+      projectileSprite
+        .setPosition(flight.position.x, flight.position.y)
+        .setRotation(flight.angle)
+    }
+    followFlight(0)
+    let completionTimer: Phaser.Time.TimerEvent | undefined
+    addProjectileFlightTween(scene, projectileSprite, {
+      duration: projectileDuration,
+      delay: delayBeforeShoot - LATENCY_COMPENSATION,
+      onUpdate: followFlight,
+      onComplete: () => {
+        followFlight(1)
+        // The impact takes over at once: a projectile left on screen reads as a second hit.
+        projectileSprite.setVisible(false)
+        projectileSprite.emit("arrive")
+        const finish = () => {
           completionTimer = scene.time.delayedCall(1000 / 60, () => {
-            if (!projectile.active) {
-              return
-            }
-
-            projectile.destroy()
+            if (!projectileSprite.active) return
+            projectileSprite.destroy()
             onComplete?.()
           })
         }
-
-        projectile.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
-          animationCompleted = true
-          completeIfReady()
-        })
-        projectile.once(Phaser.GameObjects.Events.DESTROY, () => {
-          completionTimer?.remove()
-        })
-
-        /*logger.debug(
-          `Shooting a projectile to (${this.targetX},${this.targetY}) travel time ${travelTime}ms delay ${delayBeforeShoot}ms`
-        )*/
-        addProjectileFlightTween(scene, projectile, {
-          duration: projectileDuration,
-          delay: delayBeforeShoot - LATENCY_COMPENSATION,
-          onUpdate: followFlight,
-          onComplete: () => {
-            followFlight(1)
-            projectileArrived = true
-            // The hit sprite is drawn here now; keeping the projectile would show two impacts.
-            projectile.setVisible(false)
-            const { x, y } = projectile
-            resolveProjectileArrival(
-              scene,
-              incoming,
-              () =>
-                showProjectileImpact(
-                  scene,
-                  x,
-                  y,
-                  targetPokemon,
-                  hitSprites,
-                  flip
-                ),
-              () => {}
-            )
-            completeIfReady()
+        resolveProjectileArrival(
+          scene,
+          incoming,
+          () => {
+            if (!projectileSprite.active) return
+            projectileSprite.emit("impact")
+            showProjectileImpact(scene, targetPokemon)
+            finish()
           },
-          onStop: (projectileDestroyed) => {
-            completionTimer?.remove()
-            if (!projectileDestroyed) projectile.destroy()
-          },
-          onStart: () => {
-            projectile.setVisible(true)
-            projectile.anims.play({
-              key: attackSprite,
-              frameRate: projectileFrameRate,
-              repeat: 0
-            })
+          () => {
+            if (projectileSprite.active) finish()
           }
-        })
+        )
+      },
+      onStop: (projectileDestroyed) => {
+        completionTimer?.remove()
+        if (!projectileDestroyed) projectileSprite.destroy()
+      },
+      onStart: () => {
+        projectileSprite.setVisible(true)
+        projectileSprite.emit("launch")
       }
-    }
+    })
+  }
+
+  /** Whether the auto attack shoots a projectile instead of lunging in melee. */
+  get ranged() {
+    return this.projectile !== undefined
   }
 
   playMeleeLunge(
