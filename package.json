@@ -98,7 +98,7 @@
     "firebase-admin": "^14.6.0",
     "fs-extra": "^11.4.1",
     "graceful-fs": "^4.2.12",
-    "helmet": "^8.3.0",
+    "helmet": "^9.0.0",
     "html2canvas": "^1.4.1",
     "i18next": "^27.2.11",
     "i18next-browser-languagedetector": "^8.3.1",
