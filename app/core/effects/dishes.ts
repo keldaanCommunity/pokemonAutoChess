@@ -274,6 +274,10 @@ export const DishEffects: Record<(typeof Dishes)[number], Effect[]> = {
           case Synergy.SOUND:
             entity.addPP(20, entity, 0, false)
             break
+          case Synergy.POISON:
+          case Synergy.STELLAR:
+            entity.addLuck(20, entity, 0, false)
+            break
         }
       })
     })
