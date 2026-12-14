@@ -2,6 +2,10 @@
 
 # Changes to Pokemon & Abilities
 
+- Minior no longer gets +5 SPEED on each attack. Shields Down now reduce DEF by 10 and raise SPEED by 30, while Shields Up does the opposite.
+
+# Animations
+
 - New visual animation for Mega Drain (Bulbasaur line): only enemies actually drained show the effect
 - New visual animation for Play Rough (Azurill line, Mega Mawile)
 - New visual animation for Sunsteel Strike (Solgaleo): the landing effect now matches the damaged area (adjacent cells) instead of a wider Searing Shot ring

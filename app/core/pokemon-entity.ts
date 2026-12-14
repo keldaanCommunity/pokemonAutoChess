@@ -1037,38 +1037,6 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     specialDamage: number
     trueDamage: number
   }) {
-    if (this.passive === Passive.BERRY_EATER) {
-      for (const item of target.items.values()) {
-        Berries.includes(item) && this.eatBerry(item, target)
-      }
-    }
-
-    if (target.passive === Passive.PSYDUCK && chance(0.1, target)) {
-      target.status.triggerConfusion(3000, target, target)
-    }
-
-    if (this.name === Pkm.MINIOR) {
-      this.addSpeed(5, this, 1, false)
-    }
-
-    if (this.passive === Passive.DREAM_CATCHER && target.status.sleep) {
-      const allies = board.cells.filter(
-        (p) => p && p.team === this.team && p.id !== this.id
-      ) as PokemonEntity[]
-      const alliesHit = allies
-        .sort(
-          (a, b) =>
-            distanceM(a.positionX, a.positionY, this.targetX, this.targetY) -
-            distanceM(b.positionX, b.positionY, this.targetX, this.targetY)
-        )
-        .slice(0, 2)
-
-      alliesHit.forEach((ally) => {
-        ally.addShield(10, ally, 1, false)
-        ally.broadcastAbility({ skill: Ability.MOON_DREAM })
-      })
-    }
-
     this.getEffects(OnHitEffect).forEach((effect) => {
       effect.apply({
         attacker: this,

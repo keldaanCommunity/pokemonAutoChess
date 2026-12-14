@@ -42,7 +42,7 @@ import { Weather } from "../../types/enum/Weather"
 import { isIn, removeFromArray } from "../../utils/array"
 import { getAvatarString } from "../../utils/avatar"
 import { isOnBench } from "../../utils/board"
-import { distanceC } from "../../utils/distance"
+import { distanceC, distanceM } from "../../utils/distance"
 import { max, min } from "../../utils/number"
 import { chance, pickRandomIn } from "../../utils/random"
 import { schemaValues } from "../../utils/schemas"
@@ -1513,6 +1513,53 @@ export const PassiveEffects: Partial<
   [Passive.BEADS_OF_RUIN]: [
     new OnHitEffect(({ attacker, target }) => {
       target.addSpecialDefense(-1, attacker, 0, false)
+    })
+  ],
+  [Passive.DREAM_CATCHER]: [
+    new OnHitEffect(({ attacker, target, board }) => {
+      if (target.status.sleep) {
+        const allies = board.cells.filter(
+          (p) => p && p.team === attacker.team && p.id !== attacker.id
+        ) as PokemonEntity[]
+        const alliesHit = allies
+          .sort(
+            (a, b) =>
+              distanceM(
+                a.positionX,
+                a.positionY,
+                attacker.targetX,
+                attacker.targetY
+              ) -
+              distanceM(
+                b.positionX,
+                b.positionY,
+                attacker.targetX,
+                attacker.targetY
+              )
+          )
+          .slice(0, 2)
+
+        alliesHit.forEach((ally) => {
+          ally.addShield(10, ally, 1, false)
+          ally.broadcastAbility({ skill: Ability.MOON_DREAM })
+        })
+      }
+    })
+  ],
+  [Passive.BERRY_EATER]: [
+    new OnHitEffect(({ attacker, target }) => {
+      for (const item of target.items.values()) {
+        if (Berries.includes(item)) {
+          attacker.eatBerry(item, target)
+        }
+      }
+    })
+  ],
+  [Passive.PSYDUCK]: [
+    new OnDamageReceivedEffect(({ attacker, pokemon }) => {
+      if (chance(0.1, pokemon)) {
+        pokemon.status.triggerConfusion(3000, pokemon, attacker)
+      }
     })
   ],
   [Passive.EMERGENCY_EXIT]: [

@@ -86,6 +86,8 @@ export const InimitableAbilities: Ability[] = [
   Ability.ORDER_UP,
   Ability.REVELATION_DANCE,
   Ability.SHADOW_FORCE,
+  Ability.SHIELDS_DOWN,
+  Ability.SHIELDS_UP,
   Ability.SKETCH,
   Ability.SKILL_SWAP,
   Ability.SWARM,

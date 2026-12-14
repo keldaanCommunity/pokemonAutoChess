@@ -876,7 +876,7 @@ export default class Status extends Schema implements IStatus {
   triggerConfusion(
     duration: number,
     pkm: PokemonEntity,
-    origin: PokemonEntity,
+    origin: PokemonEntity | null,
     apBoost = false
   ) {
     if (
