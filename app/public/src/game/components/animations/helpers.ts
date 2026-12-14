@@ -1299,14 +1299,16 @@ export type TweenAnimationMakerOptions = {
   destroyOnTweenComplete?: boolean
 }
 
+/** px a melee hit is moved from the body center toward its attacker. */
+const MELEE_HIT_ATTACKER_BIAS = 4
+
 export function displayHit(
   scene: GameScene | DebugScene,
   hitSpriteTypes: HitSprite | HitSprite[],
   x: number,
   y: number,
   flip: boolean,
-  attackerOrientation?: Orientation,
-  options?: { exact?: boolean }
+  attackerOrientation?: Orientation
 ) {
   const hitSpriteType = Array.isArray(hitSpriteTypes)
     ? pickRandomIn(hitSpriteTypes)
@@ -1328,19 +1330,16 @@ export function displayHit(
     return null
   }
 
-  let attackerOffsetX = 0
-  let attackerOffsetY = 0
+  // No random scatter: a melee hit sits on the body, nudged toward the side the attacker strikes from;
+  // a ranged hit (no attacker orientation) sits exactly where the projectile landed.
+  let hitX = x
+  let hitY = y
   if (attackerOrientation) {
     const [directionX, directionY] = OrientationVector[attackerOrientation]
-    const biasDistance =
-      (Math.random() * 6) / Math.hypot(directionX, directionY)
-    attackerOffsetX = -directionX * biasDistance
-    attackerOffsetY = (flip ? -directionY : directionY) * biasDistance
+    const bias = MELEE_HIT_ATTACKER_BIAS / Math.hypot(directionX, directionY)
+    hitX -= directionX * bias
+    hitY -= (flip ? -directionY : directionY) * bias
   }
-  // An exact hit sits where a projectile landed; otherwise it scatters over the body.
-  const jitter = options?.exact ? 0 : 30
-  const hitX = x + attackerOffsetX + (Math.random() - 0.5) * jitter
-  const hitY = y + attackerOffsetY + (Math.random() - 0.5) * jitter
   if (pixelArt) {
     playPixelEffect(scene, pixelArt, hitX, hitY, DEPTH.HIT_FX_ABOVE_POKEMON)
     return

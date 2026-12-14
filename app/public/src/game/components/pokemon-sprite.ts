@@ -210,7 +210,7 @@ function showProjectileImpact(
 ) {
   if (!scene.sys?.isActive()) return
   if (hitSprites) {
-    displayHit(scene, hitSprites, x, y, flip, undefined, { exact: true })
+    displayHit(scene, hitSprites, x, y, flip)
   }
   if (target?.active) target.flashHit()
 }

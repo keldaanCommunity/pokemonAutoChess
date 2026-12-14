@@ -1168,9 +1168,7 @@ export class DebugScene extends Phaser.Scene {
               DEFAULT_POKEMON_ANIMATION_CONFIG.hitSprite,
             projectileImpact.x,
             projectileImpact.y,
-            target.flip,
-            undefined,
-            { exact: true }
+            target.flip
           )
       this.damageTick = { popup, hit }
       return
