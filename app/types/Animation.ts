@@ -270,6 +270,7 @@ export enum AutoAttackProjectile {
   GHOST = "GHOST",
   GRASS = "GRASS",
   ICE = "ICE",
+  LIGHT = "LIGHT",
   NORMAL = "NORMAL",
   POISON = "POISON",
   PSYCHIC = "PSYCHIC",
@@ -282,6 +283,7 @@ export enum AutoAttackProjectile {
 export enum HitSprite {
   NORMAL_HIT = "NORMAL/hit",
   ICE_HIT = "ICE/hit",
+  LIGHT_HIT = "LIGHT/hit",
   GRASS_HIT = "GRASS/hit",
   DARK_HIT = "DARK/hit",
   FAIRY_HIT = "FAIRY/hit",

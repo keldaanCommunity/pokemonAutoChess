@@ -79,7 +79,8 @@ export function playPixelEffect(
   x: number,
   y: number,
   depth: number,
-  rotation = 0
+  rotation = 0,
+  startFrame = 0
 ) {
   const key = ensurePixelArt(scene, art)
   const sprite =
@@ -92,7 +93,7 @@ export function playPixelEffect(
     .setDepth(depth)
     .setVisible(true)
     .setActive(true)
-  sprite.anims.play(key)
+  sprite.anims.play({ key, startFrame })
   sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
     if (sprite.scene) releaseSprite(scene, sprite)
   })

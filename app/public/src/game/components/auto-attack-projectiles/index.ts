@@ -15,10 +15,10 @@ import {
   DRAGON_TRAIL
 } from "./dragon"
 import {
+  ELECTRIC_BOLT,
   ELECTRIC_IMPACT,
   ELECTRIC_LAUNCH,
-  ELECTRIC_SPARK,
-  ELECTRIC_TRAIL
+  ELECTRIC_SPARK
 } from "./electric"
 import { FAIRY_HEART, FAIRY_IMPACT, FAIRY_LAUNCH, FAIRY_TRAIL } from "./fairy"
 import {
@@ -38,6 +38,7 @@ import {
 import { GHOST_IMPACT, GHOST_LAUNCH, GHOST_SPIRIT, GHOST_TRAIL } from "./ghost"
 import { GRASS_IMPACT, GRASS_LAUNCH, GRASS_LEAF, GRASS_TRAIL } from "./grass"
 import { ICE_FLAKE, ICE_IMPACT, ICE_LAUNCH, ICE_TRAIL } from "./ice"
+import { LIGHT_IMPACT, LIGHT_LAUNCH, LIGHT_ORB, LIGHT_TRAIL } from "./light"
 import {
   NORMAL_IMPACT,
   NORMAL_LAUNCH,
@@ -104,9 +105,15 @@ const projectileRenderers: Record<AutoAttackProjectile, ProjectileRenderer> = {
   }),
   [AutoAttackProjectile.ELECTRIC]: createPixelProjectileRenderer({
     head: ELECTRIC_SPARK,
-    trail: ELECTRIC_TRAIL,
+    bolt: ELECTRIC_BOLT,
     launch: ELECTRIC_LAUNCH,
-    impact: ELECTRIC_IMPACT,
+    impact: ELECTRIC_IMPACT
+  }),
+  [AutoAttackProjectile.LIGHT]: createPixelProjectileRenderer({
+    head: LIGHT_ORB,
+    trail: LIGHT_TRAIL,
+    launch: LIGHT_LAUNCH,
+    impact: LIGHT_IMPACT,
     trailInterval: 28,
     trailJitter: 4
   }),

@@ -10,6 +10,7 @@ import { GHOST_IMPACT } from "./ghost"
 import { GRASS_IMPACT } from "./grass"
 import { GROUND_IMPACT } from "./ground"
 import { ICE_IMPACT } from "./ice"
+import { LIGHT_IMPACT } from "./light"
 import { NORMAL_IMPACT } from "./normal"
 import type { PixelArt } from "./pixel-art-grid"
 import { POISON_IMPACT } from "./poison"
@@ -33,6 +34,7 @@ export const pixelHitArts: Partial<Record<HitSprite, PixelArt>> = {
   [HitSprite.GRASS_HIT]: GRASS_IMPACT,
   [HitSprite.GROUND_HIT]: GROUND_IMPACT,
   [HitSprite.ICE_HIT]: ICE_IMPACT,
+  [HitSprite.LIGHT_HIT]: LIGHT_IMPACT,
   [HitSprite.NORMAL_HIT]: NORMAL_IMPACT,
   [HitSprite.POISON_HIT]: POISON_IMPACT,
   [HitSprite.PSYCHIC_HIT]: PSYCHIC_IMPACT,

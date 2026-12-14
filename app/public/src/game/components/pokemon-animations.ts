@@ -1840,7 +1840,7 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Pose,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.LIGHT,
     hitSprite: HitSprite.PSYCHIC_HIT
   },
   [Pkm.ARCEUS]: {
@@ -1944,7 +1944,7 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Twirl,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.LIGHT,
     hitSprite: HitSprite.FAIRY_HIT
   },
   [Pkm.HEATRAN]: {
@@ -4062,7 +4062,7 @@ export const PokemonAnimations: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.LIGHT,
     hitSprite: HitSprite.FAIRY_HIT
   },
   [Pkm.YVELTAL]: {
@@ -4182,7 +4182,7 @@ export const PokemonAnimations: {
     attack: AnimationType.Attack,
     ability: AnimationType.Rotate,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.FIRE,
+    projectile: AutoAttackProjectile.LIGHT,
     hitSprite: HitSprite.FIRE_HIT
   },
   [Pkm.POLIWRATH]: {
@@ -4609,14 +4609,14 @@ export const PokemonAnimations: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.RearUp,
-    projectile: AutoAttackProjectile.WATER,
+    projectile: AutoAttackProjectile.LIGHT,
     hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.LUMINEON]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.RearUp,
-    projectile: AutoAttackProjectile.WATER,
+    projectile: AutoAttackProjectile.LIGHT,
     hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.STUNKY]: {
@@ -4653,7 +4653,7 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.RearUp,
     emote: AnimationType.Charge,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.LIGHT,
     hitSprite: HitSprite.PSYCHIC_HIT
   },
   [Pkm.CHERUBI]: {
@@ -5167,14 +5167,14 @@ export const PokemonAnimations: {
     attack: AnimationType.Attack,
     ability: AnimationType.Rotate,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.ROCK,
+    projectile: AutoAttackProjectile.LIGHT,
     hitSprite: HitSprite.WILD_HIT
   },
   [Pkm.WATCHOG]: {
     attack: AnimationType.MultiScratch,
     ability: AnimationType.Rotate,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.ROCK,
+    projectile: AutoAttackProjectile.LIGHT,
     hitSprite: HitSprite.WILD_HIT
   },
   [Pkm.SPINARAK]: {
@@ -5237,14 +5237,14 @@ export const PokemonAnimations: {
     attack: AnimationType.Attack,
     ability: AnimationType.Charge,
     emote: AnimationType.Rotate,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.LIGHT,
     hitSprite: HitSprite.PSYCHIC_HIT
   },
   [Pkm.COSMOEM]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Charge,
     emote: AnimationType.Rotate,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.LIGHT,
     hitSprite: HitSprite.PSYCHIC_HIT
   },
   [Pkm.SOLGALEO]: {
@@ -5256,7 +5256,7 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Charge,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.LIGHT,
     hitSprite: HitSprite.PSYCHIC_HIT
   },
   [Pkm.MAGEARNA]: {

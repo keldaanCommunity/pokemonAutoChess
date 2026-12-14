@@ -42,5 +42,6 @@
 # Bugfix
 
 - Fixed auto attack hits sometimes drawn twice or on the wrong Pokemon when several Pokemon of the same species attack the same target
+- Fixed a Pokemon changing form during a fight sometimes keeping the auto attack visual of its previous form
 
 # Misc

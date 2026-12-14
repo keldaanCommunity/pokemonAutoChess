@@ -13,6 +13,7 @@ import * as ghost from "./ghost"
 import * as grass from "./grass"
 import * as ground from "./ground"
 import * as ice from "./ice"
+import * as light from "./light"
 import * as normal from "./normal"
 import { type PixelArt, validatePixelArt } from "./pixel-art-grid"
 import * as poison from "./poison"
@@ -41,6 +42,7 @@ const arts = [
   grass,
   ground,
   ice,
+  light,
   normal,
   poison,
   psychic,
