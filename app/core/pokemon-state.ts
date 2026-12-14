@@ -218,7 +218,8 @@ export default abstract class PokemonState {
           board,
           attackType: AttackType.PHYSICAL,
           attacker: pokemon,
-          shouldTargetGainMana: true
+          shouldTargetGainMana: true,
+          isAutoAttack: true
         })
         totalTakenDamage += takenDamage
         if (death) hasAttackKilled = true
@@ -232,7 +233,8 @@ export default abstract class PokemonState {
           AttackType.SPECIAL,
           pokemon,
           false,
-          false
+          false,
+          true
         )
         totalTakenDamage += takenDamage
         if (death) hasAttackKilled = true
@@ -245,7 +247,8 @@ export default abstract class PokemonState {
           board,
           attackType: AttackType.TRUE,
           attacker: pokemon,
-          shouldTargetGainMana: true
+          shouldTargetGainMana: true,
+          isAutoAttack: true
         })
         totalTakenDamage += takenDamage
         if (death) hasAttackKilled = true
@@ -333,7 +336,11 @@ export default abstract class PokemonState {
       const overheal = min(0)(heal - missingHP)
       pokemon.hp += healReceived
 
-      if (origin && healReceived > 0 && pokemon.simulation.hasPokemonId(pokemon.id)) {
+      if (
+        origin &&
+        healReceived > 0 &&
+        pokemon.simulation.hasPokemonId(pokemon.id)
+      ) {
         if (pokemon.simulation.room.state.time < FIGHTING_PHASE_DURATION) {
           pokemon.simulation.broadcastToSpectators(Transfer.POKEMON_HEAL, {
             index: caster?.index ?? origin,
@@ -426,7 +433,8 @@ export default abstract class PokemonState {
     attacker,
     effect,
     shouldTargetGainMana,
-    isRetaliation = false
+    isRetaliation = false,
+    isAutoAttack = false
   }: {
     target: PokemonEntity
     damage: number
@@ -436,6 +444,8 @@ export default abstract class PokemonState {
     effect?: EffectEnum
     shouldTargetGainMana: boolean
     isRetaliation?: boolean
+    /** Damage of the auto attack itself, so the client can tie it to the projectile it animates. */
+    isAutoAttack?: boolean
   }): { death: boolean; takenDamage: number } {
     let death = false
     let takenDamage = 0
@@ -711,7 +721,8 @@ export default abstract class PokemonState {
             attackType,
             attacker,
             shouldTargetGainMana,
-            isRetaliation
+            isRetaliation,
+            isAutoAttack
           })
         }
       }
@@ -787,7 +798,14 @@ export default abstract class PokemonState {
             x: pokemon.positionX,
             y: pokemon.positionY,
             id: pokemon.simulation.id,
-            ...(attacker ? { attackerOrientation: attacker.orientation } : {})
+            targetId: pokemon.id,
+            ...(attacker
+              ? {
+                  attackerId: attacker.id,
+                  attackerOrientation: attacker.orientation
+                }
+              : {}),
+            ...(isAutoAttack ? { autoAttack: true } : {})
           })
         }
       }

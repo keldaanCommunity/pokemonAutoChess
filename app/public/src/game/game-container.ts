@@ -33,7 +33,6 @@ import {
 import type { Ability } from "../../../types/enum/Ability"
 import { EffectEnum } from "../../../types/enum/Effect"
 import {
-  type AttackType,
   GamePhaseState,
   type HealType,
   type Orientation,
@@ -60,6 +59,7 @@ import {
 import store from "../stores"
 import { changePlayer, setPlayer, setSimulation } from "../stores/GameStore"
 import { clearAbilityAnimations } from "./components/abilities-animations"
+import type { DamageMessage } from "./components/battle-manager"
 import { BoardMode } from "./components/board-manager"
 import {
   hasMegaEvolutionAnimation,
@@ -745,17 +745,14 @@ class GameContainer {
     }
   }
 
-  handleDisplayDamage(message: {
-    type: AttackType
-    id: string
-    x: number
-    y: number
-    index: string
-    amount: number
-  }) {
+  handleDisplayDamage(message: DamageMessage) {
     if (document.hidden) return // do not display damage when the tab is not focused
+    const battle = this.gameScene?.battle
+    if (!battle) return
+    // Before the preference check: projectiles need to know their damage landed even when numbers are hidden.
+    const ownedByProjectile = battle.claimProjectileDamage(message)
     if (preference("showDamageNumbers")) {
-      this.gameScene?.battle?.displayDamage(message)
+      battle.displayDamage(message, ownedByProjectile)
     }
   }
 

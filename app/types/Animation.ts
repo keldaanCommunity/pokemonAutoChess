@@ -255,11 +255,8 @@ export type PokemonAnimationConfig = {
 }
 
 export enum AttackSprite {
-  BALL_RANGE = "BALL/range",
   BUG_MELEE = "BUG/melee",
   BUG_RANGE = "BUG/range",
-  MAREEP_RANGE = "MAREEP/range",
-  MARILL_RANGE = "MARILL/range",
   DARK_MELEE = "DARK/melee",
   DARK_RANGE = "DARK/range",
   DRAGON_MELEE = "DRAGON/melee",
@@ -284,6 +281,7 @@ export enum AttackSprite {
   ICE_MELEE = "ICE/melee",
   ICE_RANGE = "ICE/range",
   NORMAL_MELEE = "NORMAL/melee",
+  NORMAL_RANGE = "NORMAL/range",
   POISON_MELEE = "POISON/melee",
   POISON_RANGE = "POISON/range",
   PSYCHIC_MELEE = "PSYCHIC/melee",
@@ -292,7 +290,6 @@ export enum AttackSprite {
   WATER_RANGE = "WATER/range",
   ROCK_MELEE = "ROCK/melee",
   ROCK_RANGE = "ROCK/range",
-  SQUIRTLE_RANGE = "SQUIRTLE/range",
   SOUND_RANGE = "SOUND/range",
   STEEL_MELEE = "STEEL/melee",
   STEEL_RANGE = "STEEL/range",
@@ -301,9 +298,6 @@ export enum AttackSprite {
 
 export enum HitSprite {
   NORMAL_HIT = "NORMAL/hit",
-  NORMAL_HIT2 = "NORMAL/hit2",
-  NORMAL_HIT3 = "NORMAL/hit3",
-  NORMAL_HIT4 = "NORMAL/hit4",
   ICE_HIT = "ICE/hit",
   GRASS_HIT = "GRASS/hit",
   DARK_HIT = "DARK/hit",
@@ -324,73 +318,33 @@ export enum HitSprite {
   PSYCHIC_HIT = "PSYCHIC/hit"
 }
 
+/** Atlas sprites only: pixel art sprites (BUG, DARK, DRAGON, DRAGON_GREEN, ELECTRIC, FAIRY, FIGHTING, FIRE, FLORA, FLYING, GHOST, GRASS, ICE, POISON, PSYCHIC, ROCK, SOUND, STEEL and WATER range and hit, NORMAL range, NORMAL_HIT, GROUND_HIT and WILD_HIT) are drawn at ART_SCALE. */
 export const AttackSpriteScale: {
-  [sprite in AttackSprite | HitSprite]: [number, number]
+  [sprite in AttackSprite | HitSprite]?: [number, number]
 } = {
-  "BALL/range": [0.5, 0.5],
   "BUG/melee": [1.5, 1.5],
-  "BUG/range": [1.36, 1.36],
-  // Hit scales normalize visible bounds to NORMAL/hit at scale 1.
+  // Hit scales normalize visible bounds to the former NORMAL/hit atlas sprite at scale 1.
   "BUG/hit": [1.2, 1.2],
-  "MAREEP/range": [1, 1],
-  "MARILL/range": [1, 1],
   "DARK/melee": [1.5, 1.5],
-  "DARK/range": [1.11, 1.11],
-  "DARK/hit": [0.5, 0.5],
   "DRAGON/melee": [1, 1],
-  "DRAGON/range": [0.56, 0.56],
-  "DRAGON_GREEN/range": [0.56, 0.56],
   "ELECTRIC/melee": [1, 1],
-  "ELECTRIC/range": [1.87, 1.87],
-  "ELECTRIC/hit": [0.63, 0.63],
   "FAIRY/melee": [2, 2],
-  "FAIRY/range": [2, 2],
   "FAIRY/hit": [0.91, 0.91],
   "FIGHTING/melee": [2, 2],
-  "FIGHTING/range": [1.11, 1.11],
-  "FIGHTING/hit": [0.63, 0.63],
   "FIRE/melee": [1.5, 1.5],
-  "FIRE/range": [1, 1],
-  "FIRE/hit": [0.94, 0.94],
-  "FLORA/range": [1.5, 1.5],
   "FLYING/melee": [1, 1],
-  "FLYING/range": [0.75, 0.75],
-  "FLYING/hit": [0.75, 0.75],
   "GHOST/melee": [1, 1],
-  "GHOST/range": [0.69, 0.69],
-  "GHOST/hit": [0.94, 0.94],
   "GRASS/melee": [1, 1],
-  "GRASS/range": [2.5, 2.5],
-  "GRASS/hit": [0.97, 0.97],
   "GROUND/melee": [1, 1],
-  "GROUND/hit": [0.94, 0.94],
   "ICE/melee": [1, 1],
-  "ICE/range": [0.54, 0.54],
-  "ICE/hit": [0.94, 0.94],
   "NORMAL/melee": [1, 1],
-  "NORMAL/hit": [1, 1],
-  "NORMAL/hit2": [2.31, 2.31],
-  "NORMAL/hit3": [2.14, 2.14],
-  "NORMAL/hit4": [2.73, 2.73],
   "POISON/melee": [2, 2],
-  "POISON/range": [1.5, 1.5],
-  "POISON/hit": [1.3, 1.3],
   "PSYCHIC/melee": [1.5, 1.5],
-  "PSYCHIC/range": [1, 1],
-  "PSYCHIC/hit": [0.58, 0.58],
   "ROCK/melee": [1.5, 1.5],
-  "ROCK/range": [2, 2],
-  "ROCK/hit": [0.43, 0.43],
-  "SQUIRTLE/range": [1, 1],
   "STEEL/melee": [1.5, 1.5],
-  "STEEL/range": [1.3, 1.3],
-  "STEEL/hit": [0.65, 0.65],
-  "SOUND/range": [1.15, 1.15],
-  "SOUND/hit": [0.41, 0.41],
   "WATER/melee": [1.5, 1.5],
-  "WATER/range": [3, 3],
-  "WATER/hit": [2.31, 2.31],
   "WILD/melee": [2, 2],
+  // Kept for Food Fight, which plays the WILD/hit atlas sprite; auto attacks draw WILD_HIT as pixel art.
   "WILD/hit": [1.76, 1.76]
 }
 

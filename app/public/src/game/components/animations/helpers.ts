@@ -25,6 +25,8 @@ import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import type { DebugScene } from "../../scenes/debug-scene"
 import type GameScene from "../../scenes/game-scene"
+import { pixelHitArts } from "../auto-attack-projectiles/hit-arts"
+import { playPixelEffect } from "../auto-attack-projectiles/pixel-art"
 import type PokemonSprite from "../pokemon-sprite"
 
 /** Vertical-to-horizontal size for circular effects projected onto the ground. */
@@ -1303,22 +1305,25 @@ export function displayHit(
   x: number,
   y: number,
   flip: boolean,
-  attackerOrientation?: Orientation
+  attackerOrientation?: Orientation,
+  options?: { exact?: boolean }
 ) {
   const hitSpriteType = Array.isArray(hitSpriteTypes)
     ? pickRandomIn(hitSpriteTypes)
     : hitSpriteTypes
+  const pixelArt = pixelHitArts[hitSpriteType]
   const frame = `${hitSpriteType}/000.png`
 
   if (
-    !scene.textures.exists("attacks") ||
-    !scene.textures.get("attacks").has(frame)
+    !pixelArt &&
+    (!scene.textures.exists("attacks") ||
+      !scene.textures.get("attacks").has(frame))
   ) {
     logger.warn(`Missing frame: ${frame} in attacks texture`)
     return null
   }
 
-  if (!scene.anims.exists(hitSpriteType)) {
+  if (!pixelArt && !scene.anims.exists(hitSpriteType)) {
     logger.warn(`Missing animation: ${hitSpriteType}`)
     return null
   }
@@ -1332,12 +1337,15 @@ export function displayHit(
     attackerOffsetX = -directionX * biasDistance
     attackerOffsetY = (flip ? -directionY : directionY) * biasDistance
   }
-  const hitSprite = scene.add.sprite(
-    x + attackerOffsetX + (Math.random() - 0.5) * 30,
-    y + attackerOffsetY + (Math.random() - 0.5) * 30,
-    "attacks",
-    `${hitSpriteType}/000.png`
-  )
+  // An exact hit sits where a projectile landed; otherwise it scatters over the body.
+  const jitter = options?.exact ? 0 : 30
+  const hitX = x + attackerOffsetX + (Math.random() - 0.5) * jitter
+  const hitY = y + attackerOffsetY + (Math.random() - 0.5) * jitter
+  if (pixelArt) {
+    playPixelEffect(scene, pixelArt, hitX, hitY, DEPTH.HIT_FX_ABOVE_POKEMON)
+    return
+  }
+  const hitSprite = scene.add.sprite(hitX, hitY, "attacks", frame)
   hitSprite
     .setOrigin(0.5, 0.5)
     .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)

@@ -1,5 +1,5 @@
 {
-  "version": "7.0.1.2026-12-12.2",
+  "version": "7.0.1.2026-12-14.6",
   "packs": {
     "abilities": {
       "name": "abilities",
@@ -1300,47 +1300,20 @@
     "attacks": {
       "name": "attacks",
       "anims": {
-        "BALL/range": {
-          "frames": 8
-        },
         "BUG/hit": {
           "frames": 4
         },
         "BUG/melee": {
           "frames": 4
         },
-        "BUG/range": {
-          "frames": 4,
-          "repeat": 5
-        },
-        "DARK/hit": {
-          "frames": 13,
-          "fps": 40
-        },
         "DARK/melee": {
           "frames": 7
-        },
-        "DARK/range": {
-          "frames": 6,
-          "repeat": 5
         },
         "DRAGON/melee": {
           "frames": 11
         },
-        "DRAGON/range": {
-          "frames": 36,
-          "repeat": 5
-        },
-        "ELECTRIC/hit": {
-          "frames": 6,
-          "fps": 60
-        },
         "ELECTRIC/melee": {
           "frames": 4
-        },
-        "ELECTRIC/range": {
-          "frames": 6,
-          "repeat": 5
         },
         "FAIRY/hit": {
           "frames": 11
@@ -1348,73 +1321,25 @@
         "FAIRY/melee": {
           "frames": 26
         },
-        "FAIRY/range": {
-          "frames": 6,
-          "repeat": 5
-        },
-        "FIGHTING/hit": {
-          "frames": 3
-        },
         "FIGHTING/melee": {
           "frames": 2
-        },
-        "FIGHTING/range": {
-          "frames": 29,
-          "repeat": 5
         },
         "FIRE/cell": {
           "frames": 57
         },
-        "FIRE/hit": {
-          "frames": 12,
-          "fps": 30
-        },
         "FIRE/melee": {
           "frames": 8
-        },
-        "FIRE/range": {
-          "frames": 4,
-          "fps": 30,
-          "repeat": 5
-        },
-        "FLORA/range": {
-          "frames": 8,
-          "repeat": -1
-        },
-        "FLYING/hit": {
-          "frames": 6
         },
         "FLYING/melee": {
           "frames": 18
         },
-        "FLYING/range": {
-          "frames": 8,
-          "repeat": -1
-        },
-        "GHOST/hit": {
-          "frames": 7
-        },
         "GHOST/melee": {
           "frames": 9
-        },
-        "GHOST/range": {
-          "frames": 24,
-          "repeat": 5
         },
         "GRASS/cell": {
           "frames": 20
         },
-        "GRASS/hit": {
-          "frames": 3
-        },
         "GRASS/melee": {
-          "frames": 5
-        },
-        "GRASS/range": {
-          "frames": 20,
-          "repeat": 5
-        },
-        "GROUND/hit": {
           "frames": 5
         },
         "GROUND/melee": {
@@ -1423,46 +1348,17 @@
         "ICE/cell": {
           "frames": 15
         },
-        "ICE/hit": {
-          "frames": 5
-        },
         "ICE/melee": {
           "frames": 6
-        },
-        "ICE/range": {
-          "frames": 14,
-          "repeat": 5
         },
         "NORMAL/cell": {
           "frames": 52
         },
-        "NORMAL/hit": {
-          "frames": 4
-        },
-        "NORMAL/hit2": {
-          "frames": 4
-        },
-        "NORMAL/hit3": {
-          "frames": 4
-        },
-        "NORMAL/hit4": {
-          "frames": 4
-        },
         "NORMAL/melee": {
           "frames": 3
         },
-        "POISON/hit": {
-          "frames": 5
-        },
         "POISON/melee": {
           "frames": 11
-        },
-        "POISON/range": {
-          "frames": 4,
-          "repeat": 5
-        },
-        "PSYCHIC/hit": {
-          "frames": 6
         },
         "PSYCHIC/melee": {
           "frames": 14
@@ -1471,47 +1367,17 @@
           "frames": 39,
           "repeat": 5
         },
-        "ROCK/hit": {
-          "frames": 14,
-          "fps": 40
-        },
         "ROCK/melee": {
           "frames": 11
-        },
-        "ROCK/range": {
-          "frames": 8,
-          "repeat": 5
-        },
-        "SOUND/hit": {
-          "frames": 18
-        },
-        "SOUND/range": {
-          "frames": 14,
-          "repeat": 5
-        },
-        "STEEL/hit": {
-          "frames": 14,
-          "fps": 40
         },
         "STEEL/melee": {
           "frames": 8
         },
-        "STEEL/range": {
-          "frames": 8,
-          "repeat": -1
-        },
         "WATER/cell": {
           "frames": 7
         },
-        "WATER/hit": {
-          "frames": 3
-        },
         "WATER/melee": {
           "frames": 8
-        },
-        "WATER/range": {
-          "frames": 19,
-          "repeat": 5
         },
         "WILD/hit": {
           "frames": 13,

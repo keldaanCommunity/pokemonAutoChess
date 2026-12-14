@@ -21,12 +21,7 @@ export const DEFAULT_POKEMON_ANIMATION_CONFIG: Required<PokemonAnimationConfig> 
     shinyUnavailable: false,
     noShadow: false,
     attackSprite: AttackSprite.NORMAL_MELEE,
-    hitSprite: [
-      HitSprite.NORMAL_HIT,
-      HitSprite.NORMAL_HIT2,
-      HitSprite.NORMAL_HIT3,
-      HitSprite.NORMAL_HIT4
-    ],
+    hitSprite: HitSprite.NORMAL_HIT,
     animationsOriented: {}
   } as const
 
@@ -118,21 +113,21 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.DeepBreath,
     emote: AnimationType.Pose,
-    attackSprite: AttackSprite.SQUIRTLE_RANGE,
+    attackSprite: AttackSprite.WATER_RANGE,
     hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.WARTORTLE]: {
     attack: AnimationType.Ricochet,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
-    attackSprite: AttackSprite.SQUIRTLE_RANGE,
+    attackSprite: AttackSprite.WATER_RANGE,
     hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.BLASTOISE]: {
     attack: AnimationType.Ricochet,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
-    attackSprite: AttackSprite.SQUIRTLE_RANGE,
+    attackSprite: AttackSprite.WATER_RANGE,
     hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.GEODUDE]: {
@@ -160,21 +155,21 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Swing,
     emote: AnimationType.Appeal,
-    attackSprite: AttackSprite.MARILL_RANGE,
+    attackSprite: AttackSprite.WATER_RANGE,
     hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.MARILL]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Withdraw,
     emote: AnimationType.Shoot,
-    attackSprite: AttackSprite.MARILL_RANGE,
+    attackSprite: AttackSprite.WATER_RANGE,
     hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.AZUMARILL]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Twirl,
     emote: AnimationType.Shoot,
-    attackSprite: AttackSprite.MARILL_RANGE,
+    attackSprite: AttackSprite.WATER_RANGE,
     hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.ZUBAT]: {
@@ -203,21 +198,21 @@ export const PokemonAnimations: {
     attack: AnimationType.Emit,
     ability: AnimationType.Attack,
     emote: AnimationType.Shoot,
-    attackSprite: AttackSprite.MAREEP_RANGE,
+    attackSprite: AttackSprite.ELECTRIC_RANGE,
     hitSprite: HitSprite.ELECTRIC_HIT
   },
   [Pkm.FLAFFY]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Charge,
     emote: AnimationType.Pose,
-    attackSprite: AttackSprite.MAREEP_RANGE,
+    attackSprite: AttackSprite.ELECTRIC_RANGE,
     hitSprite: HitSprite.ELECTRIC_HIT
   },
   [Pkm.AMPHAROS]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Charge,
     emote: AnimationType.Shoot,
-    attackSprite: AttackSprite.MAREEP_RANGE,
+    attackSprite: AttackSprite.ELECTRIC_RANGE,
     hitSprite: HitSprite.ELECTRIC_HIT
   },
   [Pkm.CLEFFA]: {
@@ -5439,7 +5434,7 @@ export const PokemonAnimations: {
     attack: AnimationType.SpAttack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Pose,
-    attackSprite: AttackSprite.BALL_RANGE
+    attackSprite: AttackSprite.NORMAL_RANGE
   },
   [Pkm.TOXEL]: {
     attack: AnimationType.Attack,
@@ -8362,7 +8357,7 @@ export const PokemonAnimations: {
     attack: AnimationType.SpAttack,
     ability: AnimationType.SpAttack,
     emote: AnimationType.Shoot,
-    attackSprite: AttackSprite.BALL_RANGE,
+    attackSprite: AttackSprite.FIGHTING_RANGE,
     hitSprite: HitSprite.FIGHTING_HIT
   },
   [Pkm.ORICORIO_BAILE]: {
