@@ -2136,6 +2136,15 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   [Item.MEGA_STONE]: [
     new OnItemDroppedEffect(({ pokemon, player, room, item }) => {
       let evolutionRule = pokemon.evolutionRule
+      if (
+        evolutionRule.type === EvolutionType.ITEM &&
+        evolutionRule.itemsTriggeringEvolution.includes(item)
+      ) {
+        // Rayquaza can evolve both with Green Orb and with Mega Stone
+        evolutionRule = {
+          type: EvolutionType.MEGA
+        } satisfies MegaEvolutionRule
+      }
       const evolutionContext: EvolutionContext = {
         type: EvolutionType.MEGA,
         megaStoneUsed: true
