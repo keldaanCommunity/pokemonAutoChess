@@ -123,6 +123,27 @@ export function getAutoAttackProjectileRotationRange(
   return { start, end: start + delta }
 }
 
+/**
+ * A weightless flight: straight at the target with no arc, weaving sideways along a sine wave that is
+ * flat at both ends, and drifting slowly off the caster and onto the target, faster in between.
+ */
+export type ProjectileWobble = {
+  /** Largest sideways offset, in px. */
+  amplitude: number
+  /** Length of one full sideways wave, in px; at least one wave is drawn. */
+  wavelength: number
+  /** Which side the first sway goes to. */
+  side: 1 | -1
+  /**
+   * Most waves the flight may draw, from its duration: a short flight at high attack speed would
+   * otherwise sway so fast that it jitters like electric instead of floating.
+   */
+  maxWaves?: number
+}
+
+/** How much the floaty drift slows the start and end of the flight; below 1 / (2 * PI) progress never goes back. */
+const WOBBLE_DRIFT = 0.06
+
 type HomingTarget = {
   active: boolean
   getBodyWorldCenter(out?: Point): Point
@@ -143,6 +164,8 @@ export class HomingProjectileFlight {
   readonly position: Point = { x: 0, y: 0 }
   angle = 0
   private readonly aim: Point
+  /** Number of sideways waves, fixed at launch so a moving target does not make the weave jump. */
+  private readonly waves: number = 0
 
   constructor(
     private readonly startX: number,
@@ -152,10 +175,18 @@ export class HomingProjectileFlight {
     private readonly target: HomingTarget | undefined,
     private readonly offsetX = 0,
     private readonly offsetY = 0,
-    private readonly straight = false
+    private readonly straight = false,
+    private readonly wobble?: ProjectileWobble
   ) {
     this.aim = { x: fallbackX, y: fallbackY }
     this.refreshAim()
+    if (wobble) {
+      const distance = Math.hypot(this.aim.x - startX, this.aim.y - startY)
+      this.waves = Math.max(
+        1,
+        Math.min(distance / wobble.wavelength, wobble.maxWaves ?? Infinity)
+      )
+    }
     writeAutoAttackProjectileCurve(
       this.curve,
       startX,
@@ -184,12 +215,45 @@ export class HomingProjectileFlight {
       this.aim.y,
       this.curve.side
     )
-    if (this.straight) {
+    if (this.straight || this.wobble) {
       this.curve.x[1] = (this.curve.x[0] + this.curve.x[2]) / 2
       this.curve.y[1] = (this.curve.y[0] + this.curve.y[2]) / 2
     }
+    if (this.wobble) return this.updateWobble(progress)
     getAutoAttackProjectilePosition(this.curve, progress, this.position)
     this.angle = getAutoAttackProjectileTangentAngle(this.curve, progress)
+    return this
+  }
+
+  private updateWobble(progress: number) {
+    const wobble = this.wobble!
+    const p = Math.max(0, Math.min(1, progress))
+    // Floaty drift: slow off the caster and onto the target, faster in between, same total time.
+    const t = p - WOBBLE_DRIFT * Math.sin(2 * Math.PI * p)
+    const [x0, , x1] = this.curve.x
+    const [y0, , y1] = this.curve.y
+    const dx = x1 - x0
+    const dy = y1 - y0
+    const length = Math.hypot(dx, dy)
+    const normalX = length > 0 ? -dy / length : 0
+    const normalY = length > 0 ? dx / length : 0
+    // The sway fades in and out (envelope), so the flight leaves and lands on the line.
+    const envelope = Math.sin(Math.PI * t)
+    const wave = 2 * Math.PI * this.waves
+    const sway = Math.sin(wave * t)
+    const amplitude = wobble.amplitude * wobble.side
+    const offset = amplitude * envelope * sway
+    const offsetSlope =
+      amplitude *
+      (Math.PI * Math.cos(Math.PI * t) * sway +
+        envelope * wave * Math.cos(wave * t))
+    this.position.x = x0 + dx * t + normalX * offset
+    this.position.y = y0 + dy * t + normalY * offset
+    // The drift only scales the speed, so it does not turn the tangent.
+    this.angle = Math.atan2(
+      dy + normalY * offsetSlope,
+      dx + normalX * offsetSlope
+    )
     return this
   }
 }

@@ -924,12 +924,14 @@ export class DebugScene extends Phaser.Scene {
       sprite.flip
     )
     // Same homing flight as in battle: it ends on the target's body, wherever it stands.
+    const flightDuration = Math.max(250, travelTime)
     const { launch, end, flight } = sprite.planAutoAttackFlight(
       projectile,
       target,
       endX,
       endY,
-      false
+      false,
+      flightDuration
     )
     const effect = createAutoAttackProjectile(
       this,
@@ -944,7 +946,7 @@ export class DebugScene extends Phaser.Scene {
     this.attackEffect = {
       sprite: effect,
       shootTime: Math.max(0, delayBeforeShoot - 20),
-      travelTime: Math.max(250, travelTime),
+      travelTime: flightDuration,
       flight,
       launched: false,
       impactShown: false
