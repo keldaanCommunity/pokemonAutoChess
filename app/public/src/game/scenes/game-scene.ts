@@ -557,11 +557,11 @@ export default class GameScene extends Scene {
         const clickAnimation = this.add.sprite(
           x,
           y,
-          "attacks",
-          `WATER/cell/000.png`
+          "abilities",
+          `MINIGAME_CLICK/000.png`
         )
         clickAnimation.setDepth(DEPTH.INDICATOR)
-        clickAnimation.anims.play("WATER/cell")
+        clickAnimation.anims.play("MINIGAME_CLICK")
         this.tweens.add({
           targets: clickAnimation,
           x,

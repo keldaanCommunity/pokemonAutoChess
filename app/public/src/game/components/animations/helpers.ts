@@ -12,7 +12,6 @@ import type {
   AbilityAnimationOptions,
   HitSprite
 } from "../../../../../types/Animation"
-import { HitSpriteScale } from "../../../../../types/Animation"
 import type { Ability } from "../../../../../types/enum/Ability"
 import type { Orientation } from "../../../../../types/enum/Game"
 import { distanceM } from "../../../../../utils/distance"
@@ -1314,20 +1313,9 @@ export function displayHit(
     ? pickRandomIn(hitSpriteTypes)
     : hitSpriteTypes
   const pixelArt = pixelHitArts[hitSpriteType]
-  const frame = `${hitSpriteType}/000.png`
-
-  if (
-    !pixelArt &&
-    (!scene.textures.exists("attacks") ||
-      !scene.textures.get("attacks").has(frame))
-  ) {
-    logger.warn(`Missing frame: ${frame} in attacks texture`)
-    return null
-  }
-
-  if (!pixelArt && !scene.anims.exists(hitSpriteType)) {
-    logger.warn(`Missing animation: ${hitSpriteType}`)
-    return null
+  if (!pixelArt) {
+    logger.warn(`Missing hit art: ${hitSpriteType}`)
+    return
   }
 
   // No random scatter: a melee hit sits on the body, nudged toward the side the attacker strikes from;
@@ -1340,20 +1328,7 @@ export function displayHit(
     hitX -= directionX * bias
     hitY -= (flip ? -directionY : directionY) * bias
   }
-  if (pixelArt) {
-    playPixelEffect(scene, pixelArt, hitX, hitY, DEPTH.HIT_FX_ABOVE_POKEMON)
-    return
-  }
-  const hitSprite = scene.add.sprite(hitX, hitY, "attacks", frame)
-  hitSprite
-    .setOrigin(0.5, 0.5)
-    .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-    .setScale(...(HitSpriteScale[hitSpriteType] ?? [1, 1]))
-  hitSprite.anims.play(hitSpriteType)
-  hitSprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
-    hitSprite.destroy()
-  })
-  scene.abilitiesVfxGroup?.add(hitSprite)
+  playPixelEffect(scene, pixelArt, hitX, hitY, DEPTH.HIT_FX_ABOVE_POKEMON)
 }
 
 export function addAbilitySprite(

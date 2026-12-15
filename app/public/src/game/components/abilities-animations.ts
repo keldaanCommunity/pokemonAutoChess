@@ -307,10 +307,7 @@ export const AbilitiesAnimations: {
   }),
   ["FIELD_DEATH"]: onCasterScale2,
   ["FAIRY_CRIT"]: onCasterScale2,
-  ["FAIRY_HIT"]: onTarget({
-    ability: "FAIRY/hit",
-    textureKey: "attacks"
-  }),
+  ["FAIRY_SPLASH"]: onTarget({}),
   ["FAIRY_TUNNEL"]: projectile({
     ability: Ability.PSYCHO_CUT,
     distance: 8,
@@ -318,10 +315,7 @@ export const AbilitiesAnimations: {
     oriented: true,
     rotation: +Math.PI / 2
   }),
-  ["BUG_HIT"]: onTarget({
-    ability: "BUG/hit",
-    textureKey: "attacks"
-  }),
+  ["BUG_HIT"]: onTarget({}),
   ["POWER_LENS"]: onCasterScale2,
   ["STAR_DUST"]: onCasterScale2,
   ["HEAL_ORDER"]: onCasterScale2,
@@ -3066,9 +3060,8 @@ export const AbilitiesAnimations: {
       tweenProps: { angle: 480 },
       duration: 500,
       hitAnim: onTarget({
-        ability: "WILD/hit",
+        ability: "FOOD_FIGHT_HIT",
         scale: 3,
-        textureKey: "attacks",
         tint: 0xffff80
       })
     })({ ...args, ability: "" })

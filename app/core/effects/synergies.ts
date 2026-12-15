@@ -711,7 +711,7 @@ export function applyWandEffects(
           target = lowestHpAdjacentEnemy || target
           if (lowestHpAdjacentEnemy) {
             pokemon.broadcastAbility({
-              skill: "FAIRY_HIT",
+              skill: "FAIRY_SPLASH",
               targetX: lowestHpAdjacentEnemy.positionX,
               targetY: lowestHpAdjacentEnemy.positionY
             })

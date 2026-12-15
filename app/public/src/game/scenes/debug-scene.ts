@@ -103,7 +103,6 @@ export class DebugScene extends Phaser.Scene {
   private previewPortraitLoads = new Map<string, Promise<void>>()
   private damageTick?: {
     popup: Phaser.GameObjects.Container
-    hit?: Phaser.GameObjects.Sprite | null
   }
   private attackEffect?: {
     sprite: Phaser.GameObjects.Container
@@ -1041,7 +1040,7 @@ export class DebugScene extends Phaser.Scene {
     }
 
     const hitPosition = target.getBodyWorldCenter()
-    const hit = displayHit(
+    displayHit(
       this,
       // The preview target is a Substitute, so preview the selected Pokemon's hit effect.
       PokemonAnimations[PkmByIndex[caster.pokemon.index]]?.hitSprite ??
@@ -1051,14 +1050,13 @@ export class DebugScene extends Phaser.Scene {
       target.flip,
       caster.orientation
     )
-    this.damageTick = { popup, hit }
+    this.damageTick = { popup }
   }
 
   private clearDamageTick() {
     if (!this.damageTick) return
     this.tweens.killTweensOf(this.damageTick.popup)
     this.damageTick.popup.destroy()
-    this.damageTick.hit?.destroy()
     this.damageTick = undefined
   }
 

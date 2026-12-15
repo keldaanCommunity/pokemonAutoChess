@@ -315,15 +315,6 @@ export enum HitSprite {
   PSYCHIC_HIT = "PSYCHIC/hit"
 }
 
-/** Atlas hit sprites only: the other hit sprites are pixel art drawn at ART_SCALE. */
-export const HitSpriteScale: { [sprite in HitSprite]?: [number, number] } = {
-  // Hit scales normalize visible bounds to the former NORMAL/hit atlas sprite at scale 1.
-  "BUG/hit": [1.2, 1.2],
-  "FAIRY/hit": [0.91, 0.91],
-  // Kept for Food Fight, which plays the WILD/hit atlas sprite; auto attacks draw WILD_HIT as pixel art.
-  "WILD/hit": [1.76, 1.76]
-}
-
 export interface AbilityAnimationOptions {
   textureKey?: string
   frame?: string
