@@ -4,7 +4,7 @@ import { DEPTH } from "../../depths"
 import { ART_SCALE, ensurePixelArt, playPixelEffect } from "./pixel-art"
 import type { PixelArt } from "./pixel-art-grid"
 
-type BoltAxes<T> = {
+export type BoltAxes<T> = {
   horizontal: T
   vertical: T
   /** Top left to bottom right on screen. */
@@ -14,38 +14,47 @@ type BoltAxes<T> = {
 }
 
 /**
- * Pieces per exact grid axis, each spanning `step` art px on each moving axis and crossing its box's
- * center; forks are drawn from their box's first pixel along their axis.
+ * Pieces per exact grid axis, laid every `step` art px on each moving axis and centered between two
+ * steps; forks are drawn from their box's first pixel along their axis, from the piece's center.
  */
 export type BoltTrailArt = {
   pieces: BoltAxes<PixelArt[]>
-  forks: BoltAxes<PixelArt>
   step: number
-  /** Chance that a fork branches off a piece. */
-  forkChance: number
+  forks?: BoltAxes<PixelArt>
+  /** Chance that a fork branches off a piece (needs `forks`). */
+  forkChance?: number
   /** Chance that a piece is left out, never twice in a row. */
-  gapChance: number
+  gapChance?: number
+  /** Start each piece on frame 0 or 1 at random, so pieces laid together do not blink together. */
+  randomPhase?: boolean
 }
 
-type PixelProjectileTrail =
-  | {
-      trail: PixelArt
-      /** ms between two trail pieces. */
-      trailInterval: number
-      /** Trail pieces alternate this many px on each side of the path. */
-      trailJitter: number
-    }
-  | {
-      /** A bolt laid end to end from the launch point, piece by piece as the head moves. */
-      bolt: BoltTrailArt
-    }
+type PixelProjectileTrail = {
+  /** Pieces dropped behind the head every `interval` ms, `jitter` px to alternate sides of the path. */
+  trail?: { art: PixelArt; interval: number; jitter: number }
+  /** A bolt laid end to end from the launch point, piece by piece as the head moves. */
+  bolt?: BoltTrailArt
+}
 
 export type PixelProjectileArt = {
-  /** Symmetric and never rotated: rotating pixel art breaks its grid. Direction comes from the trail. */
-  head: PixelArt
+  /**
+   * Never rotated: rotating pixel art breaks its grid. Either symmetric (direction comes from the trail)
+   * or one art per exact grid axis, picked from the flight direction.
+   */
+  head: PixelArt | BoltAxes<PixelArt>
   launch: PixelArt
   impact: PixelArt
+  /** Fly straight at the target, without the arc and the random aim offset of the other types. */
+  straight?: boolean
+  /**
+   * Travel straight along the ground, from the caster's feet to the target's, drawn below the Pokemon
+   * like their shadows; the impact still plays above the target.
+   */
+  underground?: boolean
 } & PixelProjectileTrail
+
+const isPixelArt = (head: PixelArt | BoltAxes<PixelArt>): head is PixelArt =>
+  "frames" in head
 
 const EIGHTH_TURN = Math.PI / 4
 
@@ -63,6 +72,12 @@ function getBoltAxis(stepX: number, stepY: number): keyof BoltAxes<unknown> {
   return stepX === stepY ? "diagonalDown" : "diagonalUp"
 }
 
+/** The exact grid axis nearest an angle. */
+function getAngleAxis(angle: number) {
+  const step = getOctantStep(Math.round(angle / EIGHTH_TURN))
+  return getBoltAxis(step.x, step.y)
+}
+
 const pick = <T>(values: T[]) =>
   values[Math.floor(Math.random() * values.length)]
 
@@ -74,10 +89,22 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
     scene: Phaser.Scene
   ) => {
     projectile.setVisible(false)
+    const trailDepth = art.underground
+      ? DEPTH.HIT_FX_BELOW_POKEMON
+      : DEPTH.PROJECTILE - 0.5
 
-    const key = ensurePixelArt(scene, art.head)
-    const head = scene.add.sprite(0, 0, key, 0).setScale(ART_SCALE)
+    const headArts = art.head
+    const getHeadArt = () =>
+      isPixelArt(headArts)
+        ? headArts
+        : headArts[getAngleAxis(container.rotation)]
+    let headArt = getHeadArt()
+    const head = scene.add
+      .sprite(0, 0, ensurePixelArt(scene, headArt), 0)
+      .setScale(ART_SCALE)
     container.add(head)
+    const playHead = () =>
+      head.anims.play({ key: ensurePixelArt(scene, headArt), repeat: -1 })
 
     let lastTrailAt = -Infinity
     let trailSide = 1
@@ -98,7 +125,7 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
         boltEnd.x += step.x * length
         boltEnd.y += step.y * length
         // A gap now and then makes the bolt crackle instead of reading as a chain.
-        const skip = !lastPieceSkipped && Math.random() < bolt.gapChance
+        const skip = !lastPieceSkipped && Math.random() < (bolt.gapChance ?? 0)
         lastPieceSkipped = skip
         if (skip) continue
         const pieces = bolt.pieces[getBoltAxis(step.x, step.y)]
@@ -108,11 +135,11 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
           pick(pieces),
           centerX,
           centerY,
-          DEPTH.PROJECTILE - 0.5,
+          trailDepth,
           0,
-          Math.random() < 0.5 ? 0 : 1
+          bolt.randomPhase && Math.random() < 0.5 ? 1 : 0
         )
-        if (Math.random() >= bolt.forkChance) continue
+        if (!bolt.forks || Math.random() >= (bolt.forkChance ?? 0)) continue
         // The fork leans forward, an eighth turn to either side of the bolt.
         const fork = getOctantStep(octant + (Math.random() < 0.5 ? 1 : -1))
         const forkArt = bolt.forks[getBoltAxis(fork.x, fork.y)]
@@ -124,7 +151,7 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
           forkArt,
           centerX + (fork.x * (forkWidth - 1) * ART_SCALE) / 2,
           centerY + (fork.y * (forkHeight - 1) * ART_SCALE) / 2,
-          DEPTH.PROJECTILE - 0.5
+          trailDepth
         )
       }
     }
@@ -132,28 +159,33 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
       if (!container.active) return
       // The container follows the curve's tangent; the pixel art must stay upright.
       head.setRotation(-container.rotation)
-      if ("bolt" in art) {
-        layBolt(art.bolt)
-        return
+      const nextHeadArt = getHeadArt()
+      if (nextHeadArt !== headArt) {
+        headArt = nextHeadArt
+        playHead()
       }
+      if (art.bolt) layBolt(art.bolt)
+      const trail = art.trail
+      if (!trail) return
       const now = scene.time.now
-      if (now - lastTrailAt < art.trailInterval) return
+      if (now - lastTrailAt < trail.interval) return
       lastTrailAt = now
       trailSide = -trailSide
       const normal = container.rotation + Math.PI / 2
-      const offset = trailSide * art.trailJitter
+      const offset = trailSide * trail.jitter
       playPixelEffect(
         scene,
-        art.trail,
+        trail.art,
         container.x + Math.cos(normal) * offset,
         container.y + Math.sin(normal) * offset,
-        DEPTH.PROJECTILE - 0.5
+        trailDepth
       )
     }
     const stop = () => scene.events.off(Phaser.Scenes.Events.UPDATE, update)
 
     container.once("launch", () => {
-      head.anims.play({ key, repeat: -1 })
+      headArt = getHeadArt()
+      playHead()
       head.setRotation(-container.rotation)
       boltEnd.x = container.x
       boltEnd.y = container.y
@@ -162,7 +194,7 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
         art.launch,
         container.x,
         container.y,
-        DEPTH.PROJECTILE
+        art.underground ? DEPTH.HIT_FX_BELOW_POKEMON : DEPTH.PROJECTILE
       )
       scene.events.on(Phaser.Scenes.Events.UPDATE, update)
     })

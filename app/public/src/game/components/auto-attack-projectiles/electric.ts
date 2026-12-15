@@ -815,7 +815,8 @@ export const ELECTRIC_BOLT: BoltTrailArt = {
   },
   step: 6,
   forkChance: 0.3,
-  gapChance: 0.15
+  gapChance: 0.15,
+  randomPhase: true
 }
 
 /** Three bolts strike the target from outside in, then sparks fly off. */

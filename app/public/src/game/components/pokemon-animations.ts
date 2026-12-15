@@ -39,17 +39,20 @@ export const PokemonAnimations: {
   [Pkm.DEFAULT]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.Attack
+    emote: AnimationType.Attack,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.EGG]: {
     attack: AnimationType.Attack,
     ability: AnimationType.LostBalance,
-    emote: AnimationType.LostBalance
+    emote: AnimationType.LostBalance,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.DITTO]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Charge,
-    emote: AnimationType.Hop
+    emote: AnimationType.Hop,
+    hitSprite: HitSprite.AMORPHOUS_HIT
   },
   [Pkm.BULBASAUR]: {
     attack: AnimationType.Attack,
@@ -165,21 +168,21 @@ export const PokemonAnimations: {
     ability: AnimationType.Attack,
     emote: AnimationType.Charge,
     eat: AnimationType.Sleep,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.SOUND,
     hitSprite: HitSprite.SOUND_HIT
   },
   [Pkm.GOLBAT]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Charge,
     emote: AnimationType.Hover,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.SOUND,
     hitSprite: HitSprite.SOUND_HIT
   },
   [Pkm.CROBAT]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Attack,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.SOUND,
     hitSprite: HitSprite.SOUND_HIT
   },
   [Pkm.MAREEP]: {
@@ -411,23 +414,27 @@ export const PokemonAnimations: {
   [Pkm.TOTODILE]: {
     attack: AnimationType.Strike,
     ability: AnimationType.HitGround,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.CROCONAW]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.FERALIGATR]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.MEGA_FERALIGATR]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Bite,
     emote: AnimationType.Shoot,
-    shinyUnavailable: true
+    shinyUnavailable: true,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.TREECKO]: {
     attack: AnimationType.Strike,
@@ -522,17 +529,20 @@ export const PokemonAnimations: {
   [Pkm.PIPLUP]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Strike,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.PRINPLUP]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.EMPOLEON]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.NIDORANF]: {
     attack: AnimationType.MultiScratch,
@@ -555,17 +565,20 @@ export const PokemonAnimations: {
   [Pkm.NIDORANM]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Emit,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.POISON_HIT
   },
   [Pkm.NIDORINO]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Emit,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.POISON_HIT
   },
   [Pkm.NIDOKING]: {
     attack: AnimationType.Strike,
     ability: AnimationType.RearUp,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.POISON_HIT
   },
   [Pkm.PICHU]: {
     attack: AnimationType.Appeal,
@@ -663,17 +676,20 @@ export const PokemonAnimations: {
   [Pkm.ARON]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Hop,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.STEEL_HIT
   },
   [Pkm.LAIRON]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Hop,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.STEEL_HIT
   },
   [Pkm.AGGRON]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Hop,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.STEEL_HIT
   },
   [Pkm.MAGNEMITE]: {
     attack: AnimationType.Shoot,
@@ -875,23 +891,27 @@ export const PokemonAnimations: {
   [Pkm.DRATINI]: {
     attack: AnimationType.Attack,
     ability: AnimationType.RearUp,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.DRAGON_HIT
   },
   [Pkm.DRAGONAIR]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.DRAGON_HIT
   },
   [Pkm.DRAGONITE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Emit,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.DRAGON_HIT
   },
   [Pkm.MEGA_DRAGONITE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Emit,
     emote: AnimationType.Shoot,
-    shinyUnavailable: true
+    shinyUnavailable: true,
+    hitSprite: HitSprite.DRAGON_HIT
   },
   [Pkm.LARVITAR]: {
     attack: AnimationType.Attack,
@@ -921,17 +941,20 @@ export const PokemonAnimations: {
   [Pkm.SLAKOTH]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Appeal,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.VIGOROTH]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Dance,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.SLAKING]: {
     attack: AnimationType.Punch,
     ability: AnimationType.Dance,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.RALTS]: {
     attack: AnimationType.Appeal,
@@ -976,12 +999,14 @@ export const PokemonAnimations: {
   [Pkm.BAGON]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Bite,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.DRAGON_HIT
   },
   [Pkm.SHELGON]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.DRAGON_HIT
   },
   [Pkm.SALAMENCE]: {
     attack: AnimationType.Shoot,
@@ -1067,12 +1092,14 @@ export const PokemonAnimations: {
   [Pkm.MUNCHLAX]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.GOURMET_HIT
   },
   [Pkm.SNORLAX]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Stomp,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.GOURMET_HIT
   },
   [Pkm.GROWLITHE]: {
     attack: AnimationType.Attack,
@@ -1089,12 +1116,14 @@ export const PokemonAnimations: {
   [Pkm.HISUI_GROWLITHE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FIRE_HIT
   },
   [Pkm.HISUI_ARCANINE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.QuickStrike,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FIRE_HIT
   },
   [Pkm.ONIX]: {
     attack: AnimationType.Shoot,
@@ -1112,12 +1141,14 @@ export const PokemonAnimations: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
-    shinyUnavailable: true
+    shinyUnavailable: true,
+    hitSprite: HitSprite.ROCK_HIT
   },
   [Pkm.SCYTHER]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Slice,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.BUG_HIT
   },
   [Pkm.SCIZOR]: {
     attack: AnimationType.Attack,
@@ -1247,7 +1278,7 @@ export const PokemonAnimations: {
     attack: AnimationType.Attack,
     ability: AnimationType.Charge,
     emote: AnimationType.Charge,
-    projectile: AutoAttackProjectile.FIRE,
+    projectile: AutoAttackProjectile.DARK,
     hitSprite: HitSprite.DARK_HIT
   },
   [Pkm.GALARIAN_ARTICUNO]: {
@@ -1260,17 +1291,20 @@ export const PokemonAnimations: {
   [Pkm.DIALGA]: {
     attack: AnimationType.Scratch,
     ability: AnimationType.RearUp,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.DRAGON_HIT
   },
   [Pkm.PALKIA]: {
     attack: AnimationType.Attack,
     ability: AnimationType.RearUp,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.DRAGON_HIT
   },
   [Pkm.SUICUNE]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Attack,
-    emote: AnimationType.SpAttack
+    emote: AnimationType.SpAttack,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.RAIKOU]: {
     attack: AnimationType.Attack,
@@ -1299,7 +1333,8 @@ export const PokemonAnimations: {
   [Pkm.REGISTEEL]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.RearUp
+    emote: AnimationType.RearUp,
+    hitSprite: HitSprite.FOSSIL_HIT
   },
   [Pkm.KYOGRE]: {
     attack: AnimationType.Shoot,
@@ -1323,12 +1358,14 @@ export const PokemonAnimations: {
   [Pkm.REGIGIGAS]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Rumble,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FOSSIL_HIT
   },
   [Pkm.EEVEE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.DeepBreath,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.VAPOREON]: {
     attack: AnimationType.Shoot,
@@ -1497,17 +1534,20 @@ export const PokemonAnimations: {
   [Pkm.SWINUB]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Shake,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.GROUND_HIT
   },
   [Pkm.PILOSWINE]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Hop,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.GROUND_HIT
   },
   [Pkm.MAMOSWINE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.GROUND_HIT
   },
   [Pkm.SNORUNT]: {
     attack: AnimationType.Shoot,
@@ -1598,7 +1638,7 @@ export const PokemonAnimations: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.FLYING,
+    projectile: AutoAttackProjectile.GROUND,
     hitSprite: HitSprite.GROUND_HIT
   },
   [Pkm.THUNDURUS]: {
@@ -1643,7 +1683,8 @@ export const PokemonAnimations: {
   [Pkm.COBALION]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.STEEL_HIT
   },
   [Pkm.MANAPHY]: {
     attack: AnimationType.Shoot,
@@ -1656,7 +1697,7 @@ export const PokemonAnimations: {
     attack: AnimationType.Emit,
     ability: AnimationType.Double,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.ELECTRIC,
+    projectile: AutoAttackProjectile.ARTIFICIAL,
     hitSprite: HitSprite.ELECTRIC_HIT
   },
   [Pkm.ROTOM_HEAT]: {
@@ -1669,21 +1710,21 @@ export const PokemonAnimations: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
     emote: AnimationType.Charge,
-    projectile: AutoAttackProjectile.ELECTRIC,
+    projectile: AutoAttackProjectile.ARTIFICIAL,
     hitSprite: HitSprite.ELECTRIC_HIT
   },
   [Pkm.ROTOM_FROST]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Charge,
-    projectile: AutoAttackProjectile.ELECTRIC,
+    projectile: AutoAttackProjectile.ARTIFICIAL,
     hitSprite: HitSprite.ELECTRIC_HIT
   },
   [Pkm.ROTOM_FAN]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Twirl,
-    projectile: AutoAttackProjectile.ELECTRIC,
+    projectile: AutoAttackProjectile.ARTIFICIAL,
     hitSprite: HitSprite.ELECTRIC_HIT
   },
   [Pkm.ROTOM_MOW]: {
@@ -1697,7 +1738,7 @@ export const PokemonAnimations: {
     ability: AnimationType.Shoot,
     emote: AnimationType.Charge,
     shinyUnavailable: true,
-    projectile: AutoAttackProjectile.GHOST,
+    projectile: AutoAttackProjectile.ARTIFICIAL,
     hitSprite: HitSprite.ELECTRIC_HIT
   },
   [Pkm.SPIRITOMB]: {
@@ -1846,92 +1887,110 @@ export const PokemonAnimations: {
   [Pkm.ARCEUS]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.SpAttack
+    emote: AnimationType.SpAttack,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.ARCEUS_BUG]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.SpAttack
+    emote: AnimationType.SpAttack,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.ARCEUS_DARK]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.SpAttack
+    emote: AnimationType.SpAttack,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.ARCEUS_DRAGON]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.SpAttack
+    emote: AnimationType.SpAttack,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.ARCEUS_ELECTRIC]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.SpAttack
+    emote: AnimationType.SpAttack,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.ARCEUS_FIGHTING]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.SpAttack
+    emote: AnimationType.SpAttack,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.ARCEUS_FIRE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.SpAttack
+    emote: AnimationType.SpAttack,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.ARCEUS_FLYING]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.SpAttack
+    emote: AnimationType.SpAttack,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.ARCEUS_GHOST]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.SpAttack
+    emote: AnimationType.SpAttack,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.ARCEUS_GRASS]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.SpAttack
+    emote: AnimationType.SpAttack,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.ARCEUS_GROUND]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.SpAttack
+    emote: AnimationType.SpAttack,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.ARCEUS_ICE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.SpAttack
+    emote: AnimationType.SpAttack,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.ARCEUS_POISON]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.SpAttack
+    emote: AnimationType.SpAttack,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.ARCEUS_PSYCHIC]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.SpAttack
+    emote: AnimationType.SpAttack,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.ARCEUS_ROCK]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.SpAttack
+    emote: AnimationType.SpAttack,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.ARCEUS_STEEL]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.SpAttack
+    emote: AnimationType.SpAttack,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.ARCEUS_WATER]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.SpAttack
+    emote: AnimationType.SpAttack,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.ARCEUS_FAIRY]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.SpAttack
+    emote: AnimationType.SpAttack,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.SHAYMIN]: {
     attack: AnimationType.Shoot,
@@ -1989,12 +2048,14 @@ export const PokemonAnimations: {
   [Pkm.MEOWTH]: {
     attack: AnimationType.MultiStrike,
     ability: AnimationType.Pose,
-    emote: AnimationType.DeepBreath
+    emote: AnimationType.DeepBreath,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.PERSIAN]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.ALOLAN_MEOWTH]: {
     attack: AnimationType.MultiStrike,
@@ -2051,21 +2112,21 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.DeepBreath,
     emote: AnimationType.Pose,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.AMORPHOUS,
     hitSprite: HitSprite.PSYCHIC_HIT
   },
   [Pkm.DUOSION]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.SpAttack,
     emote: AnimationType.SpAttack,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.AMORPHOUS,
     hitSprite: HitSprite.PSYCHIC_HIT
   },
   [Pkm.REUNICLUS]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Charge,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.AMORPHOUS,
     hitSprite: HitSprite.PSYCHIC_HIT
   },
   [Pkm.MEGA_RAYQUAZA]: {
@@ -2102,12 +2163,14 @@ export const PokemonAnimations: {
   [Pkm.AMAURA]: {
     attack: AnimationType.Attack,
     ability: AnimationType.DeepBreath,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FOSSIL_HIT
   },
   [Pkm.AURORUS]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.RearUp,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FOSSIL_HIT
   },
   [Pkm.ANORITH]: {
     attack: AnimationType.Shoot,
@@ -2125,14 +2188,14 @@ export const PokemonAnimations: {
     attack: AnimationType.Attack,
     ability: AnimationType.RearUp,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.ROCK,
+    projectile: AutoAttackProjectile.FOSSIL,
     hitSprite: HitSprite.ROCK_HIT
   },
   [Pkm.ARCHEOPS]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Strike,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.ROCK,
+    projectile: AutoAttackProjectile.FOSSIL,
     hitSprite: HitSprite.ROCK_HIT
   },
   [Pkm.SHIELDON]: {
@@ -2161,46 +2224,50 @@ export const PokemonAnimations: {
     attack: AnimationType.SpAttack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.ROCK
+    projectile: AutoAttackProjectile.FOSSIL
   },
   [Pkm.CRADILY]: {
     attack: AnimationType.SpAttack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.ROCK
+    projectile: AutoAttackProjectile.FOSSIL
   },
   [Pkm.CRANIDOS]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FOSSIL_HIT
   },
   [Pkm.RAMPARDOS]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FOSSIL_HIT
   },
   [Pkm.KABUTO]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Charge,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FOSSIL_HIT
   },
   [Pkm.KABUTOPS]: {
     attack: AnimationType.MultiStrike,
     ability: AnimationType.Charge,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FOSSIL_HIT
   },
   [Pkm.OMANYTE]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Withdraw,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.ROCK,
+    projectile: AutoAttackProjectile.FOSSIL,
     hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.OMASTAR]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Withdraw,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.ROCK,
+    projectile: AutoAttackProjectile.FOSSIL,
     hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.TYRUNT]: {
@@ -2257,17 +2324,20 @@ export const PokemonAnimations: {
   [Pkm.AXEW]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Swing,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.DRAGON_HIT
   },
   [Pkm.FRAXURE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Swing,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.DRAGON_HIT
   },
   [Pkm.HAXORUS]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Swing,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.DRAGON_HIT
   },
   [Pkm.VENIPEDE]: {
     attack: AnimationType.Attack,
@@ -2291,19 +2361,19 @@ export const PokemonAnimations: {
     attack: AnimationType.RearUp,
     ability: AnimationType.Charge,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.FIGHTING
+    projectile: AutoAttackProjectile.ARTIFICIAL
   },
   [Pkm.PORYGON_2]: {
     attack: AnimationType.RearUp,
     ability: AnimationType.Charge,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.FIGHTING
+    projectile: AutoAttackProjectile.ARTIFICIAL
   },
   [Pkm.PORYGON_Z]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Swing,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.FIGHTING
+    projectile: AutoAttackProjectile.ARTIFICIAL
   },
   [Pkm.ELECTRIKE]: {
     attack: AnimationType.Attack,
@@ -2584,7 +2654,7 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Twirl,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.SOUND,
     hitSprite: HitSprite.SOUND_HIT
   },
   [Pkm.PIROUETTE_MELOETTA]: {
@@ -2618,7 +2688,7 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Rotate,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.WATER
+    projectile: AutoAttackProjectile.ARTIFICIAL
   },
   [Pkm.CASTFORM_SUN]: {
     attack: AnimationType.Shoot,
@@ -2644,12 +2714,14 @@ export const PokemonAnimations: {
   [Pkm.CORPHISH]: {
     attack: AnimationType.Bite,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.DARK_HIT
   },
   [Pkm.CRAWDAUNT]: {
     attack: AnimationType.Bite,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.DARK_HIT
   },
   [Pkm.JOLTIK]: {
     attack: AnimationType.Attack,
@@ -2667,7 +2739,7 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Charge,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.STEEL
+    projectile: AutoAttackProjectile.ARTIFICIAL
   },
   [Pkm.RELICANTH]: {
     attack: AnimationType.Attack,
@@ -2690,7 +2762,8 @@ export const PokemonAnimations: {
   [Pkm.HATTERENE]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FAIRY_HIT
   },
   [Pkm.FENNEKIN]: {
     attack: AnimationType.Shoot,
@@ -2742,7 +2815,8 @@ export const PokemonAnimations: {
   [Pkm.REGIDRAGO]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FOSSIL_HIT
   },
   [Pkm.GUZZLORD]: {
     attack: AnimationType.Attack,
@@ -2837,22 +2911,26 @@ export const PokemonAnimations: {
   [Pkm.TAUROS]: {
     attack: AnimationType.Stomp,
     ability: AnimationType.Attack,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.WILD_HIT
   },
   [Pkm.TAUROS_COMBAT_BREED]: {
     attack: AnimationType.Stomp,
     ability: AnimationType.Attack,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.WILD_HIT
   },
   [Pkm.TAUROS_BLAZE_BREED]: {
     attack: AnimationType.Stomp,
     ability: AnimationType.Attack,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.WILD_HIT
   },
   [Pkm.TAUROS_AQUA_BREED]: {
     attack: AnimationType.Stomp,
     ability: AnimationType.Attack,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.WILD_HIT
   },
   [Pkm.HAPPINY]: {
     attack: AnimationType.Attack,
@@ -2920,12 +2998,14 @@ export const PokemonAnimations: {
   [Pkm.CLAMPERL]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Hop,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FOSSIL_HIT
   },
   [Pkm.HUNTAIL]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FOSSIL_HIT
   },
   [Pkm.GOREBYSS]: {
     attack: AnimationType.Attack,
@@ -2937,13 +3017,13 @@ export const PokemonAnimations: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Twirl,
-    projectile: AutoAttackProjectile.PSYCHIC
+    projectile: AutoAttackProjectile.ICE
   },
   [Pkm.JYNX]: {
     attack: AnimationType.Slap,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.PSYCHIC
+    projectile: AutoAttackProjectile.ICE
   },
   [Pkm.SALANDIT]: {
     attack: AnimationType.Shoot,
@@ -2969,7 +3049,7 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Attack,
     emote: AnimationType.FlapAround,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.POISON,
     hitSprite: HitSprite.FLYING_HIT
   },
   [Pkm.VOLTORB]: {
@@ -3061,7 +3141,8 @@ export const PokemonAnimations: {
   [Pkm.BRONZOR]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.STEEL_HIT
   },
   [Pkm.BRONZONG]: {
     attack: AnimationType.Attack,
@@ -3180,12 +3261,14 @@ export const PokemonAnimations: {
   [Pkm.KECLEON]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.KECLEON_PURPLE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.CARBINK]: {
     attack: AnimationType.Attack,
@@ -3210,33 +3293,38 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Charge,
     emote: AnimationType.Appeal,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.SOUND,
     hitSprite: HitSprite.SOUND_HIT
   },
   [Pkm.GOOMY]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.AMORPHOUS_HIT
   },
   [Pkm.SLIGOO]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.AMORPHOUS_HIT
   },
   [Pkm.GOODRA]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.AMORPHOUS_HIT
   },
   [Pkm.HISUI_SLIGGOO]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.AMORPHOUS_HIT
   },
   [Pkm.HISUI_GOODRA]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.AMORPHOUS_HIT
   },
   [Pkm.MEW]: {
     attack: AnimationType.Shoot,
@@ -3273,30 +3361,32 @@ export const PokemonAnimations: {
   [Pkm.APPLIN]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.GOURMET_HIT
   },
   [Pkm.APPLETUN]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.GOURMET_HIT
   },
   [Pkm.FLAPPLE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Charge,
-    projectile: AutoAttackProjectile.GRASS
+    projectile: AutoAttackProjectile.GOURMET
   },
   [Pkm.DIPPLIN]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shake,
-    projectile: AutoAttackProjectile.GRASS
+    projectile: AutoAttackProjectile.GOURMET
   },
   [Pkm.HYDRAPPLE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
     emote: AnimationType.Charge,
-    projectile: AutoAttackProjectile.GRASS
+    projectile: AutoAttackProjectile.GOURMET
   },
   [Pkm.OSHAWOTT]: {
     attack: AnimationType.Attack,
@@ -3313,12 +3403,14 @@ export const PokemonAnimations: {
   [Pkm.SAMUROTT]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Strike,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.HISUI_SAMUROTT]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Strike,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.SNOM]: {
     attack: AnimationType.Shoot,
@@ -3350,21 +3442,21 @@ export const PokemonAnimations: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.FIRE,
+    projectile: AutoAttackProjectile.GHOST,
     hitSprite: HitSprite.GHOST_HIT
   },
   [Pkm.DRAKLOAK]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.FIRE,
+    projectile: AutoAttackProjectile.GHOST,
     hitSprite: HitSprite.GHOST_HIT
   },
   [Pkm.DRAGAPULT]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.FIRE,
+    projectile: AutoAttackProjectile.GHOST,
     hitSprite: HitSprite.GHOST_HIT
   },
   [Pkm.SNIVY]: {
@@ -3413,21 +3505,21 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Charge,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.SOUND,
     hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.BRIONNE]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Charge,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.SOUND,
     hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.PRIMARINA]: {
     attack: AnimationType.Charge,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.SOUND,
     hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.GOTHITA]: {
@@ -3466,12 +3558,14 @@ export const PokemonAnimations: {
   [Pkm.ALOLAN_SANDSHREW]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ICE_HIT
   },
   [Pkm.ALOLAN_SANDSLASH]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ICE_HIT
   },
   [Pkm.FARFETCH_D]: {
     attack: AnimationType.Strike,
@@ -3784,22 +3878,26 @@ export const PokemonAnimations: {
   [Pkm.TYROGUE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FIGHTING_HIT
   },
   [Pkm.HITMONLEE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Kick,
-    emote: AnimationType.Withdraw
+    emote: AnimationType.Withdraw,
+    hitSprite: HitSprite.FIGHTING_HIT
   },
   [Pkm.HITMONCHAN]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Uppercut,
-    emote: AnimationType.Punch
+    emote: AnimationType.Punch,
+    hitSprite: HitSprite.FIGHTING_HIT
   },
   [Pkm.HITMONTOP]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Swing,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FIGHTING_HIT
   },
   [Pkm.MIMIKYU]: {
     attack: AnimationType.Strike,
@@ -3840,12 +3938,14 @@ export const PokemonAnimations: {
   [Pkm.CARVANHA]: {
     attack: AnimationType.Bite,
     ability: AnimationType.Swell,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.SHARPEDO]: {
     attack: AnimationType.Bite,
     ability: AnimationType.Swell,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.MEGA_SHARPEDO]: {
     attack: AnimationType.Attack,
@@ -3853,7 +3953,8 @@ export const PokemonAnimations: {
     emote: AnimationType.Attack,
     hop: AnimationType.Idle,
     hurt: AnimationType.Idle,
-    sleep: AnimationType.Idle
+    sleep: AnimationType.Idle,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.PINECO]: {
     attack: AnimationType.Ricochet,
@@ -3932,12 +4033,14 @@ export const PokemonAnimations: {
   [Pkm.MELTAN]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Twirl
+    emote: AnimationType.Twirl,
+    hitSprite: HitSprite.AMORPHOUS_HIT
   },
   [Pkm.MELMETAL]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Punch,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.AMORPHOUS_HIT
   },
   [Pkm.HOOPA]: {
     attack: AnimationType.Attack,
@@ -3954,97 +4057,116 @@ export const PokemonAnimations: {
   [Pkm.SILVALLY]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.SILVALLY_FIGHTING]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.SILVALLY_FLYING]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.SILVALLY_POISON]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.SILVALLY_GROUND]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.SILVALLY_ROCK]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.SILVALLY_BUG]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.SILVALLY_GHOST]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.SILVALLY_STEEL]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.SILVALLY_FIRE]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.SILVALLY_WATER]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.SILVALLY_GRASS]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.SILVALLY_ELECTRIC]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.SILVALLY_PSYCHIC]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.SILVALLY_ICE]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.SILVALLY_DRAGON]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.SILVALLY_DARK]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.SILVALLY_FAIRY]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.TYPE_NULL]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.ZERAORA]: {
     attack: AnimationType.Strike,
@@ -4084,7 +4206,8 @@ export const PokemonAnimations: {
       [AnimationType.Idle]: false,
       [AnimationType.Attack]: false,
       [AnimationType.Shoot]: false
-    }
+    },
+    hitSprite: HitSprite.DARK_HIT
   },
   [Pkm.MARSHADOW]: {
     attack: AnimationType.Attack,
@@ -4139,7 +4262,8 @@ export const PokemonAnimations: {
   [Pkm.SHUCKLE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Withdraw,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.GOURMET_HIT
   },
   [Pkm.TEPIG]: {
     attack: AnimationType.Shoot,
@@ -4188,7 +4312,8 @@ export const PokemonAnimations: {
   [Pkm.POLIWRATH]: {
     attack: AnimationType.Attack,
     ability: AnimationType.RearUp,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.SHAYMIN_SKY]: {
     attack: AnimationType.Attack,
@@ -4260,7 +4385,8 @@ export const PokemonAnimations: {
   [Pkm.MILTANK]: {
     attack: AnimationType.Stomp,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.GOURMET_HIT
   },
   [Pkm.MANKEY]: {
     attack: AnimationType.MultiStrike,
@@ -4409,20 +4535,21 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Emit,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.SOUND,
     hitSprite: HitSprite.SOUND_HIT
   },
   [Pkm.CHIMECHO]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Twirl,
     emote: AnimationType.Pose,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.SOUND,
     hitSprite: HitSprite.SOUND_HIT
   },
   [Pkm.ALOLAN_RAICHU]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shock,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ELECTRIC_HIT
   },
   [Pkm.DHELMISE]: {
     attack: AnimationType.Attack,
@@ -4494,14 +4621,14 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Charge,
     emote: AnimationType.Appeal,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.SOUND,
     hitSprite: HitSprite.SOUND_HIT
   },
   [Pkm.CLAWITZER]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.PSYCHIC,
+    projectile: AutoAttackProjectile.SOUND,
     hitSprite: HitSprite.SOUND_HIT
   },
   [Pkm.YANMA]: {
@@ -4535,34 +4662,38 @@ export const PokemonAnimations: {
   [Pkm.BIDOOF]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Charge,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.BIBAREL]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Charge,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.SPINDA]: {
     attack: AnimationType.Slam,
     ability: AnimationType.Twirl,
-    emote: AnimationType.Twirl
+    emote: AnimationType.Twirl,
+    hitSprite: HitSprite.GOURMET_HIT
   },
   [Pkm.BALTOY]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Rotate,
     emote: AnimationType.RearUp,
-    projectile: AutoAttackProjectile.PSYCHIC
+    projectile: AutoAttackProjectile.GROUND
   },
   [Pkm.CLAYDOL]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Rotate,
     emote: AnimationType.RearUp,
-    projectile: AutoAttackProjectile.PSYCHIC
+    projectile: AutoAttackProjectile.GROUND
   },
   [Pkm.HERACROSS]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Slam,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.BUG_HIT
   },
   [Pkm.PURRLOIN]: {
     attack: AnimationType.Strike,
@@ -4591,19 +4722,22 @@ export const PokemonAnimations: {
   [Pkm.SCRAGGY]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Charge,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.DARK_HIT
   },
   [Pkm.SCRAFTY]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Charge,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.DARK_HIT
   },
   [Pkm.MEGA_SCRAFTY]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
     emote: AnimationType.Walk,
     hop: AnimationType.Walk,
-    hurt: AnimationType.Idle
+    hurt: AnimationType.Idle,
+    hitSprite: HitSprite.DARK_HIT
   },
   [Pkm.FINNEON]: {
     attack: AnimationType.Attack,
@@ -4660,21 +4794,21 @@ export const PokemonAnimations: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shake,
-    projectile: AutoAttackProjectile.GRASS,
+    projectile: AutoAttackProjectile.FLORA,
     hitSprite: HitSprite.GRASS_HIT
   },
   [Pkm.CHERRIM]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shake,
-    projectile: AutoAttackProjectile.GRASS,
+    projectile: AutoAttackProjectile.FLORA,
     hitSprite: HitSprite.GRASS_HIT
   },
   [Pkm.CHERRIM_SUNLIGHT]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Dance,
-    projectile: AutoAttackProjectile.GRASS,
+    projectile: AutoAttackProjectile.FLORA,
     hitSprite: HitSprite.GRASS_HIT
   },
   [Pkm.MISDREAVUS]: {
@@ -4694,12 +4828,14 @@ export const PokemonAnimations: {
   [Pkm.DODUO]: {
     attack: AnimationType.Jab,
     ability: AnimationType.MultiStrike,
-    emote: AnimationType.MultiStrike
+    emote: AnimationType.MultiStrike,
+    hitSprite: HitSprite.WILD_HIT
   },
   [Pkm.DODRIO]: {
     attack: AnimationType.Jab,
     ability: AnimationType.MultiStrike,
-    emote: AnimationType.MultiStrike
+    emote: AnimationType.MultiStrike,
+    hitSprite: HitSprite.WILD_HIT
   },
   [Pkm.XURKITREE]: {
     attack: AnimationType.Shoot,
@@ -4711,17 +4847,20 @@ export const PokemonAnimations: {
   [Pkm.TANDEMAUS]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.FAIRY_HIT
   },
   [Pkm.MAUSHOLD_THREE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.FAIRY_HIT
   },
   [Pkm.MAUSHOLD_FOUR]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.FAIRY_HIT
   },
   [Pkm.KRICKETOT]: {
     attack: AnimationType.Attack,
@@ -4765,7 +4904,7 @@ export const PokemonAnimations: {
     attack: AnimationType.Slam,
     ability: AnimationType.Attack,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.POISON,
+    projectile: AutoAttackProjectile.AMORPHOUS,
     hitSprite: HitSprite.POISON_HIT
   },
   [Pkm.SOBBLE]: {
@@ -4804,12 +4943,14 @@ export const PokemonAnimations: {
   [Pkm.EXEGGUTOR]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Dance
+    emote: AnimationType.Dance,
+    hitSprite: HitSprite.FLORA_HIT
   },
   [Pkm.ALOLAN_EXEGGUTOR]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Dance
+    emote: AnimationType.Dance,
+    hitSprite: HitSprite.DRAGON_HIT
   },
   [Pkm.COMFEY]: {
     attack: AnimationType.Attack,
@@ -4852,17 +4993,20 @@ export const PokemonAnimations: {
   [Pkm.LILLIPUP]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Pose
+    emote: AnimationType.Pose,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.HERDIER]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.RearUp
+    emote: AnimationType.RearUp,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.STOUTLAND]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.ZIGZAGOON]: {
     attack: AnimationType.Attack,
@@ -4897,7 +5041,8 @@ export const PokemonAnimations: {
   [Pkm.PHEROMOSA]: {
     attack: AnimationType.Kick,
     ability: AnimationType.Swing,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.BUG_HIT
   },
   [Pkm.SABLEYE]: {
     attack: AnimationType.MultiStrike,
@@ -4908,12 +5053,14 @@ export const PokemonAnimations: {
   [Pkm.MEGA_SABLEYE]: {
     attack: AnimationType.Strike,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.DARK_HIT
   },
   [Pkm.DRACOVISH]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.Hop
+    emote: AnimationType.Hop,
+    hitSprite: HitSprite.FOSSIL_HIT
   },
   [Pkm.CORSOLA]: {
     attack: AnimationType.Shoot,
@@ -4942,7 +5089,8 @@ export const PokemonAnimations: {
   [Pkm.GHOLDENGO]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.GHOST_HIT
   },
   [Pkm.PHANTUMP]: {
     attack: AnimationType.Strike,
@@ -4984,12 +5132,14 @@ export const PokemonAnimations: {
     attack: AnimationType.Attack,
     ability: AnimationType.Charge,
     emote: AnimationType.Charge,
-    shinyUnavailable: true
+    shinyUnavailable: true,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.CYCLIZAR]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.DRAGON_HIT
   },
   [Pkm.PAWNIARD]: {
     attack: AnimationType.Strike,
@@ -5106,62 +5256,74 @@ export const PokemonAnimations: {
   [Pkm.AIPOM]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Dance,
-    emote: AnimationType.Dance
+    emote: AnimationType.Dance,
+    hitSprite: HitSprite.WILD_HIT
   },
   [Pkm.AMBIPOM]: {
     attack: AnimationType.MultiStrike,
     ability: AnimationType.RearUp,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.WILD_HIT
   },
   [Pkm.DEERLING_SPRING]: {
     attack: AnimationType.Attack,
     ability: AnimationType.RearUp,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FLORA_HIT
   },
   [Pkm.DEERLING_SUMMER]: {
     attack: AnimationType.Attack,
     ability: AnimationType.RearUp,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.GOURMET_HIT
   },
   [Pkm.DEERLING_AUTUMN]: {
     attack: AnimationType.Attack,
     ability: AnimationType.RearUp,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.GRASS_HIT
   },
   [Pkm.DEERLING_WINTER]: {
     attack: AnimationType.Attack,
     ability: AnimationType.RearUp,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.GRASS_HIT
   },
   [Pkm.SAWSBUCK_SPRING]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FLORA_HIT
   },
   [Pkm.SAWSBUCK_SUMMER]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.GOURMET_HIT
   },
   [Pkm.SAWSBUCK_AUTUMN]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.GRASS_HIT
   },
   [Pkm.SAWSBUCK_WINTER]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.GRASS_HIT
   },
   [Pkm.LICKITUNG]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Lick,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.GOURMET_HIT
   },
   [Pkm.LICKILICKY]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Withdraw
+    emote: AnimationType.Withdraw,
+    hitSprite: HitSprite.GOURMET_HIT
   },
   [Pkm.PATRAT]: {
     attack: AnimationType.Attack,
@@ -5250,7 +5412,8 @@ export const PokemonAnimations: {
   [Pkm.SOLGALEO]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Hop,
-    emote: AnimationType.Attack
+    emote: AnimationType.Attack,
+    hitSprite: HitSprite.LIGHT_HIT
   },
   [Pkm.LUNALA]: {
     attack: AnimationType.Shoot,
@@ -5280,7 +5443,8 @@ export const PokemonAnimations: {
   [Pkm.GRIMMSNARL]: {
     attack: AnimationType.Punch,
     ability: AnimationType.Charge,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.DARK_HIT
   },
   [Pkm.DEOXYS]: {
     attack: AnimationType.Attack,
@@ -5405,14 +5569,14 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Swing,
     emote: AnimationType.Attack,
-    projectile: AutoAttackProjectile.ROCK,
+    projectile: AutoAttackProjectile.GROUND,
     hitSprite: HitSprite.GROUND_HIT
   },
   [Pkm.BURMY_TRASH]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Swing,
     emote: AnimationType.Attack,
-    projectile: AutoAttackProjectile.POISON
+    projectile: AutoAttackProjectile.ARTIFICIAL
   },
   [Pkm.WORMADAM_PLANT]: {
     attack: AnimationType.Shoot,
@@ -5424,19 +5588,19 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Swing,
     emote: AnimationType.Shake,
-    projectile: AutoAttackProjectile.ROCK
+    projectile: AutoAttackProjectile.GROUND
   },
   [Pkm.WORMADAM_TRASH]: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Swing,
     emote: AnimationType.Shake,
-    projectile: AutoAttackProjectile.POISON
+    projectile: AutoAttackProjectile.ARTIFICIAL
   },
   [Pkm.MOTHIM]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Swing,
     emote: AnimationType.Hover,
-    projectile: AutoAttackProjectile.POISON,
+    projectile: AutoAttackProjectile.BUG,
     hitSprite: HitSprite.BUG_HIT
   },
   [Pkm.WOOPER]: {
@@ -5510,13 +5674,15 @@ export const PokemonAnimations: {
   [Pkm.PHANPY]: {
     attack: AnimationType.Attack,
     ability: AnimationType.TumbleBack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.WILD_HIT
   },
   [Pkm.DONPHAN]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Special0,
     emote: AnimationType.Shoot,
-    animationsOriented: { [AnimationType.Special0]: true }
+    animationsOriented: { [AnimationType.Special0]: true },
+    hitSprite: HitSprite.WILD_HIT
   },
   [Pkm.SPOINK]: {
     attack: AnimationType.Attack,
@@ -5547,12 +5713,14 @@ export const PokemonAnimations: {
   [Pkm.FERROSEED]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Special0,
-    emote: AnimationType.DeepBreath
+    emote: AnimationType.DeepBreath,
+    hitSprite: HitSprite.GRASS_HIT
   },
   [Pkm.FERROTHORN]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Special0,
-    emote: AnimationType.Special0
+    emote: AnimationType.Special0,
+    hitSprite: HitSprite.GRASS_HIT
   },
   [Pkm.GOLETT]: {
     attack: AnimationType.Strike,
@@ -5851,17 +6019,20 @@ export const PokemonAnimations: {
   [Pkm.FRIGIBAX]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.DRAGON_HIT
   },
   [Pkm.ARCTIBAX]: {
     attack: AnimationType.Scratch,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.DRAGON_HIT
   },
   [Pkm.BAXCALIBUR]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.DRAGON_HIT
   },
   [Pkm.BINACLE]: {
     attack: AnimationType.Attack,
@@ -6056,7 +6227,8 @@ export const PokemonAnimations: {
     animationsOriented: {
       [AnimationType.Idle]: false,
       [AnimationType.Hurt]: false
-    }
+    },
+    hitSprite: HitSprite.ICE_HIT
   },
   [Pkm.KRABBY]: {
     attack: AnimationType.Attack,
@@ -6073,7 +6245,8 @@ export const PokemonAnimations: {
   [Pkm.ZYGARDE_10]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.RearUp
+    emote: AnimationType.RearUp,
+    hitSprite: HitSprite.DRAGON_GREEN_HIT
   },
   [Pkm.ZYGARDE_50]: {
     attack: AnimationType.Attack,
@@ -6198,7 +6371,8 @@ export const PokemonAnimations: {
     emote: AnimationType.Idle,
     hop: AnimationType.Idle,
     shinyUnavailable: true,
-    noShadow: true
+    noShadow: true,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.PILLAR_IRON]: {
     attack: AnimationType.Idle,
@@ -6206,7 +6380,8 @@ export const PokemonAnimations: {
     emote: AnimationType.Idle,
     hop: AnimationType.Idle,
     shinyUnavailable: true,
-    noShadow: true
+    noShadow: true,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.PILLAR_CONCRETE]: {
     attack: AnimationType.Idle,
@@ -6214,7 +6389,8 @@ export const PokemonAnimations: {
     emote: AnimationType.Idle,
     hop: AnimationType.Idle,
     shinyUnavailable: true,
-    noShadow: true
+    noShadow: true,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.BUG_NEST]: {
     attack: AnimationType.Idle,
@@ -6222,7 +6398,8 @@ export const PokemonAnimations: {
     emote: AnimationType.Idle,
     hop: AnimationType.Idle,
     shinyUnavailable: true,
-    noShadow: true
+    noShadow: true,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.ELGYEM]: {
     attack: AnimationType.Shoot,
@@ -6403,14 +6580,14 @@ export const PokemonAnimations: {
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
     shinyUnavailable: true,
-    projectile: AutoAttackProjectile.FAIRY,
+    projectile: AutoAttackProjectile.GOURMET,
     hitSprite: HitSprite.FAIRY_HIT
   },
   [Pkm.ALCREMIE_VANILLA]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Rotate,
-    projectile: AutoAttackProjectile.FAIRY,
+    projectile: AutoAttackProjectile.GOURMET,
     hitSprite: HitSprite.FAIRY_HIT
   },
   [Pkm.ALCREMIE_RUBY]: {
@@ -6418,7 +6595,7 @@ export const PokemonAnimations: {
     ability: AnimationType.Shoot,
     emote: AnimationType.Rotate,
     shinyUnavailable: true,
-    projectile: AutoAttackProjectile.FAIRY,
+    projectile: AutoAttackProjectile.GOURMET,
     hitSprite: HitSprite.FAIRY_HIT
   },
   [Pkm.ALCREMIE_MATCHA]: {
@@ -6426,7 +6603,7 @@ export const PokemonAnimations: {
     ability: AnimationType.Shoot,
     emote: AnimationType.Rotate,
     shinyUnavailable: true,
-    projectile: AutoAttackProjectile.FAIRY,
+    projectile: AutoAttackProjectile.GOURMET,
     hitSprite: HitSprite.FAIRY_HIT
   },
   [Pkm.ALCREMIE_MINT]: {
@@ -6434,7 +6611,7 @@ export const PokemonAnimations: {
     ability: AnimationType.Shoot,
     emote: AnimationType.Rotate,
     shinyUnavailable: true,
-    projectile: AutoAttackProjectile.FAIRY,
+    projectile: AutoAttackProjectile.GOURMET,
     hitSprite: HitSprite.FAIRY_HIT
   },
   [Pkm.ALCREMIE_LEMON]: {
@@ -6442,7 +6619,7 @@ export const PokemonAnimations: {
     ability: AnimationType.Shoot,
     emote: AnimationType.Rotate,
     shinyUnavailable: true,
-    projectile: AutoAttackProjectile.FAIRY,
+    projectile: AutoAttackProjectile.GOURMET,
     hitSprite: HitSprite.FAIRY_HIT
   },
   [Pkm.ALCREMIE_SALTED]: {
@@ -6450,7 +6627,7 @@ export const PokemonAnimations: {
     ability: AnimationType.Shoot,
     emote: AnimationType.Rotate,
     shinyUnavailable: true,
-    projectile: AutoAttackProjectile.FAIRY,
+    projectile: AutoAttackProjectile.GOURMET,
     hitSprite: HitSprite.FAIRY_HIT
   },
   [Pkm.ALCREMIE_RUBY_SWIRL]: {
@@ -6458,7 +6635,7 @@ export const PokemonAnimations: {
     ability: AnimationType.Shoot,
     emote: AnimationType.Rotate,
     shinyUnavailable: true,
-    projectile: AutoAttackProjectile.FAIRY,
+    projectile: AutoAttackProjectile.GOURMET,
     hitSprite: HitSprite.FAIRY_HIT
   },
   [Pkm.ALCREMIE_CARAMEL_SWIRL]: {
@@ -6466,7 +6643,7 @@ export const PokemonAnimations: {
     ability: AnimationType.Shoot,
     emote: AnimationType.Rotate,
     shinyUnavailable: true,
-    projectile: AutoAttackProjectile.FAIRY,
+    projectile: AutoAttackProjectile.GOURMET,
     hitSprite: HitSprite.FAIRY_HIT
   },
   [Pkm.ALCREMIE_RAINBOW_SWIRL]: {
@@ -6474,7 +6651,7 @@ export const PokemonAnimations: {
     ability: AnimationType.Shoot,
     emote: AnimationType.Rotate,
     shinyUnavailable: true,
-    projectile: AutoAttackProjectile.FAIRY,
+    projectile: AutoAttackProjectile.GOURMET,
     hitSprite: HitSprite.FAIRY_HIT
   },
   [Pkm.PECHARUNT]: {
@@ -6488,7 +6665,8 @@ export const PokemonAnimations: {
   [Pkm.VELUZA]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Charge,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.GOURMET_HIT
   },
   [Pkm.DURALUDON]: {
     attack: AnimationType.Attack,
@@ -6539,7 +6717,7 @@ export const PokemonAnimations: {
     attack: AnimationType.Attack,
     ability: AnimationType.RearUp,
     emote: AnimationType.RearUp,
-    projectile: AutoAttackProjectile.FIRE,
+    projectile: AutoAttackProjectile.DARK,
     hitSprite: HitSprite.DARK_HIT
   },
   [Pkm.CHARCADET]: {
@@ -6607,7 +6785,8 @@ export const PokemonAnimations: {
   [Pkm.ZACIAN]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.RearUp
+    emote: AnimationType.RearUp,
+    hitSprite: HitSprite.WILD_HIT
   },
   [Pkm.ZACIAN_CROWNED]: {
     attack: AnimationType.Scratch,
@@ -6618,7 +6797,8 @@ export const PokemonAnimations: {
   [Pkm.IRON_VALIANT]: {
     attack: AnimationType.Slice,
     ability: AnimationType.Twirl,
-    emote: AnimationType.SpAttack
+    emote: AnimationType.SpAttack,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.PANCHAM]: {
     attack: AnimationType.Punch,
@@ -6653,17 +6833,20 @@ export const PokemonAnimations: {
   [Pkm.KUBFU]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Strike,
-    emote: AnimationType.Pose
+    emote: AnimationType.Pose,
+    hitSprite: HitSprite.FIGHTING_HIT
   },
   [Pkm.URSHIFU_RAPID]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FIGHTING_HIT
   },
   [Pkm.URSHIFU_SINGLE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FIGHTING_HIT
   },
   [Pkm.SCREAM_TAIL]: {
     attack: AnimationType.Bite,
@@ -6702,12 +6885,14 @@ export const PokemonAnimations: {
   [Pkm.GIRAFARIG]: {
     attack: AnimationType.Stomp,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Bite
+    emote: AnimationType.Bite,
+    hitSprite: HitSprite.PSYCHIC_HIT
   },
   [Pkm.FARIGIRAF]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Charge,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.PSYCHIC_HIT
   },
   [Pkm.SKITTY]: {
     attack: AnimationType.Attack,
@@ -6724,27 +6909,32 @@ export const PokemonAnimations: {
   [Pkm.GLAMEOW]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.DARK_HIT
   },
   [Pkm.PURUGLY]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.DARK_HIT
   },
   [Pkm.MINCCINO]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Charge,
-    emote: AnimationType.Appeal
+    emote: AnimationType.Appeal,
+    hitSprite: HitSprite.SOUND_HIT
   },
   [Pkm.CINCCINO]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Dance
+    emote: AnimationType.Dance,
+    hitSprite: HitSprite.SOUND_HIT
   },
   [Pkm.PIKACHU_SURFER]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Charge,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ELECTRIC_HIT
   },
   [Pkm.PIKACHU_LIBRE]: {
     attack: AnimationType.Attack,
@@ -6793,7 +6983,7 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Swing,
     emote: AnimationType.Twirl,
-    projectile: AutoAttackProjectile.WATER,
+    projectile: AutoAttackProjectile.BUG,
     hitSprite: HitSprite.BUG_HIT
   },
   [Pkm.MASQUERAIN]: {
@@ -6806,27 +6996,32 @@ export const PokemonAnimations: {
   [Pkm.GOSSIFLEUR]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Twirl,
-    emote: AnimationType.Twirl
+    emote: AnimationType.Twirl,
+    hitSprite: HitSprite.FLORA_HIT
   },
   [Pkm.ELDEGOSS]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FLORA_HIT
   },
   [Pkm.FURFROU]: {
     attack: AnimationType.Attack,
     ability: AnimationType.TailWhip,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.VAROOM]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Swing,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.REVAVROOM]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Swing,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.CELESTEELA]: {
     attack: AnimationType.Slam,
@@ -7065,32 +7260,38 @@ export const PokemonAnimations: {
   [Pkm.CHEWTLE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.ROCK_HIT
   },
   [Pkm.DREDNAW]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Bite,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.ROCK_HIT
   },
   [Pkm.GREAVARD]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.GHOST_HIT
   },
   [Pkm.HOUNDSTONE]: {
     attack: AnimationType.Bite,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.GHOST_HIT
   },
   [Pkm.CLOBBOPUS]: {
     attack: AnimationType.Strike,
     ability: AnimationType.MultiStrike,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.AMORPHOUS_HIT
   },
   [Pkm.GRAPPLOCT]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.AMORPHOUS_HIT
   },
   [Pkm.CHI_YU]: {
     attack: AnimationType.Attack,
@@ -7101,32 +7302,38 @@ export const PokemonAnimations: {
   [Pkm.WIMPOD]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.BUG_HIT
   },
   [Pkm.GOLISOPOD]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.BUG_HIT
   },
   [Pkm.BASCULIN_RED]: {
     attack: AnimationType.Bite,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.BASCULIN_BLUE]: {
     attack: AnimationType.Bite,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.BASCULIN_WHITE]: {
     attack: AnimationType.Bite,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.BASCULEGION_MALE]: {
     attack: AnimationType.Bite,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.BASCULEGION_FEMALE]: {
     attack: AnimationType.Bite,
@@ -7158,12 +7365,14 @@ export const PokemonAnimations: {
   [Pkm.GALARIAN_SLOWPOKE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.PSYCHIC_HIT
   },
   [Pkm.GALARIAN_SLOWBRO]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.PSYCHIC_HIT
   },
   [Pkm.GALARIAN_SLOWKING]: {
     attack: AnimationType.Attack,
@@ -7174,12 +7383,14 @@ export const PokemonAnimations: {
   [Pkm.WIGLETT]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.GROUND_HIT
   },
   [Pkm.WUGTRIO]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.GROUND_HIT
   },
   [Pkm.FLUTTER_MANE]: {
     attack: AnimationType.Shoot,
@@ -7197,57 +7408,68 @@ export const PokemonAnimations: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Charge,
-    hurt: AnimationType.Charge
+    hurt: AnimationType.Charge,
+    hitSprite: HitSprite.STEEL_HIT
   },
   [Pkm.IRON_THORNS]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.ARTIFICIAL_HIT
   },
   [Pkm.TADBULB]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Hover
+    emote: AnimationType.Hover,
+    hitSprite: HitSprite.LIGHT_HIT
   },
   [Pkm.BELLIBOLT]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shock,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.LIGHT_HIT
   },
   [Pkm.PINCURCHIN]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shock,
-    emote: AnimationType.Shock
+    emote: AnimationType.Shock,
+    hitSprite: HitSprite.AMORPHOUS_HIT
   },
   [Pkm.MUDBRAY]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.RearUp
+    emote: AnimationType.RearUp,
+    hitSprite: HitSprite.GROUND_HIT
   },
   [Pkm.MUDSDALE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.RearUp
+    emote: AnimationType.RearUp,
+    hitSprite: HitSprite.GROUND_HIT
   },
   [Pkm.SKIDDO]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.GRASS_HIT
   },
   [Pkm.GOGOAT]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Charge
+    emote: AnimationType.Charge,
+    hitSprite: HitSprite.GRASS_HIT
   },
   [Pkm.BUNNELBY]: {
     attack: AnimationType.QuickStrike,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.GROUND_HIT
   },
   [Pkm.DIGGERSBY]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.GROUND_HIT
   },
   [Pkm.SCATTERBUG]: {
     attack: AnimationType.Attack,
@@ -7384,13 +7606,15 @@ export const PokemonAnimations: {
   [Pkm.LECHONK]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.GOURMET_HIT
   },
   [Pkm.OINKOLOGNE_MALE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
-    shinyUnavailable: true
+    shinyUnavailable: true,
+    hitSprite: HitSprite.GOURMET_HIT
   },
   /*
   [Pkm.OINKOLOGNE_FEMALE]: {
@@ -7403,52 +7627,62 @@ export const PokemonAnimations: {
   [Pkm.WOOLOO]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.DUBWOOL]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.YAMPER]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shock,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ELECTRIC_HIT
   },
   [Pkm.BOLTUND]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shock,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ELECTRIC_HIT
   },
   [Pkm.GREAT_TUSK]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FOSSIL_HIT
   },
   [Pkm.FINIZEN]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Twirl
+    emote: AnimationType.Twirl,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.PALAFIN]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Twirl
+    emote: AnimationType.Twirl,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.PALAFIN_HERO]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.SpAttack
+    emote: AnimationType.SpAttack,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.MAREANIE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Charge,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.TOXAPEX]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Charge,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.WATER_HIT
   },
   [Pkm.DUCKLETT]: {
     attack: AnimationType.Attack,
@@ -7465,112 +7699,133 @@ export const PokemonAnimations: {
   [Pkm.DONDOZO]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.RearUp
+    emote: AnimationType.RearUp,
+    hitSprite: HitSprite.GOURMET_HIT
   },
   [Pkm.TATSUGIRI_CURLY]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.GOURMET_HIT
   },
   [Pkm.TATSUGIRI_DROOPY]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.GOURMET_HIT
   },
   [Pkm.TATSUGIRI_STRETCHY]: {
     attack: AnimationType.Attack,
     ability: AnimationType.SpAttack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.GOURMET_HIT
   },
   [Pkm.CETODDLE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Swing,
-    emote: AnimationType.Emit
+    emote: AnimationType.Emit,
+    hitSprite: HitSprite.ICE_HIT
   },
   [Pkm.CETITAN]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Swing,
-    emote: AnimationType.Emit
+    emote: AnimationType.Emit,
+    hitSprite: HitSprite.ICE_HIT
   },
   [Pkm.BERGMITE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Rumble,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ICE_HIT
   },
   [Pkm.AVALUGG]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Emit,
-    emote: AnimationType.Emit
+    emote: AnimationType.Emit,
+    hitSprite: HitSprite.ICE_HIT
   },
   [Pkm.HISUI_AVALUGG]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Emit,
-    emote: AnimationType.Emit
+    emote: AnimationType.Emit,
+    hitSprite: HitSprite.ICE_HIT
   },
   [Pkm.KARRABLAST]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
     emote: AnimationType.Shoot,
-    shinyUnavailable: true
+    shinyUnavailable: true,
+    hitSprite: HitSprite.BUG_HIT
   },
   [Pkm.ESCAVALIER]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Jab,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.BUG_HIT
   },
   [Pkm.EISCUE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ICE_HIT
   },
   [Pkm.EISCUE_NOICE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Attack,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.ICE_HIT
   },
   [Pkm.DWEBBLE]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Pose
+    emote: AnimationType.Pose,
+    hitSprite: HitSprite.BUG_HIT
   },
   [Pkm.CRUSTLE]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
-    shinyUnavailable: true
+    shinyUnavailable: true,
+    hitSprite: HitSprite.BUG_HIT
   },
   [Pkm.SKWOVET]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
-    eat: AnimationType.Charge
+    eat: AnimationType.Charge,
+    hitSprite: HitSprite.GOURMET_HIT
   },
   [Pkm.GREEDENT]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Emit,
     emote: AnimationType.Shoot,
     eat: AnimationType.Charge,
-    shinyUnavailable: true
+    shinyUnavailable: true,
+    hitSprite: HitSprite.GOURMET_HIT
   },
   [Pkm.QUAXLY]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Swing,
-    emote: AnimationType.Appeal
+    emote: AnimationType.Appeal,
+    hitSprite: HitSprite.FIGHTING_HIT
   },
   [Pkm.QUAXWELL]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Kick,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FIGHTING_HIT
   },
   [Pkm.QUAQUAVAL]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Swing,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FIGHTING_HIT
   },
   [Pkm.KOMALA]: {
     attack: AnimationType.Strike,
     ability: AnimationType.Charge,
-    emote: AnimationType.Sleep
+    emote: AnimationType.Sleep,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.TAROUNTULA]: {
     attack: AnimationType.Attack,
@@ -7590,7 +7845,8 @@ export const PokemonAnimations: {
   [Pkm.SLITHER_WING]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Swing,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FOSSIL_HIT
   },
   [Pkm.PASSIMIAN]: {
     attack: AnimationType.SpAttack,
@@ -7631,12 +7887,14 @@ export const PokemonAnimations: {
     attack: AnimationType.Attack,
     ability: AnimationType.Charge,
     emote: AnimationType.Shoot,
-    shinyUnavailable: true
+    shinyUnavailable: true,
+    hitSprite: HitSprite.STEEL_HIT
   },
   [Pkm.PERRSERKER]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Charge,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.STEEL_HIT
   },
   [Pkm.BOMBIRDIER]: {
     attack: AnimationType.Attack,
@@ -7656,12 +7914,14 @@ export const PokemonAnimations: {
   [Pkm.TERAPAGOS]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Charge,
-    emote: AnimationType.Sleep
+    emote: AnimationType.Sleep,
+    hitSprite: HitSprite.NORMAL_HIT
   },
   [Pkm.TERAPAGOS_TERASTAL]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
-    emote: AnimationType.Shoot
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.NORMAL_HIT
   }
   /*[Pkm.TERAPAGOS_STELLAR]: {
     attack: AnimationType.Attack,

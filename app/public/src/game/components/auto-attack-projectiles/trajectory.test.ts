@@ -153,3 +153,20 @@ test("falls back to a fixed offset without a usable visible box", () => {
   const elsewhere = { left: 50, top: 50, right: 60, bottom: 60 }
   assert.equal(getAutoAttackLaunchPoint(0, 0, 200, 0, elsewhere).x, 14)
 })
+
+test("a straight homing flight stays on the line from its start to the target", () => {
+  const target = {
+    active: true,
+    getBodyWorldCenter(out = { x: 0, y: 0 }) {
+      out.x = 100
+      out.y = 50
+      return out
+    }
+  }
+  const flight = new HomingProjectileFlight(0, 0, 0, 0, target, 0, 0, true)
+  for (const progress of [0.25, 0.5, 0.75]) {
+    const { position, angle } = flight.update(progress)
+    assert.ok(Math.abs(position.y - position.x / 2) < 1e-9)
+    assert.ok(Math.abs(angle - Math.atan2(50, 100)) < 1e-9)
+  }
+})

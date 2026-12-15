@@ -2,6 +2,18 @@ import type Phaser from "phaser"
 import type { GameObjects } from "phaser"
 import { AutoAttackProjectile } from "../../../../../types/Animation"
 import { DEPTH } from "../../depths"
+import {
+  AMORPHOUS_CELL,
+  AMORPHOUS_IMPACT,
+  AMORPHOUS_LAUNCH,
+  AMORPHOUS_TRAIL
+} from "./amorphous"
+import {
+  ARTIFICIAL_DOTTED_LINE,
+  ARTIFICIAL_IMPACT,
+  ARTIFICIAL_LASER,
+  ARTIFICIAL_LAUNCH
+} from "./artificial"
 import { BUG_BEE, BUG_IMPACT, BUG_LAUNCH, BUG_TRAIL } from "./bug"
 import { DARK_IMPACT, DARK_LAUNCH, DARK_ORB, DARK_TRAIL } from "./dark"
 import {
@@ -35,8 +47,27 @@ import {
   FLYING_LAUNCH,
   FLYING_TRAIL
 } from "./flying"
+import {
+  FOSSIL_IMPACT,
+  FOSSIL_LAUNCH,
+  FOSSIL_SHELL,
+  FOSSIL_TRAIL
+} from "./fossil"
 import { GHOST_IMPACT, GHOST_LAUNCH, GHOST_SPIRIT, GHOST_TRAIL } from "./ghost"
+import {
+  GOURMET_COOKIE,
+  GOURMET_IMPACT,
+  GOURMET_LAUNCH,
+  GOURMET_TRAIL
+} from "./gourmet"
 import { GRASS_IMPACT, GRASS_LAUNCH, GRASS_LEAF, GRASS_TRAIL } from "./grass"
+import {
+  GROUND_DUST,
+  GROUND_FURROW,
+  GROUND_IMPACT,
+  GROUND_LAUNCH,
+  GROUND_MOUND
+} from "./ground"
 import { ICE_FLAKE, ICE_IMPACT, ICE_LAUNCH, ICE_TRAIL } from "./ice"
 import { LIGHT_IMPACT, LIGHT_LAUNCH, LIGHT_ORB, LIGHT_TRAIL } from "./light"
 import {
@@ -45,7 +76,10 @@ import {
   NORMAL_PELLET,
   NORMAL_TRAIL
 } from "./normal"
-import { createPixelProjectileRenderer } from "./pixel-projectile"
+import {
+  createPixelProjectileRenderer,
+  type PixelProjectileArt
+} from "./pixel-projectile"
 import {
   POISON_IMPACT,
   POISON_LAUNCH,
@@ -70,175 +104,194 @@ type ProjectileRenderer = (
 ) => void
 
 /** Every projectile draws its own launch, flight and impact, so no generic hit is added. */
-const projectileRenderers: Record<AutoAttackProjectile, ProjectileRenderer> = {
-  [AutoAttackProjectile.BUG]: createPixelProjectileRenderer({
+const projectileArts: Record<AutoAttackProjectile, PixelProjectileArt> = {
+  [AutoAttackProjectile.AMORPHOUS]: {
+    head: AMORPHOUS_CELL,
+    launch: AMORPHOUS_LAUNCH,
+    impact: AMORPHOUS_IMPACT,
+    trail: { art: AMORPHOUS_TRAIL, interval: 50, jitter: 4 }
+  },
+  [AutoAttackProjectile.ARTIFICIAL]: {
+    head: ARTIFICIAL_LASER,
+    bolt: ARTIFICIAL_DOTTED_LINE,
+    launch: ARTIFICIAL_LAUNCH,
+    impact: ARTIFICIAL_IMPACT,
+    straight: true
+  },
+  [AutoAttackProjectile.BUG]: {
     head: BUG_BEE,
-    trail: BUG_TRAIL,
     launch: BUG_LAUNCH,
     impact: BUG_IMPACT,
-    trailInterval: 40,
-    trailJitter: 4
-  }),
-  [AutoAttackProjectile.DARK]: createPixelProjectileRenderer({
+    trail: { art: BUG_TRAIL, interval: 40, jitter: 4 }
+  },
+  [AutoAttackProjectile.DARK]: {
     head: DARK_ORB,
-    trail: DARK_TRAIL,
     launch: DARK_LAUNCH,
     impact: DARK_IMPACT,
-    trailInterval: 50,
-    trailJitter: 3
-  }),
-  [AutoAttackProjectile.DRAGON]: createPixelProjectileRenderer({
+    trail: { art: DARK_TRAIL, interval: 50, jitter: 3 }
+  },
+  [AutoAttackProjectile.DRAGON]: {
     head: DRAGON_ORB,
-    trail: DRAGON_TRAIL,
     launch: DRAGON_LAUNCH,
     impact: DRAGON_IMPACT,
-    trailInterval: 45,
-    trailJitter: 4
-  }),
-  [AutoAttackProjectile.DRAGON_GREEN]: createPixelProjectileRenderer({
+    trail: { art: DRAGON_TRAIL, interval: 45, jitter: 4 }
+  },
+  [AutoAttackProjectile.DRAGON_GREEN]: {
     head: DRAGON_GREEN_ORB,
-    trail: DRAGON_GREEN_TRAIL,
     launch: DRAGON_GREEN_LAUNCH,
     impact: DRAGON_GREEN_IMPACT,
-    trailInterval: 45,
-    trailJitter: 4
-  }),
-  [AutoAttackProjectile.ELECTRIC]: createPixelProjectileRenderer({
+    trail: { art: DRAGON_GREEN_TRAIL, interval: 45, jitter: 4 }
+  },
+  [AutoAttackProjectile.ELECTRIC]: {
     head: ELECTRIC_SPARK,
     bolt: ELECTRIC_BOLT,
     launch: ELECTRIC_LAUNCH,
     impact: ELECTRIC_IMPACT
-  }),
-  [AutoAttackProjectile.LIGHT]: createPixelProjectileRenderer({
+  },
+  [AutoAttackProjectile.LIGHT]: {
     head: LIGHT_ORB,
-    trail: LIGHT_TRAIL,
     launch: LIGHT_LAUNCH,
     impact: LIGHT_IMPACT,
-    trailInterval: 28,
-    trailJitter: 4
-  }),
-  [AutoAttackProjectile.FAIRY]: createPixelProjectileRenderer({
+    trail: { art: LIGHT_TRAIL, interval: 28, jitter: 4 }
+  },
+  [AutoAttackProjectile.FAIRY]: {
     head: FAIRY_HEART,
-    trail: FAIRY_TRAIL,
     launch: FAIRY_LAUNCH,
     impact: FAIRY_IMPACT,
-    trailInterval: 50,
-    trailJitter: 5
-  }),
-  [AutoAttackProjectile.FIGHTING]: createPixelProjectileRenderer({
+    trail: { art: FAIRY_TRAIL, interval: 50, jitter: 5 }
+  },
+  [AutoAttackProjectile.FIGHTING]: {
     head: FIGHTING_BALL,
-    trail: FIGHTING_TRAIL,
     launch: FIGHTING_LAUNCH,
     impact: FIGHTING_IMPACT,
-    trailInterval: 50,
-    trailJitter: 3
-  }),
-  [AutoAttackProjectile.FIRE]: createPixelProjectileRenderer({
+    trail: { art: FIGHTING_TRAIL, interval: 50, jitter: 3 }
+  },
+  [AutoAttackProjectile.FIRE]: {
     head: FIRE_BALL,
-    trail: FIRE_TRAIL,
     launch: FIRE_LAUNCH,
     impact: FIRE_IMPACT,
-    trailInterval: 35,
-    trailJitter: 3
-  }),
-  [AutoAttackProjectile.FLORA]: createPixelProjectileRenderer({
+    trail: { art: FIRE_TRAIL, interval: 35, jitter: 3 }
+  },
+  [AutoAttackProjectile.FLORA]: {
     head: FLORA_FLOWER,
-    trail: FLORA_TRAIL,
     launch: FLORA_LAUNCH,
     impact: FLORA_IMPACT,
-    trailInterval: 55,
-    trailJitter: 4
-  }),
-  [AutoAttackProjectile.FLYING]: createPixelProjectileRenderer({
+    trail: { art: FLORA_TRAIL, interval: 55, jitter: 4 }
+  },
+  [AutoAttackProjectile.FLYING]: {
     head: FLYING_GUST,
-    trail: FLYING_TRAIL,
     launch: FLYING_LAUNCH,
     impact: FLYING_IMPACT,
-    trailInterval: 50,
-    trailJitter: 4
-  }),
-  [AutoAttackProjectile.GHOST]: createPixelProjectileRenderer({
+    trail: { art: FLYING_TRAIL, interval: 50, jitter: 4 }
+  },
+  [AutoAttackProjectile.FOSSIL]: {
+    head: FOSSIL_SHELL,
+    launch: FOSSIL_LAUNCH,
+    impact: FOSSIL_IMPACT,
+    trail: { art: FOSSIL_TRAIL, interval: 30, jitter: 3 }
+  },
+  [AutoAttackProjectile.GHOST]: {
     head: GHOST_SPIRIT,
-    trail: GHOST_TRAIL,
     launch: GHOST_LAUNCH,
     impact: GHOST_IMPACT,
-    trailInterval: 50,
-    trailJitter: 3
-  }),
-  [AutoAttackProjectile.GRASS]: createPixelProjectileRenderer({
+    trail: { art: GHOST_TRAIL, interval: 50, jitter: 3 }
+  },
+  [AutoAttackProjectile.GROUND]: {
+    head: GROUND_MOUND,
+    bolt: GROUND_FURROW,
+    trail: { art: GROUND_DUST, interval: 60, jitter: 5 },
+    launch: GROUND_LAUNCH,
+    impact: GROUND_IMPACT,
+    underground: true
+  },
+  [AutoAttackProjectile.GOURMET]: {
+    head: GOURMET_COOKIE,
+    launch: GOURMET_LAUNCH,
+    impact: GOURMET_IMPACT,
+    trail: { art: GOURMET_TRAIL, interval: 45, jitter: 3 }
+  },
+  [AutoAttackProjectile.GRASS]: {
     head: GRASS_LEAF,
-    trail: GRASS_TRAIL,
     launch: GRASS_LAUNCH,
     impact: GRASS_IMPACT,
-    trailInterval: 45,
-    trailJitter: 3
-  }),
-  [AutoAttackProjectile.ICE]: createPixelProjectileRenderer({
+    trail: { art: GRASS_TRAIL, interval: 45, jitter: 3 }
+  },
+  [AutoAttackProjectile.ICE]: {
     head: ICE_FLAKE,
-    trail: ICE_TRAIL,
     launch: ICE_LAUNCH,
     impact: ICE_IMPACT,
-    trailInterval: 55,
-    trailJitter: 3
-  }),
-  [AutoAttackProjectile.NORMAL]: createPixelProjectileRenderer({
+    trail: { art: ICE_TRAIL, interval: 55, jitter: 3 }
+  },
+  [AutoAttackProjectile.NORMAL]: {
     head: NORMAL_PELLET,
-    trail: NORMAL_TRAIL,
     launch: NORMAL_LAUNCH,
     impact: NORMAL_IMPACT,
-    trailInterval: 45,
-    trailJitter: 0
-  }),
-  [AutoAttackProjectile.POISON]: createPixelProjectileRenderer({
+    trail: { art: NORMAL_TRAIL, interval: 45, jitter: 0 }
+  },
+  [AutoAttackProjectile.POISON]: {
     head: POISON_SLUDGE,
-    trail: POISON_TRAIL,
     launch: POISON_LAUNCH,
     impact: POISON_IMPACT,
-    trailInterval: 50,
-    trailJitter: 3
-  }),
-  [AutoAttackProjectile.PSYCHIC]: createPixelProjectileRenderer({
+    trail: { art: POISON_TRAIL, interval: 50, jitter: 3 }
+  },
+  [AutoAttackProjectile.PSYCHIC]: {
     head: PSYCHIC_ORB,
-    trail: PSYCHIC_TRAIL,
     launch: PSYCHIC_LAUNCH,
     impact: PSYCHIC_IMPACT,
     // Ripples are wide: space them out so they do not merge into a tube.
-    trailInterval: 60,
-    trailJitter: 0
-  }),
-  [AutoAttackProjectile.ROCK]: createPixelProjectileRenderer({
+    trail: { art: PSYCHIC_TRAIL, interval: 60, jitter: 0 }
+  },
+  [AutoAttackProjectile.ROCK]: {
     head: ROCK_BOULDER,
-    trail: ROCK_TRAIL,
     launch: ROCK_LAUNCH,
     impact: ROCK_IMPACT,
-    trailInterval: 45,
-    trailJitter: 2
-  }),
-  [AutoAttackProjectile.SOUND]: createPixelProjectileRenderer({
+    trail: { art: ROCK_TRAIL, interval: 45, jitter: 2 }
+  },
+  [AutoAttackProjectile.SOUND]: {
     head: SOUND_NOTE,
-    trail: SOUND_TRAIL,
     launch: SOUND_LAUNCH,
     impact: SOUND_IMPACT,
-    trailInterval: 60,
-    trailJitter: 4
-  }),
-  [AutoAttackProjectile.STEEL]: createPixelProjectileRenderer({
+    trail: { art: SOUND_TRAIL, interval: 60, jitter: 4 }
+  },
+  [AutoAttackProjectile.STEEL]: {
     head: STEEL_GEAR,
-    trail: STEEL_TRAIL,
     launch: STEEL_LAUNCH,
     impact: STEEL_IMPACT,
-    trailInterval: 35,
-    trailJitter: 3
-  }),
-  [AutoAttackProjectile.WATER]: createPixelProjectileRenderer({
+    trail: { art: STEEL_TRAIL, interval: 35, jitter: 3 }
+  },
+  [AutoAttackProjectile.WATER]: {
     head: WATER_DROPLET,
-    trail: WATER_TRAIL,
     launch: WATER_LAUNCH,
     impact: WATER_IMPACT,
     // Fewer, heavier drops than the electric sparks.
-    trailInterval: 40,
-    trailJitter: 3
-  })
+    trail: { art: WATER_TRAIL, interval: 40, jitter: 3 }
+  }
+}
+
+const projectileRenderers = new Map<AutoAttackProjectile, ProjectileRenderer>()
+
+function getProjectileRenderer(projectile: AutoAttackProjectile) {
+  let renderer = projectileRenderers.get(projectile)
+  if (!renderer) {
+    renderer = createPixelProjectileRenderer(projectileArts[projectile])
+    projectileRenderers.set(projectile, renderer)
+  }
+  return renderer
+}
+
+/** Whether the projectile flies straight at its target instead of along an arc with a random aim offset. */
+export function autoAttackProjectileFliesStraight(
+  projectile: AutoAttackProjectile
+) {
+  const art = projectileArts[projectile]
+  return art.straight === true || art.underground === true
+}
+
+/** Whether the projectile travels along the ground, from the caster's feet to the target's. */
+export function autoAttackProjectileTravelsUnderground(
+  projectile: AutoAttackProjectile
+) {
+  return projectileArts[projectile].underground === true
 }
 
 export function createAutoAttackProjectile(
@@ -249,13 +302,17 @@ export function createAutoAttackProjectile(
   targetX: number,
   targetY: number
 ): GameObjects.Container {
-  const drawProjectile = projectileRenderers[projectile]
+  const drawProjectile = getProjectileRenderer(projectile)
 
   const container = scene.add
     .container()
     .setPosition(startX, startY)
     .setRotation(Math.atan2(targetY - startY, targetX - startX))
-    .setDepth(DEPTH.PROJECTILE)
+    .setDepth(
+      projectileArts[projectile].underground
+        ? DEPTH.HIT_FX_BELOW_POKEMON
+        : DEPTH.PROJECTILE
+    )
     .setVisible(false)
   const graphics = scene.add.graphics()
   container.add(graphics)

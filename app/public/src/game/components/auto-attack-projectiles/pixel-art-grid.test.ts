@@ -1,5 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
+import * as amorphous from "./amorphous"
+import * as artificial from "./artificial"
 import * as bug from "./bug"
 import * as dark from "./dark"
 import * as dragon from "./dragon"
@@ -9,7 +11,9 @@ import * as fighting from "./fighting"
 import * as fire from "./fire"
 import * as flora from "./flora"
 import * as flying from "./flying"
+import * as fossil from "./fossil"
 import * as ghost from "./ghost"
+import * as gourmet from "./gourmet"
 import * as grass from "./grass"
 import * as ground from "./ground"
 import * as ice from "./ice"
@@ -29,6 +33,8 @@ const isPixelArt = (value: unknown): value is PixelArt =>
 
 /** Every type's art module: add new ones here so their grids are checked. */
 const arts = [
+  amorphous,
+  artificial,
   bug,
   dark,
   dragon,
@@ -38,7 +44,9 @@ const arts = [
   fire,
   flora,
   flying,
+  fossil,
   ghost,
+  gourmet,
   grass,
   ground,
   ice,

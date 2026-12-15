@@ -60,10 +60,7 @@ import { GEOMANCY_DURATION } from "../components/animations/geomancy"
 import { MIST_BALL_RETURN_IMPACT_DURATION } from "../components/animations/mist-ball"
 import { STORED_POWER_TIMING } from "../components/animations/stored-power"
 import { createAutoAttackProjectile } from "../components/auto-attack-projectiles"
-import {
-  getAutoAttackLaunchPoint,
-  HomingProjectileFlight
-} from "../components/auto-attack-projectiles/trajectory"
+import type { HomingProjectileFlight } from "../components/auto-attack-projectiles/trajectory"
 import LoadingManager from "../components/loading-manager"
 import {
   DEFAULT_POKEMON_ANIMATION_CONFIG,
@@ -927,32 +924,23 @@ export class DebugScene extends Phaser.Scene {
       targetY,
       sprite.flip
     )
-    const bodyCenter = sprite.getBodyWorldCenter()
-    const aim = target.getBodyWorldCenter()
-    const launchPoint = getAutoAttackLaunchPoint(
-      bodyCenter.x,
-      bodyCenter.y,
-      aim.x,
-      aim.y,
-      sprite.getVisibleWorldRect()
+    // Same homing flight as in battle: it ends on the target's body, wherever it stands.
+    const { launch, end, flight } = sprite.planAutoAttackFlight(
+      projectile,
+      target,
+      endX,
+      endY,
+      false
     )
     const effect = createAutoAttackProjectile(
       this,
       projectile,
-      launchPoint.x,
-      launchPoint.y,
-      endX,
+      launch.x,
+      launch.y,
+      end.x,
       endY
     )
     this.abilitiesVfxGroup?.add(effect)
-    // Same homing flight as in battle: it ends on the target's body, wherever it stands.
-    const flight = new HomingProjectileFlight(
-      launchPoint.x,
-      launchPoint.y,
-      endX,
-      endY,
-      target
-    )
     effect.setRotation(flight.angle)
     this.attackEffect = {
       sprite: effect,

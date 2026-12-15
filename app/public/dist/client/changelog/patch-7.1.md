@@ -34,6 +34,7 @@
 - Ability animations of Pokemon now speed up with attack speed so they never last longer than one attack
 - New ranged auto attack visuals for every synergy
 - New hit visuals for every synergy
+- Melee hits now show an impact matching the Pokemon's type
 - Ranged auto attack projectiles now follow their target if it moves and land on its body instead of the center of its cell
 - A dodged or blocked ranged auto attack no longer shows an impact
 

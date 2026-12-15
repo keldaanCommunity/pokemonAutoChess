@@ -76,8 +76,12 @@ import {
   displayAbility,
   displayBoost
 } from "./abilities-animations"
-import { drawFourPointStar } from "./animations/helpers"
-import { createAutoAttackProjectile } from "./auto-attack-projectiles"
+import { drawFourPointStar, getShadowLocalCenter } from "./animations/helpers"
+import {
+  autoAttackProjectileFliesStraight,
+  autoAttackProjectileTravelsUnderground,
+  createAutoAttackProjectile
+} from "./auto-attack-projectiles"
 import {
   getAutoAttackLaunchPoint,
   HomingProjectileFlight,
@@ -489,6 +493,95 @@ export default class PokemonSprite extends DraggableObject {
       .transformPoint(0, 0, out)
   }
 
+  /** Where the Pokemon stands on the ground: the middle of its visible shadow. */
+  getGroundWorldPoint(out?: { x: number; y: number }) {
+    const local =
+      this.shadow?.active && this.shadow.frame
+        ? getShadowLocalCenter(this.shadow)
+        : { x: 0, y: POKEMON_SHADOW_Y_OFFSET }
+    return this.getWorldTransformMatrix(
+      bodyWorldMatrix,
+      bodyParentMatrix
+    ).transformPoint(local.x, local.y, out)
+  }
+
+  /**
+   * The flight of an auto attack projectile from this Pokemon to its target, homing on the target's body,
+   * or on its feet for a projectile that travels along the ground. `aimOffset` picks a random spot near
+   * the body for projectiles that do not fly straight.
+   */
+  planAutoAttackFlight(
+    projectile: AutoAttackProjectile,
+    target: PokemonSprite | undefined,
+    fallbackX: number,
+    fallbackY: number,
+    aimOffset: boolean
+  ) {
+    const targetActive = target?.active === true
+    if (autoAttackProjectileTravelsUnderground(projectile)) {
+      const start = this.getGroundWorldPoint()
+      const end = targetActive
+        ? target.getGroundWorldPoint()
+        : { x: fallbackX, y: fallbackY + POKEMON_SHADOW_Y_OFFSET }
+      // Start just ahead of the caster's feet, so the wave leaves from under it.
+      const distance = Math.hypot(end.x - start.x, end.y - start.y)
+      const lead = distance > 0 ? Math.min(8, distance / 2) / distance : 0
+      const launch = {
+        x: start.x + (end.x - start.x) * lead,
+        y: start.y + (end.y - start.y) * lead
+      }
+      const groundTarget = target && {
+        get active() {
+          return target.active
+        },
+        getBodyWorldCenter: (out?: { x: number; y: number }) =>
+          target.getGroundWorldPoint(out)
+      }
+      return {
+        launch,
+        end,
+        flight: new HomingProjectileFlight(
+          launch.x,
+          launch.y,
+          end.x,
+          end.y,
+          groundTarget,
+          0,
+          0,
+          true
+        )
+      }
+    }
+    const bodyCenter = this.getBodyWorldCenter()
+    const aim = targetActive
+      ? target.getBodyWorldCenter()
+      : { x: fallbackX, y: fallbackY }
+    const launch = getAutoAttackLaunchPoint(
+      bodyCenter.x,
+      bodyCenter.y,
+      aim.x,
+      aim.y,
+      this.getVisibleWorldRect()
+    )
+    // A straight projectile aims at the body itself: no arc, no random offset.
+    const straight = autoAttackProjectileFliesStraight(projectile)
+    const offset = aimOffset && !straight
+    return {
+      launch,
+      end: { x: fallbackX, y: fallbackY },
+      flight: new HomingProjectileFlight(
+        launch.x,
+        launch.y,
+        fallbackX,
+        fallbackY,
+        target,
+        offset ? randomBetween(-5, 5) : 0,
+        offset ? randomBetween(-5, 5) : 0,
+        straight
+      )
+    }
+  }
+
   /**
    * World box of the sprite's visible pixels. Atlas frames are trimmed: frame.x/y place the kept pixels in
    * the source frame, and a flipped sprite mirrors them about the origin, as Phaser draws it.
@@ -832,24 +925,20 @@ export default class PokemonSprite extends DraggableObject {
       targetY,
       this.flip
     )
-    const bodyCenter = this.getBodyWorldCenter()
-    const aim = targetPokemon?.active
-      ? targetPokemon.getBodyWorldCenter()
-      : { x: coordinatesTarget[0], y: coordinatesTarget[1] }
-    const launchPoint = getAutoAttackLaunchPoint(
-      bodyCenter.x,
-      bodyCenter.y,
-      aim.x,
-      aim.y,
-      this.getVisibleWorldRect()
+    const { launch, end, flight } = this.planAutoAttackFlight(
+      projectile,
+      targetPokemon,
+      coordinatesTarget[0],
+      coordinatesTarget[1],
+      true
     )
     const projectileSprite = createAutoAttackProjectile(
       scene,
       projectile,
-      launchPoint.x,
-      launchPoint.y,
-      coordinatesTarget[0],
-      coordinatesTarget[1]
+      launch.x,
+      launch.y,
+      end.x,
+      end.y
     )
     const projectileDuration = min(250)(travelTime)
     const incoming = targetPokemon?.registerIncomingProjectile(
@@ -862,15 +951,6 @@ export default class PokemonSprite extends DraggableObject {
     )
 
     projectiles?.add(projectileSprite)
-    const flight = new HomingProjectileFlight(
-      launchPoint.x,
-      launchPoint.y,
-      coordinatesTarget[0],
-      coordinatesTarget[1],
-      targetPokemon,
-      randomBetween(-5, 5),
-      randomBetween(-5, 5)
-    )
     const followFlight = (progress: number) => {
       flight.update(progress)
       projectileSprite

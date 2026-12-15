@@ -131,7 +131,8 @@ type HomingTarget = {
 /**
  * A projectile flight that ends on the target's body as it is now, not on the cell it stood on at launch:
  * the target may move or be drawn with a body offset (flying Pokemon). If the target disappears,
- * the flight ends where it was last seen.
+ * the flight ends where it was last seen. A straight flight drops the arc: it stays on the line from
+ * the start to the target, even when the target moves.
  */
 export class HomingProjectileFlight {
   readonly curve: AutoAttackProjectileCurve = {
@@ -150,7 +151,8 @@ export class HomingProjectileFlight {
     fallbackY: number,
     private readonly target: HomingTarget | undefined,
     private readonly offsetX = 0,
-    private readonly offsetY = 0
+    private readonly offsetY = 0,
+    private readonly straight = false
   ) {
     this.aim = { x: fallbackX, y: fallbackY }
     this.refreshAim()
@@ -182,6 +184,10 @@ export class HomingProjectileFlight {
       this.aim.y,
       this.curve.side
     )
+    if (this.straight) {
+      this.curve.x[1] = (this.curve.x[0] + this.curve.x[2]) / 2
+      this.curve.y[1] = (this.curve.y[0] + this.curve.y[2]) / 2
+    }
     getAutoAttackProjectilePosition(this.curve, progress, this.position)
     this.angle = getAutoAttackProjectileTangentAngle(this.curve, progress)
     return this
