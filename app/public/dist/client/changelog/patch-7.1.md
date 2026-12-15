@@ -41,6 +41,8 @@
 - Melee hits now show an impact matching the Pokemon's type
 - Ranged auto attack projectiles now follow their target if it moves and land on its body instead of the center of its cell
 - A dodged or blocked ranged auto attack no longer shows an impact
+- Auto attack animations now play once per attack, at their natural speed or faster with high attack speed, but never slower: slow Pokemon go back to their idle pose between two attacks instead of playing a slowed-down attack in a loop
+- Auto attack timing now follows each Pokemon's animation: the hit lands when the attack connects (end of the dash for melee Pokemon, launch for ranged ones) instead of being capped at half of the attack. Slow Pokemon now hit much sooner after starting their attack, while some fast Pokemon with a long wind-up hit slightly later
 
 # UI
 
@@ -48,5 +50,6 @@
 
 - Fixed auto attack hits sometimes drawn twice or on the wrong Pokemon when several Pokemon of the same species attack the same target
 - Fixed a Pokemon changing form during a fight sometimes keeping the auto attack visual of its previous form
+- Fixed the attack animation of a paralyzed Pokemon not matching its reduced attack speed
 
 # Misc
