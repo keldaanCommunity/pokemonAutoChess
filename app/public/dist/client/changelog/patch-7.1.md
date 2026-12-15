@@ -46,6 +46,8 @@
 
 # UI
 
+- Toned down the brightness or saturation of 29 maps that were too bright (snowy and sandy maps like Mt. Freeze, Frosty Forest, Desert Region) or too saturated (Stormy Sea, Sky Peak, Hidden Land, Treeshroud Forest...), so Pokemon stand out better on the board
+
 # Bugfix
 
 - Fixed auto attack hits sometimes drawn twice or on the wrong Pokemon when several Pokemon of the same species attack the same target

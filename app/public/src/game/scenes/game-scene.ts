@@ -4,6 +4,7 @@ import pkg from "../../../../../package.json"
 import {
   BERRY_TREE_POSITIONS,
   BOARD_WIDTH,
+  getRegionBackgroundAdjust,
   getRegionTint,
   RegionDetails
 } from "../../../../config"
@@ -44,6 +45,7 @@ import BoardManager from "../components/board-manager"
 import ItemContainer from "../components/item-container"
 import ItemsContainer from "../components/items-container"
 import LoadingManager from "../components/loading-manager"
+import { applyMapColorAdjust } from "../components/map-color-adjust"
 import MinigameManager from "../components/minigame-manager"
 import PokemonSprite, { resetSpriteCounts } from "../components/pokemon-sprite"
 import { SellZone } from "../components/sell-zone"
@@ -463,6 +465,7 @@ export default class GameScene extends Scene {
       tileset.image?.setFilter(Phaser.Textures.FilterMode.NEAREST)
       map.createLayer(layer.name, tileset, 0, 0)?.setScale(2, 2)
     })
+    applyMapColorAdjust(map, getRegionBackgroundAdjust(mapName))
     this.toggleTilesetAnimation(preference("disableAnimatedTilemap"))
 
     // update region tint on pokemons

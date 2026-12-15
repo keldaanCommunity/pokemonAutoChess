@@ -5,6 +5,7 @@ import {
   BOARD_WIDTH,
   CELL_HEIGHT,
   CELL_WIDTH,
+  getRegionBackgroundAdjust,
   getRegionTint,
   RegionDetails
 } from "../../../../config"
@@ -14,6 +15,7 @@ import {
   getAttackSpeed
 } from "../../../../config/game/ability-animation-speed"
 import { StatusConfigs } from "../../../../config/game/statuses"
+import type { BackgroundAdjust } from "../../../../config/maps/regions"
 import type { DesignTiled } from "../../../../core/design"
 import PokemonFactory from "../../../../models/pokemon-factory"
 import {
@@ -62,6 +64,7 @@ import { STORED_POWER_TIMING } from "../components/animations/stored-power"
 import { createAutoAttackProjectile } from "../components/auto-attack-projectiles"
 import type { HomingProjectileFlight } from "../components/auto-attack-projectiles/trajectory"
 import LoadingManager from "../components/loading-manager"
+import { applyMapColorAdjust } from "../components/map-color-adjust"
 import {
   DEFAULT_POKEMON_ANIMATION_CONFIG,
   PokemonAnimations
@@ -91,6 +94,10 @@ export class DebugScene extends Phaser.Scene {
   tilemap: DesignTiled | undefined
   map: Phaser.Tilemaps.Tilemap | undefined
   colorFilter: Phaser.GameObjects.Rectangle | null = null
+  backgroundAdjust: Required<BackgroundAdjust> = {
+    brightness: 1,
+    saturation: 1
+  }
   music: Phaser.Sound.WebAudioSound | null = null
   abilitiesVfxGroup: Phaser.GameObjects.Group | undefined
   landscape: Phaser.GameObjects.Sprite[] = []
@@ -449,6 +456,7 @@ export class DebugScene extends Phaser.Scene {
 
     this.mapName = mapName
     if (mapName === "town") {
+      this.backgroundAdjust = getRegionBackgroundAdjust(mapName)
       return new Promise((resolve) => {
         this.map = this.add.tilemap("town")
         const tileset = this.map.addTilesetImage(
@@ -512,6 +520,8 @@ export class DebugScene extends Phaser.Scene {
           )!
           map.createLayer(layer.name, tileset, 0, 0)?.setScale(2, 2)
         })
+        this.backgroundAdjust = getRegionBackgroundAdjust(mapName)
+        applyMapColorAdjust(map, this.backgroundAdjust)
         if (!preview) playMusic(this as any, RegionDetails[mapName].music)
       })
       .then(() => {
@@ -557,6 +567,16 @@ export class DebugScene extends Phaser.Scene {
         alpha / 100
       ).setDepth(DEPTH.WEATHER_FX)
     )
+  }
+
+  /** Live preview of a map color correction, used by the map viewer to tune RegionDetails.backgroundAdjust */
+  setBackgroundAdjust(adjust: Required<BackgroundAdjust>) {
+    this.backgroundAdjust = adjust
+    if (this.mapName !== "town") applyMapColorAdjust(this.map, adjust)
+  }
+
+  savedBackgroundAdjust(): Required<BackgroundAdjust> {
+    return getRegionBackgroundAdjust(this.mapName)
   }
 
   updateLandscape() {
