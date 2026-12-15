@@ -333,7 +333,11 @@ export default abstract class PokemonState {
       const overheal = min(0)(heal - missingHP)
       pokemon.hp += healReceived
 
-      if (origin && healReceived > 0 && pokemon.simulation.hasPokemonId(pokemon.id)) {
+      if (
+        origin &&
+        healReceived > 0 &&
+        pokemon.simulation.hasPokemonId(pokemon.id)
+      ) {
         if (pokemon.simulation.room.state.time < FIGHTING_PHASE_DURATION) {
           pokemon.simulation.broadcastToSpectators(Transfer.POKEMON_HEAL, {
             index: caster?.index ?? origin,
