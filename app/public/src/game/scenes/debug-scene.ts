@@ -906,13 +906,13 @@ export class DebugScene extends Phaser.Scene {
         )
       }
     )
-    const { delayBeforeShoot, travelTime, attackDuration } =
+    const { delayBeforeShoot, travelTime, animDuration } =
       getAttackTimings(input)
     const targetX = sprite.targetX ?? target.pokemon.positionX
     const targetY = sprite.targetY ?? target.pokemon.positionY
     const projectile = sprite.projectile
     if (!projectile) {
-      sprite.playMeleeLunge(targetX, targetY, delayBeforeShoot, attackDuration)
+      sprite.playMeleeLunge(targetX, targetY, delayBeforeShoot, animDuration)
       this.time.delayedCall(Math.max(0, delayBeforeShoot - 20), () =>
         this.displayDamageTick(sprite)
       )

@@ -23,6 +23,7 @@ import {
 import { logger } from "../app/utils/logger"
 import { mapToObj, objToMap } from "../app/utils/map"
 import { expandHomeDir } from "../app/utils/path"
+import { computeAttackDelay } from "./attack-hit-frame"
 import { spriteVariantPath, writeBodyOffsets } from "./sprite-offsets"
 
 gracefulFs.gracefulify(fs)
@@ -45,7 +46,6 @@ interface IAnim {
   FrameHeight: number
   Durations: IDuration
   CopyOf: string
-  HitFrame: number
 }
 
 interface IDuration {
@@ -302,37 +302,16 @@ class SpriteSheetProcessor {
         )
         const parser = new XMLParser()
         const xmlData = <IPMDCollab>parser.parse(xmlFile)
-        let attackMetadata = xmlData.AnimData.Anims.Anim.find(
-          (m) => m.Name === conf.attack
-        )
-        if (attackMetadata) {
-          if (attackMetadata.CopyOf) {
-            attackMetadata =
-              xmlData.AnimData.Anims.Anim.find(
-                (m) => m.Name === attackMetadata?.CopyOf
-              ) ?? attackMetadata
-          }
-
-          if (!attackMetadata?.Durations?.Duration) {
-            logger.error(
-              "no duration found for attack metadata",
-              attackMetadata
-            )
+        if (shiny === PokemonTint.NORMAL) {
+          // The shiny variant has the same motion: its timing is not computed again.
+          const delay = computeAttackDelay(
+            expandHomeDir(`${spriteCollabPath}/sprite/${pad}`),
+            conf.attack ?? AnimationType.Attack
+          )
+          if (!delay) {
+            logger.error(`no attack animation durations found for ${index}`)
           } else {
-            const attackDurations = toDurationArray(
-              attackMetadata.Durations.Duration
-            )
-            const delayUntilHit = attackDurations
-              .slice(0, attackMetadata.HitFrame)
-              .reduce((prev, curr) => prev + curr, 0)
-            const totalDuration = attackDurations.reduce(
-              (prev, curr) => prev + curr,
-              0
-            )
-            this.delays[index] = {
-              d: delayUntilHit,
-              t: totalDuration
-            }
+            this.delays[index] = { d: delay.d, t: delay.t }
           }
         }
         for (let k = 0; k < Object.values(SpriteType).length; k++) {

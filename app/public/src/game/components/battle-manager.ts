@@ -526,14 +526,19 @@ export default class BattleManager {
                 }
               }
             }
-            const { delayBeforeShoot, travelTime, attackDuration } =
+            const { delayBeforeShoot, travelTime, animDuration } =
               getAttackTimings(pokemon)
+            this.animationManager.playAttackAnimation(
+              pkm,
+              this.flip,
+              animDuration
+            )
             pkm.attackAnimation(
               pokemon.targetX,
               pokemon.targetY,
               delayBeforeShoot,
               travelTime,
-              attackDuration,
+              animDuration,
               undefined,
               this.attackProjectiles,
               targetPokemon

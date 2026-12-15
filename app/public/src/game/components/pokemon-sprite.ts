@@ -280,6 +280,11 @@ export default class PokemonSprite extends DraggableObject {
   flip: boolean
   /** Will prevent another anim to play before current one is completed. */
   animationLocked: boolean = false
+  /** Scene time when the current basic attack animation ends. */
+  private attackAnimationEndsAt = 0
+  private attackAnimationId = 0
+  /** Duration in ms of the current basic attack animation. */
+  attackAnimationDuration = 0
   skydiving: boolean = false
   dishes: Item[] = []
   dishesSprites: GameObjects.Sprite[] = []
@@ -874,6 +879,24 @@ export default class PokemonSprite extends DraggableObject {
     ) {
       this.openDetail()
     }
+  }
+
+  /** Records a new basic attack animation lasting `duration` ms and returns its id. */
+  startAttackAnimation(duration: number): number {
+    this.attackAnimationEndsAt = this.scene.time.now + duration
+    this.attackAnimationDuration = duration
+    return ++this.attackAnimationId
+  }
+
+  /** Ends the basic attack animation `id`, unless another one started since. Returns whether it did. */
+  endAttackAnimation(id: number): boolean {
+    if (this.attackAnimationId !== id) return false
+    this.attackAnimationEndsAt = 0
+    return true
+  }
+
+  isPlayingAttackAnimation(): boolean {
+    return !!this.scene && this.scene.time.now < this.attackAnimationEndsAt
   }
 
   attackAnimation(

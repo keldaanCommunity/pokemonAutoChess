@@ -57,6 +57,7 @@
     "check-folder-sprites": "cd gen && tsx check-folder-sprites.ts",
     "csv-export": "cd gen && tsx csv-export.ts",
     "add-pokemon": "cd edit && tsx add-pokemon.ts",
+    "update-delays": "tsx edit/update-delays.ts",
     "colyseus-post-deploy": "npx colyseus-post-deploy",
     "deploy-live-1": "pm2 deploy production-1 update",
     "deploy-live-2": "pm2 deploy production-2 update",
