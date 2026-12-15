@@ -30,8 +30,11 @@ export type BoltTrailArt = {
 }
 
 type PixelProjectileTrail = {
-  /** Pieces dropped behind the head every `interval` ms, `jitter` px to alternate sides of the path. */
-  trail?: { art: PixelArt; interval: number; jitter: number }
+  /**
+   * Pieces dropped behind the head every `interval` ms, `jitter` px to alternate sides of the path. Several
+   * arts are dropped in turn, from a random one, so neighbors always differ.
+   */
+  trail?: { art: PixelArt | PixelArt[]; interval: number; jitter: number }
   /** A bolt laid end to end from the launch point, piece by piece as the head moves. */
   bolt?: BoltTrailArt
 }
@@ -123,6 +126,10 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
 
     let lastTrailAt = -Infinity
     let trailSide = 1
+    const trailArts = art.trail && [art.trail.art].flat()
+    let trailIndex = trailArts
+      ? Math.floor(Math.random() * trailArts.length)
+      : 0
     // End of the bolt laid so far, and whether its last piece was left out.
     const boltEnd = { x: 0, y: 0 }
     let lastPieceSkipped = false
@@ -181,16 +188,17 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
       }
       if (art.bolt) layBolt(art.bolt)
       const trail = art.trail
-      if (!trail) return
+      if (!trail || !trailArts) return
       const now = scene.time.now
       if (now - lastTrailAt < trail.interval) return
       lastTrailAt = now
       trailSide = -trailSide
+      trailIndex = (trailIndex + 1) % trailArts.length
       const normal = container.rotation + Math.PI / 2
       const offset = trailSide * trail.jitter
       playPixelEffect(
         scene,
-        trail.art,
+        trailArts[trailIndex],
         container.x + Math.cos(normal) * offset,
         container.y + Math.sin(normal) * offset,
         trailDepth

@@ -93,7 +93,7 @@ import {
   PSYCHIC_TRAIL
 } from "./psychic"
 import { ROCK_BOULDER, ROCK_IMPACT, ROCK_LAUNCH, ROCK_TRAIL } from "./rock"
-import { SOUND_IMPACT, SOUND_LAUNCH, SOUND_NOTE, SOUND_TRAIL } from "./sound"
+import { SOUND_IMPACT, SOUND_LAUNCH, SOUND_NOTE, SOUND_TRAILS } from "./sound"
 import { STEEL_GEAR, STEEL_IMPACT, STEEL_LAUNCH, STEEL_TRAIL } from "./steel"
 import type { ProjectileTelekinesis, ProjectileWobble } from "./trajectory"
 import { WATER_DROPLET, WATER_IMPACT, WATER_LAUNCH, WATER_TRAIL } from "./water"
@@ -256,7 +256,9 @@ const projectileArts: Record<AutoAttackProjectile, PixelProjectileArt> = {
     head: SOUND_NOTE,
     launch: SOUND_LAUNCH,
     impact: SOUND_IMPACT,
-    trail: { art: SOUND_TRAIL, interval: 60, jitter: 4 }
+    trail: { art: SOUND_TRAILS, interval: 60, jitter: 4 },
+    // A note does not fall: no arc, which read as gravity; its even bob keeps the beat.
+    straight: true
   },
   [AutoAttackProjectile.STEEL]: {
     head: STEEL_GEAR,
