@@ -53,7 +53,12 @@ import {
   FOSSIL_SHELL,
   FOSSIL_TRAIL
 } from "./fossil"
-import { GHOST_IMPACT, GHOST_LAUNCH, GHOST_SPIRIT, GHOST_TRAIL } from "./ghost"
+import {
+  GHOST_IMPACT,
+  GHOST_LAUNCH,
+  GHOST_SHADOW_BALL,
+  GHOST_TRAIL
+} from "./ghost"
 import {
   GOURMET_COOKIE,
   GOURMET_IMPACT,
@@ -191,7 +196,7 @@ const projectileArts: Record<AutoAttackProjectile, PixelProjectileArt> = {
     trail: { art: FOSSIL_TRAIL, interval: 30, jitter: 3 }
   },
   [AutoAttackProjectile.GHOST]: {
-    head: GHOST_SPIRIT,
+    head: GHOST_SHADOW_BALL,
     launch: GHOST_LAUNCH,
     impact: GHOST_IMPACT,
     trail: { art: GHOST_TRAIL, interval: 50, jitter: 3 }
