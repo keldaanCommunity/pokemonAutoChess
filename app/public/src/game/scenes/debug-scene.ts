@@ -937,7 +937,7 @@ export class DebugScene extends Phaser.Scene {
       launch.x,
       launch.y,
       end.x,
-      endY
+      end.y
     )
     this.abilitiesVfxGroup?.add(effect)
     effect.setRotation(flight.angle)

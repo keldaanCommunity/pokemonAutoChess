@@ -1271,7 +1271,11 @@ export default class BattleManager {
     )
   }
 
-  displayDamage(message: DamageMessage, ownedByProjectile = false) {
+  displayDamage(
+    message: DamageMessage,
+    ownedByProjectile = false,
+    showNumber = true
+  ) {
     const { x, y, amount, type, index, id, attackerOrientation } = message
     if (this.simulation?.id === id) {
       const coordinates = transformEntityCoordinates(x, y, this.flip)
@@ -1285,7 +1289,9 @@ export default class BattleManager {
       const isEffectIcon = isIn(EnvironmentalEffects, index)
       const textureKey = isEffectIcon ? `effect-${index}` : `portrait-${index}`
 
-      this.displayTween(color, coordinates, textureKey, amount, isEffectIcon)
+      if (showNumber) {
+        this.displayTween(color, coordinates, textureKey, amount, isEffectIcon)
+      }
       // A ranged auto attack draws its hit where the projectile lands.
       if (ownedByProjectile) return
       const victim = this.findDamagedPokemon(message)

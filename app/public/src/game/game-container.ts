@@ -749,11 +749,13 @@ class GameContainer {
     if (document.hidden) return // do not display damage when the tab is not focused
     const battle = this.gameScene?.battle
     if (!battle) return
-    // Before the preference check: projectiles need to know their damage landed even when numbers are hidden.
     const ownedByProjectile = battle.claimProjectileDamage(message)
-    if (preference("showDamageNumbers")) {
-      battle.displayDamage(message, ownedByProjectile)
-    }
+    // Hits always show; the preference only hides the damage numbers.
+    battle.displayDamage(
+      message,
+      ownedByProjectile,
+      preference("showDamageNumbers")
+    )
   }
 
   handleDisplayAbility(message: {

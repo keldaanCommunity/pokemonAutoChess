@@ -1326,7 +1326,7 @@ export function displayHit(
     const [directionX, directionY] = OrientationVector[attackerOrientation]
     const bias = MELEE_HIT_ATTACKER_BIAS / Math.hypot(directionX, directionY)
     hitX -= directionX * bias
-    hitY -= (flip ? -directionY : directionY) * bias
+    hitY += (flip ? -directionY : directionY) * bias
   }
   playPixelEffect(scene, pixelArt, hitX, hitY, DEPTH.HIT_FX_ABOVE_POKEMON)
 }

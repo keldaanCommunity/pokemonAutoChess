@@ -308,6 +308,8 @@ export const AbilitiesAnimations: {
   ["FIELD_DEATH"]: onCasterScale2,
   ["FAIRY_CRIT"]: onCasterScale2,
   ["FAIRY_SPLASH"]: onTarget({}),
+  // Replays recorded before the rename broadcast FAIRY_HIT.
+  ["FAIRY_HIT"]: onTarget({ ability: "FAIRY_SPLASH" }),
   ["FAIRY_TUNNEL"]: projectile({
     ability: Ability.PSYCHO_CUT,
     distance: 8,
