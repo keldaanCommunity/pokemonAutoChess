@@ -2488,7 +2488,7 @@
 		"TERA_SHIFT": "Permanently transforms into Stellar Form",
 		"TERA_STARSTORM": "A rain of [6,12,20,40,100] Tera Shards fall on random tiles of the board. Each shard has a type taken randomly from user's active synergies and deals [40,60,80,120,150,SP] SPECIAL to enemies hit and give their associated synergy to allies hit, with [10,LK]% chance to give it permanently.",
 		"INFERNO_X": "Deal [400,400,400,400,800,SP]% of user ATK as SPECIAL to all ADJACENT enemy Pokémon.",
-		"EXPLOSION_Y": "Rise in the air and fall in the middle of the enemy team, causing an explosion dealing [40,60,80,120,240,SP] SPECIAL to all adjacent enemies."
+		"EXPLOSION_Y": "Rise in the air and fall in the middle of the enemy team, causing an explosion dealing [20,40,60,80,150,SP] SPECIAL to all adjacent enemies."
 	},
 	"effect": {
 		"STAMINA": "Stamina",
