@@ -1,5 +1,5 @@
 {
-  "version": "7.0.1.2026-12-14.8",
+  "version": "7.0.1.2026-12-15.3",
   "packs": {
     "abilities": {
       "name": "abilities",
@@ -135,6 +135,9 @@
         },
         "BRICK_BREAK": {
           "frames": 14
+        },
+        "BUG_HIT": {
+          "frames": 4
         },
         "BULK_UP": {
           "frames": 9
@@ -334,6 +337,9 @@
         "FAIRY_CRIT": {
           "frames": 16
         },
+        "FAIRY_SPLASH": {
+          "frames": 11
+        },
         "FAKE_TEARS": {
           "frames": 18
         },
@@ -413,6 +419,10 @@
         "FOLLOW_ME": {
           "frames": 1,
           "repeat": -1
+        },
+        "FOOD_FIGHT_HIT": {
+          "frames": 13,
+          "fps": 40
         },
         "FOSSIL_RESURRECT": {
           "frames": 11
@@ -699,6 +709,9 @@
           "frames": 2,
           "repeat": -1,
           "fps": 5
+        },
+        "MINIGAME_CLICK": {
+          "frames": 7
         },
         "MOONBLAST": {
           "frames": 11
@@ -1304,36 +1317,6 @@
         },
         "ZYGARDE_CELL/7": {
           "frames": 3
-        }
-      }
-    },
-    "attacks": {
-      "name": "attacks",
-      "anims": {
-        "BUG/hit": {
-          "frames": 4
-        },
-        "FAIRY/hit": {
-          "frames": 11
-        },
-        "FIRE/cell": {
-          "frames": 57
-        },
-        "GRASS/cell": {
-          "frames": 20
-        },
-        "ICE/cell": {
-          "frames": 15
-        },
-        "NORMAL/cell": {
-          "frames": 52
-        },
-        "WATER/cell": {
-          "frames": 7
-        },
-        "WILD/hit": {
-          "frames": 13,
-          "fps": 40
         }
       }
     },
