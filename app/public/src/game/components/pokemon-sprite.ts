@@ -80,7 +80,8 @@ import { drawFourPointStar, getShadowLocalCenter } from "./animations/helpers"
 import {
   autoAttackProjectileFliesStraight,
   autoAttackProjectileTravelsUnderground,
-  createAutoAttackProjectile
+  createAutoAttackProjectile,
+  getAutoAttackProjectileWobble
 } from "./auto-attack-projectiles"
 import {
   getAutoAttackLaunchPoint,
@@ -513,14 +514,16 @@ export default class PokemonSprite extends DraggableObject {
   /**
    * The flight of an auto attack projectile from this Pokemon to its target, homing on the target's body,
    * or on its feet for a projectile that travels along the ground. `aimOffset` picks a random spot near
-   * the body for projectiles that do not fly straight.
+   * the body for projectiles that do not fly straight. `duration` is the flight's, in ms: it limits how
+   * fast a floating projectile sways.
    */
   planAutoAttackFlight(
     projectile: AutoAttackProjectile,
     target: PokemonSprite | undefined,
     fallbackX: number,
     fallbackY: number,
-    aimOffset: boolean
+    aimOffset: boolean,
+    duration: number
   ) {
     const targetActive = target?.active === true
     if (autoAttackProjectileTravelsUnderground(projectile)) {
@@ -568,9 +571,10 @@ export default class PokemonSprite extends DraggableObject {
       aim.y,
       this.getVisibleWorldRect()
     )
-    // A straight projectile aims at the body itself: no arc, no random offset.
+    // A straight or floating projectile aims at the body itself: no arc, no random offset.
     const straight = autoAttackProjectileFliesStraight(projectile)
-    const offset = aimOffset && !straight
+    const wobble = getAutoAttackProjectileWobble(projectile, duration)
+    const offset = aimOffset && !straight && !wobble
     return {
       launch,
       end: { x: fallbackX, y: fallbackY },
@@ -582,7 +586,8 @@ export default class PokemonSprite extends DraggableObject {
         target,
         offset ? randomBetween(-5, 5) : 0,
         offset ? randomBetween(-5, 5) : 0,
-        straight
+        straight,
+        wobble
       )
     }
   }
@@ -948,12 +953,14 @@ export default class PokemonSprite extends DraggableObject {
       targetY,
       this.flip
     )
+    const projectileDuration = min(250)(travelTime)
     const { launch, end, flight } = this.planAutoAttackFlight(
       projectile,
       targetPokemon,
       coordinatesTarget[0],
       coordinatesTarget[1],
-      true
+      true,
+      projectileDuration
     )
     const projectileSprite = createAutoAttackProjectile(
       scene,
@@ -963,7 +970,6 @@ export default class PokemonSprite extends DraggableObject {
       end.x,
       end.y
     )
-    const projectileDuration = min(250)(travelTime)
     const incoming = targetPokemon?.registerIncomingProjectile(
       this.id,
       this.pokemon.index,

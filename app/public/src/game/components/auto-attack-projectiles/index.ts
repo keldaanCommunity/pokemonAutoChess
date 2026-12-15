@@ -53,12 +53,7 @@ import {
   FOSSIL_SHELL,
   FOSSIL_TRAIL
 } from "./fossil"
-import {
-  GHOST_IMPACT,
-  GHOST_LAUNCH,
-  GHOST_SHADOW_BALL,
-  GHOST_TRAIL
-} from "./ghost"
+import { GHOST_IMPACT, GHOST_LAUNCH, GHOST_SOUL, GHOST_TRAIL } from "./ghost"
 import {
   GOURMET_COOKIE,
   GOURMET_IMPACT,
@@ -100,6 +95,7 @@ import {
 import { ROCK_BOULDER, ROCK_IMPACT, ROCK_LAUNCH, ROCK_TRAIL } from "./rock"
 import { SOUND_IMPACT, SOUND_LAUNCH, SOUND_NOTE, SOUND_TRAIL } from "./sound"
 import { STEEL_GEAR, STEEL_IMPACT, STEEL_LAUNCH, STEEL_TRAIL } from "./steel"
+import type { ProjectileWobble } from "./trajectory"
 import { WATER_DROPLET, WATER_IMPACT, WATER_LAUNCH, WATER_TRAIL } from "./water"
 
 type ProjectileRenderer = (
@@ -196,10 +192,12 @@ const projectileArts: Record<AutoAttackProjectile, PixelProjectileArt> = {
     trail: { art: FOSSIL_TRAIL, interval: 30, jitter: 3 }
   },
   [AutoAttackProjectile.GHOST]: {
-    head: GHOST_SHADOW_BALL,
+    head: GHOST_SOUL,
     launch: GHOST_LAUNCH,
     impact: GHOST_IMPACT,
-    trail: { art: GHOST_TRAIL, interval: 50, jitter: 3 }
+    // The weave already draws the wave: no sideways jitter on top of it.
+    trail: { art: GHOST_TRAIL, interval: 50, jitter: 0 },
+    wobble: { amplitude: 14, wavelength: 100, minPeriod: 200 }
   },
   [AutoAttackProjectile.GROUND]: {
     head: GROUND_MOUND,
@@ -290,6 +288,25 @@ export function autoAttackProjectileFliesStraight(
 ) {
   const art = projectileArts[projectile]
   return art.straight === true || art.underground === true
+}
+
+/**
+ * The weightless weave of a projectile that floats to its target, for a flight of `duration` ms: the side
+ * of its first sway is picked at random, and a short flight draws fewer waves so it never jitters.
+ */
+export function getAutoAttackProjectileWobble(
+  projectile: AutoAttackProjectile,
+  duration: number
+): ProjectileWobble | undefined {
+  const wobble = projectileArts[projectile].wobble
+  return (
+    wobble && {
+      amplitude: wobble.amplitude,
+      wavelength: wobble.wavelength,
+      side: Math.random() < 0.5 ? 1 : -1,
+      maxWaves: duration / wobble.minPeriod
+    }
+  )
 }
 
 /** Whether the projectile travels along the ground, from the caster's feet to the target's. */

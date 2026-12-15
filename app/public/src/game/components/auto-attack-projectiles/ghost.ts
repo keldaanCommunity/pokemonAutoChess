@@ -1,11 +1,12 @@
 import type { PixelArt } from "./pixel-art-grid"
 
 /**
- * GHOST auto-attack base: a Shadow Ball wrapped in ghost gas, gas wisps trail, gathering launch, shadow flame burst.
+ * GHOST auto-attack base: a soul floating weightless to its target, wisps trail, gathering launch, shadow flame burst.
  * The pale blue and lavenders are the will-o'-wisps of the former GHOST/range (also Poltergeist), the dark
  * violets the outline of Hex and Shadow Ball: bluer and darker than the psychic pinks.
- * Ghost billows: a ragged gas aura, like Gastly's, licks round a dark core and never holds its shape, where
- * dark's orb is a smooth slate void that swallows specks of light. The impact bursts into a ring of shadow
+ * Ghost floats: no gravity and no arc, the soul weaves to its target along a sine wave, drifting off and onto
+ * the line, its outline rippling, where dark's orb is a smooth slate void that swallows specks of light, and
+ * fire, rock and water arc. The impact bursts into a ring of shadow
  * flame that flings puffs of gas which rise, turn and dissolve. Electric jitters, water falls, fire rises,
  * grass spins a leaf, psychic pulses, flying swirls and bug buzzes.
  */
@@ -18,118 +19,152 @@ const GHOST_PALETTE = {
   K: "#210829"
 }
 
-/** A Shadow Ball: a round dark core with a glint, its ragged gas aura licking round it in a seamless loop. */
-export const GHOST_SHADOW_BALL: PixelArt = {
-  key: "auto-attack/ghost/shadow-ball",
+/**
+ * A soul: a pale will-o'-wisp whose outline never holds still, a ripple running round it as it bobs, with
+ * two motes circling it. Symmetric, so it needs no direction: the weave of its flight and its trail give it.
+ */
+export const GHOST_SOUL: PixelArt = {
+  key: "auto-attack/ghost/soul",
   palette: GHOST_PALETTE,
-  frameDuration: 60,
+  frameDuration: 70,
   frames: [
     [
       ".............",
-      ".....LLL.....",
-      "....LMMMLL...",
-      "...LLDDDMM...",
-      ".LLLDPKKDM...",
-      ".MMDPWKKKDL..",
-      ".LMDKKKKKDML.",
-      "..LDKKKKKDMM.",
-      "...MDKKKDLLL.",
-      "...MMDDDLL...",
-      "...LLMMML....",
-      ".....LLL.....",
-      "............."
-    ],
-    [
-      ".....LL......",
-      ".....MM......",
-      "....LMML.....",
-      "...LLDDDLLL..",
-      "..MMDPKKDML..",
-      "..LDPWKKKDML.",
-      ".LMDKKKKKDML.",
-      ".LMDKKKKKDL..",
-      "..LMDKKKDMM..",
-      "..LLLDDDLL...",
-      ".....LMML....",
-      "......MM.....",
-      "......LL....."
-    ],
-    [
       ".............",
-      "......LL.....",
-      "....LMMM.....",
-      "..LLMDDDLLLL.",
-      "..LMDPKKDMMM.",
-      "..LDPWKKKDML.",
-      "..LDKKKKKDL..",
-      ".LMDKKKKKDL..",
-      ".MMMDKKKDML..",
-      ".LLLLDDDMLL..",
-      ".....MMML....",
-      ".....LL......",
+      ".....DDD.....",
+      "....DMMMD....",
+      "...DMLPLD....",
+      "...DMPPLMD...",
+      "L.DMLPPPLMD.P",
+      "..DMLPPPPMD..",
+      "...DMMMLLMD..",
+      "....DDDDDD...",
+      ".............",
+      ".............",
       "............."
     ],
     [
       ".............",
       ".............",
-      "..LMLLLML....",
-      "..LMMDDDMML..",
-      "...MDPKKDMML.",
-      "..LDPWKKKDML.",
-      "..LDKKKKKDL..",
-      ".LMDKKKKKDL..",
-      ".LMMDKKKDM...",
-      "..LMMDDDMML..",
-      "....LMLLLML..",
+      ".....DD......",
+      "....DMMD..P..",
+      "...DMLPMD....",
+      "...DMPPLMD...",
+      "...DMLPPLMD..",
+      "...DLPPPLMD..",
+      "...DLPLLMD...",
+      "..LDMMMDD....",
+      "....DDD......",
       ".............",
       "............."
     ],
     [
       ".............",
-      "........LL...",
-      "..LLLLLLML...",
-      "..LMMDDDMM...",
-      "..LMDPKKDM...",
-      "..LDPWKKKDML.",
-      ".LMDKKKKKDML.",
-      ".LMDKKKKKDL..",
-      "...MDKKKDML..",
-      "...MMDDDMML..",
-      "...LMLLLLLL..",
-      "...LL........",
+      ".............",
+      "......P......",
+      "....DDDD.....",
+      "...DMLLMDD...",
+      "...DMPPLLMD..",
+      "...DMPPPPMD..",
+      "...DLPPPLMD..",
+      "...DLPPMMD...",
+      "...DMLMDD....",
+      "....DDD......",
+      ".............",
       "............."
     ],
     [
       ".............",
-      "........LL...",
-      "....MLLMMM...",
-      "...LMDDDML...",
-      "..LMDPKKDL...",
-      ".LMDPWKKKDL..",
-      ".LMDKKKKKDML.",
-      "..LDKKKKKDML.",
-      "...LDKKKDML..",
-      "...LMDDDML...",
-      "...MMMLLM....",
-      "...LL........",
+      ".............",
+      ".............",
+      "..P.DDD......",
+      "...DMLMDDD...",
+      "..DMLPLLLMD..",
+      "..DMLPPPPLD..",
+      "...DLPPPLMD..",
+      "...DMLPLMD...",
+      "....DMMDD.L..",
+      ".....DD......",
+      ".............",
+      "............."
+    ],
+    [
+      ".............",
+      ".............",
+      ".............",
+      "...DDDDDD....",
+      "..DMLLMMMD...",
+      "..DMPPPPLMD..",
+      "P.DMLPPPLMD.L",
+      "...DMLPPMD...",
+      "....DLPLMD...",
+      "....DMMMD....",
+      ".....DDD.....",
+      ".............",
+      "............."
+    ],
+    [
+      ".............",
+      ".............",
+      "......DDD....",
+      "....DDMMMDL..",
+      "...DMLLPLD...",
+      "..DMLPPPLD...",
+      "..DMLPPLMD...",
+      "...DMLPPMD...",
+      "....DMPLMD...",
+      "..P..DMMD....",
+      "......DD.....",
+      ".............",
+      "............."
+    ],
+    [
+      ".............",
+      ".............",
+      "......DDD....",
+      "....DDMLMD...",
+      "...DMMPPLD...",
+      "..DMLPPPLD...",
+      "..DMPPPPMD...",
+      "..DMLLPPMD...",
+      "...DDMLLMD...",
+      ".....DDDD....",
+      "......P......",
+      ".............",
+      "............."
+    ],
+    [
+      ".............",
+      ".............",
+      "......DD.....",
+      "..L.DDMMD....",
+      "...DMLPLMD...",
+      "..DMLPPPLD...",
+      "..DLPPPPLMD..",
+      "..DMLLLPLMD..",
+      "...DDDMLMD...",
+      "......DDD.P..",
+      ".............",
+      ".............",
       "............."
     ]
   ]
 }
 
-/** A wisp of gas left behind, thinning and dissolving. */
+/** A wisp of the soul left behind, thinning and fading. */
 export const GHOST_TRAIL: PixelArt = {
   key: "auto-attack/ghost/trail",
   palette: GHOST_PALETTE,
   frameDuration: 70,
   frames: [
-    [".LL..", "LMML.", "LMMML", ".LML.", "..L.."],
-    [".L...", "LML..", ".LMLL", "..LL.", "....."],
-    ["L....", ".L.L.", "..L..", "...L.", "....."]
+    [".LLL.", "LLPLL", "LPPPL", "LLPLL", ".LLL."],
+    [".....", ".LLL.", ".LPL.", ".LLL.", "....."],
+    [".....", "..M..", ".MLM.", "..M..", "....."],
+    [".....", ".....", "..M..", ".....", "....."]
   ]
 }
 
-/** Gas gathers from a wide ragged ring into a dark seed, which the flying ball takes over. */
+/** Gas gathers from a wide ragged ring into a seed with the soul's pale core (no white), which the soul takes over. */
 export const GHOST_LAUNCH: PixelArt = {
   key: "auto-attack/ghost/launch",
   palette: GHOST_PALETTE,
@@ -171,9 +206,9 @@ export const GHOST_LAUNCH: PixelArt = {
       ".............",
       "....LLLL.....",
       "...LMMMMLL...",
-      "...LMDPDML...",
-      "...LMPWPML...",
-      "...LMDPDML...",
+      "...LMDLDML...",
+      "...LMLPLML...",
+      "...LMDLDML...",
       "...LLMMMML...",
       ".....LLLL....",
       ".............",

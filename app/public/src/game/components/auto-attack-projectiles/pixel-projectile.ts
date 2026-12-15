@@ -51,6 +51,16 @@ export type PixelProjectileArt = {
    * like their shadows; the impact still plays above the target.
    */
   underground?: boolean
+  /**
+   * Float to the target, weightless: no arc and no random aim offset, a sideways sine weave instead
+   * (amplitude and wavelength in px); the first sway's side is random.
+   */
+  wobble?: {
+    amplitude: number
+    wavelength: number
+    /** Shortest time for one full sway, in ms: a short flight draws fewer waves instead of jittering. */
+    minPeriod: number
+  }
 } & PixelProjectileTrail
 
 const isPixelArt = (head: PixelArt | BoltAxes<PixelArt>): head is PixelArt =>

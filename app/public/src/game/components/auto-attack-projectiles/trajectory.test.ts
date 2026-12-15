@@ -170,3 +170,103 @@ test("a straight homing flight stays on the line from its start to the target", 
     assert.ok(Math.abs(angle - Math.atan2(50, 100)) < 1e-9)
   }
 })
+
+test("a wobbling flight leaves and lands on the line and weaves on both sides of it", () => {
+  const wobble = { amplitude: 10, wavelength: 100, side: 1 as const }
+  const flight = new HomingProjectileFlight(
+    0,
+    0,
+    200,
+    0,
+    undefined,
+    0,
+    0,
+    false,
+    wobble
+  )
+  assert.ok(Math.abs(flight.update(0).position.y) < 1e-9)
+  const end = flight.update(1).position
+  assert.ok(Math.abs(end.x - 200) < 1e-9 && Math.abs(end.y) < 1e-9)
+  let lowest = 0
+  let highest = 0
+  let lastX = -Infinity
+  for (let i = 1; i < 100; i++) {
+    const { position } = flight.update(i / 100)
+    lowest = Math.min(lowest, position.y)
+    highest = Math.max(highest, position.y)
+    // Weightless but never going back.
+    assert.ok(position.x > lastX)
+    lastX = position.x
+    assert.ok(Math.abs(position.y) <= wobble.amplitude)
+  }
+  assert.ok(lowest < -3 && highest > 3)
+})
+
+test("a wobbling flight's first sway follows its side", () => {
+  const sway = (side: 1 | -1) =>
+    new HomingProjectileFlight(0, 0, 200, 0, undefined, 0, 0, false, {
+      amplitude: 10,
+      wavelength: 100,
+      side
+    }).update(0.15).position.y
+  assert.ok(sway(1) > 0)
+  assert.ok(sway(-1) < 0)
+})
+
+test("a wobbling flight points along its weave", () => {
+  const flight = new HomingProjectileFlight(
+    0,
+    0,
+    200,
+    0,
+    undefined,
+    0,
+    0,
+    false,
+    {
+      amplitude: 10,
+      wavelength: 100,
+      side: 1
+    }
+  )
+  const progress = 0.3
+  const { angle } = flight.update(progress)
+  const a = { ...flight.update(progress).position }
+  const b = { ...flight.update(progress + 1e-5).position }
+  assert.ok(Math.abs(angle - Math.atan2(b.y - a.y, b.x - a.x)) < 1e-3)
+})
+
+test("a short wobbling flight sways fewer times instead of jittering", () => {
+  const crossings = (maxWaves?: number) => {
+    const flight = new HomingProjectileFlight(
+      0,
+      0,
+      400,
+      0,
+      undefined,
+      0,
+      0,
+      false,
+      {
+        amplitude: 10,
+        wavelength: 100,
+        side: 1,
+        maxWaves
+      }
+    )
+    let count = 0
+    let last = 0
+    for (let i = 1; i < 200; i++) {
+      const y = flight.update(i / 200).position.y
+      if (Math.abs(y) < 1e-6) continue
+      if (last !== 0 && Math.sign(y) !== Math.sign(last)) count++
+      last = y
+    }
+    return count
+  }
+  // 4 waves cross the line 7 times; capped to 1.5 waves, only twice.
+  assert.equal(crossings(), 7)
+  assert.equal(crossings(1.5), 2)
+  // Never less than one full wave.
+  assert.equal(crossings(0.2), 1)
+})
