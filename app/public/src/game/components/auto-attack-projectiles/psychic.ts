@@ -5,7 +5,8 @@ import type { PixelArt } from "./pixel-art-grid"
  * The palette is the one of the game's psychic attacks (the former PSYCHIC/hit, Psybeam, Meditate), with
  * the pale pink of PSYCHIC/melee, so these effects match the psychic melee animation.
  * Psychic pulses: rings swell around the orb and its trail spreads as ripples, where electric jitters,
- * water falls, fire rises and grass spins.
+ * water falls, fire rises and grass spins. It flies by telekinesis: held up off the caster, then thrown
+ * straight at the target, speeding up all the way (no arc, which read as gravity).
  */
 const PSYCHIC_PALETTE = {
   W: "#ffffff",

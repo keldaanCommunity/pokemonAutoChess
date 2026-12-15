@@ -270,3 +270,60 @@ test("a short wobbling flight sways fewer times instead of jittering", () => {
   // Never less than one full wave.
   assert.equal(crossings(0.2), 1)
 })
+
+const telekinesis = { lift: 8, power: 3, hold: 0.3 }
+const throwFlight = () =>
+  new HomingProjectileFlight(
+    0,
+    0,
+    200,
+    0,
+    undefined,
+    0,
+    0,
+    false,
+    undefined,
+    telekinesis
+  )
+
+test("a telekinetic flight is held up off the caster, then lands on the target", () => {
+  const flight = throwFlight()
+  const start = { ...flight.update(0).position }
+  assert.ok(Math.abs(start.x) < 1e-9 && Math.abs(start.y) < 1e-9)
+  const held = flight.update(telekinesis.hold).position
+  assert.ok(held.x < 10)
+  assert.ok(held.y < -telekinesis.lift * 0.9)
+  const end = flight.update(1).position
+  assert.ok(Math.abs(end.x - 200) < 1e-9 && Math.abs(end.y) < 1e-9)
+})
+
+test("a telekinetic flight speeds up and never goes back or falls", () => {
+  const flight = throwFlight()
+  let lastX = 0
+  let lastStep = 0
+  for (let i = 1; i <= 100; i++) {
+    const { x, y } = flight.update(i / 100).position
+    const step = x - lastX
+    assert.ok(step > 0 && step >= lastStep - 1e-9)
+    assert.ok(y <= 1e-9 && y >= -telekinesis.lift)
+    lastX = x
+    lastStep = step
+  }
+})
+
+test("a telekinetic flight is straight once thrown and points along its path", () => {
+  const flight = throwFlight()
+  const held = { ...flight.update(telekinesis.hold).position }
+  for (const progress of [0.5, 0.7, 0.9]) {
+    const { position, angle } = flight.update(progress)
+    // On the line from the held point to the target.
+    const cross =
+      (position.x - held.x) * (0 - held.y) -
+      (position.y - held.y) * (200 - held.x)
+    assert.ok(Math.abs(cross) < 1e-6)
+    const a = { ...position }
+    const b = { ...flight.update(progress + 1e-5).position }
+    assert.ok(Math.abs(angle - Math.atan2(b.y - a.y, b.x - a.x)) < 1e-3)
+  }
+  assert.equal(flight.update(0).angle, 0)
+})
