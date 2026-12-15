@@ -8,6 +8,15 @@ export interface RegionDetail {
   music: DungeonMusic
   regionalSpeciality: Dish
   tint?: number
+  backgroundAdjust?: BackgroundAdjust
+}
+
+/** Color correction applied to the map layers. 1 = unchanged. */
+export interface BackgroundAdjust {
+  /** Multiplies RGB: 0.8 darkens by 20%. */
+  brightness?: number
+  /** 0 = grayscale, 1 = unchanged, above 1 = more saturated. */
+  saturation?: number
 }
 
 export const RegionDetails: {
@@ -21,7 +30,8 @@ export const RegionDetails: {
   [DungeonPMDO.AppleWoods]: {
     synergies: [Synergy.BUG, Synergy.GOURMET, Synergy.BABY],
     music: DungeonMusic.APPLE_WOODS,
-    regionalSpeciality: Item.SWEET_APPLE
+    regionalSpeciality: Item.SWEET_APPLE,
+    backgroundAdjust: { saturation: 0.91 }
   },
   [DungeonPMDO.BarrenValley]: {
     synergies: [Synergy.ROCK, Synergy.FIGHTING, Synergy.GHOST],
@@ -162,7 +172,8 @@ export const RegionDetails: {
   [DungeonPMDO.DesertRegion]: {
     synergies: [Synergy.FIRE, Synergy.FIELD, Synergy.LIGHT],
     music: DungeonMusic.MT_BLAZE_PEAK,
-    regionalSpeciality: Item.CURRY
+    regionalSpeciality: Item.CURRY,
+    backgroundAdjust: { brightness: 0.87 }
   },
   [DungeonPMDO.DrenchedBluff]: {
     synergies: [Synergy.AQUATIC, Synergy.FOSSIL, Synergy.MONSTER],
@@ -194,7 +205,8 @@ export const RegionDetails: {
   [DungeonPMDO.FinalMaze2]: {
     synergies: [Synergy.NORMAL, Synergy.FLORA, Synergy.BUG],
     music: DungeonMusic.FRIEND_AREA_CAVES,
-    regionalSpeciality: Item.HONEY
+    regionalSpeciality: Item.HONEY,
+    backgroundAdjust: { saturation: 0.59 }
   },
   [DungeonPMDO.FoggyForest]: {
     synergies: [Synergy.FAIRY, Synergy.WILD, Synergy.FLORA],
@@ -204,12 +216,14 @@ export const RegionDetails: {
   [DungeonPMDO.ForestPath]: {
     synergies: [Synergy.GRASS, Synergy.BUG, Synergy.BABY],
     music: DungeonMusic.SKY_PEAK_FOREST,
-    regionalSpeciality: Item.HONEY
+    regionalSpeciality: Item.HONEY,
+    backgroundAdjust: { saturation: 0.83 }
   },
   [DungeonPMDO.FrostyForest]: {
     synergies: [Synergy.LIGHT, Synergy.ICE, Synergy.FIGHTING],
     music: DungeonMusic.FROSTY_FOREST,
-    regionalSpeciality: Item.TINY_MUSHROOM
+    regionalSpeciality: Item.TINY_MUSHROOM,
+    backgroundAdjust: { brightness: 0.85 }
   },
   [DungeonPMDO.FutureTemporalSpire]: {
     synergies: [Synergy.HUMAN, Synergy.ARTIFICIAL, Synergy.PSYCHIC],
@@ -232,7 +246,8 @@ export const RegionDetails: {
   [DungeonPMDO.GrassMaze]: {
     synergies: [Synergy.GRASS, Synergy.FIELD, Synergy.NORMAL],
     music: DungeonMusic.MAKUHITA_DOJO,
-    regionalSpeciality: Item.MOOMOO_MILK
+    regionalSpeciality: Item.MOOMOO_MILK,
+    backgroundAdjust: { saturation: 0.86 }
   },
   [DungeonPMDO.GreatCanyon]: {
     synergies: [Synergy.NORMAL, Synergy.WILD, Synergy.FIRE],
@@ -247,7 +262,8 @@ export const RegionDetails: {
   [DungeonPMDO.HiddenLand]: {
     synergies: [Synergy.FLORA, Synergy.BUG, Synergy.WATER],
     music: DungeonMusic.HIDDEN_LAND,
-    regionalSpeciality: Item.RAGE_CANDY_BAR
+    regionalSpeciality: Item.RAGE_CANDY_BAR,
+    backgroundAdjust: { saturation: 0.62 }
   },
   [DungeonPMDO.HowlingForest1]: {
     synergies: [Synergy.SOUND, Synergy.FIELD, Synergy.BUG],
@@ -304,7 +320,8 @@ export const RegionDetails: {
   [DungeonPMDO.LushPrairie]: {
     synergies: [Synergy.GOURMET, Synergy.LIGHT, Synergy.FLORA],
     music: DungeonMusic.WELCOME_TO_THE_WORLD_OF_POKEMON,
-    regionalSpeciality: Item.OLIVE_OIL
+    regionalSpeciality: Item.OLIVE_OIL,
+    backgroundAdjust: { saturation: 0.74 }
   },
   [DungeonPMDO.MagmaCavern2]: {
     synergies: [Synergy.FIRE, Synergy.GROUND, Synergy.FIGHTING],
@@ -332,7 +349,8 @@ export const RegionDetails: {
     synergies: [Synergy.FAIRY, Synergy.FLORA, Synergy.DARK],
     music: DungeonMusic.GOODNIGHT,
     regionalSpeciality: Item.LOVE_SWEET,
-    tint: 0xddeeff
+    tint: 0xddeeff,
+    backgroundAdjust: { saturation: 0.92 }
   },
   [DungeonPMDO.MtBlaze]: {
     synergies: [Synergy.FIRE, Synergy.FLYING, Synergy.WILD],
@@ -347,7 +365,8 @@ export const RegionDetails: {
   [DungeonPMDO.MtFaraway2]: {
     synergies: [Synergy.ICE, Synergy.AMORPHOUS, Synergy.DRAGON],
     music: DungeonMusic.FROSTY_GROTTO,
-    regionalSpeciality: Item.CASTELIACONE
+    regionalSpeciality: Item.CASTELIACONE,
+    backgroundAdjust: { brightness: 0.94 }
   },
   [DungeonPMDO.MtFaraway4]: {
     synergies: [Synergy.ICE, Synergy.FLYING, Synergy.SOUND],
@@ -357,7 +376,8 @@ export const RegionDetails: {
   [DungeonPMDO.MtFreeze]: {
     synergies: [Synergy.ICE, Synergy.FLYING, Synergy.NORMAL],
     music: DungeonMusic.MT_FREEZE,
-    regionalSpeciality: Item.CASTELIACONE
+    regionalSpeciality: Item.CASTELIACONE,
+    backgroundAdjust: { brightness: 0.85 }
   },
   [DungeonPMDO.MtHorn]: {
     synergies: [Synergy.ROCK, Synergy.FLYING, Synergy.SOUND],
@@ -450,7 +470,8 @@ export const RegionDetails: {
     synergies: [Synergy.POISON, Synergy.PSYCHIC, Synergy.BUG],
     music: DungeonMusic.RANDOM_DUNGEON_3,
     regionalSpeciality: Item.BLACK_SLUDGE,
-    tint: 0xffeeff
+    tint: 0xffeeff,
+    backgroundAdjust: { saturation: 0.72 }
   },
   [DungeonPMDO.PurityForest2]: {
     synergies: [Synergy.BABY, Synergy.GOURMET, Synergy.AMORPHOUS],
@@ -460,17 +481,20 @@ export const RegionDetails: {
   [DungeonPMDO.PurityForest4]: {
     synergies: [Synergy.NORMAL, Synergy.BABY, Synergy.FAIRY],
     music: DungeonMusic.POKEMON_SQUARE,
-    regionalSpeciality: Item.HERBA_MYSTICA_SWEET
+    regionalSpeciality: Item.HERBA_MYSTICA_SWEET,
+    backgroundAdjust: { brightness: 0.93 }
   },
   [DungeonPMDO.PurityForest6]: {
     synergies: [Synergy.NORMAL, Synergy.GRASS, Synergy.BABY],
     music: DungeonMusic.SHAYMIN_VILLAGE,
-    regionalSpeciality: Item.SWEET_APPLE
+    regionalSpeciality: Item.SWEET_APPLE,
+    backgroundAdjust: { saturation: 0.79 }
   },
   [DungeonPMDO.PurityForest7]: {
     synergies: [Synergy.GRASS, Synergy.BABY, Synergy.SOUND],
     music: DungeonMusic.ON_THE_BEACH_AT_DUSK,
-    regionalSpeciality: Item.SWEET_APPLE
+    regionalSpeciality: Item.SWEET_APPLE,
+    backgroundAdjust: { brightness: 0.95, saturation: 0.88 }
   },
   [DungeonPMDO.QuicksandCave]: {
     synergies: [Synergy.GROUND, Synergy.FOSSIL, Synergy.NORMAL],
@@ -532,12 +556,14 @@ export const RegionDetails: {
   [DungeonPMDO.SkyPeak4thPass]: {
     synergies: [Synergy.GRASS, Synergy.FLORA, Synergy.WATER],
     music: DungeonMusic.SKY_PEAK_COAST,
-    regionalSpeciality: Item.OLIVE_OIL
+    regionalSpeciality: Item.OLIVE_OIL,
+    backgroundAdjust: { saturation: 0.51 }
   },
   [DungeonPMDO.SkyPeak7thPass]: {
     synergies: [Synergy.ICE, Synergy.DRAGON, Synergy.FAIRY],
     music: DungeonMusic.DIALGA_FIGHT_TO_THE_FINISH,
-    regionalSpeciality: Item.CASTELIACONE
+    regionalSpeciality: Item.CASTELIACONE,
+    backgroundAdjust: { brightness: 0.85 }
   },
   [DungeonPMDO.SkyPeakSummitPass]: {
     synergies: [Synergy.FLYING, Synergy.ROCK, Synergy.FIGHTING],
@@ -548,12 +574,14 @@ export const RegionDetails: {
   [DungeonPMDO.SkyTower]: {
     synergies: [Synergy.FLYING, Synergy.LIGHT, Synergy.FAIRY],
     music: DungeonMusic.SKY_TOWER,
-    regionalSpeciality: Item.STAR_SWEET
+    regionalSpeciality: Item.STAR_SWEET,
+    backgroundAdjust: { brightness: 0.89 }
   },
   [DungeonPMDO.SnowPath]: {
     synergies: [Synergy.ICE, Synergy.FIELD, Synergy.NORMAL],
     music: DungeonMusic.SKY_PEAK_SNOWFIELD,
-    regionalSpeciality: Item.HEARTY_STEW
+    regionalSpeciality: Item.HEARTY_STEW,
+    backgroundAdjust: { brightness: 0.91 }
   },
   [DungeonPMDO.SolarCave1]: {
     synergies: [Synergy.PSYCHIC, Synergy.FIRE, Synergy.SOUND],
@@ -608,12 +636,14 @@ export const RegionDetails: {
   [DungeonPMDO.StormySea1]: {
     synergies: [Synergy.WATER, Synergy.AQUATIC, Synergy.ELECTRIC],
     music: DungeonMusic.STORMY_SEA,
-    regionalSpeciality: Item.HERBA_MYSTICA_SOUR
+    regionalSpeciality: Item.HERBA_MYSTICA_SOUR,
+    backgroundAdjust: { saturation: 0.47 }
   },
   [DungeonPMDO.StormySea2]: {
     synergies: [Synergy.WATER, Synergy.AQUATIC, Synergy.SOUND],
     music: DungeonMusic.FRIEND_AREA_OCEANIC,
-    regionalSpeciality: Item.SMOKED_FILET
+    regionalSpeciality: Item.SMOKED_FILET,
+    backgroundAdjust: { saturation: 0.47 }
   },
   [DungeonPMDO.SurroundedSea]: {
     synergies: [Synergy.WATER, Synergy.ICE, Synergy.WILD],
@@ -644,7 +674,8 @@ export const RegionDetails: {
     synergies: [Synergy.GHOST, Synergy.DARK, Synergy.PSYCHIC],
     music: DungeonMusic.THE_POWER_OF_DARKNESS,
     regionalSpeciality: Item.BLACK_SLUDGE,
-    tint: 0xffddff
+    tint: 0xffddff,
+    backgroundAdjust: { saturation: 0.8 }
   },
   [DungeonPMDO.ThunderwaveCave]: {
     synergies: [Synergy.ELECTRIC, Synergy.GROUND, Synergy.LIGHT],
@@ -654,17 +685,20 @@ export const RegionDetails: {
   [DungeonPMDO.TinyMeadow]: {
     synergies: [Synergy.BUG, Synergy.BABY, Synergy.AMORPHOUS],
     music: DungeonMusic.FRIEND_AREA_GRASSLANDS,
-    regionalSpeciality: Item.MOOMOO_MILK
+    regionalSpeciality: Item.MOOMOO_MILK,
+    backgroundAdjust: { saturation: 0.83 }
   },
   [DungeonPMDO.TinyWoods]: {
     synergies: [Synergy.BUG, Synergy.BABY, Synergy.NORMAL],
     music: DungeonMusic.TINY_WOODS,
-    regionalSpeciality: Item.SWEET_APPLE
+    regionalSpeciality: Item.SWEET_APPLE,
+    backgroundAdjust: { brightness: 0.91, saturation: 0.93 }
   },
   [DungeonPMDO.TreeshroudForest1]: {
     synergies: [Synergy.GOURMET, Synergy.FLORA, Synergy.BUG],
     music: DungeonMusic.TREESHROUD_FOREST,
-    regionalSpeciality: Item.TART_APPLE
+    regionalSpeciality: Item.TART_APPLE,
+    backgroundAdjust: { saturation: 0.6 }
   },
   [DungeonPMDO.TreeshroudForest2]: {
     synergies: [Synergy.GRASS, Synergy.POISON, Synergy.BABY],
@@ -684,12 +718,14 @@ export const RegionDetails: {
   [DungeonPMDO.UnusedWaterfallPond]: {
     synergies: [Synergy.AQUATIC, Synergy.BUG, Synergy.BABY],
     music: DungeonMusic.DEEP_STAR_CAVE,
-    regionalSpeciality: Item.CLOVER_SWEET
+    regionalSpeciality: Item.CLOVER_SWEET,
+    backgroundAdjust: { saturation: 0.84 }
   },
   [DungeonPMDO.UproarForest]: {
     synergies: [Synergy.WILD, Synergy.FIELD, Synergy.SOUND],
     music: DungeonMusic.TREASURE_TOWN,
-    regionalSpeciality: Item.RAGE_CANDY_BAR
+    regionalSpeciality: Item.RAGE_CANDY_BAR,
+    backgroundAdjust: { saturation: 0.84 }
   },
   [DungeonPMDO.VastIceMountain]: {
     synergies: [Synergy.WILD, Synergy.ICE, Synergy.ROCK],
@@ -710,12 +746,14 @@ export const RegionDetails: {
     synergies: [Synergy.WATER, Synergy.AMORPHOUS, Synergy.SOUND],
     music: DungeonMusic.WATERFALL_CAVE,
     regionalSpeciality: Item.TEA,
-    tint: 0xeeffff
+    tint: 0xeeffff,
+    backgroundAdjust: { saturation: 0.79 }
   },
   [DungeonPMDO.WaterMaze]: {
     synergies: [Synergy.WATER, Synergy.AQUATIC, Synergy.GRASS],
     music: DungeonMusic.STAR_CAVE,
-    regionalSpeciality: Item.TEA
+    regionalSpeciality: Item.TEA,
+    backgroundAdjust: { saturation: 0.64 }
   },
   [DungeonPMDO.WesternCave1]: {
     synergies: [Synergy.HUMAN, Synergy.FLORA, Synergy.ARTIFICIAL],
@@ -784,6 +822,16 @@ export function getRegionTint(
     return 0xffffff
   }
   return RegionDetails[region]?.tint ?? 0xffffff
+}
+
+export function getRegionBackgroundAdjust(
+  region: DungeonPMDO | "town"
+): Required<BackgroundAdjust> {
+  const adjust = RegionDetails[region]?.backgroundAdjust
+  return {
+    brightness: adjust?.brightness ?? 1,
+    saturation: adjust?.saturation ?? 1
+  }
 }
 
 export function countRegionsBySynergy() {
