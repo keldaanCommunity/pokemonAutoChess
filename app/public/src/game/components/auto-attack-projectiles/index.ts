@@ -1,10 +1,106 @@
 import type Phaser from "phaser"
 import type { GameObjects } from "phaser"
-import { AttackSprite } from "../../../../../types/Animation"
+import { AutoAttackProjectile } from "../../../../../types/Animation"
 import { DEPTH } from "../../depths"
-import { drawMareepFamilyProjectile } from "./mareep-family"
-import { drawMarillFamilyProjectile } from "./marill-family"
-import { drawSquirtleFamilyProjectile } from "./squirtle-family"
+import {
+  AMORPHOUS_CELL,
+  AMORPHOUS_IMPACT,
+  AMORPHOUS_LAUNCH,
+  AMORPHOUS_TRAIL
+} from "./amorphous"
+import {
+  ARTIFICIAL_DOTTED_LINE,
+  ARTIFICIAL_IMPACT,
+  ARTIFICIAL_LASER,
+  ARTIFICIAL_LAUNCH
+} from "./artificial"
+import { BUG_BEE, BUG_IMPACT, BUG_LAUNCH, BUG_TRAIL } from "./bug"
+import { DARK_IMPACT, DARK_LAUNCH, DARK_ORB, DARK_TRAIL } from "./dark"
+import {
+  DRAGON_GREEN_IMPACT,
+  DRAGON_GREEN_LAUNCH,
+  DRAGON_GREEN_ORB,
+  DRAGON_GREEN_TRAIL,
+  DRAGON_IMPACT,
+  DRAGON_LAUNCH,
+  DRAGON_ORB,
+  DRAGON_TRAIL
+} from "./dragon"
+import {
+  ELECTRIC_BOLT,
+  ELECTRIC_IMPACT,
+  ELECTRIC_LAUNCH,
+  ELECTRIC_SPARK
+} from "./electric"
+import { FAIRY_HEART, FAIRY_IMPACT, FAIRY_LAUNCH, FAIRY_TRAIL } from "./fairy"
+import {
+  FIGHTING_BALL,
+  FIGHTING_IMPACT,
+  FIGHTING_LAUNCH,
+  FIGHTING_TRAIL
+} from "./fighting"
+import { FIRE_BALL, FIRE_IMPACT, FIRE_LAUNCH, FIRE_TRAIL } from "./fire"
+import { FLORA_FLOWER, FLORA_IMPACT, FLORA_LAUNCH, FLORA_TRAIL } from "./flora"
+import {
+  FLYING_GUST,
+  FLYING_IMPACT,
+  FLYING_LAUNCH,
+  FLYING_TRAIL
+} from "./flying"
+import {
+  FOSSIL_IMPACT,
+  FOSSIL_LAUNCH,
+  FOSSIL_SHELL,
+  FOSSIL_TRAIL
+} from "./fossil"
+import {
+  GHOST_IMPACT,
+  GHOST_LAUNCH,
+  GHOST_SHADOW_BALL,
+  GHOST_TRAIL
+} from "./ghost"
+import {
+  GOURMET_COOKIE,
+  GOURMET_IMPACT,
+  GOURMET_LAUNCH,
+  GOURMET_TRAIL
+} from "./gourmet"
+import { GRASS_IMPACT, GRASS_LAUNCH, GRASS_LEAF, GRASS_TRAIL } from "./grass"
+import {
+  GROUND_DUST,
+  GROUND_FURROW,
+  GROUND_IMPACT,
+  GROUND_LAUNCH,
+  GROUND_MOUND
+} from "./ground"
+import { ICE_FLAKE, ICE_IMPACT, ICE_LAUNCH, ICE_TRAIL } from "./ice"
+import { LIGHT_IMPACT, LIGHT_LAUNCH, LIGHT_ORB, LIGHT_TRAIL } from "./light"
+import {
+  NORMAL_IMPACT,
+  NORMAL_LAUNCH,
+  NORMAL_PELLET,
+  NORMAL_TRAIL
+} from "./normal"
+import {
+  createPixelProjectileRenderer,
+  type PixelProjectileArt
+} from "./pixel-projectile"
+import {
+  POISON_IMPACT,
+  POISON_LAUNCH,
+  POISON_SLUDGE,
+  POISON_TRAIL
+} from "./poison"
+import {
+  PSYCHIC_IMPACT,
+  PSYCHIC_LAUNCH,
+  PSYCHIC_ORB,
+  PSYCHIC_TRAIL
+} from "./psychic"
+import { ROCK_BOULDER, ROCK_IMPACT, ROCK_LAUNCH, ROCK_TRAIL } from "./rock"
+import { SOUND_IMPACT, SOUND_LAUNCH, SOUND_NOTE, SOUND_TRAIL } from "./sound"
+import { STEEL_GEAR, STEEL_IMPACT, STEEL_LAUNCH, STEEL_TRAIL } from "./steel"
+import { WATER_DROPLET, WATER_IMPACT, WATER_LAUNCH, WATER_TRAIL } from "./water"
 
 type ProjectileRenderer = (
   projectile: GameObjects.Graphics,
@@ -12,45 +108,220 @@ type ProjectileRenderer = (
   scene: Phaser.Scene
 ) => void
 
-const projectileRenderers: Partial<Record<AttackSprite, ProjectileRenderer>> = {
-  [AttackSprite.MAREEP_RANGE]: drawMareepFamilyProjectile,
-  [AttackSprite.MARILL_RANGE]: drawMarillFamilyProjectile,
-  [AttackSprite.SQUIRTLE_RANGE]: drawSquirtleFamilyProjectile
+/** Every projectile draws its own launch, flight and impact, so no generic hit is added. */
+const projectileArts: Record<AutoAttackProjectile, PixelProjectileArt> = {
+  [AutoAttackProjectile.AMORPHOUS]: {
+    head: AMORPHOUS_CELL,
+    launch: AMORPHOUS_LAUNCH,
+    impact: AMORPHOUS_IMPACT,
+    trail: { art: AMORPHOUS_TRAIL, interval: 50, jitter: 4 }
+  },
+  [AutoAttackProjectile.ARTIFICIAL]: {
+    head: ARTIFICIAL_LASER,
+    bolt: ARTIFICIAL_DOTTED_LINE,
+    launch: ARTIFICIAL_LAUNCH,
+    impact: ARTIFICIAL_IMPACT,
+    straight: true
+  },
+  [AutoAttackProjectile.BUG]: {
+    head: BUG_BEE,
+    launch: BUG_LAUNCH,
+    impact: BUG_IMPACT,
+    trail: { art: BUG_TRAIL, interval: 40, jitter: 4 }
+  },
+  [AutoAttackProjectile.DARK]: {
+    head: DARK_ORB,
+    launch: DARK_LAUNCH,
+    impact: DARK_IMPACT,
+    trail: { art: DARK_TRAIL, interval: 50, jitter: 3 }
+  },
+  [AutoAttackProjectile.DRAGON]: {
+    head: DRAGON_ORB,
+    launch: DRAGON_LAUNCH,
+    impact: DRAGON_IMPACT,
+    trail: { art: DRAGON_TRAIL, interval: 45, jitter: 4 }
+  },
+  [AutoAttackProjectile.DRAGON_GREEN]: {
+    head: DRAGON_GREEN_ORB,
+    launch: DRAGON_GREEN_LAUNCH,
+    impact: DRAGON_GREEN_IMPACT,
+    trail: { art: DRAGON_GREEN_TRAIL, interval: 45, jitter: 4 }
+  },
+  [AutoAttackProjectile.ELECTRIC]: {
+    head: ELECTRIC_SPARK,
+    bolt: ELECTRIC_BOLT,
+    launch: ELECTRIC_LAUNCH,
+    impact: ELECTRIC_IMPACT
+  },
+  [AutoAttackProjectile.LIGHT]: {
+    head: LIGHT_ORB,
+    launch: LIGHT_LAUNCH,
+    impact: LIGHT_IMPACT,
+    trail: { art: LIGHT_TRAIL, interval: 28, jitter: 4 }
+  },
+  [AutoAttackProjectile.FAIRY]: {
+    head: FAIRY_HEART,
+    launch: FAIRY_LAUNCH,
+    impact: FAIRY_IMPACT,
+    trail: { art: FAIRY_TRAIL, interval: 50, jitter: 5 }
+  },
+  [AutoAttackProjectile.FIGHTING]: {
+    head: FIGHTING_BALL,
+    launch: FIGHTING_LAUNCH,
+    impact: FIGHTING_IMPACT,
+    trail: { art: FIGHTING_TRAIL, interval: 50, jitter: 3 }
+  },
+  [AutoAttackProjectile.FIRE]: {
+    head: FIRE_BALL,
+    launch: FIRE_LAUNCH,
+    impact: FIRE_IMPACT,
+    trail: { art: FIRE_TRAIL, interval: 35, jitter: 3 }
+  },
+  [AutoAttackProjectile.FLORA]: {
+    head: FLORA_FLOWER,
+    launch: FLORA_LAUNCH,
+    impact: FLORA_IMPACT,
+    trail: { art: FLORA_TRAIL, interval: 55, jitter: 4 }
+  },
+  [AutoAttackProjectile.FLYING]: {
+    head: FLYING_GUST,
+    launch: FLYING_LAUNCH,
+    impact: FLYING_IMPACT,
+    trail: { art: FLYING_TRAIL, interval: 50, jitter: 4 }
+  },
+  [AutoAttackProjectile.FOSSIL]: {
+    head: FOSSIL_SHELL,
+    launch: FOSSIL_LAUNCH,
+    impact: FOSSIL_IMPACT,
+    trail: { art: FOSSIL_TRAIL, interval: 30, jitter: 3 }
+  },
+  [AutoAttackProjectile.GHOST]: {
+    head: GHOST_SHADOW_BALL,
+    launch: GHOST_LAUNCH,
+    impact: GHOST_IMPACT,
+    trail: { art: GHOST_TRAIL, interval: 50, jitter: 3 }
+  },
+  [AutoAttackProjectile.GROUND]: {
+    head: GROUND_MOUND,
+    bolt: GROUND_FURROW,
+    trail: { art: GROUND_DUST, interval: 60, jitter: 5 },
+    launch: GROUND_LAUNCH,
+    impact: GROUND_IMPACT,
+    underground: true
+  },
+  [AutoAttackProjectile.GOURMET]: {
+    head: GOURMET_COOKIE,
+    launch: GOURMET_LAUNCH,
+    impact: GOURMET_IMPACT,
+    trail: { art: GOURMET_TRAIL, interval: 45, jitter: 3 }
+  },
+  [AutoAttackProjectile.GRASS]: {
+    head: GRASS_LEAF,
+    launch: GRASS_LAUNCH,
+    impact: GRASS_IMPACT,
+    trail: { art: GRASS_TRAIL, interval: 45, jitter: 3 }
+  },
+  [AutoAttackProjectile.ICE]: {
+    head: ICE_FLAKE,
+    launch: ICE_LAUNCH,
+    impact: ICE_IMPACT,
+    trail: { art: ICE_TRAIL, interval: 55, jitter: 3 }
+  },
+  [AutoAttackProjectile.NORMAL]: {
+    head: NORMAL_PELLET,
+    launch: NORMAL_LAUNCH,
+    impact: NORMAL_IMPACT,
+    trail: { art: NORMAL_TRAIL, interval: 45, jitter: 0 }
+  },
+  [AutoAttackProjectile.POISON]: {
+    head: POISON_SLUDGE,
+    launch: POISON_LAUNCH,
+    impact: POISON_IMPACT,
+    trail: { art: POISON_TRAIL, interval: 50, jitter: 3 }
+  },
+  [AutoAttackProjectile.PSYCHIC]: {
+    head: PSYCHIC_ORB,
+    launch: PSYCHIC_LAUNCH,
+    impact: PSYCHIC_IMPACT,
+    // Ripples are wide: space them out so they do not merge into a tube.
+    trail: { art: PSYCHIC_TRAIL, interval: 60, jitter: 0 }
+  },
+  [AutoAttackProjectile.ROCK]: {
+    head: ROCK_BOULDER,
+    launch: ROCK_LAUNCH,
+    impact: ROCK_IMPACT,
+    trail: { art: ROCK_TRAIL, interval: 45, jitter: 2 }
+  },
+  [AutoAttackProjectile.SOUND]: {
+    head: SOUND_NOTE,
+    launch: SOUND_LAUNCH,
+    impact: SOUND_IMPACT,
+    trail: { art: SOUND_TRAIL, interval: 60, jitter: 4 }
+  },
+  [AutoAttackProjectile.STEEL]: {
+    head: STEEL_GEAR,
+    launch: STEEL_LAUNCH,
+    impact: STEEL_IMPACT,
+    trail: { art: STEEL_TRAIL, interval: 35, jitter: 3 }
+  },
+  [AutoAttackProjectile.WATER]: {
+    head: WATER_DROPLET,
+    launch: WATER_LAUNCH,
+    impact: WATER_IMPACT,
+    // Fewer, heavier drops than the electric sparks.
+    trail: { art: WATER_TRAIL, interval: 40, jitter: 3 }
+  }
 }
 
-export function getAutoAttackProjectileRotation(
-  attackSprite: AttackSprite,
-  startX: number,
-  startY: number,
-  targetX: number,
-  targetY: number
-): number | undefined {
-  if (attackSprite !== AttackSprite.FIRE_RANGE) return
+const projectileRenderers = new Map<AutoAttackProjectile, ProjectileRenderer>()
 
-  // The flame trail points up when its rotation is zero, opposite its travel direction.
-  return Math.atan2(targetY - startY, targetX - startX) - Math.PI / 2
+function getProjectileRenderer(projectile: AutoAttackProjectile) {
+  let renderer = projectileRenderers.get(projectile)
+  if (!renderer) {
+    renderer = createPixelProjectileRenderer(projectileArts[projectile])
+    projectileRenderers.set(projectile, renderer)
+  }
+  return renderer
+}
+
+/** Whether the projectile flies straight at its target instead of along an arc with a random aim offset. */
+export function autoAttackProjectileFliesStraight(
+  projectile: AutoAttackProjectile
+) {
+  const art = projectileArts[projectile]
+  return art.straight === true || art.underground === true
+}
+
+/** Whether the projectile travels along the ground, from the caster's feet to the target's. */
+export function autoAttackProjectileTravelsUnderground(
+  projectile: AutoAttackProjectile
+) {
+  return projectileArts[projectile].underground === true
 }
 
 export function createAutoAttackProjectile(
   scene: Phaser.Scene,
-  attackSprite: AttackSprite,
+  projectile: AutoAttackProjectile,
   startX: number,
   startY: number,
   targetX: number,
   targetY: number
-): GameObjects.Container | undefined {
-  const drawProjectile = projectileRenderers[attackSprite]
-  if (!drawProjectile) return
+): GameObjects.Container {
+  const drawProjectile = getProjectileRenderer(projectile)
 
-  const projectile = scene.add
+  const container = scene.add
     .container()
     .setPosition(startX, startY)
     .setRotation(Math.atan2(targetY - startY, targetX - startX))
-    .setDepth(DEPTH.PROJECTILE)
+    .setDepth(
+      projectileArts[projectile].underground
+        ? DEPTH.HIT_FX_BELOW_POKEMON
+        : DEPTH.PROJECTILE
+    )
     .setVisible(false)
   const graphics = scene.add.graphics()
-  projectile.add(graphics)
+  container.add(graphics)
 
-  drawProjectile(graphics, projectile, scene)
-  return projectile
+  drawProjectile(graphics, container, scene)
+  return container
 }

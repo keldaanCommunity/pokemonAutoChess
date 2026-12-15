@@ -12,7 +12,6 @@ import type {
   AbilityAnimationOptions,
   HitSprite
 } from "../../../../../types/Animation"
-import { AttackSpriteScale } from "../../../../../types/Animation"
 import type { Ability } from "../../../../../types/enum/Ability"
 import type { Orientation } from "../../../../../types/enum/Game"
 import { distanceM } from "../../../../../utils/distance"
@@ -25,6 +24,8 @@ import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import type { DebugScene } from "../../scenes/debug-scene"
 import type GameScene from "../../scenes/game-scene"
+import { pixelHitArts } from "../auto-attack-projectiles/hit-arts"
+import { playPixelEffect } from "../auto-attack-projectiles/pixel-art"
 import type PokemonSprite from "../pokemon-sprite"
 
 /** Vertical-to-horizontal size for circular effects projected onto the ground. */
@@ -1297,6 +1298,9 @@ export type TweenAnimationMakerOptions = {
   destroyOnTweenComplete?: boolean
 }
 
+/** px a melee hit is moved from the body center toward its attacker. */
+const MELEE_HIT_ATTACKER_BIAS = 4
+
 export function displayHit(
   scene: GameScene | DebugScene,
   hitSpriteTypes: HitSprite | HitSprite[],
@@ -1308,45 +1312,23 @@ export function displayHit(
   const hitSpriteType = Array.isArray(hitSpriteTypes)
     ? pickRandomIn(hitSpriteTypes)
     : hitSpriteTypes
-  const frame = `${hitSpriteType}/000.png`
-
-  if (
-    !scene.textures.exists("attacks") ||
-    !scene.textures.get("attacks").has(frame)
-  ) {
-    logger.warn(`Missing frame: ${frame} in attacks texture`)
-    return null
+  const pixelArt = pixelHitArts[hitSpriteType]
+  if (!pixelArt) {
+    logger.warn(`Missing hit art: ${hitSpriteType}`)
+    return
   }
 
-  if (!scene.anims.exists(hitSpriteType)) {
-    logger.warn(`Missing animation: ${hitSpriteType}`)
-    return null
-  }
-
-  let attackerOffsetX = 0
-  let attackerOffsetY = 0
+  // No random scatter: a melee hit sits on the body, nudged toward the side the attacker strikes from;
+  // a ranged hit (no attacker orientation) sits exactly where the projectile landed.
+  let hitX = x
+  let hitY = y
   if (attackerOrientation) {
     const [directionX, directionY] = OrientationVector[attackerOrientation]
-    const biasDistance =
-      (Math.random() * 6) / Math.hypot(directionX, directionY)
-    attackerOffsetX = -directionX * biasDistance
-    attackerOffsetY = (flip ? -directionY : directionY) * biasDistance
+    const bias = MELEE_HIT_ATTACKER_BIAS / Math.hypot(directionX, directionY)
+    hitX -= directionX * bias
+    hitY += (flip ? -directionY : directionY) * bias
   }
-  const hitSprite = scene.add.sprite(
-    x + attackerOffsetX + (Math.random() - 0.5) * 30,
-    y + attackerOffsetY + (Math.random() - 0.5) * 30,
-    "attacks",
-    `${hitSpriteType}/000.png`
-  )
-  hitSprite
-    .setOrigin(0.5, 0.5)
-    .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-    .setScale(...(AttackSpriteScale[hitSpriteType] ?? [1, 1]))
-  hitSprite.anims.play(hitSpriteType)
-  hitSprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
-    hitSprite.destroy()
-  })
-  scene.abilitiesVfxGroup?.add(hitSprite)
+  playPixelEffect(scene, pixelArt, hitX, hitY, DEPTH.HIT_FX_ABOVE_POKEMON)
 }
 
 export function addAbilitySprite(

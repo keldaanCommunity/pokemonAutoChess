@@ -2,9 +2,11 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import {
   createAutoAttackProjectileCurve,
+  getAutoAttackLaunchPoint,
   getAutoAttackProjectilePosition,
   getAutoAttackProjectileRotationRange,
-  getAutoAttackProjectileTangentAngle
+  getAutoAttackProjectileTangentAngle,
+  HomingProjectileFlight
 } from "./trajectory"
 
 test("projectile arc starts and ends at the original trajectory endpoints", () => {
@@ -73,4 +75,98 @@ test("stationary projectiles stay in place", () => {
     x: 12,
     y: 24
   })
+})
+
+function movingTarget(x: number, y: number) {
+  const target = {
+    active: true,
+    x,
+    y,
+    getBodyWorldCenter(out = { x: 0, y: 0 }) {
+      out.x = target.x
+      out.y = target.y
+      return out
+    }
+  }
+  return target
+}
+
+test("homing projectile lands on the target body, not on the cell it aimed at", () => {
+  const target = movingTarget(100, -30)
+  const flight = new HomingProjectileFlight(0, 0, 100, 0, target)
+  assert.deepEqual(flight.update(1).position, { x: 100, y: -30 })
+})
+
+test("homing projectile follows a target that moves during the flight", () => {
+  const target = movingTarget(100, 0)
+  const flight = new HomingProjectileFlight(0, 0, 100, 0, target)
+  flight.update(0.5)
+  target.x = 200
+  target.y = 50
+  assert.deepEqual(flight.update(1).position, { x: 200, y: 50 })
+})
+
+test("homing projectile ends where a vanished target was last seen", () => {
+  const target = movingTarget(100, 0)
+  const flight = new HomingProjectileFlight(0, 0, 100, 0, target)
+  target.x = 150
+  flight.update(0.5)
+  target.active = false
+  target.x = 999
+  assert.deepEqual(flight.update(1).position, { x: 150, y: 0 })
+})
+
+test("homing projectile keeps its arc side when the target crosses its line", () => {
+  const target = movingTarget(5, -100)
+  const flight = new HomingProjectileFlight(0, 0, 5, -100, target)
+  const side = flight.curve.side
+  target.x = -5
+  flight.update(0.5)
+  assert.equal(flight.curve.side, side)
+})
+
+test("homing projectile without a target flies to the fallback point", () => {
+  const flight = new HomingProjectileFlight(0, 0, 100, 0, undefined)
+  assert.deepEqual(flight.update(1).position, { x: 100, y: 0 })
+})
+
+test("launches from just inside the caster's visible edge, toward the target", () => {
+  const rect = { left: -20, top: -30, right: 20, bottom: 10 }
+  const right = getAutoAttackLaunchPoint(0, 0, 200, 0, rect)
+  assert.equal(right.y, 0)
+  assert.equal(right.x, 17) // 20 * 0.85
+  const up = getAutoAttackLaunchPoint(0, 0, 0, -200, rect)
+  assert.equal(up.x, 0)
+  assert.ok(Math.abs(up.y + 25.5) < 1e-9) // 30 * 0.85
+})
+
+test("clamps the launch offset and never leaves past a third of the way", () => {
+  const tiny = { left: -2, top: -2, right: 2, bottom: 2 }
+  assert.equal(getAutoAttackLaunchPoint(0, 0, 200, 0, tiny).x, 8)
+  const huge = { left: -200, top: -200, right: 200, bottom: 200 }
+  assert.equal(getAutoAttackLaunchPoint(0, 0, 300, 0, huge).x, 40)
+  assert.equal(getAutoAttackLaunchPoint(0, 0, 30, 0, huge).x, 10)
+})
+
+test("falls back to a fixed offset without a usable visible box", () => {
+  assert.equal(getAutoAttackLaunchPoint(0, 0, 200, 0).x, 14)
+  const elsewhere = { left: 50, top: 50, right: 60, bottom: 60 }
+  assert.equal(getAutoAttackLaunchPoint(0, 0, 200, 0, elsewhere).x, 14)
+})
+
+test("a straight homing flight stays on the line from its start to the target", () => {
+  const target = {
+    active: true,
+    getBodyWorldCenter(out = { x: 0, y: 0 }) {
+      out.x = 100
+      out.y = 50
+      return out
+    }
+  }
+  const flight = new HomingProjectileFlight(0, 0, 0, 0, target, 0, 0, true)
+  for (const progress of [0.25, 0.5, 0.75]) {
+    const { position, angle } = flight.update(progress)
+    assert.ok(Math.abs(position.y - position.x / 2) < 1e-9)
+    assert.ok(Math.abs(angle - Math.atan2(50, 100)) < 1e-9)
+  }
 })

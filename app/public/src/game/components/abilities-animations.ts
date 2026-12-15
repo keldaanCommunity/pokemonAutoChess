@@ -10,8 +10,7 @@ import { Dishes, type IPokemonEntity, Item } from "../../../../types"
 import {
   type AbilityAnimation,
   type AbilityAnimationArgs,
-  AnimationType,
-  AttackSprite
+  AnimationType
 } from "../../../../types/Animation"
 import { Ability } from "../../../../types/enum/Ability"
 import {
@@ -303,17 +302,14 @@ export const AbilitiesAnimations: {
   [Ability.STEEL_WING]: onCasterScale2,
   [Ability.HYPNOSIS]: projectile({
     oriented: true,
-    textureKey: "attacks",
-    ability: AttackSprite.PSYCHIC_RANGE,
     scale: 2,
     distance: 1
   }),
   ["FIELD_DEATH"]: onCasterScale2,
   ["FAIRY_CRIT"]: onCasterScale2,
-  ["FAIRY_HIT"]: onTarget({
-    ability: "FAIRY/hit",
-    textureKey: "attacks"
-  }),
+  ["FAIRY_SPLASH"]: onTarget({}),
+  // Replays recorded before the rename broadcast FAIRY_HIT.
+  ["FAIRY_HIT"]: onTarget({ ability: "FAIRY_SPLASH" }),
   ["FAIRY_TUNNEL"]: projectile({
     ability: Ability.PSYCHO_CUT,
     distance: 8,
@@ -321,10 +317,7 @@ export const AbilitiesAnimations: {
     oriented: true,
     rotation: +Math.PI / 2
   }),
-  ["BUG_HIT"]: onTarget({
-    ability: "BUG/hit",
-    textureKey: "attacks"
-  }),
+  ["BUG_HIT"]: onTarget({}),
   ["POWER_LENS"]: onCasterScale2,
   ["STAR_DUST"]: onCasterScale2,
   ["HEAL_ORDER"]: onCasterScale2,
@@ -821,14 +814,11 @@ export const AbilitiesAnimations: {
   [Ability.SING]: poppingIcon({ ability: Ability.RELIC_SONG, maxScale: 2 }),
   [Ability.DISARMING_VOICE]: onCaster({ ability: Ability.RELIC_SONG }),
   [Ability.LOVELY_KISS]: poppingIcon({
-    textureKey: "attacks",
-    ability: AttackSprite.FAIRY_MELEE,
     maxScale: 2,
     startPositionOffset: [0, -50]
   }),
   [Ability.CHARM]: poppingIcon({
-    textureKey: "attacks",
-    ability: AttackSprite.FAIRY_MELEE,
+    ability: Ability.LOVELY_KISS,
     maxScale: 3,
     startPositionOffset: [0, -50]
   }),
@@ -3072,9 +3062,8 @@ export const AbilitiesAnimations: {
       tweenProps: { angle: 480 },
       duration: 500,
       hitAnim: onTarget({
-        ability: "WILD/hit",
+        ability: "FOOD_FIGHT_HIT",
         scale: 3,
-        textureKey: "attacks",
         tint: 0xffff80
       })
     })({ ...args, ability: "" })
