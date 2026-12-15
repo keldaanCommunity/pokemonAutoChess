@@ -5,3 +5,4 @@
 - Revert Flying 8 buff: 200 → 150% ATK skydive damage ; Nerf Flying 4: 2 → 1 second dodge
 - Add a ceiling to the damage that can be dodged by Flying, so that Curse and OHKO moves can no longer be dodged.
 - Azurill stage 0 encounter now gives 2 STAR starters instead of a 2 STAR copy of your selected starter
+- Nerf Explosion Y (Mega Charizard Y): 40/60/80/120/240 → 20/40/60/80/150 SPECIAL

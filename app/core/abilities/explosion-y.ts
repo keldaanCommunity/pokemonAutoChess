@@ -41,7 +41,7 @@ export class ExplosionYStrategy extends AbilityStrategy {
           )
           pokemon.status.skydiving = false // ensure skydiving status is disabled to allow retalation damage
 
-          const damage = [40, 60, 80, 120, 240][pokemon.stars - 1] ?? 240
+          const damage = [20, 40, 60, 80, 150][pokemon.stars - 1] ?? 150
 
           cells.forEach((cell) => {
             if (cell.value && cell.value.team !== pokemon.team) {
