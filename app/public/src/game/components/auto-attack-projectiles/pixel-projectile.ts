@@ -61,6 +61,11 @@ export type PixelProjectileArt = {
     /** Shortest time for one full sway, in ms: a short flight draws fewer waves instead of jittering. */
     minPeriod: number
   }
+  /**
+   * Telekinetic throw: no arc and no random aim offset; held `lift` px up off the caster, then thrown
+   * straight at the target, speeding up (`power`, `hold`: see `ProjectileTelekinesis`).
+   */
+  telekinesis?: { lift: number; power: number; hold: number }
 } & PixelProjectileTrail
 
 const isPixelArt = (head: PixelArt | BoltAxes<PixelArt>): head is PixelArt =>

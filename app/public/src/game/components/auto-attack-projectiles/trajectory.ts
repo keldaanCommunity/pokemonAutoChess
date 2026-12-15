@@ -141,6 +141,19 @@ export type ProjectileWobble = {
   maxWaves?: number
 }
 
+/**
+ * A telekinetic flight: the projectile is held up off the caster, then thrown straight at the target,
+ * speeding up all the way, where every other flight keeps an even pace.
+ */
+export type ProjectileTelekinesis = {
+  /** How far up it is held before the throw, in px. */
+  lift: number
+  /** Ease-in power of the throw: the larger, the longer it is held and the faster it lands. */
+  power: number
+  /** Share of the flight spent rising to the held point. */
+  hold: number
+}
+
 /** How much the floaty drift slows the start and end of the flight; below 1 / (2 * PI) progress never goes back. */
 const WOBBLE_DRIFT = 0.06
 
@@ -176,7 +189,8 @@ export class HomingProjectileFlight {
     private readonly offsetX = 0,
     private readonly offsetY = 0,
     private readonly straight = false,
-    private readonly wobble?: ProjectileWobble
+    private readonly wobble?: ProjectileWobble,
+    private readonly telekinesis?: ProjectileTelekinesis
   ) {
     this.aim = { x: fallbackX, y: fallbackY }
     this.refreshAim()
@@ -215,13 +229,40 @@ export class HomingProjectileFlight {
       this.aim.y,
       this.curve.side
     )
-    if (this.straight || this.wobble) {
+    if (this.straight || this.wobble || this.telekinesis) {
       this.curve.x[1] = (this.curve.x[0] + this.curve.x[2]) / 2
       this.curve.y[1] = (this.curve.y[0] + this.curve.y[2]) / 2
     }
     if (this.wobble) return this.updateWobble(progress)
+    if (this.telekinesis) return this.updateTelekinesis(progress)
     getAutoAttackProjectilePosition(this.curve, progress, this.position)
     this.angle = getAutoAttackProjectileTangentAngle(this.curve, progress)
+    return this
+  }
+
+  private updateTelekinesis(progress: number) {
+    const { lift, power, hold } = this.telekinesis!
+    const p = Math.max(0, Math.min(1, progress))
+    // Ease-in throw: barely moves while held, fastest on landing, same total time.
+    const t = p ** power
+    const speed = power * p ** (power - 1)
+    const [x0, , x1] = this.curve.x
+    const [y0, , y1] = this.curve.y
+    const dx = x1 - x0
+    const dy = y1 - y0
+    // Rises to the held point, then the lift shrinks with the distance covered: a straight throw from there.
+    const s = Math.min(1, p / hold)
+    const rise = s * s * (3 - 2 * s)
+    const riseSlope = p < hold ? (6 * s * (1 - s)) / hold : 0
+    this.position.x = x0 + dx * t
+    this.position.y = y0 + dy * t - lift * rise * (1 - t)
+    const vx = dx * speed
+    const vy = dy * speed - lift * (riseSlope * (1 - t) - rise * speed)
+    // Held still at the very start: face the target rather than straight up.
+    this.angle =
+      Math.hypot(vx, vy) > 1e-6 && p > 0
+        ? Math.atan2(vy, vx)
+        : Math.atan2(dy, dx)
     return this
   }
 

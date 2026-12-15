@@ -81,6 +81,7 @@ import {
   autoAttackProjectileFliesStraight,
   autoAttackProjectileTravelsUnderground,
   createAutoAttackProjectile,
+  getAutoAttackProjectileTelekinesis,
   getAutoAttackProjectileWobble
 } from "./auto-attack-projectiles"
 import {
@@ -587,7 +588,8 @@ export default class PokemonSprite extends DraggableObject {
         offset ? randomBetween(-5, 5) : 0,
         offset ? randomBetween(-5, 5) : 0,
         straight,
-        wobble
+        wobble,
+        getAutoAttackProjectileTelekinesis(projectile)
       )
     }
   }

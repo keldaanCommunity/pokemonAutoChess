@@ -95,7 +95,7 @@ import {
 import { ROCK_BOULDER, ROCK_IMPACT, ROCK_LAUNCH, ROCK_TRAIL } from "./rock"
 import { SOUND_IMPACT, SOUND_LAUNCH, SOUND_NOTE, SOUND_TRAIL } from "./sound"
 import { STEEL_GEAR, STEEL_IMPACT, STEEL_LAUNCH, STEEL_TRAIL } from "./steel"
-import type { ProjectileWobble } from "./trajectory"
+import type { ProjectileTelekinesis, ProjectileWobble } from "./trajectory"
 import { WATER_DROPLET, WATER_IMPACT, WATER_LAUNCH, WATER_TRAIL } from "./water"
 
 type ProjectileRenderer = (
@@ -241,8 +241,10 @@ const projectileArts: Record<AutoAttackProjectile, PixelProjectileArt> = {
     head: PSYCHIC_ORB,
     launch: PSYCHIC_LAUNCH,
     impact: PSYCHIC_IMPACT,
-    // Ripples are wide: space them out so they do not merge into a tube.
-    trail: { art: PSYCHIC_TRAIL, interval: 60, jitter: 0 }
+    // Ripples are wide: space them out so they do not merge into a tube. Dropped at a fixed pace, they
+    // pile up while the orb is held, then spread apart as it speeds up.
+    trail: { art: PSYCHIC_TRAIL, interval: 60, jitter: 0 },
+    telekinesis: { lift: 8, power: 3, hold: 0.3 }
   },
   [AutoAttackProjectile.ROCK]: {
     head: ROCK_BOULDER,
@@ -287,7 +289,18 @@ export function autoAttackProjectileFliesStraight(
   projectile: AutoAttackProjectile
 ) {
   const art = projectileArts[projectile]
-  return art.straight === true || art.underground === true
+  return (
+    art.straight === true ||
+    art.underground === true ||
+    art.telekinesis !== undefined
+  )
+}
+
+/** The telekinetic throw of a projectile that is held up, then thrown at its target, speeding up. */
+export function getAutoAttackProjectileTelekinesis(
+  projectile: AutoAttackProjectile
+): ProjectileTelekinesis | undefined {
+  return projectileArts[projectile].telekinesis
 }
 
 /**
