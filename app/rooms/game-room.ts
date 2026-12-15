@@ -92,7 +92,6 @@ import {
 } from "../types/enum/Item"
 import { Passive } from "../types/enum/Passive"
 import {
-  Eeveelutions,
   Pkm,
   PkmIndex,
   PkmRegionalVariants,
@@ -100,7 +99,6 @@ import {
 } from "../types/enum/Pokemon"
 import { SpecialGameRule } from "../types/enum/SpecialGameRule"
 import type { Synergy } from "../types/enum/Synergy"
-import { TownEncounters } from "../types/enum/TownEncounter"
 import { TradeStatus } from "../types/enum/TradeStatus"
 import { WandererBehavior, WandererType } from "../types/enum/Wanderer"
 import { GameEvent } from "../types/events"
@@ -119,7 +117,7 @@ import { isValidDate } from "../utils/date"
 import { formatMinMaxRanks, getRank } from "../utils/elo"
 import { logger } from "../utils/logger"
 import { clamp, min } from "../utils/number"
-import { pickRandomIn, shuffleArray } from "../utils/random"
+import { shuffleArray } from "../utils/random"
 import { schemaValues } from "../utils/schemas"
 import {
   OnBuyPokemonCommand,
@@ -1630,25 +1628,6 @@ export default class GameRoom extends Room<{ state: GameState }> {
 
       if (choice.type === "starter") {
         player.firstPartner = pokemonsObtained[0].name
-        if (this.state.townEncounter === TownEncounters.AZURILL) {
-          const starter = pokemonsObtained[0]
-          const evoPkm =
-            starter.name === Pkm.EEVEE
-              ? pickRandomIn(Eeveelutions)
-              : EvolutionManager.getEvolution(starter, player, {
-                  type: EvolutionType.COUNT,
-                  stageLevel: 0,
-                  state: this.state
-                })
-
-          if (evoPkm !== Pkm.DEFAULT) {
-            const evolution = PokemonFactory.createPokemonFromName(
-              evoPkm,
-              player
-            )
-            this.givePokemons([evolution], player)
-          }
-        }
       }
 
       this.givePokemons(pokemonsObtained, player)
