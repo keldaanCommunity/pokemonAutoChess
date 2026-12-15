@@ -1034,9 +1034,9 @@ export class DebugScene extends Phaser.Scene {
       onComplete: () => popup.destroy()
     })
 
+    target.flashHit()
     if (projectileImpact) {
       // The projectile draws its own impact.
-      target.flashHit()
       this.damageTick = { popup }
       return
     }

@@ -1300,6 +1300,7 @@ export default class BattleManager {
       // A ranged auto attack draws its hit where the projectile lands.
       if (ownedByProjectile) return
       const victim = this.findDamagedPokemon(message)
+      if (message.autoAttack) victim?.flashHit()
       const hitPosition = victim?.getBodyWorldCenter() ?? {
         x: coordinates[0],
         y: coordinates[1]
