@@ -1,0 +1,50 @@
+:root {
+  --color-bg-primary: #1c2b55;
+  --color-bg-secondary: #4e5fdfa7;
+  --color-bg-tertiary: #4a45aabd;
+  --color-bg-accent: #bfaa66;
+}
+
+body {
+  background-image: url("/assets/theme/jirachi/custombg.webp");
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  background-color: #000;
+}
+
+.custom-bg {
+  position: relative;
+  background: transparent !important;
+  background-image: none !important;
+}
+
+.chat-message-author {
+  color: #181a1c;
+}
+
+/* =========================================
+   SHOP
+   ========================================= */
+
+.game-shop.my-container {
+  background-color: rgba(71, 58, 53, 0.75);
+  backdrop-filter: blur(5px);
+}
+
+/* =========================================
+   AUTH / LOGIN
+   ========================================= */
+
+.auth-page .logo {
+  width: 30%;
+}
+
+/* =========================================
+   BOOSTERS
+   ========================================= */
+
+.boosters-modal {
+  background: color-mix(in hsl, var(--color-bg-primary) 90%, transparent 10%);
+}
