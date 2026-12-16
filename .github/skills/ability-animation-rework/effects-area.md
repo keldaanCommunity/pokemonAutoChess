@@ -7,7 +7,7 @@ Patterns for effects that cover cells or the board. Targeting rules for areas ar
 - Soft beam edges: split the beam into two halves with `fillGradientStyle` (transparent edge, opaque center line) and cap each end with corner-only gradients.
 - A sweep across the board needs a marked leading edge (thin bright line with fading ends, short tinted wash behind); fade it once the sweep reaches the far side.
 - A curtain drawn above the Pokemon tints and hides them: draw its body below them and keep only cores, contact cues and sparkles above.
-- With several emitters where one fires, leave the firing emitter at its source and start the beam at its visible edge; moving the orb while drawing from its origin leaves a gap.
+- With several emitters where one fires, leave the firing emitter at its source and start the beam at its visible edge; moving the orb while drawing from its origin leaves a gap. A jet leaving a body point starts at about 30% width, widens over its first ~18 px and keeps a small glow on the emitter while attached; a full-width base looks cut off.
 - A beam extended to the board edge is not interchangeable with one ending at its target (`getBoardBeamLine`).
 
 ## Terrain
@@ -27,6 +27,7 @@ Patterns for effects that cover cells or the board. Targeting rules for areas ar
 ## Smoke
 
 - Billowing smoke needs irregular volutes and restrained shading (`drawSmokeCloud`), not transparent circles, mirrored rows or evenly spaced clouds with identical motion. The caller owns each puff's center, drift, delay and phase; precompute them once.
+- Draw every steam or smoke layer of one move in one material (same sprite, one tint family): a procedural cloud beside sprite puffs reads as two effects. Keep a contact cloud in place on its target rather than lifting it to reveal the target: a lifting cloud reads as drifting away.
 - Separate texture from placement: a texture request keeps density, drift and timing; a placement request moves origin or drift only.
 - Smoke crowning a fire column sits above the flame tips, small and dark: behind same-depth flames it vanishes, and a large flat crimson cloud reads as a stain.
 - To soften a pillar's ground junction, overlap some smoke with its foot instead of two detached side clouds.

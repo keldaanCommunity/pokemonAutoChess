@@ -18,6 +18,7 @@ Setups for particular effects. Basic controls are in [viewer.md](viewer.md). Vie
 
 ## Orientation and clicks
 
+- The caster does not turn toward a Custom target: set `#sprite-viewer-orientation` (values 0–7: DOWN, DOWNRIGHT, RIGHT, UPRIGHT, UP, UPLEFT, LEFT, DOWNLEFT) and aim that way.
 - Left-clicking the caster or a dummy turns it one step clockwise on screen (DOWNLEFT, LEFT, UPLEFT, UP, ...); a caster click updates **Orientation** and replays, a dummy keeps its facing per cell until reload.
 - Click a unit at world `wx = 672 + 96 * x`, `wy = flip ? 184 + 96 * y : 664 - 96 * y`; the camera shows world `[576, 1440] x [-80, 832]`, so `screenX = box.x + (wx - 576) / 864 * box.width`, `screenY = box.y + (wy - 20 + 80) / 912 * box.height` with `box` from the canvas. Wait for readiness after a caster click.
 - The orientation control shows the on-screen facing; flipping changes the displayed facing only. For held weapons and Pokemon-local origins (mouth, hand), pick a facing consistent with the on-screen direction, aim at a nearby cell that way and inspect the first travel frames for every facing plus a flipped one.

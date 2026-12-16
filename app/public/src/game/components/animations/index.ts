@@ -95,6 +95,7 @@ export { powerWhipAnimation } from "./power-whip"
 export { precipiceBladesAnimation } from "./precipice-blades"
 export { prismaticLaserAnimation } from "./prismatic-laser"
 export { psychicSurgeAnimation } from "./psychic-surge"
+export { psychoCutAnimation } from "./psycho-cut"
 export { psystrikeAnimation } from "./psystrike"
 export { pummelingPaybackAnimation } from "./pummeling-payback"
 export { razorLeafAnimation } from "./razor-leaf"
@@ -109,6 +110,7 @@ export { soakAnimation } from "./soak"
 export { soulTrapAnimation } from "./soul-trap"
 export { spiritBreakAnimation } from "./spirit-break"
 export { starShieldAnimation } from "./star-shield"
+export { steamEruptionAnimation } from "./steam-eruption"
 export {
   storedPowerAnimation,
   storedPowerHitAnimation,
