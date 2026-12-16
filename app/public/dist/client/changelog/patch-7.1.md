@@ -28,6 +28,7 @@
 - New visual animation for Ice Ball (Spheal line, Alolan Sandshrew line)
 - New visual animation for Dragon Claw (Bagon line): the slash now plays on the lowest HP adjacent enemy actually hit, instead of the attack target
 - New visual animation for Psycho Cut (Gallade, Mega Gallade): the three psychic blades now cut every enemy actually hit along the line
+- New visual animation for Steam Eruption (Volcanion), with a burn flash on every enemy hit
 
 
 # Changes to Synergies
