@@ -24,12 +24,16 @@ export const EXTRA_PREVIEW_STATUSES = {
 
 export type PreviewStatus = Status | keyof typeof EXTRA_PREVIEW_STATUSES | ""
 
+/** Highest ATK the viewer accepts: enough to preview several auto attack sizes. */
+export const MAX_PREVIEW_ATK = 10000
+
 export type PreviewScenario = {
   pokemon: Pkm
   orientation: Orientation
   animation: string
   shiny: boolean
   speed?: number
+  atk?: number
   status?: PreviewStatus
   caster: PreviewCell
   targetMode: "auto" | "custom" | "none"
@@ -94,6 +98,11 @@ function isScenario(value: unknown): value is PreviewScenario {
         Number.isFinite(scenario.speed) &&
         scenario.speed >= 0 &&
         scenario.speed <= 300)) &&
+    (scenario.atk === undefined ||
+      (typeof scenario.atk === "number" &&
+        Number.isFinite(scenario.atk) &&
+        scenario.atk >= 0 &&
+        scenario.atk <= MAX_PREVIEW_ATK)) &&
     (scenario.ability === undefined ||
       scenario.ability === Ability.HYPER_BEAM) &&
     (scenario.status === undefined || isPreviewStatus(scenario.status)) &&

@@ -1,10 +1,9 @@
 import Phaser from "phaser"
+import { ART_SCALE, alignPixelCenter } from "./art-scale"
 import type { PixelArt } from "./pixel-art-grid"
 
+export { ART_SCALE } from "./art-scale"
 export type { PixelArt } from "./pixel-art-grid"
-
-/** Pokemon sprites are drawn at twice their art resolution; effects must share that pixel grid. */
-export const ART_SCALE = 2
 
 /** Rasterizes the art into a texture once per scene texture manager, then registers its animation. */
 export function ensurePixelArt(scene: Phaser.Scene, art: PixelArt) {
@@ -72,7 +71,10 @@ function releaseSprite(scene: Phaser.Scene, sprite: Phaser.GameObjects.Sprite) {
   pool.push(sprite)
 }
 
-/** Plays a one-shot pixel effect at a world point; the sprite goes back to the pool when done. */
+/**
+ * Plays a one-shot pixel effect at a world point, `scale` screen px per art pixel (a whole number); the
+ * sprite goes back to the pool when done.
+ */
 export function playPixelEffect(
   scene: Phaser.Scene,
   art: PixelArt,
@@ -80,15 +82,19 @@ export function playPixelEffect(
   y: number,
   depth: number,
   rotation = 0,
-  startFrame = 0
+  startFrame = 0,
+  scale = ART_SCALE
 ) {
   const key = ensurePixelArt(scene, art)
   const sprite =
     takePooledSprite(scene)?.setTexture(key, 0) ??
     scene.add.sprite(0, 0, key, 0)
   sprite
-    .setPosition(Math.round(x), Math.round(y))
-    .setScale(ART_SCALE)
+    .setPosition(
+      alignPixelCenter(x, art.frames[0][0].length, scale),
+      alignPixelCenter(y, art.frames[0].length, scale)
+    )
+    .setScale(scale)
     .setRotation(rotation)
     .setDepth(depth)
     .setVisible(true)

@@ -8,6 +8,7 @@ import {
   AMORPHOUS_LAUNCH,
   AMORPHOUS_TRAIL
 } from "./amorphous"
+import { ART_SCALE } from "./art-scale"
 import {
   ARTIFICIAL_DOTTED_LINE,
   ARTIFICIAL_IMPACT,
@@ -100,10 +101,13 @@ import { STEEL_GEAR, STEEL_IMPACT, STEEL_LAUNCH, STEEL_TRAIL } from "./steel"
 import type { ProjectileTelekinesis, ProjectileWobble } from "./trajectory"
 import { WATER_DROPLET, WATER_IMPACT, WATER_LAUNCH, WATER_TRAIL } from "./water"
 
+export { getAutoAttackArtScale } from "./art-scale"
+
 type ProjectileRenderer = (
   projectile: GameObjects.Graphics,
   container: GameObjects.Container,
-  scene: Phaser.Scene
+  scene: Phaser.Scene,
+  scale: number
 ) => void
 
 /** Every projectile draws its own launch, flight and impact, so no generic hit is added. */
@@ -351,7 +355,9 @@ export function createAutoAttackProjectile(
   startX: number,
   startY: number,
   targetX: number,
-  targetY: number
+  targetY: number,
+  /** Screen px per art pixel, a whole number: see `getAutoAttackArtScale`. */
+  scale = ART_SCALE
 ): GameObjects.Container {
   const drawProjectile = getProjectileRenderer(projectile)
 
@@ -368,6 +374,6 @@ export function createAutoAttackProjectile(
   const graphics = scene.add.graphics()
   container.add(graphics)
 
-  drawProjectile(graphics, container, scene)
+  drawProjectile(graphics, container, scene, scale)
   return container
 }

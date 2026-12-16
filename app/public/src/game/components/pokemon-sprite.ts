@@ -24,6 +24,7 @@ import {
   FLOWER_POTS_POSITIONS_RED,
   FlowerMonByPot
 } from "../../../../core/flower-pots"
+import PokemonFactory from "../../../../models/pokemon-factory"
 import { getPokemonData } from "../../../../models/precomputed/precomputed-pokemon-data"
 import {
   FlowerPots,
@@ -81,6 +82,7 @@ import {
   autoAttackProjectileFliesStraight,
   autoAttackProjectileTravelsUnderground,
   createAutoAttackProjectile,
+  getAutoAttackArtScale,
   getAutoAttackProjectileTelekinesis,
   getAutoAttackProjectileWobble
 } from "./auto-attack-projectiles"
@@ -222,6 +224,17 @@ function generateStellarParticleTexture(scene: Phaser.Scene) {
   drawFourPointStar(graphics, 8, 8, 7, 0xffffff, 1)
   graphics.generateTexture(STELLAR_PARTICLE_TEXTURE, 16, 16)
   graphics.destroy()
+}
+
+/** Base ATK per species, read once: the precomputed data has no ATK. */
+const baseAtkCache = new Map<Pkm, number>()
+function getBaseAtk(name: Pkm) {
+  let atk = baseAtkCache.get(name)
+  if (atk === undefined) {
+    atk = PokemonFactory.createPokemonFromName(name).atk
+    baseAtkCache.set(name, atk)
+  }
+  return atk
 }
 
 export default class PokemonSprite extends DraggableObject {
@@ -510,6 +523,14 @@ export default class PokemonSprite extends DraggableObject {
       bodyWorldMatrix,
       bodyParentMatrix
     ).transformPoint(local.x, local.y, out)
+  }
+
+  /** Screen px per art pixel of this Pokemon's auto attacks, from its ATK against its base ATK. */
+  getAutoAttackArtScale() {
+    return getAutoAttackArtScale(
+      this.pokemon.atk,
+      getBaseAtk(this.pokemon.name)
+    )
   }
 
   /**
@@ -970,7 +991,8 @@ export default class PokemonSprite extends DraggableObject {
       launch.x,
       launch.y,
       end.x,
-      end.y
+      end.y,
+      this.getAutoAttackArtScale()
     )
     const incoming = targetPokemon?.registerIncomingProjectile(
       this.id,

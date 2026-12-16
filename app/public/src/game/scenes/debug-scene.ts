@@ -289,7 +289,8 @@ export class DebugScene extends Phaser.Scene {
     shiny: boolean,
     preview?: AbilityPreviewOptions,
     onPreviewReady?: () => void,
-    speed?: number
+    speed?: number,
+    atk?: number
   ) {
     this.abilityPreview = preview
     this.previewAnimationType = animationType
@@ -326,6 +327,7 @@ export class DebugScene extends Phaser.Scene {
       flip
     )
     if (speed !== undefined) this.pokemonSprite.pokemon.speed = speed
+    if (atk !== undefined) this.pokemonSprite.pokemon.atk = atk
     this.pokemonSprite.orientation = orientation
     const casterForRotation = this.pokemonSprite
     this.enableClickRotation(casterForRotation, (next) => {
@@ -959,7 +961,8 @@ export class DebugScene extends Phaser.Scene {
       launch.x,
       launch.y,
       end.x,
-      end.y
+      end.y,
+      sprite.getAutoAttackArtScale()
     )
     this.abilitiesVfxGroup?.add(effect)
     effect.setRotation(flight.angle)
@@ -1070,7 +1073,8 @@ export class DebugScene extends Phaser.Scene {
       hitPosition.x,
       hitPosition.y,
       target.flip,
-      caster.orientation
+      caster.orientation,
+      caster.getAutoAttackArtScale()
     )
     this.damageTick = { popup }
   }

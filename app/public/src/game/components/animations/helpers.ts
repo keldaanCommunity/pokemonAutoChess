@@ -25,7 +25,10 @@ import { DEPTH } from "../../depths"
 import type { DebugScene } from "../../scenes/debug-scene"
 import type GameScene from "../../scenes/game-scene"
 import { pixelHitArts } from "../auto-attack-projectiles/hit-arts"
-import { playPixelEffect } from "../auto-attack-projectiles/pixel-art"
+import {
+  ART_SCALE,
+  playPixelEffect
+} from "../auto-attack-projectiles/pixel-art"
 import type PokemonSprite from "../pokemon-sprite"
 
 /** Vertical-to-horizontal size for circular effects projected onto the ground. */
@@ -1307,7 +1310,9 @@ export function displayHit(
   x: number,
   y: number,
   flip: boolean,
-  attackerOrientation?: Orientation
+  attackerOrientation?: Orientation,
+  /** Screen px per art pixel: an auto attack's hit grows with its attacker's ATK. */
+  scale = ART_SCALE
 ) {
   const hitSpriteType = Array.isArray(hitSpriteTypes)
     ? pickRandomIn(hitSpriteTypes)
@@ -1328,7 +1333,16 @@ export function displayHit(
     hitX -= directionX * bias
     hitY += (flip ? -directionY : directionY) * bias
   }
-  playPixelEffect(scene, pixelArt, hitX, hitY, DEPTH.HIT_FX_ABOVE_POKEMON)
+  playPixelEffect(
+    scene,
+    pixelArt,
+    hitX,
+    hitY,
+    DEPTH.HIT_FX_ABOVE_POKEMON,
+    0,
+    0,
+    scale
+  )
 }
 
 export function addAbilitySprite(

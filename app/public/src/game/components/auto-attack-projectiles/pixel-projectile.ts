@@ -110,14 +110,20 @@ function getAngleAxis(angle: number) {
 const pick = <T>(values: T[]) =>
   values[Math.floor(Math.random() * values.length)]
 
-/** A type's ranged auto attack: its head flies, its trail stays behind, launch and impact play in place. */
+/**
+ * A type's ranged auto attack: its head flies, its trail stays behind, launch and impact play in place.
+ * `scale` is the screen px per art pixel of the whole shot (a whole number); the trail's offsets and
+ * spacings, set in px for `ART_SCALE`, grow with it so the shot keeps its shape.
+ */
 export function createPixelProjectileRenderer(art: PixelProjectileArt) {
   return (
     projectile: GameObjects.Graphics,
     container: GameObjects.Container,
-    scene: Phaser.Scene
+    scene: Phaser.Scene,
+    scale = ART_SCALE
   ) => {
     projectile.setVisible(false)
+    const growth = scale / ART_SCALE
     const trailDepth = art.underground
       ? DEPTH.HIT_FX_BELOW_POKEMON
       : DEPTH.PROJECTILE - 0.5
@@ -130,7 +136,7 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
     let headArt = getHeadArt()
     const head = scene.add
       .sprite(0, 0, ensurePixelArt(scene, headArt), 0)
-      .setScale(ART_SCALE)
+      .setScale(scale)
     container.add(head)
     const playHead = () =>
       head.anims.play({ key: ensurePixelArt(scene, headArt), repeat: -1 })
@@ -148,7 +154,7 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
     const boltEnd = { x: 0, y: 0 }
     let lastPieceSkipped = false
     const layBolt = (bolt: BoltTrailArt) => {
-      const length = bolt.step * ART_SCALE
+      const length = bolt.step * scale
       // Each piece points from the bolt's end toward the head, so the bolt bends back onto the path.
       for (let i = 0; i < 8; i++) {
         const dx = container.x - boltEnd.x
@@ -173,7 +179,8 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
           centerY,
           trailDepth,
           0,
-          bolt.randomPhase && Math.random() < 0.5 ? 1 : 0
+          bolt.randomPhase && Math.random() < 0.5 ? 1 : 0,
+          scale
         )
         if (!bolt.forks || Math.random() >= (bolt.forkChance ?? 0)) continue
         // The fork leans forward, an eighth turn to either side of the bolt.
@@ -185,9 +192,12 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
         playPixelEffect(
           scene,
           forkArt,
-          centerX + (fork.x * (forkWidth - 1) * ART_SCALE) / 2,
-          centerY + (fork.y * (forkHeight - 1) * ART_SCALE) / 2,
-          trailDepth
+          centerX + (fork.x * (forkWidth - 1) * scale) / 2,
+          centerY + (fork.y * (forkHeight - 1) * scale) / 2,
+          trailDepth,
+          0,
+          0,
+          scale
         )
       }
     }
@@ -197,6 +207,8 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
       helix: NonNullable<NonNullable<PixelProjectileArt["trail"]>["helix"]>,
       amplitude: number
     ) => {
+      const pitch = helix.pitch * growth
+      const spacing = helix.spacing * growth
       const dx = container.x - lastPosition.x
       const dy = container.y - lastPosition.y
       const move = Math.hypot(dx, dy)
@@ -204,7 +216,7 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
       // Pieces left behind during this frame's move sit along it, not all on the head.
       while (frontArt && nextPieceAt <= flown + move) {
         const back = move > 0 ? (flown + move - nextPieceAt) / move : 0
-        const turn = (nextPieceAt / helix.pitch) * 2 * Math.PI
+        const turn = (nextPieceAt / pitch) * 2 * Math.PI
         const offset = Math.sin(turn) * amplitude
         const behind = Math.cos(turn) < 0
         playPixelEffect(
@@ -212,9 +224,12 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
           behind ? helix.back : frontArt,
           container.x - dx * back + Math.cos(normal) * offset,
           container.y - dy * back + Math.sin(normal) * offset,
-          behind ? trailDepth - 0.01 : trailDepth
+          behind ? trailDepth - 0.01 : trailDepth,
+          0,
+          0,
+          scale
         )
-        nextPieceAt += helix.spacing
+        nextPieceAt += spacing
       }
       flown += move
       lastPosition.x = container.x
@@ -232,7 +247,7 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
       if (art.bolt) layBolt(art.bolt)
       const trail = art.trail
       if (trail?.helix) {
-        windHelix(trail.helix, trail.jitter)
+        windHelix(trail.helix, trail.jitter * growth)
         return
       }
       if (!trail || !trailArts) return
@@ -242,13 +257,16 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
       trailSide = -trailSide
       trailIndex = (trailIndex + 1) % trailArts.length
       const normal = container.rotation + Math.PI / 2
-      const offset = trailSide * trail.jitter
+      const offset = trailSide * trail.jitter * growth
       playPixelEffect(
         scene,
         trailArts[trailIndex],
         container.x + Math.cos(normal) * offset,
         container.y + Math.sin(normal) * offset,
-        trailDepth
+        trailDepth,
+        0,
+        0,
+        scale
       )
     }
     const stop = () => scene.events.off(Phaser.Scenes.Events.UPDATE, update)
@@ -266,7 +284,10 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
         art.launch,
         container.x,
         container.y,
-        art.underground ? DEPTH.HIT_FX_BELOW_POKEMON : DEPTH.PROJECTILE
+        art.underground ? DEPTH.HIT_FX_BELOW_POKEMON : DEPTH.PROJECTILE,
+        0,
+        0,
+        scale
       )
       scene.events.on(Phaser.Scenes.Events.UPDATE, update)
     })
@@ -277,7 +298,10 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
         art.impact,
         container.x,
         container.y,
-        DEPTH.HIT_FX_ABOVE_POKEMON
+        DEPTH.HIT_FX_ABOVE_POKEMON,
+        0,
+        0,
+        scale
       )
     })
     container.once(Phaser.GameObjects.Events.DESTROY, stop)
