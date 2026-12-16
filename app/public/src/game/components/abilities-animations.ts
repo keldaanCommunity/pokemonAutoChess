@@ -134,6 +134,7 @@ import {
   precipiceBladesAnimation,
   prismaticLaserAnimation,
   psychicSurgeAnimation,
+  psychoCutAnimation,
   psystrikeAnimation,
   pummelingPaybackAnimation,
   razorLeafAnimation,
@@ -1905,15 +1906,7 @@ export const AbilitiesAnimations: {
     oriented: true
   }),
   [Ability.RAZOR_LEAF]: razorLeafAnimation,
-  [Ability.PSYCHO_CUT]: range(1, 3).map((i) =>
-    projectile({
-      distance: 8,
-      duration: 1000,
-      oriented: true,
-      rotation: +Math.PI / 2,
-      tweenProps: { delay: i * 100 }
-    })
-  ),
+  [Ability.PSYCHO_CUT]: psychoCutAnimation,
   [Ability.MIST_BALL]: mistBallAnimation,
   ["MIST_BALL_HIT"]: mistBallHitAnimation,
   [Ability.LUSTER_PURGE]: lusterPurgeAnimation,

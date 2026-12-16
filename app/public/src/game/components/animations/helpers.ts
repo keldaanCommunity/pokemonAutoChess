@@ -79,6 +79,31 @@ export function isBoardCellObject(
   )
 }
 
+/**
+ * Last board cell of the server's `effectInOrientation` line: one of 8
+ * directions from the caster toward the target, up to the board edge. Used
+ * when the payload has no `end` (sprite viewer presets).
+ */
+export function getOrientationLineEnd(
+  casterX: number,
+  casterY: number,
+  targetX: number,
+  targetY: number
+) {
+  const stepX = Math.sign(targetX - casterX)
+  const stepY = Math.sign(targetY - casterY)
+  let end = { x: targetX, y: targetY }
+  if (stepX === 0 && stepY === 0) return end
+  for (
+    let x = casterX + stepX, y = casterY + stepY;
+    isBoardCell(x, y);
+    x += stepX, y += stepY
+  ) {
+    end = { x, y }
+  }
+  return end
+}
+
 /** Draws a pixel-stepped cloud; phase animates its shape, not its position. */
 export function drawSmokeCloud(
   graphics: GameObjects.Graphics,

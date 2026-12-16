@@ -27,6 +27,7 @@
 - New visual animation for Fell Stinger (Poipole line): the stinger is fired from the tail and grows with the caster's base ATK, showing the stacks gained from its passive; on a KO, the target's energy flows back into the caster
 - New visual animation for Ice Ball (Spheal line, Alolan Sandshrew line)
 - New visual animation for Dragon Claw (Bagon line): the slash now plays on the lowest HP adjacent enemy actually hit, instead of the attack target
+- New visual animation for Psycho Cut (Gallade, Mega Gallade): the three psychic blades now cut every enemy actually hit along the line
 
 
 # Changes to Synergies

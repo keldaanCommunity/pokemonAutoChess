@@ -10,6 +10,7 @@ import {
   findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
   getImpactCells,
+  getOrientationLineEnd,
   getPokemonAnchors,
   isBoardCell,
   isBoardCellObject,
@@ -146,31 +147,6 @@ function drawSlash(
   }
   band(6.5, SLASH_EDGE, alpha)
   band(3, 0xffffff, alpha)
-}
-
-/**
- * Last board cell of the server's `effectInOrientation` line: one of 8
- * directions from the caster toward the target, up to the board edge. Used
- * when the payload has no `end` (sprite viewer presets).
- */
-function getOrientationLineEnd(
-  casterX: number,
-  casterY: number,
-  targetX: number,
-  targetY: number
-) {
-  const stepX = Math.sign(targetX - casterX)
-  const stepY = Math.sign(targetY - casterY)
-  let end = { x: targetX, y: targetY }
-  if (stepX === 0 && stepY === 0) return end
-  for (
-    let x = casterX + stepX, y = casterY + stepY;
-    isBoardCell(x, y);
-    x += stepX, y += stepY
-  ) {
-    end = { x, y }
-  }
-  return end
 }
 
 export const razorLeafAnimation: AbilityAnimation = ({
