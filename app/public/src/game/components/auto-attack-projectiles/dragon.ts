@@ -1,13 +1,14 @@
 import type { PixelArt } from "./pixel-art-grid"
 
 /**
- * DRAGON auto-attack base: an orb with an orbiting ring, shed scale trail, ring launch, ring burst impact.
+ * DRAGON auto-attack base: an orb with an orbiting ring, a helix of scales wound around the path (bright on
+ * its front half, dim behind), ring launch, ring burst impact.
  * The indigos are those of Twister and the cyan core that of Dragon Rage; the former DRAGON/range violet is
  * already psychic's, ghost's and poison's. Zygarde's green variant (DRAGON_GREEN) draws the same grids with
  * Core Enforcer's greens instead of tinting them.
- * Dragon orbits: a ring turns around the orb and widens on impact, where electric jitters, water drips, fire
- * rises, grass spins a leaf, psychic pulses, flying swirls, bug buzzes, ghost phases, rock falls, fairy
- * twinkles, ice freezes, poison bubbles and flora blooms.
+ * Dragon orbits: a ring turns around the orb, the trail winds into a helix and the ring widens on impact,
+ * where electric jitters, water drips, fire rises, grass spins a leaf, psychic pulses, flying swirls, bug
+ * buzzes, ghost phases, rock falls, fairy twinkles, ice freezes, poison bubbles and flora blooms.
  */
 const DRAGON_PALETTE = {
   W: "#ffffff",
@@ -98,25 +99,46 @@ export const DRAGON_GREEN_ORB: PixelArt = {
   frames: ORB_FRAMES
 }
 
-/** Dragon scales shed along the way. */
-const TRAIL_FRAMES = [
-  [".M.", "MLD", ".D."],
-  [".I.", "IMD", ".D."],
-  ["...", ".I.", "..."]
+/** A scale shed on the front half of the helix: bright, drawn over the back half. */
+const TRAIL_FRONT_FRAMES = [
+  [".L.", "LCL", ".M."],
+  [".M.", "MLM", ".D."],
+  ["...", ".M.", "..."]
+]
+
+/** A scale shed on the back half of the helix: dim, drawn behind the front half. */
+const TRAIL_BACK_FRAMES = [
+  ["...", ".I.", "..."],
+  ["...", ".D.", "..."],
+  ["...", ".D.", "..."]
 ]
 
 export const DRAGON_TRAIL: PixelArt = {
   key: "auto-attack/dragon/trail",
   palette: DRAGON_PALETTE,
-  frameDuration: 60,
-  frames: TRAIL_FRAMES
+  frameDuration: 45,
+  frames: TRAIL_FRONT_FRAMES
+}
+
+export const DRAGON_TRAIL_BACK: PixelArt = {
+  key: "auto-attack/dragon/trail-back",
+  palette: DRAGON_PALETTE,
+  frameDuration: 45,
+  frames: TRAIL_BACK_FRAMES
 }
 
 export const DRAGON_GREEN_TRAIL: PixelArt = {
   key: "auto-attack/dragon-green/trail",
   palette: DRAGON_GREEN_PALETTE,
-  frameDuration: 60,
-  frames: TRAIL_FRAMES
+  frameDuration: 45,
+  frames: TRAIL_FRONT_FRAMES
+}
+
+export const DRAGON_GREEN_TRAIL_BACK: PixelArt = {
+  key: "auto-attack/dragon-green/trail-back",
+  palette: DRAGON_GREEN_PALETTE,
+  frameDuration: 45,
+  frames: TRAIL_BACK_FRAMES
 }
 
 /** A flare opening into a flat ring. */

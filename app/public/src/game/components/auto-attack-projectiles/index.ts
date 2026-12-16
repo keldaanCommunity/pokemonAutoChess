@@ -21,10 +21,12 @@ import {
   DRAGON_GREEN_LAUNCH,
   DRAGON_GREEN_ORB,
   DRAGON_GREEN_TRAIL,
+  DRAGON_GREEN_TRAIL_BACK,
   DRAGON_IMPACT,
   DRAGON_LAUNCH,
   DRAGON_ORB,
-  DRAGON_TRAIL
+  DRAGON_TRAIL,
+  DRAGON_TRAIL_BACK
 } from "./dragon"
 import {
   ELECTRIC_BOLT,
@@ -42,10 +44,10 @@ import {
 import { FIRE_BALL, FIRE_IMPACT, FIRE_LAUNCH, FIRE_TRAIL } from "./fire"
 import { FLORA_FLOWER, FLORA_IMPACT, FLORA_LAUNCH, FLORA_TRAIL } from "./flora"
 import {
-  FLYING_GUST,
   FLYING_IMPACT,
   FLYING_LAUNCH,
-  FLYING_TRAIL
+  FLYING_TRAIL,
+  FLYING_TWISTER
 } from "./flying"
 import {
   FOSSIL_IMPACT,
@@ -135,13 +137,23 @@ const projectileArts: Record<AutoAttackProjectile, PixelProjectileArt> = {
     head: DRAGON_ORB,
     launch: DRAGON_LAUNCH,
     impact: DRAGON_IMPACT,
-    trail: { art: DRAGON_TRAIL, interval: 45, jitter: 4 }
+    trail: {
+      art: DRAGON_TRAIL,
+      interval: 0,
+      jitter: 8,
+      helix: { pitch: 44, spacing: 5, back: DRAGON_TRAIL_BACK }
+    }
   },
   [AutoAttackProjectile.DRAGON_GREEN]: {
     head: DRAGON_GREEN_ORB,
     launch: DRAGON_GREEN_LAUNCH,
     impact: DRAGON_GREEN_IMPACT,
-    trail: { art: DRAGON_GREEN_TRAIL, interval: 45, jitter: 4 }
+    trail: {
+      art: DRAGON_GREEN_TRAIL,
+      interval: 0,
+      jitter: 8,
+      helix: { pitch: 44, spacing: 5, back: DRAGON_GREEN_TRAIL_BACK }
+    }
   },
   [AutoAttackProjectile.ELECTRIC]: {
     head: ELECTRIC_SPARK,
@@ -180,10 +192,12 @@ const projectileArts: Record<AutoAttackProjectile, PixelProjectileArt> = {
     trail: { art: FLORA_TRAIL, interval: 55, jitter: 4 }
   },
   [AutoAttackProjectile.FLYING]: {
-    head: FLYING_GUST,
+    head: FLYING_TWISTER,
     launch: FLYING_LAUNCH,
     impact: FLYING_IMPACT,
-    trail: { art: FLYING_TRAIL, interval: 50, jitter: 4 }
+    trail: { art: FLYING_TRAIL, interval: 40, jitter: 4 },
+    // Wind blows straight at an even pace: no arc and no random aim offset.
+    straight: true
   },
   [AutoAttackProjectile.FOSSIL]: {
     head: FOSSIL_SHELL,
