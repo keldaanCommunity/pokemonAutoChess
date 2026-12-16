@@ -39,6 +39,7 @@
 - New ranged auto attack visuals for every synergy
 - New hit visuals for every synergy
 - Melee hits now show an impact matching the Pokemon's type
+- Auto attack projectiles and hits now grow with the attacker's ATK: one size bigger at twice its base ATK, then one more at each doubling (4x, 8x...), so you can see how far a Pokemon's ATK was raised
 - Ranged auto attack projectiles now follow their target if it moves and land on its body instead of the center of its cell
 - A dodged or blocked ranged auto attack no longer shows an impact
 - Auto attack animations now play once per attack, at their natural speed or faster with high attack speed, but never slower: slow Pokemon go back to their idle pose between two attacks instead of playing a slowed-down attack in a loop

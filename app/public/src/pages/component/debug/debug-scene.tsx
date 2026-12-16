@@ -19,6 +19,7 @@ const PREVIEW_ZOOM_STEP = 0.25
 export default function DebugSceneContainer({
   pkm = Pkm.RATTATA,
   speed,
+  atk,
   orientation = Orientation.DOWNLEFT,
   animationType = "Idle",
   shiny,
@@ -33,6 +34,7 @@ export default function DebugSceneContainer({
 }: {
   pkm?: Pkm
   speed?: number
+  atk?: number
   orientation?: Orientation
   animationType?: string
   shiny: boolean
@@ -67,6 +69,7 @@ export default function DebugSceneContainer({
     () => ({
       pkm,
       speed,
+      atk,
       orientation,
       animationType,
       status,
@@ -78,6 +81,7 @@ export default function DebugSceneContainer({
     [
       pkm,
       speed,
+      atk,
       orientation,
       animationType,
       status,
@@ -160,8 +164,16 @@ export default function DebugSceneContainer({
   useEffect(() => {
     if (loaded) {
       setElapsed(null)
-      const { pkm, speed, orientation, animationType, status, shiny, preview } =
-        spriteRequest
+      const {
+        pkm,
+        speed,
+        atk,
+        orientation,
+        animationType,
+        status,
+        shiny,
+        preview
+      } = spriteRequest
       debugScene.current?.updateSprite(
         pkm,
         orientation,
@@ -170,7 +182,8 @@ export default function DebugSceneContainer({
         shiny,
         preview,
         () => setReadySprites(spriteRequest),
-        speed
+        speed,
+        atk
       )
     }
   }, [loaded, spriteRequest])

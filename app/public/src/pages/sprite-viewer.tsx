@@ -24,6 +24,7 @@ import {
   DEFAULT_SCENARIO,
   EXTRA_PREVIEW_STATUSES,
   isPreviewStatus,
+  MAX_PREVIEW_ATK,
   PREVIEW_ANIMATIONS,
   previewScenarioUrl,
   readPreviewScenario
@@ -43,6 +44,11 @@ export function SpriteDebug() {
   })
   const [pkm, setPkm] = useState(scenario.pokemon)
   const [speed, setSpeed] = useState<number | undefined>(scenario.speed)
+  const [atk, setAtk] = useState<number | undefined>(scenario.atk)
+  const defaultAtk = useMemo(
+    () => PokemonFactory.createPokemonFromName(pkm).atk,
+    [pkm]
+  )
   const defaultSpeed = useMemo(
     () => PokemonFactory.createPokemonFromName(pkm).speed,
     [pkm]
@@ -115,6 +121,7 @@ export function SpriteDebug() {
         animation: animationType,
         shiny,
         speed,
+        atk,
         status,
         caster,
         targetMode,
@@ -138,6 +145,7 @@ export function SpriteDebug() {
       payload,
       pkm,
       speed,
+      atk,
       shiny,
       status,
       targetMode,
@@ -266,6 +274,7 @@ export function SpriteDebug() {
                 if (pkm) {
                   setPkm(pkm)
                   setSpeed(undefined)
+                  setAtk(undefined)
                 }
               }}
             />
@@ -287,6 +296,28 @@ export function SpriteDebug() {
                 const value = Number(rawValue)
                 if (Number.isFinite(value)) {
                   setSpeed(Math.max(0, Math.min(300, value)))
+                }
+              }}
+            />
+            <label htmlFor="preview-atk">ATK</label>
+            <input
+              id="preview-atk"
+              type="number"
+              min={0}
+              max={MAX_PREVIEW_ATK}
+              step={1}
+              value={atk ?? defaultAtk}
+              aria-label="ATK override"
+              title="Auto attacks grow one size at twice the base ATK, then at each doubling"
+              onChange={(event) => {
+                const rawValue = event.currentTarget.value
+                if (rawValue === "") {
+                  setAtk(undefined)
+                  return
+                }
+                const value = Number(rawValue)
+                if (Number.isFinite(value)) {
+                  setAtk(Math.max(0, Math.min(MAX_PREVIEW_ATK, value)))
                 }
               }}
             />
@@ -746,6 +777,7 @@ export function SpriteDebug() {
           <DebugScene
             pkm={pkm}
             speed={speed}
+            atk={atk}
             orientation={orientation}
             animationType={animationType}
             shiny={shiny}

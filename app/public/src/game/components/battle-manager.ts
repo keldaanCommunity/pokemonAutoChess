@@ -1301,6 +1301,11 @@ export default class BattleManager {
       if (ownedByProjectile) return
       const victim = this.findDamagedPokemon(message)
       if (message.autoAttack) victim?.flashHit()
+      // An auto attack's hit grows with its attacker's ATK, like its projectile; ability hits do not.
+      const attacker =
+        message.autoAttack && message.attackerId
+          ? this.pokemonSprites.get(message.attackerId)
+          : undefined
       const hitPosition = victim?.getBodyWorldCenter() ?? {
         x: coordinates[0],
         y: coordinates[1]
@@ -1312,7 +1317,8 @@ export default class BattleManager {
         hitPosition.x,
         hitPosition.y,
         this.flip,
-        attackerOrientation
+        attackerOrientation,
+        attacker?.getAutoAttackArtScale()
       )
     }
   }
