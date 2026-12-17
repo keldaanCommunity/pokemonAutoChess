@@ -49,14 +49,14 @@ Five steps: understand, propose, implement, verify, iterate. This file holds the
 ## 4. Verify
 
 - `./node_modules/.bin/biome check --write <files>`, `git diff --stat`, `./node_modules/.bin/tsc --noEmit` ([verification.md](verification.md)). No new automated tests unless asked.
-- Preview in the viewer ([viewer.md](viewer.md)): served bundle confirmed, `BarrenValley`, 100% zoom, the caster facing its target (`#sprite-viewer-orientation`; a Custom target does not turn it), each phase plus a frame after completion, representative, dense and empty payloads, both flips.
+- Preview in the viewer ([viewer.md](viewer.md)): served bundle confirmed, `BarrenValley`, 100% zoom, the caster facing its target (`#sprite-viewer-orientation`; a Custom target does not turn it), each phase plus a frame after completion, representative, dense and empty payloads, both flips. When the caster's sprite strikes, its strike frame and the procedural contact appear in the same 60 Hz frame, at default speed and at `#preview-speed` 300.
 - Before showing the user anything, fix every layer you could not see at 100%.
 - Report code checks, viewer checks and battle checks separately, with what was not verified.
 
 ## 5. Iterate
 
 - Compare each phase with the reference at equivalent progress. After the first preview, name the weak points you saw and fix them within the approved direction or propose ranked fixes.
-- Change only what feedback names; keep approved phases, colors, timing and targeting.
+- Change only what feedback names; keep approved phases, colors, timing and targeting. Feedback on the contact still re-checks its sync with the caster's strike frame.
 - Leave the viewer playing the reworked Pokemon in **Ability** mode, and delete temporary frames.
 
 ## Keeping this skill efficient

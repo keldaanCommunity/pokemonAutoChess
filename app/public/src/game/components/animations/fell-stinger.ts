@@ -1,8 +1,4 @@
 import Phaser, { type GameObjects } from "phaser"
-import {
-  getAbilityAnimTimeScale,
-  getAttackSpeed
-} from "../../../../../config/game/ability-animation-speed"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { Ability } from "../../../../../types/enum/Ability"
 import { Pkm, PkmIndex } from "../../../../../types/enum/Pokemon"
@@ -13,8 +9,10 @@ import {
   addPokemonTintOverlay,
   addProceduralEffect,
   clamp01,
+  DURATION_UNIT_MS,
   findPokemonAt,
   getPokemonAnchors,
+  getSpriteFrameTimes,
   isBoardCell,
   syncPokemonTintOverlay
 } from "./helpers"
@@ -62,15 +60,19 @@ const STAR_REACH = 31
 const BOLT_REACH = 28
 const MOTE_SIZE = 4
 
-const TICK = 1000 / 36
-
 /**
  * Ability sprite animation of each user (Shoot, RearUp): natural duration and
  * start of the frame where the tail strikes forward, in ms.
  */
 const TAIL_STRIKE: Record<string, { duration: number; release: number }> = {
-  [PkmIndex[Pkm.POIPOLE]]: { duration: 26 * TICK, release: 16 * TICK },
-  [PkmIndex[Pkm.NAGANADEL]]: { duration: 30 * TICK, release: 17 * TICK }
+  [PkmIndex[Pkm.POIPOLE]]: {
+    duration: 26 * DURATION_UNIT_MS,
+    release: 16 * DURATION_UNIT_MS
+  },
+  [PkmIndex[Pkm.NAGANADEL]]: {
+    duration: 30 * DURATION_UNIT_MS,
+    release: 17 * DURATION_UNIT_MS
+  }
 }
 const STRIKE_FRAME = 8
 const LAUNCH_RANGE = [CHARGE_END, 300]
@@ -133,20 +135,13 @@ const TAIL_TIPS: Record<string, { held: TailTips; strike: TailTips }> = {
 function getLaunchTime(pokemon: PokemonSprite | undefined) {
   const strike = pokemon && TAIL_STRIKE[pokemon.pokemon.index]
   if (!strike) return CHARGE_END
-  const attackSpeed = getAttackSpeed(
-    pokemon.pokemon.speed ?? 0,
-    "status" in pokemon.pokemon && pokemon.pokemon.status.paralysis
-  )
-  const timeScale = getAbilityAnimTimeScale(
+  const [release] = getSpriteFrameTimes(
+    pokemon,
+    Ability.FELL_STINGER,
     strike.duration,
-    attackSpeed,
-    Ability.FELL_STINGER
+    [strike.release]
   )
-  return Phaser.Math.Clamp(
-    strike.release / timeScale,
-    LAUNCH_RANGE[0],
-    LAUNCH_RANGE[1]
-  )
+  return Phaser.Math.Clamp(release, LAUNCH_RANGE[0], LAUNCH_RANGE[1])
 }
 
 /**

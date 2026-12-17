@@ -5,6 +5,10 @@ import {
   CELL_HEIGHT,
   CELL_WIDTH
 } from "../../../../../config"
+import {
+  getAbilityAnimTimeScale,
+  getAttackSpeed
+} from "../../../../../config/game/ability-animation-speed"
 import type {
   AbilityAnimation,
   AbilityAnimationArgs,
@@ -1049,6 +1053,36 @@ export function addProceduralEffect<const D extends readonly number[]>(
     companions.forEach((companion) => companion?.destroy())
   })
   return layers as { [K in keyof D]: GameObjects.Graphics }
+}
+
+/** One frame duration unit of `durations.json` (1/36 s), in ms. */
+export const DURATION_UNIT_MS = 1000 / 36
+
+/**
+ * Times in ms at which moments of the caster's ability sprite happen, played
+ * at the speed the caster's sprite uses (`getAbilityAnimTimeScale`): the
+ * ability's base speed-up, then compressed to fit one attack slot.
+ * `spriteDuration` and `frameTimes` are at natural speed, in ms.
+ */
+export function getSpriteFrameTimes(
+  caster: PokemonSprite | undefined,
+  ability: Ability,
+  spriteDuration: number,
+  frameTimes: number[]
+) {
+  const pokemon = caster?.pokemon
+  const attackSpeed = pokemon
+    ? getAttackSpeed(
+        pokemon.speed ?? 0,
+        "status" in pokemon && pokemon.status.paralysis
+      )
+    : 0
+  const timeScale = getAbilityAnimTimeScale(
+    spriteDuration,
+    attackSpeed,
+    ability
+  )
+  return frameTimes.map((time) => time / timeScale)
 }
 
 /**

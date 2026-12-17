@@ -1,10 +1,6 @@
 import Phaser, { type GameObjects } from "phaser"
 import { CELL_HEIGHT, CELL_WIDTH } from "../../../../../config"
 import { AbilityConfigs } from "../../../../../config/game/abilities"
-import {
-  getAbilityAnimTimeScale,
-  getAttackSpeed
-} from "../../../../../config/game/ability-animation-speed"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { Ability } from "../../../../../types/enum/Ability"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
@@ -17,6 +13,7 @@ import {
   GROUND_EFFECT_HEIGHT_RATIO,
   getBoardBounds,
   getPokemonAnchors,
+  getSpriteFrameTimes,
   getSpriteVerticalAnchors,
   isBoardCell
 } from "./helpers"
@@ -216,17 +213,9 @@ export const heavySlamAnimation: AbilityAnimation = ({
   const impact =
     typeof data?.impactDelay === "number"
       ? data.impactDelay
-      : landingTime /
-        getAbilityAnimTimeScale(
-          hopDuration,
-          getAttackSpeed(
-            caster?.pokemon.speed ?? 0,
-            caster !== undefined &&
-              "status" in caster.pokemon &&
-              caster.pokemon.status.paralysis
-          ),
-          Ability.HEAVY_SLAM
-        )
+      : getSpriteFrameTimes(caster, Ability.HEAVY_SLAM, hopDuration, [
+          landingTime
+        ])[0]
   const { x, y, top } = getPokemonAnchors(caster, { x: cellX, y: cellY })
   const bounds = getBoardBounds(flip, 10)
 

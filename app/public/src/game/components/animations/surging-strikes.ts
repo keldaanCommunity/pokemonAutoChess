@@ -1,19 +1,16 @@
 import Phaser, { type GameObjects } from "phaser"
-import {
-  getAbilityAnimTimeScale,
-  getAttackSpeed
-} from "../../../../../config/game/ability-animation-speed"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { Ability } from "../../../../../types/enum/Ability"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import type PokemonSprite from "../pokemon-sprite"
 import {
   addProceduralEffect,
   clamp01,
+  DURATION_UNIT_MS,
   drawEllipseArc,
   findPokemonAt,
   getPokemonAnchors,
+  getSpriteFrameTimes,
   isBoardCell
 } from "./helpers"
 
@@ -25,8 +22,8 @@ const DEEP = 0x1a5fd0
 // Urshifu Rapid's Attack sprite at natural speed (1/36 s frame units): its
 // strikes start on frames 2 and 5 (with their own water crescents) and on the
 // kick of frame 11. Played sped up, they land ~60-110 ms after each damage tick.
-const SPRITE_DURATION = (46 * 1000) / 36
-const SPRITE_STRIKES = [5, 25, 42].map((units) => (units * 1000) / 36)
+const SPRITE_DURATION = 46 * DURATION_UNIT_MS
+const SPRITE_STRIKES = [5, 25, 42].map((units) => units * DURATION_UNIT_MS)
 const SLASH_LEAD = 60
 const SLASH_SWEEP = 110
 const SLASH_THIN = 160
@@ -45,23 +42,6 @@ const JET_WIDTH = 3
 // Swirl arcs circling the target after the last hit.
 const SWIRL_DELAY = 20
 const SWIRL_LIFE = 340
-
-/** Contact times following the caster's sprite strikes, sped up like it. */
-function getContacts(caster: PokemonSprite | undefined) {
-  const pokemon = caster?.pokemon
-  const attackSpeed = pokemon
-    ? getAttackSpeed(
-        pokemon.speed ?? 0,
-        "status" in pokemon && pokemon.status.paralysis
-      )
-    : 0
-  const timeScale = getAbilityAnimTimeScale(
-    SPRITE_DURATION,
-    attackSpeed,
-    Ability.SURGING_STRIKES
-  )
-  return SPRITE_STRIKES.map((strike) => strike / timeScale)
-}
 
 interface Slash {
   radius: number
@@ -362,7 +342,13 @@ export const surgingStrikesAnimation: AbilityAnimation = ({
   )
   const facing = targetAnchors.x < casterAnchors.x - 1 ? -1 : 1
 
-  const contacts = getContacts(caster)
+  // Contact times following the caster's sprite strikes, sped up like it.
+  const contacts = getSpriteFrameTimes(
+    caster,
+    Ability.SURGING_STRIKES,
+    SPRITE_DURATION,
+    SPRITE_STRIKES
+  )
   const swirlStart = contacts[contacts.length - 1] + SWIRL_DELAY
   const swirlEnd = swirlStart + SWIRL_LIFE
 
