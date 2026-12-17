@@ -196,6 +196,16 @@ export default class GameScene extends Scene {
     }
   }
 
+  /** Applies the region's brightness/saturation correction, unless the player prefers the original tileset colors */
+  applyMapColors() {
+    applyMapColorAdjust(
+      this.map,
+      preference("originalMapColors")
+        ? { brightness: 1, saturation: 1 }
+        : getRegionBackgroundAdjust(this.mapName)
+    )
+  }
+
   toggleTilesetAnimation(paused: boolean) {
     if (!this.map) return
     this.map.layers.forEach((layer) => {
@@ -465,7 +475,7 @@ export default class GameScene extends Scene {
       tileset.image?.setFilter(Phaser.Textures.FilterMode.NEAREST)
       map.createLayer(layer.name, tileset, 0, 0)?.setScale(2, 2)
     })
-    applyMapColorAdjust(map, getRegionBackgroundAdjust(mapName))
+    this.applyMapColors()
     this.toggleTilesetAnimation(preference("disableAnimatedTilemap"))
 
     // update region tint on pokemons

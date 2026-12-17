@@ -42,6 +42,7 @@ export interface IPreferencesState {
   showRegionalPool: boolean
   filterAvailableAddsAndRegionals: boolean
   disableAnimatedTilemap: boolean
+  originalMapColors: boolean
   disableCameraShake: boolean
   cameraLocked: boolean
   keybindings: Keybindings
@@ -76,6 +77,7 @@ const defaultPreferences: IPreferencesState = {
   showRegionalPool: true,
   filterAvailableAddsAndRegionals: false,
   disableAnimatedTilemap: false,
+  originalMapColors: false,
   disableCameraShake: true,
   cameraLocked: false,
   renderer: Phaser.AUTO,

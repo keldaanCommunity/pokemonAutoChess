@@ -53,6 +53,7 @@
 # UI
 
 - Toned down the brightness or saturation of 29 maps that were too bright (snowy and sandy maps like Mt. Freeze, Frosty Forest, Desert Region) or too saturated (Stormy Sea, Sky Peak, Hidden Land, Treeshroud Forest...), so Pokemon stand out better on the board
+- Added an option to play with the original background colors of the maps
 
 # Bugfix
 
