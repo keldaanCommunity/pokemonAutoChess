@@ -7,3 +7,7 @@
 - Azurill stage 0 encounter now gives 2 STAR starters instead of a 2 STAR copy of your selected starter
 - Nerf Explosion Y (Mega Charizard Y): 40/60/80/120/240 → 20/40/60/80/150 SPECIAL
 - New Jirachi theme. Thanks to BugsnaxHero and merry christmas to Zach's family
+- Fix player HP not updating when a bug nest or pillar is KO on screen (thanks to brobinett)
+- Fix some Double Up gifts sometimes giving the wrong rarity of Pokémon (thanks to brobinett)
+- Fix shedinja sprite disappearing on mouseover
+- Prevent Zygarde with Z-Ring to lose Z-Move when transforming into 100% form
