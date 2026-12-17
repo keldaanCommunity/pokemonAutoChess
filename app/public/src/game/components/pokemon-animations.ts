@@ -5243,7 +5243,7 @@ export const PokemonAnimations: {
   },
   [Pkm.URSALUNA]: {
     attack: AnimationType.Strike,
-    ability: AnimationType.Shoot,
+    ability: AnimationType.Strike,
     emote: AnimationType.RearUp,
     hitSprite: HitSprite.WILD
   },

@@ -84,6 +84,7 @@ import {
   flowerTrickExplosionAnimation,
   forecastAnimation,
   foulPlayAnimation,
+  furySwipesAnimation,
   fusionBoltAnimation,
   futureSightCastAnimation,
   futureSightHitAnimation,
@@ -1190,6 +1191,7 @@ export const AbilitiesAnimations: {
     depth: DEPTH.ABILITY_BELOW_POKEMON
   }),
   [Ability.FUSION_BOLT]: fusionBoltAnimation,
+  [Ability.FURY_SWIPES]: furySwipesAnimation,
   [Ability.SOLAR_BEAM]: projectile({
     oriented: true,
     rotation: Math.PI / 2,

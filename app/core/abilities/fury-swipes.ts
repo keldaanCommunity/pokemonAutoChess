@@ -11,11 +11,18 @@ export class FurySwipesStrategy extends AbilityStrategy {
     target: PokemonEntity,
     crit: boolean
   ) {
-    super.process(pokemon, board, target, crit)
+    super.process(pokemon, board, target, crit, true)
     const scale = 1 + pokemon.ap / 100
     const nbAttacks = Math.round(
       ([5, 5, 5, 10][pokemon.stars - 1] ?? 10) * scale
     )
+    // The client draws one swipe per hit.
+    pokemon.broadcastAbility({
+      targetX: target ? target.positionX : -1,
+      targetY: target ? target.positionY : -1,
+      ap: Math.round(pokemon.ap * (crit ? pokemon.critPower : 1)),
+      data: { hits: nbAttacks }
+    })
     const hitPerSecond = Math.round(1000 / nbAttacks)
 
     for (let n = 0; n < nbAttacks; n++) {
