@@ -31,6 +31,7 @@
 - New visual animation for Steam Eruption (Volcanion), with a burn flash on every enemy hit
 - New visual animation for Wicked Blow (Urshifu Single Strike)
 - New visual animation for Surging Strikes (Urshifu Rapid Strike)
+- New visual animation for Bug Bite (Combee), showing the stolen berry being eaten
 
 
 # Changes to Synergies
