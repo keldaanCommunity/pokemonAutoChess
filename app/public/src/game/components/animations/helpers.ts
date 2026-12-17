@@ -5,6 +5,10 @@ import {
   CELL_HEIGHT,
   CELL_WIDTH
 } from "../../../../../config"
+import {
+  getAbilityAnimTimeScale,
+  getAttackSpeed
+} from "../../../../../config/game/ability-animation-speed"
 import type {
   AbilityAnimation,
   AbilityAnimationArgs,
@@ -969,6 +973,53 @@ export function syncPokemonTintOverlay(
     .setAlpha(alpha)
 }
 
+export interface PokemonRim {
+  overlay: GameObjects.Sprite | undefined
+  angle: number
+  radius: number
+  alpha: number
+}
+
+/**
+ * Silhouette outline: FILL-tinted copies behind the image, one per direction
+ * and layer. Pass the outer layer first so inner layers draw above it.
+ */
+export function addPokemonRims(
+  scene: AbilityAnimationArgs["scene"],
+  pokemon: PokemonSprite | undefined,
+  layers: readonly { tint: number; radius: number; alpha: number }[],
+  directions = 8
+): PokemonRim[] {
+  return layers.flatMap(({ tint, radius, alpha }, layer) =>
+    Array.from({ length: directions }, (_, index) => ({
+      overlay: addPokemonTintOverlay(scene, pokemon, tint, true),
+      // Stagger each layer half a step so the outline has no gaps.
+      angle: ((index + (layer % 2) / 2) * Math.PI * 2) / directions,
+      radius,
+      alpha
+    }))
+  )
+}
+
+/** Syncs rims onto the source image at `alpha`, each offset by `radiusOf(rim)`. */
+export function syncPokemonRims(
+  rims: readonly PokemonRim[],
+  source: GameObjects.Sprite | undefined,
+  alpha: number,
+  radiusOf: (rim: PokemonRim) => number = (rim) => rim.radius
+) {
+  if (!source) return
+  for (const rim of rims) {
+    if (!rim.overlay) continue
+    syncPokemonTintOverlay(rim.overlay, source, rim.alpha * alpha)
+    const radius = radiusOf(rim)
+    rim.overlay.setPosition(
+      source.x + Math.cos(rim.angle) * radius,
+      source.y + Math.sin(rim.angle) * radius
+    )
+  }
+}
+
 /** Center of the trimmed shadow frame in world coordinates. */
 export function getShadowWorldCenter(shadow: GameObjects.Sprite) {
   const center = getShadowFrameCenter(shadow)
@@ -1049,6 +1100,36 @@ export function addProceduralEffect<const D extends readonly number[]>(
     companions.forEach((companion) => companion?.destroy())
   })
   return layers as { [K in keyof D]: GameObjects.Graphics }
+}
+
+/** One frame duration unit of `durations.json` (1/36 s), in ms. */
+export const DURATION_UNIT_MS = 1000 / 36
+
+/**
+ * Times in ms at which moments of the caster's ability sprite happen, played
+ * at the speed the caster's sprite uses (`getAbilityAnimTimeScale`): the
+ * ability's base speed-up, then compressed to fit one attack slot.
+ * `spriteDuration` and `frameTimes` are at natural speed, in ms.
+ */
+export function getSpriteFrameTimes(
+  caster: PokemonSprite | undefined,
+  ability: Ability,
+  spriteDuration: number,
+  frameTimes: number[]
+) {
+  const pokemon = caster?.pokemon
+  const attackSpeed = pokemon
+    ? getAttackSpeed(
+        pokemon.speed ?? 0,
+        "status" in pokemon && pokemon.status.paralysis
+      )
+    : 0
+  const timeScale = getAbilityAnimTimeScale(
+    spriteDuration,
+    attackSpeed,
+    ability
+  )
+  return frameTimes.map((time) => time / timeScale)
 }
 
 /**

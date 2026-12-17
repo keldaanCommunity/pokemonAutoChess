@@ -6,6 +6,7 @@ import type {
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  addPokemonRims,
   addPokemonTintOverlay,
   addProceduralEffect,
   clamp01,
@@ -13,6 +14,7 @@ import {
   GROUND_EFFECT_HEIGHT_RATIO,
   getPokemonAnchors,
   isBoardCell,
+  syncPokemonRims,
   syncPokemonTintOverlay
 } from "./helpers"
 
@@ -22,8 +24,6 @@ const ENVELOPE_GROW = [0, 220]
 // The acid film tightens onto the body and hardens: the buff cue.
 const HARDEN = [520, 760]
 const FADE = [760, 1000]
-// Envelope rims: tinted copies of the caster offset in 8 directions behind it.
-const RIM_DIRECTIONS = 8
 const OUTER_RADIUS = 7
 const INNER_RADIUS = 3.5
 const HARDENED_RADIUS = 2
@@ -224,13 +224,6 @@ function acidContactAnimation({
   })
 }
 
-type RimCopy = {
-  overlay: GameObjects.Sprite | undefined
-  angle: number
-  radius: number
-  alpha: number
-}
-
 export const acidArmorAnimation: AbilityAnimation = (args) => {
   if (args.data?.acidContact) return acidContactAnimation(args)
   const { scene, positionX, positionY, pokemonsOnBoard, flip, delay = 0 } = args
@@ -238,22 +231,10 @@ export const acidArmorAnimation: AbilityAnimation = (args) => {
   const caster = findPokemonAt(pokemonsOnBoard, positionX, positionY)
 
   // Behind the image: outer rim first so the inner rim draws above it.
-  const rims: RimCopy[] = [
-    { tint: ACID, radius: OUTER_RADIUS, alpha: OUTER_ALPHA, offset: 0 },
-    {
-      tint: ACID_LIGHT,
-      radius: INNER_RADIUS,
-      alpha: INNER_ALPHA,
-      offset: Math.PI / RIM_DIRECTIONS
-    }
-  ].flatMap(({ tint, radius, alpha, offset }) =>
-    Array.from({ length: RIM_DIRECTIONS }, (_, index) => ({
-      overlay: addPokemonTintOverlay(scene, caster, tint, true),
-      angle: offset + (index * Math.PI * 2) / RIM_DIRECTIONS,
-      radius,
-      alpha
-    }))
-  )
+  const rims = addPokemonRims(scene, caster, [
+    { tint: ACID, radius: OUTER_RADIUS, alpha: OUTER_ALPHA },
+    { tint: ACID_LIGHT, radius: INNER_RADIUS, alpha: INNER_ALPHA }
+  ])
   const front = addPokemonTintOverlay(scene, caster, ACID_FRONT)
 
   const tendrils = Array.from({ length: TENDRIL_COUNT }, (_, index) => ({
@@ -290,22 +271,16 @@ export const acidArmorAnimation: AbilityAnimation = (args) => {
       if (caster) {
         const source = caster.sprite
         const rimAlpha = Math.min(1, grow * 1.5) * fade
-        for (const rim of rims) {
-          if (!rim.overlay) continue
-          syncPokemonTintOverlay(rim.overlay, source, rim.alpha * rimAlpha)
+        syncPokemonRims(rims, source, rimAlpha, (rim) => {
           // Undulating while liquid, then tightening onto the body.
           const wave =
             1 + 0.25 * (1 - harden) * Math.sin(elapsed / 80 + rim.angle * 2)
-          const radius = Phaser.Math.Linear(
+          return Phaser.Math.Linear(
             rim.radius * grow * wave,
             HARDENED_RADIUS,
             harden
           )
-          rim.overlay.setPosition(
-            source.x + Math.cos(rim.angle) * radius,
-            source.y + Math.sin(rim.angle) * radius
-          )
-        }
+        })
         syncPokemonTintOverlay(front, caster.sprite, FRONT_ALPHA * grow * fade)
       }
 

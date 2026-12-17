@@ -9,7 +9,11 @@ import { StatusConfigs } from "./statuses"
 export const AbilityAnimationBaseTimeScale: Partial<Record<Ability, number>> = {
   [Ability.HEAVY_SLAM]: 1.5,
   // The tail strike fires the stinger: bring it close to the cast.
-  [Ability.FELL_STINGER]: 2.2
+  [Ability.FELL_STINGER]: 2.2,
+  // Brings the sprite's three strikes in step with the 0/200/400 ms hits.
+  [Ability.SURGING_STRIKES]: 2.3,
+  // Lands the sprite's punch (frame 4) on the 280 ms visual contact.
+  [Ability.WICKED_BLOW]: 1.2
 }
 
 /** Speed used for attack timings, paralysis included. */

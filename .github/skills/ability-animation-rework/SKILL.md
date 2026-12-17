@@ -27,7 +27,7 @@ Five steps: understand, propose, implement, verify, iterate. This file holds the
 
 1. **References** ([reference-analysis.md](reference-analysis.md)). Compare all variants at the same sampling rate, then sample one clip densely. Break it into phases (caster, travel or sweep, contact, dissipation) with silhouette, material, size relative to the Pokemon, layer order and motion.
 2. **Gameplay** ([targeting.md](targeting.md)). Resolve the name to its `Ability` key through the locale, list the Pokemon that use it, read the strategy and broadcast, find the affected cells and whether damage is immediate, note what the server adds to the main-series move, and find every other event that replays the animation.
-3. **Current rendering.** Find the registry entry in `abilities-animations.ts` and tile the current sprite's frames: it may be unrelated to the move, or the part the user wants to keep. Find every other user of that sprite or helper. Note each caster's own ability sprite animation and its timing ([feedback.md](feedback.md#timing-and-gameplay)): a hop leaves the caster airborne at the default contact time. Check battlefield context ([rendering.md](rendering.md#battlefield-context-and-depth)).
+3. **Current rendering.** Find the registry entry in `abilities-animations.ts` and tile the current sprite's frames: it may be unrelated to the move, or the part the user wants to keep. Find every other user of that sprite or helper. Tile each caster's ability sprite frames and note their timing ([feedback.md](feedback.md#timing-and-gameplay)): strikes or effects the sprite draws itself set the contact times and replace a procedural caster cue, and a hop leaves the caster airborne at the default contact time. Check battlefield context ([rendering.md](rendering.md#battlefield-context-and-depth)).
 4. **Shared logic.** Look up the operations you need in [helpers.md](helpers.md) before writing local code, and note duplicates worth extracting.
 
 ## 2. Propose before implementing
@@ -49,14 +49,14 @@ Five steps: understand, propose, implement, verify, iterate. This file holds the
 ## 4. Verify
 
 - `./node_modules/.bin/biome check --write <files>`, `git diff --stat`, `./node_modules/.bin/tsc --noEmit` ([verification.md](verification.md)). No new automated tests unless asked.
-- Preview in the viewer ([viewer.md](viewer.md)): served bundle confirmed, `BarrenValley`, 100% zoom, each phase plus a frame after completion, representative, dense and empty payloads, both flips.
+- Preview in the viewer ([viewer.md](viewer.md)): served bundle confirmed, `BarrenValley`, 100% zoom, the caster facing its target (`#sprite-viewer-orientation`; a Custom target does not turn it), each phase plus a frame after completion, representative, dense and empty payloads, both flips. When the caster's sprite strikes, its strike frame and the procedural contact appear in the same 60 Hz frame, at default speed and at `#preview-speed` 300.
 - Before showing the user anything, fix every layer you could not see at 100%.
 - Report code checks, viewer checks and battle checks separately, with what was not verified.
 
 ## 5. Iterate
 
 - Compare each phase with the reference at equivalent progress. After the first preview, name the weak points you saw and fix them within the approved direction or propose ranked fixes.
-- Change only what feedback names; keep approved phases, colors, timing and targeting.
+- Change only what feedback names; keep approved phases, colors, timing and targeting. Feedback on the contact still re-checks its sync with the caster's strike frame.
 - Leave the viewer playing the reworked Pokemon in **Ability** mode, and delete temporary frames.
 
 ## Keeping this skill efficient

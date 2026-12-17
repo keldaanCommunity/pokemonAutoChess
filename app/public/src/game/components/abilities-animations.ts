@@ -52,6 +52,7 @@ import {
   blueFlareAnimation,
   blueFlareHitAnimation,
   boomburstAnimation,
+  bugBiteAnimation,
   bugBuzzAnimation,
   bulldozeAnimation,
   closeCombatAnimation,
@@ -154,11 +155,13 @@ import {
   storedPowerHitAnimation,
   storedPowerTargetAnimation,
   sunsteelStrikeAnimation,
+  surgingStrikesAnimation,
   takeHeartAnimation,
   tidalWaveAnimation,
   timeTravelAnimation,
   triAttackAnimation,
   twinBeamAnimation,
+  wickedBlowAnimation,
   wishAnimation
 } from "./animations"
 import {
@@ -327,6 +330,7 @@ export const AbilitiesAnimations: {
   ["DEFEND_ORDER"]: onCasterScale2,
   ["FOSSIL_RESURRECT"]: onCasterScale2,
   ["LANDS_WRATH/hit"]: onCasterScale2,
+  [Ability.BUG_BITE]: bugBiteAnimation,
   [Ability.BUG_BUZZ]: bugBuzzAnimation,
   [Ability.VENOSHOCK]: onTarget({ scale: 2, origin: [0.5, 1] }),
   [Ability.LEECH_LIFE]: leechLifeAnimation,
@@ -581,6 +585,8 @@ export const AbilitiesAnimations: {
   }),
   [Ability.DRACO_METEOR]: onTarget({ origin: [0.5, 0.9] }),
   [Ability.WISH]: wishAnimation,
+  [Ability.WICKED_BLOW]: wickedBlowAnimation,
+  [Ability.SURGING_STRIKES]: surgingStrikesAnimation,
   [Ability.GRAVITY]: onCaster({
     ability: Ability.MEDITATE,
     scale: 3,
