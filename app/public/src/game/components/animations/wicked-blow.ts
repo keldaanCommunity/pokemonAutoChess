@@ -4,6 +4,7 @@ import { Ability } from "../../../../../types/enum/Ability"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  addPokemonRims,
   addPokemonTintOverlay,
   addProceduralEffect,
   clamp01,
@@ -14,6 +15,7 @@ import {
   getPokemonAnchors,
   getSpriteFrameTimes,
   isBoardCell,
+  syncPokemonRims,
   syncPokemonTintOverlay
 } from "./helpers"
 
@@ -34,8 +36,7 @@ const CRIMSON_BRIGHT = 0xff2a4a
 const VIOLET = 0x7a3cff
 const WHITE = 0xffffff
 
-// Caster aura: tinted copies behind the image, outer crimson rim first.
-const RIM_DIRECTIONS = 8
+// Caster aura: crimson silhouette outline behind the image.
 const AURA_GROW = 80
 const AURA_FADE: [number, number] = [220, 330]
 
@@ -247,17 +248,10 @@ export const wickedBlowAnimation: AbilityAnimation = ({
   const casterFallback = { x: casterCellX, y: casterCellY }
   const targetFallback = { x: targetCellX, y: targetCellY }
 
-  const rims = [
-    { tint: CRIMSON, radius: 4, alpha: 0.7, offset: 0 },
-    { tint: DARK, radius: 2, alpha: 0.85, offset: Math.PI / RIM_DIRECTIONS }
-  ].flatMap(({ tint, radius, alpha, offset }) =>
-    Array.from({ length: RIM_DIRECTIONS }, (_, index) => ({
-      overlay: addPokemonTintOverlay(scene, caster, tint, true),
-      angle: offset + (index * Math.PI * 2) / RIM_DIRECTIONS,
-      radius,
-      alpha
-    }))
-  )
+  const rims = addPokemonRims(scene, caster, [
+    { tint: CRIMSON, radius: 4, alpha: 0.7 },
+    { tint: DARK, radius: 2, alpha: 0.85 }
+  ])
 
   const wisps: Wisp[] = Array.from({ length: WISP_COUNT }, (_, index) => ({
     start: 20 + index * 28 + Phaser.Math.FloatBetween(0, 14),
@@ -311,18 +305,12 @@ export const wickedBlowAnimation: AbilityAnimation = ({
         clamp01(casterTime / AURA_GROW) *
         (1 -
           clamp01((casterTime - AURA_FADE[0]) / (AURA_FADE[1] - AURA_FADE[0])))
-      if (caster) {
-        const source = caster.sprite
-        for (const rim of rims) {
-          if (!rim.overlay) continue
-          syncPokemonTintOverlay(rim.overlay, source, rim.alpha * aura)
-          const wave = 1 + 0.3 * Math.sin(elapsed / 45 + rim.angle * 3)
-          rim.overlay.setPosition(
-            source.x + Math.cos(rim.angle) * rim.radius * wave,
-            source.y + Math.sin(rim.angle) * rim.radius * wave
-          )
-        }
-      }
+      syncPokemonRims(
+        rims,
+        caster?.sprite,
+        aura,
+        (rim) => rim.radius * (1 + 0.3 * Math.sin(elapsed / 45 + rim.angle * 3))
+      )
 
       // Dark flame wisps climbing the body.
       for (const wisp of wisps) {

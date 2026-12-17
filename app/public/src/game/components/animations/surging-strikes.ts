@@ -4,6 +4,7 @@ import { Ability } from "../../../../../types/enum/Ability"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  addPokemonRims,
   addProceduralEffect,
   clamp01,
   DURATION_UNIT_MS,
@@ -11,7 +12,8 @@ import {
   findPokemonAt,
   getPokemonAnchors,
   getSpriteFrameTimes,
-  isBoardCell
+  isBoardCell,
+  syncPokemonRims
 } from "./helpers"
 
 const WHITE = 0xffffff
@@ -28,6 +30,11 @@ const SLASH_LEAD = 60
 const SLASH_SWEEP = 110
 const SLASH_THIN = 160
 const SLASH_TAIL_DELAY = 45
+
+// Caster aura: blue silhouette outline (Wicked Blow's is crimson), held
+// through the strikes and faded after the last one.
+const AURA_GROW = 80
+const AURA_FADE = 120
 
 // Contact burst and splash droplets.
 const BURST_LIFE = 150
@@ -349,7 +356,8 @@ export const surgingStrikesAnimation: AbilityAnimation = ({
     SPRITE_DURATION,
     SPRITE_STRIKES
   )
-  const swirlStart = contacts[contacts.length - 1] + SWIRL_DELAY
+  const lastContact = contacts[contacts.length - 1]
+  const swirlStart = lastContact + SWIRL_DELAY
   const swirlEnd = swirlStart + SWIRL_LIFE
 
   const splashes: Drop[][] = contacts.map(() =>
@@ -364,11 +372,27 @@ export const surgingStrikesAnimation: AbilityAnimation = ({
     }))
   )
 
+  const rims = addPokemonRims(scene, caster, [
+    { tint: BLUE, radius: 4, alpha: 0.75 },
+    { tint: DEEP, radius: 2, alpha: 0.85 }
+  ])
+
   const [front] = addProceduralEffect(scene, {
     depths: [DEPTH.HIT_FX_ABOVE_POKEMON] as const,
     duration: swirlEnd,
     delay,
+    companions: rims.map(({ overlay }) => overlay),
     onUpdate: (elapsed) => {
+      const aura =
+        clamp01(elapsed / AURA_GROW) *
+        (1 - clamp01((elapsed - lastContact) / AURA_FADE))
+      syncPokemonRims(
+        rims,
+        caster?.sprite,
+        aura,
+        (rim) => rim.radius * (1 + 0.3 * Math.sin(elapsed / 60 + rim.angle * 2))
+      )
+
       if (!hasTarget) return
 
       const hit = getPokemonAnchors(target, targetFallback)

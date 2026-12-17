@@ -973,6 +973,53 @@ export function syncPokemonTintOverlay(
     .setAlpha(alpha)
 }
 
+export interface PokemonRim {
+  overlay: GameObjects.Sprite | undefined
+  angle: number
+  radius: number
+  alpha: number
+}
+
+/**
+ * Silhouette outline: FILL-tinted copies behind the image, one per direction
+ * and layer. Pass the outer layer first so inner layers draw above it.
+ */
+export function addPokemonRims(
+  scene: AbilityAnimationArgs["scene"],
+  pokemon: PokemonSprite | undefined,
+  layers: readonly { tint: number; radius: number; alpha: number }[],
+  directions = 8
+): PokemonRim[] {
+  return layers.flatMap(({ tint, radius, alpha }, layer) =>
+    Array.from({ length: directions }, (_, index) => ({
+      overlay: addPokemonTintOverlay(scene, pokemon, tint, true),
+      // Stagger each layer half a step so the outline has no gaps.
+      angle: ((index + (layer % 2) / 2) * Math.PI * 2) / directions,
+      radius,
+      alpha
+    }))
+  )
+}
+
+/** Syncs rims onto the source image at `alpha`, each offset by `radiusOf(rim)`. */
+export function syncPokemonRims(
+  rims: readonly PokemonRim[],
+  source: GameObjects.Sprite | undefined,
+  alpha: number,
+  radiusOf: (rim: PokemonRim) => number = (rim) => rim.radius
+) {
+  if (!source) return
+  for (const rim of rims) {
+    if (!rim.overlay) continue
+    syncPokemonTintOverlay(rim.overlay, source, rim.alpha * alpha)
+    const radius = radiusOf(rim)
+    rim.overlay.setPosition(
+      source.x + Math.cos(rim.angle) * radius,
+      source.y + Math.sin(rim.angle) * radius
+    )
+  }
+}
+
 /** Center of the trimmed shadow frame in world coordinates. */
 export function getShadowWorldCenter(shadow: GameObjects.Sprite) {
   const center = getShadowFrameCenter(shadow)
