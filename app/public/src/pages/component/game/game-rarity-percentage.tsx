@@ -74,6 +74,7 @@ export default function GameRarityPercentage() {
                       </td>
                       {RarityTiers.map((rarity, index) => (
                         <td
+                          key={`td-rarity-tier-${index}`}
                           className={cc({
                             increasing:
                               RarityProbabilityPerLevel[level + 1][index] >

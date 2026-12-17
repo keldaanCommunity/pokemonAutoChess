@@ -1,4 +1,4 @@
-import { getStateCallbacks, type Room } from "@colyseus/sdk"
+﻿import { getStateCallbacks, type Room } from "@colyseus/sdk"
 import firebase from "firebase/compat/app"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -106,6 +106,7 @@ import GameSynergies from "./component/game/game-synergies"
 import GameToasts from "./component/game/game-toasts"
 import { MainSidebar } from "./component/main-sidebar/main-sidebar"
 import { Modal } from "./component/modal/modal"
+import SpindaWheel from "./component/spinda-wheel/spinda-wheel"
 import { ConnectionStatusNotification } from "./component/system/connection-status-notification"
 import { playMusic, preloadMusic } from "./utils/audio"
 import { LocalStoreKeys, localStore } from "./utils/store"
@@ -229,6 +230,11 @@ export default function Game() {
   }
   const [finalRankVisibility, setFinalRankVisibility] =
     useState<FinalRankVisibility>(FinalRankVisibility.HIDDEN)
+  const [spindaSpin, setSpindaSpin] = useState<{
+    id: string
+    rewards: string[]
+    finalAngle: number
+  } | null>(null)
   const container = useRef<HTMLDivElement>(null)
 
   const currentGameEvent = getCurrentGameEvent()
@@ -1157,6 +1163,15 @@ export default function Game() {
             setTimeout(() => board?.tradingPlatform?.updateTrade(board.mode), 1)
           })
 
+          $player.listen("spindaWheel", (wheel: any) => {
+            if (!wheel) return
+            setSpindaSpin({
+              id: wheel.id,
+              rewards: Array.from(wheel.rewards),
+              finalAngle: wheel.finalAngle
+            })
+          })
+
           $player.wanderers.onAdd((wanderer: Wanderer) => {
             if (
               gameContainer.game &&
@@ -1258,6 +1273,7 @@ export default function Game() {
           <GameChoice />
           <GameDpsMeter />
           <GameAtlas />
+          {spindaSpin && <SpindaWheel spin={spindaSpin} onDone={() => setSpindaSpin(null)} />}
           <GameToasts />
           {currentGameEvent === GameEvent.EXPEDITIONS && !spectate && (
             <GameExpeditions />
@@ -1291,3 +1307,4 @@ export default function Game() {
     </main>
   )
 }
+

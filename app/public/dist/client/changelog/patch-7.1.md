@@ -1,5 +1,9 @@
 # New Pokemons:
 
+# Changes to the Atlas
+
+- New effect for Spinda Atlas Node: Spin'da wheel and get a random reward, possibly activating another random encounter in the atlas
+
 # Changes to Pokemon & Abilities
 
 - Minior no longer gets +5 SPEED on each attack. Shields Down now reduce DEF by 10 and raise SPEED by 30, while Shields Up does the opposite.
