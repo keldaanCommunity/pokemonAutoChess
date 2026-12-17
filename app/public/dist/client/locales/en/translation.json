@@ -4618,6 +4618,7 @@
 		"show_details_on_hover": "Show details on hover instead of right click",
 		"show_damage_numbers": "Show damage numbers",
 		"disable_animated_tilemap": "No background animations",
+		"original_map_colors": "Original background colors",
 		"disable_camera_shake": "No camera shake or flashes",
 		"fps_limit": "FPS limit",
 		"fps_limit_unlimited": "Unlimited",
