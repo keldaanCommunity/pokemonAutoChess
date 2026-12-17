@@ -2325,7 +2325,7 @@
 		"DECORATE": "通过装饰，为最近的我方宝可梦中STRONGEST那只提升[1,2,3,6,SP]点ATK和[10,20,30,60,SP]点AP，并根据进化时使用的调味料追加额外效果。",
 		"DRAGON_CLAW": "对HP最低的ADJACENT敌方宝可梦造成[30,60,120,240,SP]点SPECIAL，并使其陷入WOUND 4秒。",
 		"TAILWIND": "所有我方宝可梦提升[5,10,15,30,SP]点SPEED。",
-		"HORN_ATTACK": "对目标造成SPECIAL，数值相当于使用者[300,400,500,1000,SP]%的ATK，并使其陷入ARMOR_BREAK 8秒。",
+		"HORN_ATTACK": "对目标造成SPECIAL，数值相当于使用者[500,500,500,1000,SP]%的ATK，并使其陷入ARMOR_BREAK 8秒。",
 		"RAZOR_LEAF": "飞出叶片攻击目标身后的一条直线，对所有击中的敌方宝可梦造成[20,40,80,160,SP]点SPECIAL。该招式可以暴击。",
 		"MUD_SHOT": "向目标投掷泥块，造成[25,50,100,200,SP]点SPECIAL，并降低其[10,20,30,40,SP]点SPEED。",
 		"MALIGNANT_CHAIN": "伸出用由毒形成的锁链缠住对手，使其陷入POSSESSED和3层POISONED [3,3,3,6,SP]秒。",

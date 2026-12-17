@@ -2209,7 +2209,7 @@
 		"DECORATE": "Decora al aliado cercano STRONGEST, incrementando su ATK en [1,2,3,6,SP] y su AP en [10,20,30,60,SP]",
 		"DRAGON_CLAW": "Inflige [30,60,120,240,SP] de SPECIAL al enemigo en una casilla ADJACENT con la salud más baja y le causa WOUND durante 4 segundos.",
 		"TAILWIND": "Incrementa la SPEED de todos los aliados en [5,10,15,30,SP] puntos.",
-		"HORN_ATTACK": "Inflige [3,4,5,10,SP] x ATK como SPECIAL al objetivo y le causa ARMOR_BREAK durante 8 segundos.",
+		"HORN_ATTACK": "Inflige [5,5,5,10,SP] x ATK como SPECIAL al objetivo y le causa ARMOR_BREAK durante 8 segundos.",
 		"RAZOR_LEAF": "Lanza hojas cortantes en una línea que atraviesa al objetivo. Todos los enemigos golpeados reciben [20,40,80,160,SP] de SPECIAL. Puede ser crítico por defecto.",
 		"MUD_SHOT": "Lanza lodo al objetivo, infligiendo [25,50,100,200,SP] de SPECIAL y reduciendo su SPEED en [10,20,30,40,SP] puntos.",
 		"MALIGNANT_CHAIN": "Extiende una cadena venenosa para atrapar al objetivo, infligiendo POSSESSED y 3 acumulaciones de POISONED durante [3,3,3,6,SP] segundos.",

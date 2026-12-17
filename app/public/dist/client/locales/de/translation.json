@@ -2193,7 +2193,7 @@
 		"DECORATE": "Dekoriere den nächsten Verbündeten und erhöhe dessen ATK um [1,2,3,6,SP] und AP um [10,20,30,60,SP]",
 		"DRAGON_CLAW": "Verursache [30,60,120,240,SP] SPECIAL zum benachbarten Gegner mit dem niedrigsten Leben und WOUND ihn für 4 Sekunden.",
 		"TAILWIND": "Erhöhe die SPPED von allen Verbündten um [5,10,15,30,SP]",
-		"HORN_ATTACK": "Verursache [3,4,5,10,SP] x ATK als SPECIAL am Ziel und löse ARMOR_BREAK für 8 Sekunden aus.",
+		"HORN_ATTACK": "Verursache [5,5,5,10,SP] x ATK als SPECIAL am Ziel und löse ARMOR_BREAK für 8 Sekunden aus.",
 		"RAZOR_LEAF": "Werfe scharfe Blätter in eine Linie hinter das Ziel. Alle getroffenen Gegner bekommen [20,40,80,160,SP] SPECIAL. Kann standardmäßig kritisch treffen.",
 		"MUD_SHOT": "Schleudert Schlamm an das Ziel, versursacht dabei [25,50,100,200,SP] SPECIAL und reduziert dessen SPEED by [10,20,30,40,SP].",
 		"MALIGNANT_CHAIN": "Verlängere eine giftige Kette, um das Ziel zu fangen und verursache POSSESSED und 3 Stapel von POISONED für [3,3,3,6,SP] Sekunden.",

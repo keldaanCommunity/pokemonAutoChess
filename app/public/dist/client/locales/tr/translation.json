@@ -2234,7 +2234,7 @@
 		"DECORATE": "En yakın STRONGEST müttefiki süsler, ATK değerini [1,2,3,6,SP], AP değerini [10,20,30,60,SP] artırır",
 		"DRAGON_CLAW": "HP değeri en düşük ADJACENT düşmanı hedef alır, [30,60,120,240,SP] SPECIAL verir ve 4 saniyelik WOUND uygular.",
 		"TAILWIND": "Tüm müttefiklerin SPEED değerini [5,10,15,30,SP] artırır",
-		"HORN_ATTACK": "Hedefe kullananın ATK değerinin [300,400,500,1000,SP]% kadar SPECIAL verir ve 8 saniyelik ARMOR_BREAK uygular.",
+		"HORN_ATTACK": "Hedefe kullananın ATK değerinin [500,500,500,1000,SP]% kadar SPECIAL verir ve 8 saniyelik ARMOR_BREAK uygular.",
 		"RAZOR_LEAF": "Hedefin arkasındaki hat boyunca keskin yapraklar fırlatır. İsabet alan tüm düşmanlar [20,40,80,160,SP] SPECIAL alır. Varsayılan olarak kritik vurabilir.",
 		"MUD_SHOT": "Hedefe çamur fırlatır, [25,50,100,200,SP] SPECIAL verir ve SPEED değerini [10,20,30,40,SP] azaltır.",
 		"MALIGNANT_CHAIN": "Hedefi tuzağa düşürmek için zehirli bir zincir uzatır; [3,3,3,6,SP] saniyelik POSSESSED ve 3 POISONED yığını uygular.",

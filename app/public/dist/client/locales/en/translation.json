@@ -2325,7 +2325,7 @@
 		"DECORATE": "Decorates the nearest STRONGEST ally, increasing its ATK by [1,2,3,6,SP] and AP by [10,20,30,60,SP]",
 		"DRAGON_CLAW": "Target the lowest HP ADJACENT enemy, deal [30,60,120,240,SP] SPECIAL and WOUND them for 4 seconds.",
 		"TAILWIND": "Increase the SPEED of all allies by [5,10,15,30,SP]",
-		"HORN_ATTACK": "Deal [300,400,500,1000,SP]% of user ATK as SPECIAL to the target and cause ARMOR_BREAK for 8 seconds.",
+		"HORN_ATTACK": "Deal [500,500,500,1000,SP]% of user ATK as SPECIAL to the target and cause ARMOR_BREAK for 8 seconds.",
 		"RAZOR_LEAF": "Throw sharp leaves in a line behind the target. All enemies hit take [20,40,80,160,SP] SPECIAL. Can crit by default.",
 		"MUD_SHOT": "Hurls mud at the target, dealing [25,50,100,200,SP] SPECIAL and reducing their SPEED by [10,20,30,40,SP].",
 		"MALIGNANT_CHAIN": "Extends a poisonous chain to ensnare target, inflicting POSSESSED and 3 stacks of POISONED for [3,3,3,6,SP] seconds.",

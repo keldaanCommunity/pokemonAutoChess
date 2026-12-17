@@ -3,6 +3,8 @@
 # Changes to Pokemon & Abilities
 
 - Minior no longer gets +5 SPEED on each attack. Shields Down now reduce DEF by 10 and raise SPEED by 30, while Shields Up does the opposite.
+- Buff Nidorino: DEF/SPE_DEF: 4/4 → 5/5
+- Buff Horn Attack (Nidoran Male): 300/400/500/1000 → 500/500/500/1000% of ATK
 
 # Animations
 
