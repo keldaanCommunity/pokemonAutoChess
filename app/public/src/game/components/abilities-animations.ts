@@ -159,6 +159,7 @@ import {
   timeTravelAnimation,
   triAttackAnimation,
   twinBeamAnimation,
+  wickedBlowAnimation,
   wishAnimation
 } from "./animations"
 import {
@@ -581,6 +582,7 @@ export const AbilitiesAnimations: {
   }),
   [Ability.DRACO_METEOR]: onTarget({ origin: [0.5, 0.9] }),
   [Ability.WISH]: wishAnimation,
+  [Ability.WICKED_BLOW]: wickedBlowAnimation,
   [Ability.GRAVITY]: onCaster({
     ability: Ability.MEDITATE,
     scale: 3,
