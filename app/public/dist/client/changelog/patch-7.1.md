@@ -32,6 +32,7 @@
 - New visual animation for Wicked Blow (Urshifu Single Strike)
 - New visual animation for Surging Strikes (Urshifu Rapid Strike)
 - New visual animation for Bug Bite (Combee), showing the stolen berry being eaten
+- New visual animation for Fury Swipes (Teddiursa line): one claw swipe per hit
 
 
 # Changes to Synergies
