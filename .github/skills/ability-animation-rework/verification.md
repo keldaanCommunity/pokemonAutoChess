@@ -12,6 +12,7 @@ What to check after implementing. How to drive the viewer is in [viewer.md](view
 ## Tooling on this machine
 
 - `python` has no PIL: inspect images with `ffmpeg`/`ffprobe`; count opaque colors with `ffmpeg -i f.png -f rawvideo -pix_fmt rgba - | od -An -tx1 -v -w4 | awk '$4!="00"{print $1$2$3}' | sort | uniq -c | sort -rn`. Scripted multi-replacement edits work with `open(..., newline='')` to keep LF; assert each old text occurs once.
+- A long ffmpeg filter graph goes in a file read with `-/filter_complex <file>`; this ffmpeg rejects `-filter_complex_script`.
 - Keep `app/public/dist` out of searches (Grep tool with a `!**/dist/**` glob); its bundles turn a recursive grep into minutes of output.
 - Put generated files in a new scratchpad subfolder per run and delete it by absolute path; a relative glob such as `rm -rf cap/*` is blocked by the safety check.
 

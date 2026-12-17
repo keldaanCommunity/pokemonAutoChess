@@ -154,6 +154,7 @@ import {
   storedPowerHitAnimation,
   storedPowerTargetAnimation,
   sunsteelStrikeAnimation,
+  surgingStrikesAnimation,
   takeHeartAnimation,
   tidalWaveAnimation,
   timeTravelAnimation,
@@ -583,6 +584,7 @@ export const AbilitiesAnimations: {
   [Ability.DRACO_METEOR]: onTarget({ origin: [0.5, 0.9] }),
   [Ability.WISH]: wishAnimation,
   [Ability.WICKED_BLOW]: wickedBlowAnimation,
+  [Ability.SURGING_STRIKES]: surgingStrikesAnimation,
   [Ability.GRAVITY]: onCaster({
     ability: Ability.MEDITATE,
     scale: 3,

@@ -13,7 +13,7 @@ How to open, set up, seek and capture the viewer at `http://localhost:9000/sprit
 
 ## Served bundle
 
-- Before previewing, confirm the served script contains your edit. The dev build writes it unminified to `app/public/dist/client/index-<hash>.js` (one line-heavy 20 MB file; `curl` the index to confirm the hash). Read it with `node -e` and `includes`/`indexOf` rather than `grep -o` with wide context, which fails on it. Comments are stripped and esbuild suffixes colliding top-level names (`GOLD` becomes `GOLD2`, `target` becomes `target3`), so search a string or a constant with a regex allowing a digit suffix (`/HARDENED_RADIUS\d* = 2/`); a miss on a comment or a bare name proves nothing. If the watcher replaced the script meanwhile, re-list the folder; poll a few seconds after saving before calling it stale.
+- Before previewing, confirm the served script contains your edit. The dev build writes it unminified to `app/public/dist/client/index-<hash>.js` (one line-heavy 20 MB file; `curl` the index to confirm the hash). Read it with `node -e` and `includes`/`indexOf` rather than `grep -o` with wide context, which fails on it. Esbuild suffixes colliding top-level names (`GOLD` becomes `GOLD2`, `target` becomes `target3`) and writes enum members as `["HEAVY_SLAM" /* HEAVY_SLAM */]`, so search a string or a constant with a regex allowing a digit suffix (`/HARDENED_RADIUS\d* = 2/`); a miss on `Ability.X` or a bare name proves nothing. If the watcher replaced the script meanwhile, re-list the folder; poll a few seconds after saving before calling it stale.
 
 ## Setup
 
@@ -28,7 +28,7 @@ How to open, set up, seek and capture the viewer at `http://localhost:9000/sprit
 ## Seeking and capturing
 
 - Seek with `#preview-seek-ms`: `fill('750')` then `press('Enter')`. It pauses at the nearest 60 Hz frame. Check the input's `max` first, wait about 400 ms, and read `#preview-elapsed` to confirm the time. Use `#preview-step` for one-frame moves.
-- Capture `page.locator('#preview-stage canvas').screenshot({ path })` into a new scratchpad subfolder per run, one file per phase, in a single call. Combine and enlarge crops with ffmpeg (`crop=W:H:X:Y,scale=...:flags=neighbor`, `xstack` or `hstack`, `drawtext` with `fontfile='C\:/Windows/Fonts/arialbd.ttf'` for timestamps) and `Read` the sheet. Judge readability on unscaled frames; crops only diagnose.
+- Capture `page.locator('#preview-stage canvas').screenshot({ path })` into a new scratchpad subfolder per run, one file per phase, in a single call. Tile tight crops at native scale with ffmpeg (`crop=W:H:X:Y`, `xstack` or `hstack`, `drawtext` with `fontfile='C\:/Windows/Fonts/arialbd.ttf'` for timestamps) and `Read` one sheet per iteration: image tokens grow with pixels, and a 2x enlargement costs four times as much. Pick only the key instants (each contact, one mid-fade, one after completion), and enlarge (`scale=...:flags=neighbor`) only a single diagnostic crop. Judge readability on unscaled frames.
 - **Fit board** is on by default; confirm `#preview-zoom-level` reads 100% (a shared page can keep an old zoom). Zoom with `#preview-zoom-in/-out` only to diagnose, and make sure a zoomed stage still shows the whole effect.
 - Effects using browser timers outside the Phaser clock may not match the elapsed time.
 - When done, resume with `getByRole('button', { name: 'Resume', exact: true }).press('Enter')` while **Ability** is still selected, then press `#preview-replay`, so the page is left playing on the reworked Pokemon. Delete the capture folder by its absolute path.

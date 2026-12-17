@@ -30,6 +30,7 @@
 - New visual animation for Psycho Cut (Gallade, Mega Gallade): the three psychic blades now cut every enemy actually hit along the line
 - New visual animation for Steam Eruption (Volcanion), with a burn flash on every enemy hit
 - New visual animation for Wicked Blow (Urshifu Single Strike)
+- New visual animation for Surging Strikes (Urshifu Rapid Strike)
 
 
 # Changes to Synergies
