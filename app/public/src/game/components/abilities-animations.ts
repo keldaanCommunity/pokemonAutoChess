@@ -139,6 +139,7 @@ import {
   psychoCutAnimation,
   psystrikeAnimation,
   pummelingPaybackAnimation,
+  pursuitAnimation,
   razorLeafAnimation,
   schoolingAnimation,
   searingShotAnimation,
@@ -636,6 +637,7 @@ export const AbilitiesAnimations: {
   }),
   [Ability.CRUNCH]: onTarget({ ability: Ability.BITE, scale: 3 }),
   [Ability.PUMMELING_PAYBACK]: pummelingPaybackAnimation,
+  [Ability.PURSUIT]: pursuitAnimation,
   [Ability.CAVERNOUS_CHOMP]: onTarget({
     ability: Ability.BITE,
     scale: 2,
