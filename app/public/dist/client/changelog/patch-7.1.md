@@ -35,6 +35,7 @@
 - New visual animation for Surging Strikes (Urshifu Rapid Strike)
 - New visual animation for Bug Bite (Combee), showing the stolen berry being eaten
 - New visual animation for Fury Swipes (Teddiursa line): one claw swipe per hit
+- New visual animation for Pursuit (Larvitar line), which previously showed no effect, also when it chases a target that jumped away
 
 
 # Changes to Synergies
