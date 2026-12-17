@@ -10,6 +10,11 @@
   margin: 0;
 }
 
+#region-report .pokemon-portrait {
+  width: 40px;
+  height: 40px;
+}
+
 #region-report .filters {
   display: flex;
   gap: 1em;

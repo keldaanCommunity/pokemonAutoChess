@@ -31,11 +31,6 @@
   padding-bottom: 0.25em;
 }
 
-#meta-report .pokemon-portrait {
-  width: 40px;
-  height: 40px;
-}
-
 #meta-report .rank {
   min-width: 2ch;
   text-align: center;
