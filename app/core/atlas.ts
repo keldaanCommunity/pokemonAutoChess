@@ -8,6 +8,7 @@ import { getTreasureBoxReward } from "../config/game/town-encounters"
 import type Player from "../models/colyseus-models/player"
 import { PlayerChoice } from "../models/colyseus-models/player-choice"
 import type { Pokemon } from "../models/colyseus-models/pokemon"
+import { SpindaWheel } from "../models/colyseus-models/spinda-wheel"
 import PokemonFactory from "../models/pokemon-factory"
 import type GameRoom from "../rooms/game-room"
 import {
@@ -29,7 +30,6 @@ import { Dishes } from "../types/enum/Item"
 import { Pkm, pkmsFromProposition } from "../types/enum/Pokemon"
 import { isOnBench } from "../utils/board"
 import { min } from "../utils/number"
-import { entries } from "../utils/object"
 import { pickNRandomIn, pickRandomIn } from "../utils/random"
 import { schemaValues } from "../utils/schemas"
 import { openTreasureChest } from "./effects/items"
@@ -163,17 +163,7 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
   },
 
   spinda: (player, room) => {
-    const availableEncounterNodes = entries(AtlasTree.nodes)
-      .filter(
-        ([nodeId, node]) =>
-          node.type === "encounter" &&
-          player.atlasManager.unlockedNodes.has(nodeId) === false
-      )
-      .map(([nodeId]) => nodeId)
-    if (availableEncounterNodes.length === 0) return
-    const randomEncounter = pickRandomIn(availableEncounterNodes)
-    player.atlasManager.unlockedNodes.add(randomEncounter)
-    activateAtlasNode(randomEncounter, player, room)
+    player.spindaWheel = new SpindaWheel(player, room)
   },
 
   regirock: (player, room) => {

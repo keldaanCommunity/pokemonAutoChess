@@ -1,4 +1,4 @@
-import { ArraySchema, MapSchema, Schema, type, view } from "@colyseus/schema"
+﻿import { ArraySchema, MapSchema, Schema, type, view } from "@colyseus/schema"
 import {
   AdditionalPicksStages,
   BOARD_HEIGHT,
@@ -113,6 +113,7 @@ import HistoryItem from "./history-item"
 import { PlayerChoice } from "./player-choice"
 import { Pokemon, PokemonClasses } from "./pokemon"
 import { PokemonCustoms } from "./pokemon-customs"
+import { SpindaWheel } from "./spinda-wheel"
 import Synergies, { computeSynergies } from "./synergies"
 import { Wanderer } from "./wanderer"
 
@@ -158,6 +159,7 @@ export default class Player extends Schema implements IPlayer {
   @type("string") title: Title | ""
   @type("string") role: Role
   @type([PlayerChoice]) choices = new ArraySchema<PlayerChoice>()
+  @type(SpindaWheel) spindaWheel: SpindaWheel | null = null
   @type(["string"]) pveRewards = new ArraySchema<Item>()
   @type(["string"]) pveRewardsPropositions = new ArraySchema<Item>()
   @type("float32") loadingProgress: number = 0

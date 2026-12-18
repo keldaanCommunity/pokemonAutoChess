@@ -119,7 +119,7 @@ const giftHatchPokemon = (amount: number) => (toPlayer: Player) => {
 
 const giftRandomPokemonByRarity =
   (rarity: Rarity) =>
-  (toPlayer: Player, fromPlayer: Player, room: GameRoom) => {
+  (toPlayer: Player, fromPlayer: Player | null, room: GameRoom) => {
     let wantedStars: number
     let shouldBeRegionalOrAdditional = false
 
@@ -194,9 +194,11 @@ const giftRandomPokemonByRarity =
     room.givePokemons(pokemonsObtained, toPlayer)
   }
 
-const giftPotion = (toPlayer: Player, fromPlayer: Player) => {
+const giftPotion = (toPlayer: Player, fromPlayer: Player | null) => {
   toPlayer.life = max(100)(toPlayer.life + 10)
-  fromPlayer.life = max(100)(fromPlayer.life + 10)
+  if (fromPlayer != null) {
+    fromPlayer.life = max(100)(fromPlayer.life + 10)
+  }
 }
 
 const evolveRandomPokemonInBoard = (toPlayer: Player) => {
@@ -265,7 +267,11 @@ const giftEmera = (amount: number) => (toPlayer: Player) => {
   toPlayer.atlasManager.emera += amount
 }
 
-type GiftEffect = (toPlayer: Player, fromPlayer: Player, room: GameRoom) => void
+type GiftEffect = (
+  toPlayer: Player,
+  fromPlayer: Player | null,
+  room: GameRoom
+) => void
 
 export const GiftEffects: {
   [key in Gift]: GiftEffect | GiftEffect[]
@@ -273,13 +279,13 @@ export const GiftEffects: {
   [Item.BERRIES_GIFT]: giftAmountOfItem(7, Berries),
   [Item.SWEETS_GIFT]: giftAmountOfItem(7, Sweets),
   [Item.DITTO_GIFT]: giftAmountOfPokemon(1, Pkm.DITTO),
-  [Item.TICKET_BUNDLE]: (toPlayer: Player, fromPlayer: Player) => {
+  [Item.TICKET_BUNDLE]: (toPlayer: Player) => {
     toPlayer.items.push(Item.EXCHANGE_TICKET)
     toPlayer.items.push(Item.RECYCLE_TICKET)
     toPlayer.items.push(Item.BRONZE_DOJO_TICKET)
   },
   [Item.HATCH_BUNDLE]: giftHatchPokemon(2),
-  [Item.REGIONAL_TOUR]: (toPlayer: Player, fromPlayer: Player) => {
+  [Item.REGIONAL_TOUR]: (toPlayer: Player) => {
     toPlayer.items.push(Item.LAPRAS_PASSPORT)
     toPlayer.shopFreeRolls += 10
   },
@@ -317,7 +323,7 @@ export const GiftEffects: {
 export const openGift = (
   gift: Gift,
   toPlayer: Player,
-  fromPlayer: Player,
+  fromPlayer: Player | null,
   room: GameRoom
 ) => {
   const benchSpace = getFreeSpaceOnBench(toPlayer.board)
