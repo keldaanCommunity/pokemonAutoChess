@@ -61,7 +61,7 @@ Files live in `app/public/src/game/components/auto-attack-projectiles/` unless n
    - Draw the grids in ASCII first: easy to diff, and every pixel is explicit. Count columns: every row of every frame must have the same width.
    - Keep the impact under ~200 ms.
    - Preserve server timing: never delay damage for a visual.
-4. **Verify in the viewer** (driving details in `.github/skills/ability-animation-rework/viewer.md`).
+4. **Verify in the viewer** (driving details in `.claude/skills/ability-animation-rework/viewer.md`).
    - Use caster `(3,3)` and a Custom target 2 cells away, plus one vertical shot from behind.
    - Seek with **Jump to (ms)** every 17 ms across launch, flight and impact, then build ffmpeg contact sheets.
    - Judge readability on 100% frames.

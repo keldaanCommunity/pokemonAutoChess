@@ -63,10 +63,10 @@ Five steps: understand, propose, implement, verify, iterate. This file holds the
 
 When a session teaches something worth keeping, update the skill once the user's feedback on the rework has settled (an example pointing to a layer later reverted goes stale), following these rules:
 
-- **Edit the `.github/skills/ability-animation-rework/` copy**; `.claude/skills/` points to it.
+- **Edit the files in `.claude/skills/ability-animation-rework/`** (tracked in git).
 - **Amend before adding.** Search the skill for the topic first and rewrite the existing bullet rather than appending a near-duplicate.
 - **Write a rule, not a story.** An imperative, the reason if it is not obvious, and at most one ability in parentheses as an example. No "X was approved then removed" narratives, no session history.
 - **Put it where the routing table sends that topic.** `SKILL.md` only takes rules that apply to every rework. If no file fits, add a section to the closest one and its row in the table.
 - **Keep only what recurs.** A one-off user preference, a machine hiccup or a fact about one ability that no other rework needs goes to memory or nowhere.
 - **Delete what is obsolete**: rules now enforced by a helper, workarounds for fixed bugs, examples whose file was renamed.
-- **Stay within budget.** `SKILL.md` under 1,400 words, each reference under 1,800 words. Check with `wc -w .github/skills/ability-animation-rework/*.md`. Over budget, merge or prune first; split by topic only if every rule is still needed, and update the table.
+- **Stay within budget.** `SKILL.md` under 1,400 words, each reference under 1,800 words. Check with `wc -w .claude/skills/ability-animation-rework/*.md`. Over budget, merge or prune first; split by topic only if every rule is still needed, and update the table.
