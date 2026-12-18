@@ -2475,17 +2475,37 @@ export class OnOverwriteBoardCommand extends Command<GameRoom> {
   }) {
     const player = this.room.state.players.get(playerId)
     if (!player || player.role !== Role.ADMIN) return
-    player.board.clear()
-    board.forEach((p) => {
-      const pokemon = PokemonFactory.createPokemonFromName(p.name, p)
-      pokemon.positionX = p.x
-      pokemon.positionY = p.y
-      equipItems(pokemon, p.items, player)
-      player.board.set(pokemon.id, pokemon)
-      pokemon.onAcquired(player)
+    overwriteBoard(player, board, this.room)
+  }
+}
+
+function overwriteBoard(
+  player: Player,
+  board: IDetailledPokemon[],
+  room: GameRoom
+) {
+  player.board.clear()
+  board.forEach((p) => {
+    const pokemon = PokemonFactory.createPokemonFromName(p.name, p)
+    pokemon.positionX = p.x
+    pokemon.positionY = p.y
+    equipItems(pokemon, p.items, player)
+    player.board.set(pokemon.id, pokemon)
+    pokemon.onAcquired(player)
+  })
+  player.updateSynergies()
+  player.boardSize = room.getTeamSize(player.board)
+}
+
+// dev mode scenario builder: skip straight to a fight between two given boards
+export class OnStartScenarioCommand extends OnUpdatePhaseCommand {
+  execute() {
+    const { blue, red } = this.room.scenario!
+    this.state.players.forEach((player) => {
+      overwriteBoard(player, player.isBot ? red : blue, this.room)
     })
-    player.updateSynergies()
-    player.boardSize = this.room.getTeamSize(player.board)
+    this.state.stageLevel = 5 // first PVP stage after the opening PVE ones
+    this.initializeFightingPhase()
   }
 }
 

@@ -324,6 +324,12 @@ export const server = defineServer({
       res.sendFile(viewsSrc)
     })
 
+    if (isDevelopment) {
+      app.get("/scenario", (req, res) => {
+        res.sendFile(viewsSrc)
+      })
+    }
+
     app.get("/bot-admin", (req, res) => {
       res.sendFile(viewsSrc)
     })
