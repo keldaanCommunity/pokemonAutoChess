@@ -141,6 +141,7 @@ import {
   pummelingPaybackAnimation,
   pursuitAnimation,
   razorLeafAnimation,
+  rockHeadAnimation,
   schoolingAnimation,
   searingShotAnimation,
   seedFlareAnimation,
@@ -972,6 +973,7 @@ export const AbilitiesAnimations: {
   [Ability.HEADBUTT]: onTarget({ ability: "FIGHTING_KNOCKBACK" }),
   [Ability.DIZZY_PUNCH]: dizzyPunchAnimation,
   [Ability.HEAD_SMASH]: headSmashAnimation,
+  [Ability.ROCK_HEAD]: rockHeadAnimation,
   [Ability.IRON_HEAD]: ironHeadAnimation,
   [Ability.DOUBLE_EDGE]: onTarget({
     ability: "FIGHTING_KNOCKBACK",
