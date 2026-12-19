@@ -7922,10 +7922,31 @@ export const PokemonAnimations: {
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
     hitSprite: HitSprite.NORMAL
-  }
+  },
   /*[Pkm.TERAPAGOS_STELLAR]: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot
   },*/
+  [Pkm.ROLYCOLY]: {
+    attack: AnimationType.Attack,
+    ability: AnimationType.Charge,
+    emote: AnimationType.Walk,
+    hitSprite: HitSprite.FIRE,
+    shinyUnavailable: true
+  },
+  [Pkm.CARKOL]: {
+    attack: AnimationType.Attack,
+    ability: AnimationType.Shoot,
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FIRE,
+    shinyUnavailable: true
+  },
+  [Pkm.COALOSSAL]: {
+    attack: AnimationType.Attack,
+    ability: AnimationType.Shoot,
+    emote: AnimationType.Shoot,
+    hitSprite: HitSprite.FIRE,
+    shinyUnavailable: true
+  }
 }

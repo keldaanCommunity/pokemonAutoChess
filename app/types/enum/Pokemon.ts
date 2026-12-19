@@ -145,6 +145,7 @@ export enum Pkm {
   CARBINK = "CARBINK",
   CARNIVINE = "CARNIVINE",
   //CARRACOSTA = "CARRACOSTA",
+  CARKOL = "CARKOL",
   CARVANHA = "CARVANHA",
   CASCOON = "CASCOON",
   CASTFORM = "CASTFORM",
@@ -190,6 +191,7 @@ export enum Pkm {
   CLOBBOPUS = "CLOBBOPUS",
   CLODSIRE = "CLODSIRE",
   CLOYSTER = "CLOYSTER",
+  COALOSSAL = "COALOSSAL",
   COBALION = "COBALION",
   COFAGRIGUS = "COFAGRIGUS",
   COMBEE = "COMBEE",
@@ -872,6 +874,7 @@ export enum Pkm {
   ROARING_MOON = "ROARING_MOON",
   ROCKRUFF = "ROCKRUFF",
   ROGGENROLA = "ROGGENROLA",
+  ROLYCOLY = "ROLYCOLY",
   ROOKIDEE = "ROOKIDEE",
   ROSELIA = "ROSELIA",
   ROSERADE = "ROSERADE",
@@ -2340,9 +2343,9 @@ export const PkmIndex: { [key in Pkm]: string } = {
   [Pkm.DREDNAW]: "0834",
   [Pkm.YAMPER]: "0835",
   [Pkm.BOLTUND]: "0836",
-  //[Pkm.ROLYCOLY]: "0837",
-  //[Pkm.CARKOL]: "0838",
-  //[Pkm.COALOSSAL]: "0839",
+  [Pkm.ROLYCOLY]: "0837",
+  [Pkm.CARKOL]: "0838",
+  [Pkm.COALOSSAL]: "0839",
   [Pkm.APPLIN]: "0840",
   [Pkm.FLAPPLE]: "0841",
   [Pkm.APPLETUN]: "0842",
@@ -3805,8 +3808,11 @@ export const PkmFamily: { [key in Pkm]: Pkm } = {
   [Pkm.BOMBIRDIER]: Pkm.BOMBIRDIER,
   [Pkm.SANDY_SHOCKS]: Pkm.SANDY_SHOCKS,
   [Pkm.TERAPAGOS]: Pkm.TERAPAGOS,
-  [Pkm.TERAPAGOS_TERASTAL]: Pkm.TERAPAGOS
+  [Pkm.TERAPAGOS_TERASTAL]: Pkm.TERAPAGOS,
   //[Pkm.TERAPAGOS_STELLAR]: Pkm.TERAPAGOS,
+  [Pkm.ROLYCOLY]: Pkm.ROLYCOLY,
+  [Pkm.CARKOL]: Pkm.ROLYCOLY,
+  [Pkm.COALOSSAL]: Pkm.ROLYCOLY
 }
 
 export const PkmRegionalVariants: { [key in Pkm]?: readonly Pkm[] } = {

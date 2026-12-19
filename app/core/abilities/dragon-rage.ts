@@ -14,7 +14,7 @@ class DragonRageEffect extends PeriodicEffect {
   shieldGiven = 0
   constructor(pokemon: PokemonEntity, crit: boolean) {
     super(
-      (pokemon: PokemonEntity, board: Board) => {
+      ({ pokemon, board }: { pokemon: PokemonEntity; board: Board }) => {
         this.ticksRemaining--
         if (this.ticksRemaining < 0) {
           pokemon.effectsSet.delete(this)

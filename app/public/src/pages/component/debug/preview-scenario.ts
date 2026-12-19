@@ -13,6 +13,7 @@ import {
 export const EXTRA_PREVIEW_STATUSES = {
   POISONED_BADLY: "Badly poisoned",
   BALM_MUSHROOM: "Balm Mushroom",
+  TAR_SHOT: "Tar Shot",
   STELLAR: "Stellar",
   "BOOST/ATK": "Boost Attack",
   "BOOST/DEF": "Boost Defense",

@@ -365,7 +365,7 @@ test("Dark Aura waits 500ms between casts even when each cast refills its PP", (
   yveltal.speed = 1000
   yveltal.pp = yveltal.maxPP
   yveltal.effectsSet.add(
-    new OnAbilityCastEffect((pokemon) => {
+    new OnAbilityCastEffect(({ pokemon }) => {
       pokemon.addPP(pokemon.maxPP, pokemon, 0, false)
     })
   )

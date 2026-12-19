@@ -16,7 +16,7 @@ class BideEffect extends PeriodicEffect {
     crit: boolean
   ) {
     super(
-      (pokemon) => {
+      ({ pokemon }) => {
         if (this.duration <= 0) {
           this.procDamage(pokemon, board, crit)
           pokemon.effectsSet.delete(this)

@@ -4755,7 +4755,7 @@ export class Toucannon extends Pokemon {
 }*/
 
 export class Geodude extends Pokemon {
-  types = new SetSchema<Synergy>([Synergy.GROUND, Synergy.ROCK])
+  types = new SetSchema<Synergy>([Synergy.ROCK, Synergy.GROUND])
   rarity = Rarity.COMMON
   stars = 1
   evolution = Pkm.GRAVELER
@@ -4770,7 +4770,7 @@ export class Geodude extends Pokemon {
 }
 
 export class Graveler extends Pokemon {
-  types = new SetSchema<Synergy>([Synergy.GROUND, Synergy.ROCK])
+  types = new SetSchema<Synergy>([Synergy.ROCK, Synergy.GROUND])
   rarity = Rarity.COMMON
   stars = 2
   evolution = Pkm.GOLEM
@@ -4785,7 +4785,7 @@ export class Graveler extends Pokemon {
 }
 
 export class Golem extends Pokemon {
-  types = new SetSchema<Synergy>([Synergy.GROUND, Synergy.ROCK])
+  types = new SetSchema<Synergy>([Synergy.ROCK, Synergy.GROUND])
   rarity = Rarity.COMMON
   stars = 3
   hp = 200
@@ -11257,7 +11257,7 @@ export class Cinderace extends Pokemon {
 }
 
 export class AlolanGeodude extends Pokemon {
-  types = new SetSchema<Synergy>([Synergy.ELECTRIC, Synergy.ROCK])
+  types = new SetSchema<Synergy>([Synergy.ROCK, Synergy.ELECTRIC])
   rarity = Rarity.COMMON
   stars = 1
   evolution = Pkm.ALOLAN_GRAVELER
@@ -11277,7 +11277,7 @@ export class AlolanGeodude extends Pokemon {
 }
 
 export class AlolanGraveler extends Pokemon {
-  types = new SetSchema<Synergy>([Synergy.ELECTRIC, Synergy.ROCK])
+  types = new SetSchema<Synergy>([Synergy.ROCK, Synergy.ELECTRIC])
   rarity = Rarity.COMMON
   stars = 2
   evolution = Pkm.ALOLAN_GOLEM
@@ -11297,7 +11297,7 @@ export class AlolanGraveler extends Pokemon {
 }
 
 export class AlolanGolem extends Pokemon {
-  types = new SetSchema<Synergy>([Synergy.ELECTRIC, Synergy.ROCK])
+  types = new SetSchema<Synergy>([Synergy.ROCK, Synergy.ELECTRIC])
   rarity = Rarity.COMMON
   stars = 3
   hp = 200
@@ -21370,6 +21370,7 @@ export class Greedent extends Pokemon {
   skill = Ability.STUFF_CHEEKS
   additional = true
 }
+
 export class Quaxly extends Pokemon {
   types = new SetSchema<Synergy>([
     Synergy.AQUATIC,
@@ -21715,6 +21716,65 @@ export class TerapagosStellar extends Pokemon {
   skill = Ability.TERA_STARSTORM
 }
 */
+
+export class Rolycoly extends Pokemon {
+  types = new SetSchema<Synergy>([
+    Synergy.FIRE,
+    Synergy.ROCK,
+    Synergy.ARTIFICIAL
+  ])
+  rarity = Rarity.UNCOMMON
+  stars = 1
+  evolution = Pkm.CARKOL
+  hp = 60
+  atk = 6
+  speed = 33
+  def = 6
+  speDef = 5
+  maxPP = 100
+  range = 1
+  skill = Ability.TAR_SHOT
+  passive = Passive.STEAM_ENGINE
+}
+
+export class Carkol extends Pokemon {
+  types = new SetSchema<Synergy>([
+    Synergy.FIRE,
+    Synergy.ROCK,
+    Synergy.ARTIFICIAL
+  ])
+  rarity = Rarity.UNCOMMON
+  stars = 2
+  evolution = Pkm.COALOSSAL
+  hp = 120
+  atk = 10
+  speed = 50
+  def = 8
+  speDef = 7
+  maxPP = 100
+  range = 1
+  skill = Ability.TAR_SHOT
+  passive = Passive.STEAM_ENGINE
+}
+
+export class Coalossal extends Pokemon {
+  types = new SetSchema<Synergy>([
+    Synergy.FIRE,
+    Synergy.ROCK,
+    Synergy.ARTIFICIAL
+  ])
+  rarity = Rarity.UNCOMMON
+  stars = 3
+  hp = 270
+  atk = 17
+  speed = 33
+  def = 12
+  speDef = 10
+  maxPP = 100
+  range = 1
+  skill = Ability.TAR_SHOT
+  passive = Passive.STEAM_ENGINE
+}
 
 export const PokemonClasses: Record<
   Pkm,
@@ -22960,8 +23020,11 @@ export const PokemonClasses: Record<
   [Pkm.BOMBIRDIER]: Bombirdier,
   [Pkm.SANDY_SHOCKS]: SandyShocks,
   [Pkm.TERAPAGOS]: Terapagos,
-  [Pkm.TERAPAGOS_TERASTAL]: TerapagosTerastal
+  [Pkm.TERAPAGOS_TERASTAL]: TerapagosTerastal,
   //[Pkm.TERAPAGOS_STELLAR]: TerapagosStellar
+  [Pkm.ROLYCOLY]: Rolycoly,
+  [Pkm.CARKOL]: Carkol,
+  [Pkm.COALOSSAL]: Coalossal
 }
 
 // declare all the classes in colyseus schema TypeRegistry

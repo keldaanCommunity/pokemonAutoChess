@@ -61,6 +61,7 @@ import {
   type Effect,
   OnAbilityCastEffect,
   OnAttackEffect,
+  OnBurnEffect,
   OnChangePositionEffect,
   OnDamageReceivedEffect,
   OnDeathEffect,
@@ -79,6 +80,7 @@ import {
   OnSpawnEffect,
   OnSpotlightChangeEffect,
   OnStageStartEffect,
+  OnStopBurningEffect,
   PeriodicEffect
 } from "./effect"
 import { unequipItems } from "./items"
@@ -351,17 +353,20 @@ const QwilfishPassiveEffect = new OnDamageReceivedEffect(
   Passive.QWILFISH
 )
 
-export const WaterSpringEffect = new OnAbilityCastEffect((pokemon, board) => {
-  board.forEach((x, y, pkm) => {
-    if (pkm?.passive === Passive.WATER_SPRING && pkm.team !== pokemon.team) {
-      pkm.addPP(5, pkm, 0, false)
-      pkm.broadcastAbility({
-        skill: Ability.MUD_BUBBLE,
-        data: { waterSpring: true }
-      })
-    }
-  })
-}, Passive.WATER_SPRING)
+export const WaterSpringEffect = new OnAbilityCastEffect(
+  ({ pokemon, board }) => {
+    board.forEach((x, y, pkm) => {
+      if (pkm?.passive === Passive.WATER_SPRING && pkm.team !== pokemon.team) {
+        pkm.addPP(5, pkm, 0, false)
+        pkm.broadcastAbility({
+          skill: Ability.MUD_BUBBLE,
+          data: { waterSpring: true }
+        })
+      }
+    })
+  },
+  Passive.WATER_SPRING
+)
 
 const transformToBustedMimikyu = (pokemon: PokemonEntity) => {
   pokemon.name = Pkm.MIMIKYU_BUSTED
@@ -499,7 +504,7 @@ const DarmanitanZenOnHitEffect = new OnHitEffect(
 class GalarianDarmanitanBurnEffect extends PeriodicEffect {
   constructor() {
     super(
-      (pokemon, board) => {
+      ({ pokemon, board }) => {
         if (pokemon.name === Pkm.GALARIAN_DARMANITAN_ZEN) {
           // inflict special damage and burn adjacent enemies
           pokemon.broadcastAbility({ skill: "GALARIAN_DARMANITAN_ZEN_BURN" })
@@ -530,11 +535,11 @@ class GalarianDarmanitanBurnEffect extends PeriodicEffect {
   }
 }
 
-const PikachuSurferBuffEffect = new OnSpawnEffect((pkm) => {
-  if (!pkm.player) return
-  const aquaticTier = getSynergyTier(pkm.player.synergies, Synergy.AQUATIC)
-  pkm.addShield(50 * aquaticTier, pkm, 0, false)
-  pkm.addAttack(3 * aquaticTier, pkm, 0, false)
+const PikachuSurferBuffEffect = new OnSpawnEffect(({ entity }) => {
+  if (!entity.player) return
+  const aquaticTier = getSynergyTier(entity.player.synergies, Synergy.AQUATIC)
+  entity.addShield(50 * aquaticTier, entity, 0, false)
+  entity.addAttack(3 * aquaticTier, entity, 0, false)
 }, Passive.PIKACHU_SURFER)
 
 const ToxicSpikesEffect = new OnDamageReceivedEffect(({ pokemon, board }) => {
@@ -674,7 +679,7 @@ const PachirisuBerryEffect = new OnStageStartEffect(
 class ClearWingEffect extends PeriodicEffect {
   constructor() {
     super(
-      (pokemon) => {
+      ({ pokemon }) => {
         pokemon.addSpeed(1, pokemon, 0, false)
       },
       Passive.CLEAR_WING,
@@ -705,7 +710,7 @@ class ZygardeCellsEffect extends PeriodicEffect {
   maxHPFromCells = 0
   constructor() {
     super(
-      (pokemon) => {
+      ({ pokemon }) => {
         if (!pokemon.player || this.cellsCount >= 95) return
 
         const fullyDugHolesIndexes: number[] = []
@@ -772,7 +777,7 @@ class ZygardeCellsEffect extends PeriodicEffect {
 class SynchroEffect extends PeriodicEffect {
   constructor() {
     super(
-      (pokemon) => {
+      ({ pokemon }) => {
         const status = pokemon.status
         if (status.burn && status.burnOrigin) {
           status.burnOrigin.status.triggerBurn(3000, status.burnOrigin, pokemon)
@@ -1096,12 +1101,12 @@ const stonjournerPowerSpotOnSimulationStartEffect = new OnSimulationStartEffect(
   Passive.STONJOURNER
 )
 
-const treeEffect = new OnSpawnEffect((entity) => {
+const treeEffect = new OnSpawnEffect(({ entity }) => {
   entity.status.tree = true
   entity.toIdleState()
 })
 
-const inanimateObjectEffect = new OnSpawnEffect((entity) => {
+const inanimateObjectEffect = new OnSpawnEffect(({ entity }) => {
   entity.status.tree = true
   entity.status.triggerSafeguard(30000, entity, entity)
   entity.toIdleState()
@@ -1142,7 +1147,7 @@ const skarmorySpikesOnSimulationStartEffect = new OnSimulationStartEffect(
 class DrySkinPeriodicEffect extends PeriodicEffect {
   constructor() {
     super(
-      (pokemon, board) => {
+      ({ pokemon, board }) => {
         if (pokemon.simulation.weather === Weather.RAIN) {
           pokemon.handleHeal(8, pokemon, 0, false)
         } else if (pokemon.simulation.weather === Weather.DROUGHT) {
@@ -1162,7 +1167,7 @@ class DrySkinPeriodicEffect extends PeriodicEffect {
   }
 }
 
-const drySkinOnSpawnEffect = new OnSpawnEffect((entity) => {
+const drySkinOnSpawnEffect = new OnSpawnEffect(({ entity }) => {
   if (
     entity.simulation.weather === Weather.RAIN ||
     entity.simulation.weather === Weather.DROUGHT
@@ -1222,7 +1227,7 @@ const chinglingCountCastsEffect = new OnSimulationStartEffect(
 class SudowoodoGainAttackEffect extends PeriodicEffect {
   constructor() {
     super(
-      (pokemon) => {
+      ({ pokemon }) => {
         if (pokemon.status.tree) {
           pokemon.addAttack(pokemon.stars === 1 ? 1 : 2, pokemon, 0, false)
         }
@@ -1341,7 +1346,7 @@ export function transformToNoice(entity: PokemonEntity) {
 }
 
 export const PassiveEffects: Partial<
-  Record<Passive, (Effect | (() => Effect))[]>
+  Record<Passive, (Effect<any> | (() => Effect<any>))[]>
 > = {
   [Passive.DURANT]: [DurantBugBuffEffect],
   [Passive.SHARED_VISION]: [SharedVisionEffect],
@@ -1349,11 +1354,11 @@ export const PassiveEffects: Partial<
   [Passive.KUBFU]: [KubfuOnKillEffect],
   [Passive.QWILFISH]: [QwilfishPassiveEffect],
   [Passive.HISUIAN_QWILFISH]: [
-    new OnAbilityCastEffect((pokemon) => pokemon.addStack())
+    new OnAbilityCastEffect(({ pokemon }) => pokemon.addStack())
   ],
   [Passive.SLOW_START]: [
-    new OnSpawnEffect((pokemon) => pokemon.addSpeed(-30, pokemon, 0, false)),
-    new OnAbilityCastEffect((pokemon) => {
+    new OnSpawnEffect(({ entity }) => entity.addSpeed(-30, entity, 0, false)),
+    new OnAbilityCastEffect(({ pokemon }) => {
       if (pokemon.count.ult === 1) {
         pokemon.addSpeed(30, pokemon, 0, false)
         pokemon.addAttack(10, pokemon, 0, false)
@@ -1361,27 +1366,27 @@ export const PassiveEffects: Partial<
     })
   ],
   [Passive.VIGOROTH]: [
-    new OnSpawnEffect((pkm) => {
-      pkm.status.sleep = false
-      pkm.effects.add(EffectEnum.IMMUNITY_SLEEP)
+    new OnSpawnEffect(({ entity }) => {
+      entity.status.sleep = false
+      entity.effects.add(EffectEnum.IMMUNITY_SLEEP)
     })
   ],
   [Passive.COMATOSE]: [
-    new OnSpawnEffect((pkm) => {
-      pkm.status.sleep = true
-      pkm.status.sleepCooldown = 1000
-      pkm.status.burn = false
-      pkm.status.poisonStacks = 0
-      pkm.status.freeze = false
-      pkm.status.paralysis = false
-      pkm.effects.add(EffectEnum.IMMUNITY_BURN)
-      pkm.effects.add(EffectEnum.IMMUNITY_POISON)
-      pkm.effects.add(EffectEnum.IMMUNITY_FREEZE)
-      pkm.effects.add(EffectEnum.IMMUNITY_PARALYSIS)
+    new OnSpawnEffect(({ entity }) => {
+      entity.status.sleep = true
+      entity.status.sleepCooldown = 1000
+      entity.status.burn = false
+      entity.status.poisonStacks = 0
+      entity.status.freeze = false
+      entity.status.paralysis = false
+      entity.effects.add(EffectEnum.IMMUNITY_BURN)
+      entity.effects.add(EffectEnum.IMMUNITY_POISON)
+      entity.effects.add(EffectEnum.IMMUNITY_FREEZE)
+      entity.effects.add(EffectEnum.IMMUNITY_PARALYSIS)
     })
   ],
   [Passive.MEGA_SABLEYE]: [
-    new OnSpawnEffect((entity) =>
+    new OnSpawnEffect(({ entity }) =>
       entity.status.triggerSafeguard(60000, entity, entity)
     )
   ],
@@ -1566,7 +1571,9 @@ export const PassiveEffects: Partial<
     })
   ],
   [Passive.EMERGENCY_EXIT]: [
-    new OnSpawnEffect((pkm) => pkm.addPP(pkm.maxPP, pkm, 0, false))
+    new OnSpawnEffect(({ entity }) => {
+      entity.addPP(entity.maxPP, entity, 0, false)
+    })
   ],
   [Passive.COMFEY]: [comfeyEquipOnSimulationStartEffect],
   [Passive.COMMANDER]: [commanderPassive],
@@ -1585,18 +1592,18 @@ export const PassiveEffects: Partial<
   [Passive.SKARMORY]: [skarmorySpikesOnSimulationStartEffect],
   [Passive.DRY_SKIN]: [drySkinOnSpawnEffect],
   [Passive.SPOT_PANDA]: [
-    new OnSpawnEffect((entity) => {
+    new OnSpawnEffect(({ entity }) => {
       entity.status.confusion = false
       entity.effects.add(EffectEnum.IMMUNITY_CONFUSION)
     })
   ],
   [Passive.SPECIAL_ATTACK]: [
-    new OnSpawnEffect((entity) => {
+    new OnSpawnEffect(({ entity }) => {
       entity.effects.add(EffectEnum.SPECIAL_ATTACKS)
     })
   ],
   [Passive.GHOLDENGO]: [
-    new OnSpawnEffect((entity) => {
+    new OnSpawnEffect(({ entity }) => {
       if (
         entity.player &&
         entity.player.money >= entity.player.maxInterest * 10
@@ -1634,7 +1641,7 @@ export const PassiveEffects: Partial<
     })
   ],
   [Passive.BASCULIN_RED_BLUE]: [
-    new OnAbilityCastEffect((pokemon, board) => {
+    new OnAbilityCastEffect(({ pokemon, board }) => {
       const basculins: PokemonEntity[] = board.cells.filter(
         (p) =>
           p !== undefined &&
@@ -1714,7 +1721,7 @@ export const PassiveEffects: Partial<
         if (pkm && pkm.team === entity.team) {
           pkm.effectsSet.add(
             new PeriodicEffect(
-              (pokemon) => {
+              ({ pokemon }) => {
                 if (entity.hp > 0) {
                   pokemon.addSpeed(1, pokemon, 0, false)
                 }
@@ -1934,7 +1941,7 @@ export const PassiveEffects: Partial<
   ],
 
   [Passive.DUNSPARCE]: [
-    new OnAbilityCastEffect((pokemon, board) => {
+    new OnAbilityCastEffect(({ pokemon, board }) => {
       if (!pokemon.player) return
 
       const dunsparcesAlive: PokemonEntity[] =
@@ -2076,6 +2083,7 @@ export const PassiveEffects: Partial<
       }
     })
   ],
+
   [Passive.DITTO]: [
     new OnItemDroppedEffect(({ item, pokemon, player }) => {
       if (isIn(FossilStones, item)) {
@@ -2084,6 +2092,36 @@ export const PassiveEffects: Partial<
         return false // prevent item from being equipped
       }
       return true
+    })
+  ],
+
+  [Passive.GUTS]: [
+    new OnBurnEffect(({ pokemon }) => {
+      if (!pokemon.effects.has(EffectEnum.GUTS_PASSIVE)) {
+        pokemon.effects.add(EffectEnum.GUTS_PASSIVE)
+        pokemon.addAttack(5, pokemon, 0, false)
+      }
+    }),
+    new OnStopBurningEffect(({ pokemon }) => {
+      if (pokemon.effects.has(EffectEnum.GUTS_PASSIVE)) {
+        pokemon.effects.delete(EffectEnum.GUTS_PASSIVE)
+        pokemon.addAttack(-5, pokemon, 0, false)
+      }
+    })
+  ],
+
+  [Passive.WELL_BAKED]: [
+    new OnBurnEffect(({ pokemon }) => {
+      pokemon.addDefense(20, pokemon, 0, false)
+    })
+  ],
+
+  [Passive.STEAM_ENGINE]: [
+    new OnBurnEffect(({ pokemon }) => {
+      pokemon.addSpeed(pokemon.baseSpeed, pokemon, 0, false)
+    }),
+    new OnStopBurningEffect(({ pokemon }) => {
+      pokemon.addSpeed(-pokemon.baseSpeed, pokemon, 0, false)
     })
   ]
 }

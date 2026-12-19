@@ -1454,6 +1454,18 @@ export const AbilitiesAnimations: {
     tweenProps: { scale: 2 },
     hitAnim: onTarget({ ability: "FLAME_HIT", scale: 2 })
   }),
+  [Ability.TAR_SHOT]: projectile({
+    ability: Ability.SLUDGE_WAVE,
+    scale: 1,
+    duration: 300,
+    tint: 0x404040,
+    hitAnim: [
+      onTarget({ ability: "PUFF_BROWN", tint: 0x303030, scale: 2 }),
+      onSprite(({ targetSprite }) => {
+        targetSprite?.addTarShotEffect()
+      })
+    ]
+  }),
   [Ability.PRISMATIC_LASER]: prismaticLaserAnimation,
   ["GULP_MISSILE/pikachu"]: (args) =>
     projectile({
