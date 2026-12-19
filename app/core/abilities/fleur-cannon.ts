@@ -12,7 +12,12 @@ export class FleurCannonStrategy extends AbilityStrategy {
     target: PokemonEntity,
     crit: boolean
   ) {
-    super.process(pokemon, board, target, crit)
+    const targetX = target.positionX
+    const targetY = target.positionY
+    const ap = Math.round(pokemon.ap * (crit ? pokemon.critPower : 1))
+    const targets: { x: number; y: number }[] = []
+
+    super.process(pokemon, board, target, crit, true)
     const damage = [50, 75, 100, 200][pokemon.stars - 1] ?? 200
     effectInLine(board, pokemon, target, (cell) => {
       if (cell.value != null && cell.value.team !== pokemon.team) {
@@ -23,8 +28,10 @@ export class FleurCannonStrategy extends AbilityStrategy {
           pokemon,
           crit
         )
+        targets.push({ x: cell.x, y: cell.y })
       }
     })
+    pokemon.broadcastAbility({ targetX, targetY, ap, data: { targets } })
     pokemon.addAbilityPower(-20, pokemon, 0, false)
   }
 }

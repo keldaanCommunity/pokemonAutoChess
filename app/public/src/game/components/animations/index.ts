@@ -39,6 +39,7 @@ export { fellStingerAnimation } from "./fell-stinger"
 export { fickleBeamAnimation } from "./fickle-beam"
 export { fieryDanceAnimation, fieryDanceHitAnimation } from "./fiery-dance"
 export { fishiousRendAnimation } from "./fishious-rend"
+export { fleurCannonAnimation } from "./fleur-cannon"
 export {
   flowerTrickAnimation,
   flowerTrickExplosionAnimation
