@@ -1237,7 +1237,10 @@
 		"MEGA_ZYGARDE": "Mega Zygarde",
 		"TERAPAGOS": "Terapagos",
 		"TERAPAGOS_TERASTAL": "Terapagos (Terastal Form)",
-		"TERAPAGOS_STELLAR": "Terapagos (Stellar Form)"
+		"TERAPAGOS_STELLAR": "Terapagos (Stellar Form)",
+		"ROLYCOLY": "Rolycoly",
+		"CARKOL": "Carkol",
+		"COALOSSAL": "Coalossal"
 	},
 	"rarity": {
 		"COMMON": "Common",
@@ -1874,7 +1877,8 @@
 		"TERA_SHIFT": "Tera Shift",
 		"TERA_STARSTORM": "Tera Starstorm",
 		"INFERNO_X": "Inferno X",
-		"EXPLOSION_Y": "Explosion Y"
+		"EXPLOSION_Y": "Explosion Y",
+		"TAR_SHOT": "Tar Shot"
 	},
 	"ability_description": {
 		"DEFAULT": "",
@@ -2488,7 +2492,8 @@
 		"TERA_SHIFT": "Permanently transforms into Stellar Form",
 		"TERA_STARSTORM": "A rain of [6,12,20,40,100] Tera Shards fall on random tiles of the board. Each shard has a type taken randomly from user's active synergies and deals [40,60,80,120,150,SP] SPECIAL to enemies hit and give their associated synergy to allies hit, with [10,LK]% chance to give it permanently.",
 		"INFERNO_X": "Deal [400,400,400,400,800,SP]% of user ATK as SPECIAL to all ADJACENT enemy Pokémon.",
-		"EXPLOSION_Y": "Rise in the air and fall in the middle of the enemy team, causing an explosion dealing [20,40,60,80,150,SP] SPECIAL to all adjacent enemies."
+		"EXPLOSION_Y": "Rise in the air and fall in the middle of the enemy team, causing an explosion dealing [20,40,60,80,150,SP] SPECIAL to all adjacent enemies.",
+		"TAR_SHOT": "Pours sticky tar over the closest [2,3,4,5] enemies, dealing [15,20,30,60,SP] SPECIAL to each, reducing their SPEED by [10,15,20,40,SP] and doubling the BURN damage they receive."
 	},
 	"effect": {
 		"STAMINA": "Stamina",
@@ -3849,7 +3854,8 @@
 		"WURMPLE": "Wurmple evolves into Cascoon if POISON synergy is active, or into Silcoon instead.",
 		"BOMBIRDIER": "Drops a boulder every time it DASH or FLY_AWAY, replicating ability without triggering ON_CAST effects.",
 		"CHARIZARD": "Charizard has 2 Mega Evolutions: Mega Charizard X if FIRE is the dominant synergy, Mega Charizard Y if FLYING is dominant.",
-		"MEWTWO": "Mewtwo has 2 Mega Evolutions, X or Y, chosen based on the dominant synergy between MONSTER and PSYCHIC."
+		"MEWTWO": "Mewtwo has 2 Mega Evolutions, X or Y, chosen based on the dominant synergy between MONSTER and PSYCHIC.",
+		"STEAM_ENGINE": "Double its BASE SPEED if BURN"
 	},
 	"stat": {
 		"ATK": "Attack",

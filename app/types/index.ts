@@ -471,7 +471,7 @@ export interface IPokemonEntity {
   stacksRequired: number
   isSpawn: boolean
   commands: ISimulationCommand[]
-  effectsSet: Set<EffectClass>
+  effectsSet: Set<EffectClass<any>>
   inSpotlight: boolean
 }
 

@@ -11,7 +11,7 @@ class DarkHarvestEffect extends PeriodicEffect {
   duration: number
   constructor(duration: number, pokemon: PokemonEntity) {
     super(
-      (pokemon) => {
+      ({ pokemon }) => {
         this.duration -= this.intervalMs
         if (this.duration <= 0) {
           pokemon.effectsSet.delete(this)

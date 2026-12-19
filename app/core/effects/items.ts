@@ -98,6 +98,7 @@ import {
   OnAbilityCastEffect,
   OnAttackEffect,
   OnAttackReceivedEffect,
+  OnBurnEffect,
   OnDamageDealtEffect,
   OnDamageReceivedEffect,
   OnDeathEffect,
@@ -368,7 +369,7 @@ const blueBuffOnAttackEffect = new OnAttackEffect(({ pokemon }) => {
 export class SoulDewEffect extends PeriodicEffect {
   constructor() {
     super(
-      (pokemon) => {
+      ({ pokemon }) => {
         pokemon.addAbilityPower(5, pokemon, 0, false)
         pokemon.addPP(5, pokemon, 0, false)
         pokemon.count.soulDewCount++
@@ -382,7 +383,7 @@ export class SoulDewEffect extends PeriodicEffect {
 export class MachRibbonEffect extends PeriodicEffect {
   constructor() {
     super(
-      (pokemon) => {
+      ({ pokemon }) => {
         pokemon.addSpeed(20, pokemon, 0, false)
         pokemon.count.machRibbonCount++
         if (pokemon.count.machRibbonCount >= 10 && pokemon.player) {
@@ -398,7 +399,7 @@ export class MachRibbonEffect extends PeriodicEffect {
 export class GreenOrbEffect extends PeriodicEffect {
   constructor() {
     super(
-      (pokemon, board) => {
+      ({ pokemon, board }) => {
         const adjacentCells = board.getAdjacentCells(
           pokemon.positionX,
           pokemon.positionY,
@@ -430,7 +431,7 @@ export class ProgressDeviceEffect extends PeriodicEffect {
   stacks: number = 0
   constructor() {
     super(
-      (pokemon) => {
+      ({ pokemon }) => {
         if (this.savedHP === 0) {
           this.savedHP = pokemon.hp
         } else if (this.stacks < 5) {
@@ -872,7 +873,9 @@ function dropComfey({ pokemon, board }: OnDeathEffectArgs) {
   }
 }
 
-export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
+export const ItemEffects: {
+  [i in Item]?: (Effect<any> | (() => Effect<any>))[]
+} = {
   ...Object.fromEntries(
     SynergyStones.map((stone) => [
       stone,
@@ -928,10 +931,10 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ),
 
   [Item.RUSTED_SWORD]: [
-    new OnItemGainedEffect((pokemon) => {
+    new OnItemGainedEffect(({ pokemon }) => {
       pokemon.addAttack(pokemon.baseAtk * 0.5, pokemon, 0, false)
     }),
-    new OnItemLostInCombatEffect((pokemon) => {
+    new OnItemLostInCombatEffect(({ pokemon }) => {
       pokemon.addAttack(-pokemon.baseAtk * 0.5, pokemon, 0, false)
     }),
     new OnDeathEffect(({ pokemon, board }) => {
@@ -954,10 +957,10 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ],
 
   [Item.SOUL_DEW]: [
-    new OnItemGainedEffect((pokemon) => {
+    new OnItemGainedEffect(({ pokemon }) => {
       pokemon.effectsSet.add(new SoulDewEffect())
     }),
-    new OnItemLostInCombatEffect((pokemon) => {
+    new OnItemLostInCombatEffect(({ pokemon }) => {
       for (const effect of pokemon.effectsSet) {
         if (effect instanceof SoulDewEffect) {
           pokemon.addAbilityPower(-5 * effect.count, pokemon, 0, false)
@@ -985,20 +988,20 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ],
 
   [Item.MAX_REVIVE]: [
-    new OnItemGainedEffect((pokemon) => {
+    new OnItemGainedEffect(({ pokemon }) => {
       pokemon.status.addResurrection(pokemon)
     }),
-    new OnItemLostInCombatEffect((pokemon) => {
+    new OnItemLostInCombatEffect(({ pokemon }) => {
       pokemon.status.resurrection = false
     })
   ],
 
   [Item.AIR_BALLOON]: [
-    new OnItemGainedEffect((pokemon) => {
+    new OnItemGainedEffect(({ pokemon }) => {
       pokemon.addDodgeChance(0.1, pokemon, 0, false)
       pokemon.effects.add(EffectEnum.IMMUNITY_BOARD_EFFECTS)
     }),
-    new OnItemLostInCombatEffect((pokemon) => {
+    new OnItemLostInCombatEffect(({ pokemon }) => {
       pokemon.addDodgeChance(-0.1, pokemon, 0, false)
       if (!pokemon.items.has(Item.HEAVY_DUTY_BOOTS)) {
         pokemon.effects.delete(EffectEnum.IMMUNITY_BOARD_EFFECTS)
@@ -1007,7 +1010,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ],
 
   [Item.FLAME_ORB]: [
-    new OnItemGainedEffect((pokemon) => {
+    new OnItemGainedEffect(({ pokemon }) => {
       pokemon.effects.add(EffectEnum.IMMUNITY_FREEZE)
       pokemon.addAttack(pokemon.baseAtk, pokemon, 0, false)
       pokemon.status.triggerBurn(
@@ -1016,7 +1019,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
         pokemon as PokemonEntity
       )
     }),
-    new OnItemLostInCombatEffect((pokemon) => {
+    new OnItemLostInCombatEffect(({ pokemon }) => {
       pokemon.effects.delete(EffectEnum.IMMUNITY_FREEZE)
       pokemon.addAttack(-pokemon.baseAtk, pokemon, 0, false)
       pokemon.status.burnCooldown = 0
@@ -1024,11 +1027,11 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ],
 
   [Item.HEAVY_DUTY_BOOTS]: [
-    new OnItemGainedEffect((pokemon) => {
+    new OnItemGainedEffect(({ pokemon }) => {
       pokemon.effects.add(EffectEnum.IMMUNITY_LOCKED)
       pokemon.effects.add(EffectEnum.IMMUNITY_BOARD_EFFECTS)
     }),
-    new OnItemLostInCombatEffect((pokemon) => {
+    new OnItemLostInCombatEffect(({ pokemon }) => {
       pokemon.effects.delete(EffectEnum.IMMUNITY_LOCKED)
       if (!pokemon.items.has(Item.AIR_BALLOON)) {
         pokemon.effects.delete(EffectEnum.IMMUNITY_BOARD_EFFECTS)
@@ -1037,27 +1040,27 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ],
 
   [Item.XRAY_VISION]: [
-    new OnItemGainedEffect((pokemon) => {
+    new OnItemGainedEffect(({ pokemon }) => {
       pokemon.effects.add(EffectEnum.IMMUNITY_SLEEP)
     }),
-    new OnItemLostInCombatEffect((pokemon) => {
+    new OnItemLostInCombatEffect(({ pokemon }) => {
       pokemon.effects.delete(EffectEnum.IMMUNITY_SLEEP)
     })
   ],
 
   [Item.POKERUS_VIAL]: [
-    new OnItemGainedEffect((pokemon) => {
+    new OnItemGainedEffect(({ pokemon }) => {
       pokemon.status.triggerPokerus(pokemon)
     })
     // intentionally no item removal effect
   ],
 
   [Item.SAFETY_GOGGLES]: [
-    new OnItemGainedEffect((pokemon) => {
+    new OnItemGainedEffect(({ pokemon }) => {
       pokemon.effects.add(EffectEnum.IMMUNITY_WEATHER)
       pokemon.status.triggerSafeguard(60000, pokemon, pokemon)
     }),
-    new OnItemLostInCombatEffect((pokemon) => {
+    new OnItemLostInCombatEffect(({ pokemon }) => {
       pokemon.effects.delete(EffectEnum.IMMUNITY_WEATHER)
       pokemon.status.safeguardCooldown = 0
     })
@@ -1070,20 +1073,20 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ],
 
   [Item.DYNAMAX_BAND]: [
-    new OnItemGainedEffect((pokemon) => {
+    new OnItemGainedEffect(({ pokemon }) => {
       pokemon.addMaxHP(2 * pokemon.baseHP, pokemon, 0, false)
     }),
-    new OnItemLostInCombatEffect((pokemon) => {
+    new OnItemLostInCombatEffect(({ pokemon }) => {
       pokemon.addMaxHP(-2 * pokemon.baseHP, pokemon, 0, false)
     })
   ],
 
   [Item.UPGRADE]: [
-    new OnAttackEffect(({ pokemon, target, board }) => {
+    new OnAttackEffect(({ pokemon }) => {
       pokemon.addSpeed(5, pokemon, 0, false)
       pokemon.count.upgradeCount++
     }),
-    new OnItemLostInCombatEffect((pokemon) => {
+    new OnItemLostInCombatEffect(({ pokemon }) => {
       pokemon.addSpeed(-5 * pokemon.count.upgradeCount, pokemon, 0, false)
       pokemon.count.upgradeCount = 0
     })
@@ -1109,14 +1112,14 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ],
 
   [Item.DIRE_HIT]: [
-    new OnItemGainedEffect((pokemon) => {
+    new OnItemGainedEffect(({ pokemon }) => {
       pokemon.status.triggerPoison(
         300000,
         pokemon as PokemonEntity,
         pokemon as PokemonEntity
       )
     }),
-    new OnItemLostInCombatEffect((pokemon) => {
+    new OnItemLostInCombatEffect(({ pokemon }) => {
       pokemon.status.poisonCooldown = 0
     })
   ],
@@ -1132,7 +1135,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
         }
       }
     }),
-    new OnItemLostInCombatEffect((pokemon) => {
+    new OnItemLostInCombatEffect(({ pokemon }) => {
       const stacks = Math.floor(pokemon.count.muscleBandCount / 2)
       pokemon.addAttack(-stacks, pokemon, 0, false)
       pokemon.addDefense(-2 * stacks, pokemon, 0, false)
@@ -1142,10 +1145,10 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ],
 
   [Item.MACH_RIBBON]: [
-    new OnItemGainedEffect((pokemon) => {
+    new OnItemGainedEffect(({ pokemon }) => {
       pokemon.effectsSet.add(new MachRibbonEffect())
     }),
-    new OnItemLostInCombatEffect((pokemon) => {
+    new OnItemLostInCombatEffect(({ pokemon }) => {
       for (const effect of pokemon.effectsSet) {
         if (effect instanceof MachRibbonEffect) {
           pokemon.addSpeed(-20 * effect.count, pokemon, 0, false)
@@ -1158,10 +1161,10 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ],
 
   [Item.GREEN_ORB]: [
-    new OnItemGainedEffect((pokemon) => {
+    new OnItemGainedEffect(({ pokemon }) => {
       pokemon.effectsSet.add(new GreenOrbEffect())
     }),
-    new OnItemLostInCombatEffect((pokemon) => {
+    new OnItemLostInCombatEffect(({ pokemon }) => {
       for (const effect of pokemon.effectsSet) {
         if (effect instanceof GreenOrbEffect) {
           pokemon.effectsSet.delete(effect)
@@ -1172,7 +1175,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ],
 
   [Item.DEEP_SEA_TOOTH]: [
-    new OnAttackEffect(({ pokemon, target, board, hasAttackKilled }) => {
+    new OnAttackEffect(({ pokemon, hasAttackKilled }) => {
       pokemon.addPP(5, pokemon, 0, false)
 
       if (hasAttackKilled) {
@@ -1210,21 +1213,21 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   [Item.EJECT_BUTTON]: [ejectButtonEffect],
 
   [Item.COMFEY]: [
-    new OnItemGainedEffect((pokemon) => {
+    new OnItemGainedEffect(({ pokemon }) => {
       const comfey = PokemonFactory.createPokemonFromName(Pkm.COMFEY)
       pokemon.addMaxHP(comfey.maxHP, pokemon, 0, false)
       pokemon.addAttack(comfey.atk, pokemon, 0, false)
       pokemon.addDefense(comfey.def, pokemon, 0, false)
       pokemon.addSpecialDefense(comfey.speDef, pokemon, 0, false)
     }),
-    new OnItemLostInCombatEffect((pokemon) => {
+    new OnItemLostInCombatEffect(({ pokemon }) => {
       const comfey = PokemonFactory.createPokemonFromName(Pkm.COMFEY)
       pokemon.addMaxHP(-comfey.maxHP, pokemon, 0, false)
       pokemon.addAttack(-comfey.atk, pokemon, 0, false)
       pokemon.addDefense(-comfey.def, pokemon, 0, false)
       pokemon.addSpecialDefense(-comfey.speDef, pokemon, 0, false)
     }),
-    new OnAbilityCastEffect((pokemon, board, target, crit) => {
+    new OnAbilityCastEffect(({ pokemon, board, target, crit }) => {
       if (pokemon.items.has(Item.COMFEY) === false) return
       AbilityStrategies[Ability.FLORAL_HEALING].process(
         pokemon,
@@ -1272,7 +1275,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
           break
       }
     }),
-    new OnAbilityCastEffect((pokemon, board) => {
+    new OnAbilityCastEffect(({ pokemon, board }) => {
       board.cells.forEach((ally) => {
         if (ally && ally.team === pokemon.team && ally.id !== pokemon.id) {
           if (
@@ -1310,7 +1313,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
 
   [Item.RUNNING_SHOES]: [
     () => new RunningShoesOnMoveEffect(), // needs new instance of effect for each pokemon due to internal stack counter
-    new OnItemLostInCombatEffect((pokemon) => {
+    new OnItemLostInCombatEffect(({ pokemon }) => {
       const stacks =
         Object.values(pokemon.effectsSet).find(
           (effect) => effect instanceof RunningShoesOnMoveEffect
@@ -1320,13 +1323,13 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ],
 
   [Item.REAPER_CLOTH]: [
-    new OnItemGainedEffect((pokemon) => {
+    new OnItemGainedEffect(({ pokemon }) => {
       pokemon.effects.add(EffectEnum.ABILITY_CRIT)
       if (AbilityStrategies[pokemon.skill].canCritByDefault) {
         pokemon.addCritPower(50, pokemon, 0, false)
       }
     }),
-    new OnItemLostInCombatEffect((pokemon) => {
+    new OnItemLostInCombatEffect(({ pokemon }) => {
       pokemon.effects.delete(EffectEnum.ABILITY_CRIT)
       if (AbilityStrategies[pokemon.skill].canCritByDefault) {
         pokemon.addCritPower(-50, pokemon, 0, false)
@@ -1366,7 +1369,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ],
 
   [Item.AQUA_EGG]: [
-    new OnAbilityCastEffect((pokemon) => {
+    new OnAbilityCastEffect(({ pokemon }) => {
       const ppRegained = max(pokemon.maxPP - 10)(
         Math.round(0.2 * pokemon.maxPP + 2 * pokemon.count.ult)
       )
@@ -1386,14 +1389,14 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ],
 
   [Item.STAR_DUST]: [
-    new OnAbilityCastEffect((pokemon) => {
+    new OnAbilityCastEffect(({ pokemon }) => {
       pokemon.addShield(Math.round(0.5 * pokemon.maxPP), pokemon, 0, false)
       pokemon.count.starDustCount++
     })
   ],
 
   [Item.LEPPA_BERRY]: [
-    new OnAbilityCastEffect((pokemon) => {
+    new OnAbilityCastEffect(({ pokemon }) => {
       pokemon.eatBerry(Item.LEPPA_BERRY)
     })
   ],
@@ -1407,7 +1410,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ],
 
   [Item.MAX_ELIXIR]: [
-    new OnAbilityCastEffect((pokemon) => {
+    new OnAbilityCastEffect(({ pokemon }) => {
       if (pokemon.count.ult === 1) {
         pokemon.commands.push(
           new DelayedCommand(() => {
@@ -1697,7 +1700,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ),
 
   [Item.ENERGY_ROOT]: [
-    new OnItemGainedEffect((pokemon) => {
+    new OnItemGainedEffect(({ pokemon }) => {
       // convert pre-existing shield
       const amountConverted = Math.round(pokemon.shield / 2)
       pokemon.shield = min(0)(pokemon.shield - amountConverted)
@@ -1783,7 +1786,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ],
 
   [Item.STAR_PIECE]: [
-    new OnItemGainedEffect((pokemon) => {
+    new OnItemGainedEffect(({ pokemon }) => {
       pokemon.stars = max(5)(pokemon.stars + 1)
       if (pokemon.stars === 5 && pokemon.player) {
         pokemon.player.titles.add(Title.FIVE_STARS)
@@ -1797,7 +1800,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
         pokemon.player.completeMissionOrder(Item.MISSION_ORDER_PINK)
       }
     }),
-    new OnItemLostInCombatEffect((pokemon) => {
+    new OnItemLostInCombatEffect(({ pokemon }) => {
       pokemon.stars = min(1)(pokemon.stars - 1)
     })
   ],
@@ -1899,7 +1902,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ],
 
   [Item.BALL]: [
-    new OnAbilityCastEffect((pokemon, board) => {
+    new OnAbilityCastEffect(({ pokemon, board }) => {
       // When casting ability, throws the ball to the furthest FIELD ally to grant them the BALL and 50 SHIELD.
 
       const fieldAllies = board.cells.filter<PokemonEntity>(
@@ -2092,10 +2095,10 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ],
 
   [Item.PROGRESS_DEVICE]: [
-    new OnItemGainedEffect((pokemon) => {
+    new OnItemGainedEffect(({ pokemon }) => {
       pokemon.effectsSet.add(new ProgressDeviceEffect())
     }),
-    new OnItemLostInCombatEffect((pokemon) => {
+    new OnItemLostInCombatEffect(({ pokemon }) => {
       for (const effect of pokemon.effectsSet) {
         if (effect instanceof ProgressDeviceEffect) {
           pokemon.effectsSet.delete(effect)
@@ -2107,11 +2110,11 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
 
   [Item.UTILITY_UMBRELLA]: [
     // Holder is immune to all negative status effects and sandstorm damage. When receiving a hit, the attacker has [5,LK]% chance of being struck by lightning, receiving [100,SP] SPECIAL.
-    new OnItemGainedEffect((pokemon) => {
+    new OnItemGainedEffect(({ pokemon }) => {
       pokemon.effects.add(EffectEnum.IMMUNITY_WEATHER)
       pokemon.status.triggerSafeguard(60000, pokemon, pokemon)
     }),
-    new OnItemLostInCombatEffect((pokemon) => {
+    new OnItemLostInCombatEffect(({ pokemon }) => {
       pokemon.effects.delete(EffectEnum.IMMUNITY_WEATHER)
       pokemon.status.safeguardCooldown = 0
     }),
@@ -2171,7 +2174,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
   ],
 
   [Item.LOOPLET]: [
-    new OnItemGainedEffect((pokemon) => {
+    new OnItemGainedEffect(({ pokemon }) => {
       if (pokemon.player) {
         const pinkBuff =
           pokemon.player.atlasManager.unlockedNodes.has("looplet_pink_buff")
@@ -2214,7 +2217,7 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
         }
       }
     }),
-    new OnItemLostInCombatEffect((pokemon) => {
+    new OnItemLostInCombatEffect(({ pokemon }) => {
       if (pokemon.player) {
         const pinkBuff =
           pokemon.player.atlasManager.unlockedNodes.has("looplet_pink_buff")
@@ -2253,6 +2256,18 @@ export const ItemEffects: { [i in Item]?: (Effect | (() => Effect))[] } = {
           pokemon.effectsSet.delete(blueBuffOnAttackEffect)
         }
       }
+    })
+  ],
+
+  [Item.MAGMARIZER]: [
+    new OnBurnEffect(({ pokemon }) => {
+      pokemon.addSpeed(30, pokemon, 0, false)
+    })
+  ],
+
+  [Item.RAWST_BERRY]: [
+    new OnBurnEffect(({ pokemon }) => {
+      pokemon.eatBerry(Item.RAWST_BERRY)
     })
   ]
 }

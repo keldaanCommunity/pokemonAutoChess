@@ -37,6 +37,7 @@ import {
   type AutoAttackProjectile
 } from "../../../../types/Animation"
 import { Ability } from "../../../../types/enum/Ability"
+import { EffectEnum } from "../../../../types/enum/Effect"
 import {
   Orientation,
   OrientationFlip,
@@ -1640,7 +1641,12 @@ export default class PokemonSprite extends DraggableObject {
     if (!this.burn) {
       this.burn = this.scene.add
         .sprite(0, -30, "status", "BURN/000.png")
-        .setScale(2)
+        .setScale(
+          isEntity(this.pokemon) &&
+            this.pokemon.effects.has(EffectEnum.TAR_SHOT)
+            ? 3
+            : 2
+        )
       this.burn.anims.play("BURN")
       this.addBodyAttachment(this.burn)
     }
@@ -2152,6 +2158,10 @@ export default class PokemonSprite extends DraggableObject {
 
   addRageEffect() {
     this.sprite.setTint(0xff0000)
+  }
+
+  addTarShotEffect() {
+    this.sprite.setTint(0x505050)
   }
 
   addBalmMushroomEffect() {

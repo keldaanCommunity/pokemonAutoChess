@@ -1,5 +1,9 @@
 # New Pokemons:
 
+- Rolycoly
+- Carkol
+- Coalossal
+
 # Changes to the Atlas
 
 - New effect for Spinda Atlas Node: Spin'da wheel and get a random reward, possibly activating another random encounter in the atlas

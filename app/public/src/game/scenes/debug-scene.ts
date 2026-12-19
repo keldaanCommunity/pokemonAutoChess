@@ -737,6 +737,9 @@ export class DebugScene extends Phaser.Scene {
       if (status === "BALM_MUSHROOM") {
         this.pokemonSprite.addBalmMushroomEffect()
       }
+      if (status === "TAR_SHOT") {
+        this.pokemonSprite.addTarShotEffect()
+      }
       if (status === "STELLAR") {
         this.pokemonSprite.addStellarEffect()
       }

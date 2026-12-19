@@ -4,6 +4,7 @@ import { EffectConfigs } from "../../config/game/effects"
 import { StatusConfigs } from "../../config/game/statuses"
 import { WeatherConfigs } from "../../config/game/weathers"
 import type { Board } from "../../core/board"
+import { OnBurnEffect } from "../../core/effects/effect"
 import { transformToIceFace } from "../../core/effects/passives"
 import type { PokemonEntity } from "../../core/pokemon-entity"
 import type Simulation from "../../core/simulation"
@@ -431,23 +432,13 @@ export default class Status extends Schema implements IStatus {
         this.burnOrigin = origin
       }
 
-      if (
-        pkm.passive === Passive.GUTS &&
-        !pkm.effects.has(EffectEnum.GUTS_PASSIVE)
-      ) {
-        pkm.effects.add(EffectEnum.GUTS_PASSIVE)
-        pkm.addAttack(5, pkm, 0, false)
-      }
-
-      if (pkm.passive === Passive.WELL_BAKED && !alreadyBurning) {
-        pkm.addDefense(20, pkm, 0, false)
-      }
-      if (pkm.items.has(Item.MAGMARIZER) && !alreadyBurning) {
-        pkm.addSpeed(30, pkm, 0, false)
-      }
-
-      if (pkm.items.has(Item.RAWST_BERRY)) {
-        pkm.eatBerry(Item.RAWST_BERRY)
+      if (!alreadyBurning) {
+        pkm.getEffects(OnBurnEffect).forEach((effect) => {
+          effect.apply({
+            pokemon: pkm,
+            player: pkm.player
+          })
+        })
       }
     }
   }
@@ -502,6 +493,11 @@ export default class Status extends Schema implements IStatus {
       }
 
       burnDamage = Math.round(burnDamage * (1 - max(1)(burnDamageResistance)))
+
+      if (pkm.effects.has(EffectEnum.TAR_SHOT)) {
+        burnDamage *= 2
+      }
+
       if (burnDamage > 0) {
         pkm.handleDamage({
           damage: burnDamage,

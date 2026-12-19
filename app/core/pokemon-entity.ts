@@ -131,6 +131,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
   simulation: Simulation
   baseTeam: Team
   baseAtk: number
+  baseSpeed: number
   baseDef: number
   baseSpeDef: number
   baseRange: number
@@ -149,7 +150,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
   isSpawn = false
   refToBoardPokemon: Pokemon
   commands = [] as SimulationCommand[]
-  effectsSet = new Set<EffectClass>()
+  effectsSet = new Set<EffectClass<any>>()
   sourcePlayer: Player | undefined = undefined // used to distinguish entities from double up partners joining the board
   itemStatsStolen = new Set<Item | EffectEnum>() // held items and buffs (Stone Edge) whose stats Spectral Thief took
   constructor(
@@ -178,6 +179,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     this.action = PokemonActionState.WALK
     this.orientation = Orientation.DOWNLEFT
     this.baseAtk = pokemon.atk
+    this.baseSpeed = pokemon.speed
     this.baseDef = pokemon.def
     this.baseSpeDef = pokemon.speDef
     this.baseRange = pokemon.range
@@ -866,11 +868,11 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     })
 
     ItemEffects[item]?.forEach((effectOrEffectFn) => {
-      const effect: Effect = isPlainFunction(effectOrEffectFn)
+      const effect: Effect<any> = isPlainFunction(effectOrEffectFn)
         ? effectOrEffectFn()
         : effectOrEffectFn
       if (effect instanceof OnItemGainedEffect) {
-        effect.apply(this, item) // OnItemGainedEffect from ItemEffects are applied immediately and not added to effectsSet
+        effect.apply({ pokemon: this, item }) // OnItemGainedEffect from ItemEffects are applied immediately and not added to effectsSet
       } else if (effect instanceof OnItemLostInCombatEffect) {
         return // OnItemLostInCombatEffect from ItemEffects are handled separately in removeItemEffect when removing items and not added to effectsSet
       } else {
@@ -879,7 +881,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     })
 
     this.getEffects(OnItemGainedEffect).forEach((effect) => {
-      effect.apply(this, item)
+      effect.apply({ pokemon: this, item })
     })
   }
 
@@ -916,11 +918,11 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     }
 
     ItemEffects[item]?.forEach((effectOrEffectFn) => {
-      const effect: Effect = isPlainFunction(effectOrEffectFn)
+      const effect: Effect<any> = isPlainFunction(effectOrEffectFn)
         ? effectOrEffectFn()
         : effectOrEffectFn
       if (effect instanceof OnItemLostInCombatEffect)
-        effect.apply(this, item) // OnItemLostInCombatEffect from ItemEffects are applied here because they are not added to effectsSet
+        effect.apply({ pokemon: this, item }) // OnItemLostInCombatEffect from ItemEffects are applied here because they are not added to effectsSet
       else if (effectOrEffectFn instanceof EffectClass)
         this.effectsSet.delete(effect)
       else if (isPlainFunction(effectOrEffectFn)) {
@@ -936,7 +938,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
 
     // apply the other OnItemLostInCombatEffect that could be present from other sources (passives, synergies, ...)
     this.getEffects(OnItemLostInCombatEffect).forEach((effect) => {
-      effect.apply(this, item)
+      effect.apply({ pokemon: this, item })
     })
   }
 
@@ -1492,7 +1494,11 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     cloneReference.items = this.items
     this.simulation.applyItemsEffects(cloneReference)
     cloneReference.getEffects(OnSpawnEffect).forEach((effect) => {
-      effect.apply(cloneReference, this.player, this.isSpawn)
+      effect.apply({
+        entity: cloneReference,
+        player: this.player,
+        isSpawn: this.isSpawn
+      })
     })
 
     this.maxHP = cloneReference.maxHP
