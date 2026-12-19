@@ -30,6 +30,7 @@
 - New visual animation for Dark Void (Darkrai), with a black hole opening under every enemy hit
 - New visual animation for Multi-Attack (Silvally), with claw slashes on every adjacent enemy hit, colored by the held memory
 - New visual animation for Searing Shot (Victini), with a fire burst and burn glow on every enemy hit
+- New visual animation for Fleur Cannon (Magearna), with a burst on every enemy hit along the beam
 - New visual animation for Fell Stinger (Poipole line): the stinger is fired from the tail and grows with the caster's base ATK, showing the stacks gained from its passive; on a KO, the target's energy flows back into the caster
 - New visual animation for Ice Ball (Spheal line, Alolan Sandshrew line)
 - New visual animation for Dragon Claw (Bagon line): the slash now plays on the lowest HP adjacent enemy actually hit, instead of the attack target

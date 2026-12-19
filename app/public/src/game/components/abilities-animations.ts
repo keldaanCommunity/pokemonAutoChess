@@ -80,6 +80,7 @@ import {
   fieryDanceAnimation,
   fieryDanceHitAnimation,
   fishiousRendAnimation,
+  fleurCannonAnimation,
   flowerTrickAnimation,
   flowerTrickExplosionAnimation,
   forecastAnimation,
@@ -1882,7 +1883,7 @@ export const AbilitiesAnimations: {
     duration: 400,
     distance: 2
   }),
-  [Ability.FLEUR_CANNON]: projectile({ duration: 2000, distance: 8 }),
+  [Ability.FLEUR_CANNON]: fleurCannonAnimation,
   [Ability.SANDSEAR_STORM]: projectile({ duration: 2000, distance: 12 }),
   [Ability.WILDBOLT_STORM]: projectile({ duration: 2000, distance: 12 }),
   [Ability.BLEAKWIND_STORM]: projectile({ duration: 2000, distance: 12 }),
