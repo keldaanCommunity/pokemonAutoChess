@@ -33,7 +33,7 @@ Also check whether the session revealed existing guidance that was wrong, obsole
 ## 3. Update the skills
 
 - Target the skills used in the session (or the one named in the arguments). Edit the tracked files under `.claude/skills/`.
-- If the skill has a maintenance section (`ability-animation-rework`: "Keeping this skill efficient"), follow it. Otherwise apply these defaults:
+- If the skill has a maintenance section ("Keeping this skill efficient" in `ability-animation-rework` and `auto-attack-rework`), follow it. Otherwise apply these defaults:
   - Amend the existing bullet on the topic instead of appending a near-duplicate.
   - Write a rule, not a story: an imperative, its reason if not obvious, at most one example in parentheses. No session history.
   - Put it in the file that already covers the topic; keep the entry file for rules that apply every time.
