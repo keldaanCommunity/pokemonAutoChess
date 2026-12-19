@@ -51,6 +51,7 @@ import {
   useAppDispatch,
   useAppSelector
 } from "../hooks"
+import { getNextFight } from "../models/matchup-odds"
 
 import { authenticateUser, client, joinGame, rooms } from "../network"
 import { usePreference } from "../preferences"
@@ -66,12 +67,14 @@ import {
   removePlayer,
   setAdditionalPokemons,
   setEmotesUnlocked,
+  setFinishedFightPlayerIds,
   setGameMode,
   setInterest,
   setLife,
   setLoadingProgress,
   setMaxInterest,
   setMoney,
+  setNextFight,
   setNoELO,
   setPhase,
   setPodium,
@@ -546,6 +549,20 @@ export default function Game() {
 
       // per-room bindings, extracted so a seek can re-bind them to a fresh room without rebuilding the scene
       const bindRoom = (room: Room<GameState>) => {
+        let previousFightCount = 0
+        const updateNextFight = () =>
+          dispatch(setNextFight(getNextFight(room.state)))
+        const updateFinishedFights = () =>
+          dispatch(
+            setFinishedFightPlayerIds(
+              schemaValues(room.state.players)
+                .filter((p) => p.alive && p.history.length > previousFightCount)
+                .map((p) => p.id)
+            )
+          )
+        dispatch(setNextFight(null))
+        dispatch(setFinishedFightPlayerIds([]))
+
         room.onMessage(Transfer.LOADING_COMPLETE, () => {
           setLoaded(true)
         })
@@ -795,6 +812,19 @@ export default function Game() {
         })
 
         $state.listen("phase", (newPhase, previousPhase) => {
+          if (newPhase === GamePhaseState.FIGHT) {
+            // history length before this fight: a seek or reconnect can land after some or every fight ended
+            previousFightCount = Math.min(
+              room.state.stageLevel - 1,
+              ...schemaValues(room.state.players)
+                .filter((p) => p.alive)
+                .map((p) => p.history.length)
+            )
+            updateFinishedFights()
+          } else {
+            updateNextFight()
+            dispatch(setFinishedFightPlayerIds([]))
+          }
           // if we were spectating partner's fight via reinforcements, go back to our own board
           if (
             newPhase === GamePhaseState.PICK &&
@@ -1132,6 +1162,11 @@ export default function Game() {
             dispatch(setSynergies({ id: player.id, value: player.synergies }))
           })
 
+          $player.history.onAdd(() => {
+            if (room.state.phase === GamePhaseState.FIGHT)
+              updateFinishedFights()
+          })
+
           $player.groundHoles.onChange((value) => {
             if (player.id === store.getState().game.playerIdSpectated) {
               const gameScene = getGameScene()
@@ -1197,6 +1232,7 @@ export default function Game() {
         })
 
         $state.players.onRemove((player) => {
+          if (room.state.phase !== GamePhaseState.FIGHT) updateNextFight()
           dispatch(removePlayer(player))
         })
 

@@ -5285,7 +5285,6 @@
 		"gift": "Hediye Dükkanı"
 	},
 	"type_fluid": "Tip Değiştiren",
-	"rounds_since_last_fight": "Son savaştan beri geçen tur: {{count}}",
 	"minimize": "Küçült",
 	"maximize": "Büyüt",
 	"game_stats": {

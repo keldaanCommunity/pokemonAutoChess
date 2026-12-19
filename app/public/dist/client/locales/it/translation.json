@@ -4517,7 +4517,6 @@
 		"additional": "Scelta aggiuntiva",
 		"battle": "Battaglia giocatori"
 	},
-	"rounds_since_last_fight": "Round dall'ultimo combattimento: {{count}}",
 	"minimize": "Minimizza",
 	"maximize": "Massimizza",
 	"game_stats": {
