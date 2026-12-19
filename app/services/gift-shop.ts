@@ -27,6 +27,7 @@ import { EvolutionType } from "../types/EvolutionRules"
 import { Rarity } from "../types/enum/Game"
 import {
   Pkm,
+  PkmFamily,
   type PkmProposition,
   pkmsFromProposition
 } from "../types/enum/Pokemon"
@@ -158,7 +159,7 @@ const giftRandomPokemonByRarity =
           ? UniquePool
           : PRECOMPUTED_POKEMONS_PER_RARITY[rarity]
 
-    const poolWithWantedSyns = pool.filter((proposition) => {
+    const eligiblePool = pool.filter((proposition) => {
       const p = pkmsFromProposition(proposition)[0]
       const pkmData = getPokemonData(p)
       if (PkmsWithAltForms.includes(p) && getBaseAltForm(p) !== p) return false
@@ -176,15 +177,19 @@ const giftRandomPokemonByRarity =
       if (
         shouldBeRegionalOrAdditional &&
         pkmData.regional &&
-        !toPlayer.regionalPokemons.includes(p)
+        !toPlayer.regionalPokemons.some((r) => PkmFamily[r] === PkmFamily[p]) // the list holds one member per family, e.g. Doduo for Dodrio
       )
         return false
-      const types = pkmData.types
+      return true
+    })
+
+    const poolWithWantedSyns = eligiblePool.filter((proposition) => {
+      const types = getPokemonData(pkmsFromProposition(proposition)[0]).types
       return wantedSynergies.some((type) => types.includes(type))
     })
 
     const candidates =
-      poolWithWantedSyns.length === 0 ? pool : poolWithWantedSyns //Fallback if no Pokémon satisfy the filter
+      poolWithWantedSyns.length === 0 ? eligiblePool : poolWithWantedSyns //Fallback if no Pokémon satisfy the filter
     const selectedProposition = pickRandomIn(candidates) ?? Pkm.DITTO
 
     const pokemonsObtained = pkmsFromProposition(selectedProposition).map((p) =>
