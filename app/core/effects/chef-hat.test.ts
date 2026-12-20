@@ -2,13 +2,11 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { GOURMET_COOK_DEFAULT_DURATION } from "../../config"
 import type { Pokemon } from "../../models/colyseus-models/pokemon"
-import PokemonFactory from "../../models/pokemon-factory"
-import { onPokemonChangePosition } from "../../rooms/commands/game-commands"
 import { HerbaMysticas, Item } from "../../types/enum/Item"
 import { Passive } from "../../types/enum/Passive"
 import { Pkm } from "../../types/enum/Pokemon"
 import { schemaValues } from "../../utils/schemas"
-import { createTestPlayer, createTestRoom, dropItem } from "../test-helpers"
+import { type BoardPokemonSetup, createTestPickPhase } from "../test-helpers"
 import { OnSpotlightChangeEffect, OnStageStartEffect } from "./effect"
 import { equipItems, ItemEffects } from "./items"
 import { PassiveEffects } from "./passives"
@@ -30,39 +28,13 @@ const GOURMET_TEAM = [
   { name: Pkm.APPLIN, x: 3, y: 1 }
 ]
 
-function setupKitchen(team: { name: Pkm; x: number; y: number }[]) {
-  const { room, state, advance } = createTestRoom()
-  const player = createTestPlayer(state, "player")
-  const units = team.map(({ name, x, y }) => {
-    const pokemon = PokemonFactory.createPokemonFromName(name, player)
-    pokemon.positionX = x
-    pokemon.positionY = y
-    player.board.set(pokemon.id, pokemon)
-    return pokemon
-  })
-  player.updateSynergies() // gives the Chef Hats of the Gourmet tier
-
-  /** The player drags an item from their inventory onto a unit. */
-  const drop = (item: Item, pokemon: Pokemon) =>
-    dropItem(room, player, item, pokemon)
+function setupKitchen(team: BoardPokemonSetup[]) {
+  // the synergies give the Chef Hats of the Gourmet tier
+  const kitchen = createTestPickPhase(team)
+  const { player, move } = kitchen
 
   /** The player moves a unit to the bench, which takes its Chef Hat off. */
-  function bench(pokemon: Pokemon, x: number) {
-    const [oldX, oldY] = [pokemon.positionX, pokemon.positionY]
-    pokemon.positionX = x
-    pokemon.positionY = 0
-    onPokemonChangePosition({
-      pokemon,
-      newX: x,
-      newY: 0,
-      oldX,
-      oldY,
-      player,
-      state,
-      room
-    })
-    player.updateSynergies()
-  }
+  const bench = (pokemon: Pokemon, x: number) => move(pokemon, x, 0)
 
   /** How many of these items the player owns: inventory, held or eaten. */
   function count(items: Item[]) {
@@ -76,7 +48,7 @@ function setupKitchen(team: { name: Pkm; x: number; y: number }[]) {
     return owned.filter((item) => items.includes(item)).length
   }
 
-  return { room, player, units, advance, drop, bench, count }
+  return { ...kitchen, bench, count }
 }
 
 const NANAB = [Item.NANAB_BERRY]
@@ -225,28 +197,34 @@ test("a chef losing its hat takes its dish back from a unit it fed that evolved 
 })
 
 test("a Chef Hat taken off in the 2 seconds after the stage starts does not cook (d09a40cfe)", () => {
-  const kitchen = setupKitchen([
-    { name: Pkm.TROPIUS, x: 0, y: 1 },
-    ...GOURMET_TEAM
-  ])
-  const [tropius] = kitchen.units
-  const { player, room } = kitchen
+  for (const takenOff of [false, true]) {
+    const kitchen = setupKitchen([
+      { name: Pkm.TROPIUS, x: 0, y: 1 },
+      ...GOURMET_TEAM
+    ])
+    const [tropius] = kitchen.units
+    const { player, room } = kitchen
 
-  // the hat was put on during an earlier stage, its cooking is over
-  equipItems(tropius, [Item.CHEF_HAT], player)
-  player.items.splice(player.items.indexOf(Item.CHEF_HAT), 1)
+    // the hat was put on during an earlier stage, its cooking is over
+    equipItems(tropius, [Item.CHEF_HAT], player)
+    player.items.splice(player.items.indexOf(Item.CHEF_HAT), 1)
 
-  // next stage starts: held item effects, as in updatePlayerBetweenStages
-  ItemEffects[Item.CHEF_HAT]
-    ?.filter((effect) => effect instanceof OnStageStartEffect)
-    .forEach((effect) => effect.apply({ pokemon: tropius, player, room }))
+    // next stage starts: held item effects, as in updatePlayerBetweenStages
+    ItemEffects[Item.CHEF_HAT]
+      ?.filter((effect) => effect instanceof OnStageStartEffect)
+      .forEach((effect) => effect.apply({ pokemon: tropius, player, room }))
 
-  kitchen.advance(1000)
-  kitchen.bench(tropius, 0)
-  kitchen.advance(2000 + COOKING_DONE)
+    kitchen.advance(1000)
+    if (takenOff) kitchen.bench(tropius, 0)
+    kitchen.advance(2000 + COOKING_DONE)
 
-  assert.equal(tropius.cook, undefined, "Tropius never started cooking")
-  assert.equal(kitchen.count(NANAB), 0)
+    if (takenOff) {
+      assert.equal(tropius.cook, undefined, "Tropius never started cooking")
+      assert.equal(kitchen.count(NANAB), 0)
+    } else {
+      assert.equal(kitchen.count(NANAB), 2, "the hat kept on cooks")
+    }
+  }
 })
 
 test("a second Chef Hat dropped on a chef is refused and does not cook again (947f1ea7c)", () => {
@@ -350,7 +328,6 @@ test("a dish given back by a chef goes to another unit when the one it fed canno
     { name: Pkm.LICKITUNG, x: 4, y: 1 },
     { name: Pkm.BULBASAUR, x: 4, y: 2 } // its only neighbour
   ])
-  const { player, room } = kitchen
   const [, , lickitung, bulbasaur] = kitchen.units
   kitchen.drop(Item.CHEF_HAT, lickitung)
   kitchen.advance(COOKING_DONE)
@@ -358,19 +335,7 @@ test("a dish given back by a chef goes to another unit when the one it fed canno
 
   kitchen.bench(lickitung, 0) // the dish is taken back
   bulbasaur.dishes.add(Item.ROCK_SALT) // another dish: it cannot eat more
-  lickitung.positionX = 4
-  lickitung.positionY = 1
-  onPokemonChangePosition({
-    pokemon: lickitung,
-    newX: 4,
-    newY: 1,
-    oldX: 0,
-    oldY: 0,
-    player,
-    state: room.state,
-    room
-  })
-  player.updateSynergies()
+  kitchen.move(lickitung, 4, 1)
   kitchen.drop(Item.CHEF_HAT, lickitung) // the dish is given back
 
   assert.equal(bulbasaur.dishes.has(Item.RAGE_CANDY_BAR), false)

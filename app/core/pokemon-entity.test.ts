@@ -16,13 +16,11 @@ test("Smog lowers the accuracy of the units without making their dodge chance Na
   })
   battle.simulation.start()
 
-  for (const team of [battle.simulation.blueTeam, battle.simulation.redTeam]) {
-    team.forEach((unit) => {
-      assert.ok(
-        Number.isFinite(unit.dodge) && unit.dodge > 0,
-        `${unit.name} dodge ${unit.dodge}`
-      )
-    })
+  for (const unit of battle.units()) {
+    assert.ok(
+      Number.isFinite(unit.dodge) && unit.dodge > 0,
+      `${unit.name} dodge ${unit.dodge}`
+    )
   }
 })
 

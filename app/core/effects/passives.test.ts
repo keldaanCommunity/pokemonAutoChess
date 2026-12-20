@@ -7,7 +7,7 @@ import {
 } from "../../config"
 import { Ability } from "../../types/enum/Ability"
 import { EffectEnum } from "../../types/enum/Effect"
-import { AttackType, Team } from "../../types/enum/Game"
+import { Team } from "../../types/enum/Game"
 import { Item } from "../../types/enum/Item"
 import { Pkm } from "../../types/enum/Pokemon"
 import { Synergy } from "../../types/enum/Synergy"
@@ -17,7 +17,8 @@ import { castAbility } from "../abilities/cast"
 import {
   abilityBroadcasts,
   createTestBattle,
-  createTestPickPhase
+  createTestPickPhase,
+  statsOf
 } from "../test-helpers"
 import { PeriodicEffect } from "./effect"
 import { drumBeat } from "./passives"
@@ -28,8 +29,8 @@ test("Water Spring broadcasts the Mud Bubble animation, whatever the Mudkip's ab
     red: [{ name: Pkm.GEODUDE, x: 4, y: 1 }]
   })
   battle.simulation.start()
-  const mudkip = schemaValues(battle.simulation.blueTeam)[0]
-  const enemy = schemaValues(battle.simulation.redTeam)[0]
+  const mudkip = battle.blueUnits()[0]
+  const enemy = battle.redUnits()[0]
   mudkip.skill = Ability.TACKLE // e.g. taught by a TM
   const pp = mudkip.pp
   battle.broadcasts.length = 0
@@ -65,7 +66,7 @@ test("a Porygon given Light by a Shiny Stone is not in the spotlight (2a528dfe7)
     }
   })
   battle.simulation.start()
-  const [porygon, roggenrola] = schemaValues(battle.simulation.blueTeam)
+  const [porygon, roggenrola] = battle.blueUnits()
 
   assert.ok(battle.bluePlayer.effects.has(EffectEnum.SHINING_RAY))
   assert.equal(roggenrola.status.light, true, "the unit in the spotlight")
@@ -89,7 +90,7 @@ test("a Porygon that copies Light counts as in the spotlight and gets the Light 
     }
   })
   battle.simulation.start()
-  const [porygon] = schemaValues(battle.simulation.blueTeam)
+  const [porygon] = battle.blueUnits()
 
   assert.ok(porygon.types.has(Synergy.LIGHT))
   assert.equal(porygon.inSpotlight, true)
@@ -107,7 +108,7 @@ test("a Porygon that copies Ghost gets the dodge chance of the Ghost synergy, on
       { name: Pkm.MISDREAVUS, x: 2, y: 1 }
     ]
   })
-  const [porygon] = schemaValues(battle.simulation.blueTeam)
+  const [porygon] = battle.blueUnits()
   const dodge = porygon.dodge
 
   battle.simulation.start()
@@ -163,7 +164,7 @@ test("a Finizen that turns into Palafin Hero gains a star (c0791cfdf)", () => {
   const battle = createTestBattle({
     blue: [{ name: Pkm.FINIZEN, x: 3, y: 2 }]
   })
-  const [finizen] = schemaValues(battle.simulation.blueTeam)
+  const [finizen] = battle.blueUnits()
   const stars = finizen.stars
 
   battle.simulation.start()
@@ -176,7 +177,7 @@ test("a Palafin Hero brought back by a resurrection does not add another Palafin
   const battle = createTestBattle({
     blue: [{ name: Pkm.FINIZEN, x: 3, y: 2 }]
   })
-  const [finizen] = schemaValues(battle.simulation.blueTeam)
+  const [finizen] = battle.blueUnits()
   battle.simulation.start()
   const [palafin] = schemaValues(battle.bluePlayer.board)
 
@@ -190,60 +191,60 @@ test("a Palafin Hero brought back by a resurrection keeps its stars and stats", 
   const battle = createTestBattle({
     blue: [{ name: Pkm.FINIZEN, x: 3, y: 2 }]
   })
-  const [hero] = schemaValues(battle.simulation.blueTeam)
+  const [hero] = battle.blueUnits()
   battle.simulation.start()
-  const stats = () => ({
-    name: hero.name,
-    stars: hero.stars,
-    maxHP: hero.maxHP,
-    atk: hero.atk,
-    def: hero.def,
-    speDef: hero.speDef,
-    speed: hero.speed
-  })
-  const before = stats()
+  const before = statsOf(hero)
 
   hero.resurrect()
 
-  assert.deepEqual(stats(), before)
+  assert.deepEqual(statsOf(hero), before)
 })
 
 test("a knocked out Finizen does not turn into Palafin Hero when its last ally falls (b53de70ba)", () => {
-  const battle = createTestBattle({
-    blue: [
-      { name: Pkm.FINIZEN, x: 3, y: 2 },
-      { name: Pkm.MAGIKARP, x: 4, y: 2 }
-    ]
-  })
-  const [finizen, ally] = schemaValues(battle.simulation.blueTeam)
-  battle.simulation.start()
+  for (const knockedOut of [false, true]) {
+    const battle = createTestBattle({
+      blue: [
+        { name: Pkm.FINIZEN, x: 3, y: 2 },
+        { name: Pkm.MAGIKARP, x: 4, y: 2 }
+      ]
+    })
+    const [finizen, ally] = battle.blueUnits()
+    battle.simulation.start()
 
-  for (const unit of [finizen, ally]) {
-    unit.handleSpecialDamage(9999, battle.board, AttackType.TRUE, null, false)
+    if (knockedOut) battle.knockOut(finizen)
+    battle.knockOut(ally)
+
+    if (knockedOut) {
+      assert.equal(finizen.name, Pkm.FINIZEN)
+      assert.equal(finizen.hp, 0)
+    } else {
+      assert.equal(finizen.name, Pkm.PALAFIN_HERO, "alive: the last one")
+    }
   }
-
-  assert.equal(finizen.name, Pkm.FINIZEN)
-  assert.equal(finizen.hp, 0)
 })
 
 test("spawned allies do not count among the 5 knocked out allies that turn Finizen into Palafin Hero (b53de70ba)", () => {
-  const battle = createTestBattle({
-    blue: [
-      { name: Pkm.FINIZEN, x: 3, y: 2 },
-      ...[0, 1, 2, 4, 5, 6].map((x) => ({ name: Pkm.MAGIKARP, x, y: 1 }))
-    ]
-  })
-  const [finizen, ...allies] = schemaValues(battle.simulation.blueTeam)
-  const spawns = allies.slice(0, 5)
-  // e.g. the clones of the Bug synergy, already there when the fight starts
-  spawns.forEach((unit) => (unit.isSpawn = true))
-  battle.simulation.start()
+  for (const spawned of [false, true]) {
+    const battle = createTestBattle({
+      blue: [
+        { name: Pkm.FINIZEN, x: 3, y: 2 },
+        ...[0, 1, 2, 4, 5, 6].map((x) => ({ name: Pkm.MAGIKARP, x, y: 1 }))
+      ]
+    })
+    const [finizen, ...allies] = battle.blueUnits()
+    const fallen = allies.slice(0, 5)
+    // e.g. the clones of the Bug synergy, already there when the fight starts
+    if (spawned) fallen.forEach((unit) => (unit.isSpawn = true))
+    battle.simulation.start()
 
-  for (const unit of spawns) {
-    unit.handleSpecialDamage(9999, battle.board, AttackType.TRUE, null, false)
+    fallen.forEach((unit) => battle.knockOut(unit))
+
+    assert.equal(
+      finizen.name,
+      spawned ? Pkm.FINIZEN : Pkm.PALAFIN_HERO,
+      spawned ? "5 spawned allies" : "5 allies"
+    )
   }
-
-  assert.equal(finizen.name, Pkm.FINIZEN)
 })
 
 const COOKING_DONE = GOURMET_COOK_DEFAULT_DURATION + 500
@@ -349,7 +350,7 @@ test("Zygarde 100% keeps its stats after a resurrection (1e18b6232)", () => {
       }
     }
   })
-  const [zygarde] = schemaValues(battle.simulation.blueTeam)
+  const [zygarde] = battle.blueUnits()
   const cells = [...zygarde.effectsSet].find(
     (effect) => effect instanceof PeriodicEffect
   )
@@ -359,20 +360,11 @@ test("Zygarde 100% keeps its stats after a resurrection (1e18b6232)", () => {
     battle.advance(1000)
   }
   assert.equal(zygarde.name, Pkm.ZYGARDE_100)
-  const stats = () => [
-    zygarde.maxHP,
-    zygarde.atk,
-    zygarde.def,
-    zygarde.speDef,
-    zygarde.speed,
-    zygarde.range
-  ]
-  const before = stats()
+  const before = statsOf(zygarde)
 
   zygarde.resurrect()
 
-  assert.equal(zygarde.name, Pkm.ZYGARDE_100)
-  assert.deepEqual(stats(), before)
+  assert.deepEqual(statsOf(zygarde), before)
 })
 
 for (const [name, form] of [
@@ -384,31 +376,19 @@ for (const [name, form] of [
     const battle = createTestBattle()
     const transformed = battle.spawn(name, 3, 1, Team.BLUE_TEAM)
     const born = battle.spawn(form, 5, 1, Team.BLUE_TEAM)
-    transformed.handleSpecialDamage(
-      0.8 * transformed.hp,
-      battle.board,
-      AttackType.TRUE,
-      null,
-      false
-    )
+    battle.damage(transformed, 0.8 * transformed.hp)
     assert.equal(transformed.name, form)
 
     for (const unit of [transformed, born]) {
-      const stats = () => ({
-        name: unit.name,
-        skill: unit.skill,
-        maxHP: unit.maxHP,
-        atk: unit.atk,
-        def: unit.def,
-        speDef: unit.speDef,
-        speed: unit.speed,
-        range: unit.range
-      })
-      const before = stats()
+      const before = statsOf(unit)
 
       unit.resurrect()
 
-      assert.deepEqual(stats(), before, unit === born ? "born" : "transformed")
+      assert.deepEqual(
+        statsOf(unit),
+        before,
+        unit === born ? "born" : "transformed"
+      )
     }
   })
 }

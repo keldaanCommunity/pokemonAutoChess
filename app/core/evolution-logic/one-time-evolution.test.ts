@@ -1,15 +1,11 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import type { Client } from "colyseus"
-import { BOARD_WIDTH } from "../../config"
 import type { Pokemon } from "../../models/colyseus-models/pokemon"
-import PokemonFactory from "../../models/pokemon-factory"
-import { OnDragDropItemCommand } from "../../rooms/commands/game-commands"
 import { Item } from "../../types/enum/Item"
 import { Pkm } from "../../types/enum/Pokemon"
 import { schemaValues } from "../../utils/schemas"
 import { AtlasNodeEffects } from "../atlas"
-import { createTestPlayer, createTestRoom } from "../test-helpers"
+import { type BoardPokemonSetup, createTestPickPhase } from "../test-helpers"
 
 /**
  * One-time evolutions (Rare Candy, Awakening Atlas node) evolve a single
@@ -17,32 +13,13 @@ import { createTestPlayer, createTestRoom } from "../test-helpers"
  * fdcc93fe4, 7864cb1d9).
  */
 
-function setup(team: { name: Pkm; x: number; y: number }[]) {
-  const { room, state } = createTestRoom()
-  const player = createTestPlayer(state, "player")
-  const units = team.map(({ name, x, y }) => {
-    const pokemon = PokemonFactory.createPokemonFromName(name, player)
-    pokemon.positionX = x
-    pokemon.positionY = y
-    player.board.set(pokemon.id, pokemon)
-    return pokemon
-  })
-  const client = { auth: { uid: player.id }, send() {} } as unknown as Client
+function setup(team: BoardPokemonSetup[]) {
+  const { room, player, units, ...pickPhase } = createTestPickPhase(team)
 
-  /** The player drags an item from their inventory onto a unit. */
+  /** The player gets an item, then drags it onto a unit. */
   function drop(item: Item, pokemon: Pokemon) {
     player.items.push(item)
-    const command = new OnDragDropItemCommand()
-    command.room = room
-    command.state = state
-    command.execute({
-      client,
-      detail: {
-        zone: "board-zone",
-        index: pokemon.positionY * BOARD_WIDTH + pokemon.positionX,
-        id: item
-      }
-    })
+    pickPhase.drop(item, pokemon)
   }
 
   const names = () =>

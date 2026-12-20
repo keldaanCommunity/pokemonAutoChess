@@ -11,6 +11,8 @@
  *   *before* the simulation starts, like in a real game (synergies, items,
  *   beforeSimulationStart and OnSimulationStart hooks all apply);
  * - `spawn()`: adds a pokemon directly to a running simulation.
+ *
+ * See TESTING.md for where to put a test and how to write one.
  */
 import type { Client } from "colyseus"
 import { BOARD_WIDTH } from "../config"
@@ -25,10 +27,11 @@ import type GameRoom from "../rooms/game-room"
 import GameState from "../rooms/states/game-state"
 import { Role, Transfer } from "../types"
 import type { Ability } from "../types/enum/Ability"
-import { GameMode, Team } from "../types/enum/Game"
+import { AttackType, GameMode, Team } from "../types/enum/Game"
 import type { Item } from "../types/enum/Item"
 import { Pkm } from "../types/enum/Pokemon"
 import { Weather } from "../types/enum/Weather"
+import { schemaValues } from "../utils/schemas"
 import { equipItems } from "./effects/items"
 import type { PokemonEntity } from "./pokemon-entity"
 import Simulation from "./simulation"
@@ -46,7 +49,10 @@ interface PendingTimer {
 
 export interface BoardPokemonSetup {
   name: Pkm
-  /** player board coordinates: x in 0..7, y in 1..3 (row 1 is the front) */
+  /**
+   * player board coordinates: x in 0..7, y in 0..3 (row 0 is the bench, row 1
+   * is the front)
+   */
   x: number
   y: number
   items?: Item[]
@@ -85,6 +91,21 @@ export function createTestGameState(): GameState {
   return state
 }
 
+/**
+ * Puts a new unit on a player's board, with its items and dishes, as if the
+ * player had placed it there. The synergies are not updated.
+ */
+export function addToBoard(player: Player, setup: BoardPokemonSetup): Pokemon {
+  const pokemon = PokemonFactory.createPokemonFromName(setup.name, player)
+  if (setup.stars) pokemon.stars = setup.stars
+  pokemon.positionX = setup.x
+  pokemon.positionY = setup.y
+  player.board.set(pokemon.id, pokemon)
+  if (setup.items) equipItems(pokemon, setup.items, player)
+  setup.dishes?.forEach((dish) => pokemon.dishes.add(dish))
+  return pokemon
+}
+
 /** A real Player, registered in `state.players`. */
 export function createTestPlayer(state: GameState, id: string): Player {
   const player = new Player(
@@ -110,15 +131,7 @@ export function createTestBattle(options: TestBattleOptions = {}) {
   const redPlayer = createTestPlayer(state, "red-player")
 
   const placeOnBoard = (player: Player, setups: BoardPokemonSetup[] = []) => {
-    for (const setup of setups) {
-      const pokemon = PokemonFactory.createPokemonFromName(setup.name, player)
-      if (setup.stars) pokemon.stars = setup.stars
-      pokemon.positionX = setup.x
-      pokemon.positionY = setup.y
-      player.board.set(pokemon.id, pokemon)
-      if (setup.items) equipItems(pokemon, setup.items, player)
-      setup.dishes?.forEach((dish) => pokemon.dishes.add(dish))
-    }
+    setups.forEach((setup) => addToBoard(player, setup))
     player.updateSynergies()
   }
   placeOnBoard(bluePlayer, options.blue)
@@ -191,6 +204,32 @@ export function createTestBattle(options: TestBattleOptions = {}) {
     return entity
   }
 
+  /** The units of each team in the fight, in the order they were added. */
+  const blueUnits = () => schemaValues(simulation.blueTeam)
+  const redUnits = () => schemaValues(simulation.redTeam)
+  const units = () => [...blueUnits(), ...redUnits()]
+
+  /**
+   * Deals damage to a unit, from no attacker, through the real damage code:
+   * shields, death and the effects of a knock out all apply.
+   */
+  function damage(
+    unit: PokemonEntity,
+    amount: number,
+    attackType = AttackType.TRUE
+  ) {
+    return unit.handleSpecialDamage(
+      amount,
+      simulation.board,
+      attackType,
+      null,
+      false
+    )
+  }
+
+  /** Deals just enough true damage to knock a unit out. */
+  const knockOut = (unit: PokemonEntity) => damage(unit, unit.hp + unit.shield)
+
   /**
    * Advances time without running the units' AI: only delayed commands
    * (simulation-level and per-entity) and room clock timers are executed.
@@ -239,6 +278,11 @@ export function createTestBattle(options: TestBattleOptions = {}) {
     redPlayer,
     broadcasts,
     spawn,
+    blueUnits,
+    redUnits,
+    units,
+    damage,
+    knockOut,
     advance,
     runSimulation
   }
@@ -340,14 +384,7 @@ export function dropItem(
 export function createTestPickPhase(team: BoardPokemonSetup[]) {
   const { room, state, broadcasts, advance } = createTestRoom()
   const player = createTestPlayer(state, "player")
-  const units = team.map(({ name, x, y, stars }) => {
-    const pokemon = PokemonFactory.createPokemonFromName(name, player)
-    if (stars) pokemon.stars = stars
-    pokemon.positionX = x
-    pokemon.positionY = y
-    player.board.set(pokemon.id, pokemon)
-    return pokemon
-  })
+  const units = team.map((setup) => addToBoard(player, setup))
   player.updateSynergies()
 
   /** The player drags an item from their inventory onto a unit. */
@@ -403,6 +440,27 @@ export const abilityBroadcasts = (broadcasts: RecordedBroadcast[]) =>
       (b) => b.data as { skill: Ability; positionX: number; positionY: number }
     )
 
+/**
+ * The stats of a unit, to compare before and after a change that should not
+ * touch them (a resurrection, a form kept...): `assert.deepEqual`.
+ */
+export function statsOf(unit: PokemonEntity) {
+  return {
+    name: unit.name,
+    stars: unit.stars,
+    skill: unit.skill,
+    maxHP: unit.maxHP,
+    atk: unit.atk,
+    def: unit.def,
+    speDef: unit.speDef,
+    speed: unit.speed,
+    range: unit.range,
+    ap: unit.ap,
+    critChance: unit.critChance,
+    critPower: unit.critPower
+  }
+}
+
 /** Throws if a numeric stat became NaN / Infinity / out of bounds. */
 export function assertEntitySane(
   entity: PokemonEntity,
@@ -452,10 +510,10 @@ export function playFight(
   const battle = createTestBattle(options)
   battle.simulation.start()
   battle.runSimulation(ms)
-  for (const team of [battle.simulation.blueTeam, battle.simulation.redTeam]) {
-    team.forEach((entity) =>
+  battle
+    .units()
+    .forEach((entity) =>
       assertEntitySane(entity, [label, entity.name].join(" "))
     )
-  }
   return battle
 }

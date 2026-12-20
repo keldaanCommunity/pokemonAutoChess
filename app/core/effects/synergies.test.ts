@@ -11,7 +11,6 @@ import { EffectEnum } from "../../types/enum/Effect"
 import { AttackType, Team } from "../../types/enum/Game"
 import { Pkm } from "../../types/enum/Pokemon"
 import { Synergy } from "../../types/enum/Synergy"
-import { schemaValues } from "../../utils/schemas"
 import {
   createTestBattle,
   createTestPlayer,
@@ -83,9 +82,7 @@ test("a red Ground unit gets the bonus of its hole, at the start and after a res
       redPlayer.groundHoles[0 * BOARD_WIDTH + 2] = maxDepth // under Geodude
     }
   })
-  const geodude = schemaValues(battle.simulation.redTeam).find(
-    (unit) => unit.name === Pkm.GEODUDE
-  )!
+  const geodude = battle.redUnits().find((unit) => unit.name === Pkm.GEODUDE)!
   const bonus = () => [
     geodude.atk - geodude.baseAtk,
     geodude.def - geodude.baseDef
@@ -109,13 +106,7 @@ test("Fossil gives a shield based on the base max HP, whatever the max HP buffs 
   unit.addMaxHP(100, unit, 0, false)
   const shield = t.mock.method(unit, "addShield").mock
 
-  unit.handleSpecialDamage(
-    unit.hp - 1,
-    battle.board,
-    AttackType.TRUE,
-    null,
-    false
-  )
+  battle.damage(unit, unit.hp - 1)
 
   assert.equal(
     shield.calls[0]?.arguments[0],

@@ -2,12 +2,16 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { type AtlasNodeId, AtlasTree } from "../config/game/atlas"
 import type Player from "../models/colyseus-models/player"
-import PokemonFactory from "../models/pokemon-factory"
 import { GameMode } from "../types/enum/Game"
 import { Berries, Item, Mushrooms, Sweets } from "../types/enum/Item"
 import { Pkm } from "../types/enum/Pokemon"
 import { schemaValues } from "../utils/schemas"
-import { createTestPlayer, createTestRoom, seededRandom } from "./test-helpers"
+import {
+  addToBoard,
+  createTestPlayer,
+  createTestRoom,
+  seededRandom
+} from "./test-helpers"
 
 /**
  * Atlas nodes are unlocked through the real AtlasManager.unlockNode, as when
@@ -34,15 +38,7 @@ function setupAtlas(gameMode = GameMode.CUSTOM_LOBBY) {
     who.atlasManager.unlockNode(nodeId, who, room)
   }
 
-  function addToBoard(name: Pkm, x: number, y: number) {
-    const pokemon = PokemonFactory.createPokemonFromName(name, player)
-    pokemon.positionX = x
-    pokemon.positionY = y
-    player.board.set(pokemon.id, pokemon)
-    return pokemon
-  }
-
-  return { room, state, player, partner, unlock, addToBoard }
+  return { room, state, player, partner, unlock }
 }
 
 test("Celebi gives back the HP lost in the last defeat", () => {
@@ -98,9 +94,9 @@ test("Munchlax gives actual dishes, never the generic Mushrooms, Sweets or Berri
 })
 
 test("Awakening evolves the common and uncommon Pokémon on the board, not on the bench (b022e862d)", () => {
-  const { player, unlock, addToBoard } = setupAtlas()
-  addToBoard(Pkm.CHARMANDER, 3, 1)
-  addToBoard(Pkm.SQUIRTLE, 4, 0) // bench
+  const { player, unlock } = setupAtlas()
+  addToBoard(player, { name: Pkm.CHARMANDER, x: 3, y: 1 })
+  addToBoard(player, { name: Pkm.SQUIRTLE, x: 4, y: 0 }) // bench
 
   unlock("awakening")
 

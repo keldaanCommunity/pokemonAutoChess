@@ -6,9 +6,14 @@ import { Team } from "../../types/enum/Game"
 import { Item } from "../../types/enum/Item"
 import { Pkm } from "../../types/enum/Pokemon"
 import { Synergy } from "../../types/enum/Synergy"
+import { Weather } from "../../types/enum/Weather"
 import { removeFromArray } from "../../utils/array"
 import { schemaValues } from "../../utils/schemas"
-import { createTestBattle, createTestPickPhase } from "../test-helpers"
+import {
+  abilityBroadcasts,
+  createTestBattle,
+  createTestPickPhase
+} from "../test-helpers"
 import { MachRibbonEffect } from "./items"
 
 test("Punching Glove, Scope Lens and Electirizer need the attack to land (6c7acd09e, 5de2e3f71)", () => {
@@ -61,35 +66,52 @@ test("Mach Ribbon takes back the speed it gave when it is lost (03140594d)", () 
 })
 
 test("Odd Keystone changes the curse and status durations only in Murky weather (c8b8a2e24)", () => {
-  const battle = createTestBattle()
-  const unit = battle.spawn(Pkm.MAGIKARP, 3, 1, Team.BLUE_TEAM)
-  battle.bluePlayer.items.push(Item.ODD_KEYSTONE)
+  const durations = (weather: Weather, keystones: number) => {
+    const battle = createTestBattle({ weather })
+    const unit = battle.spawn(Pkm.MAGIKARP, 3, 1, Team.BLUE_TEAM)
+    for (let i = 0; i < keystones; i++) {
+      battle.bluePlayer.items.push(Item.ODD_KEYSTONE)
+    }
+    unit.status.triggerSilence(3000, unit)
+    unit.status.triggerCurse(5000, unit)
+    return {
+      silence: unit.status.silenceCooldown,
+      curse: unit.status.curseCooldown
+    }
+  }
 
-  unit.status.triggerSilence(3000, unit)
-  unit.status.triggerCurse(5000, unit)
+  assert.deepEqual(durations(Weather.NEUTRAL, 1), durations(Weather.NEUTRAL, 0))
 
-  assert.equal(unit.status.silenceCooldown, 3000)
-  assert.equal(unit.status.curseCooldown, 5000)
+  const murky = durations(Weather.MURKY, 0)
+  const withKeystone = durations(Weather.MURKY, 1)
+  assert.ok(withKeystone.silence < murky.silence, "shorter statuses")
+  assert.equal(withKeystone.curse, murky.curse + 1000, "longer curse")
 })
 
 test("Smelly Clay lowers the poison chance only in Smog weather (66c23923a)", (t) => {
-  const battle = createTestBattle()
-  const attacker = battle.spawn(Pkm.MAGIKARP, 3, 1, Team.BLUE_TEAM)
-  const target = battle.spawn(Pkm.SNORLAX, 3, 2, Team.RED_TEAM)
-  attacker.effects.add(EffectEnum.POISONOUS) // 30% poison chance
-  battle.redPlayer.items.push(Item.SMELLY_CLAY, Item.SMELLY_CLAY) // -30%
   t.mock.method(Math, "random", () => 0)
+  for (const weather of [Weather.NEUTRAL, Weather.SMOG]) {
+    const battle = createTestBattle({ weather })
+    const attacker = battle.spawn(Pkm.MAGIKARP, 3, 1, Team.BLUE_TEAM)
+    const target = battle.spawn(Pkm.SNORLAX, 3, 2, Team.RED_TEAM)
+    attacker.effects.add(EffectEnum.POISONOUS) // 30% poison chance
+    battle.redPlayer.items.push(Item.SMELLY_CLAY, Item.SMELLY_CLAY) // -30%
 
-  attacker.onHit({
-    target,
-    board: battle.board,
-    totalTakenDamage: 10,
-    physicalDamage: 10,
-    specialDamage: 0,
-    trueDamage: 0
-  })
+    attacker.onHit({
+      target,
+      board: battle.board,
+      totalTakenDamage: 10,
+      physicalDamage: 10,
+      specialDamage: 0,
+      trueDamage: 0
+    })
 
-  assert.ok(target.status.poisonStacks > 0)
+    assert.equal(
+      target.status.poisonStacks > 0,
+      weather !== Weather.SMOG,
+      weather
+    )
+  }
 })
 
 test("losing Air Balloon or Heavy-Duty Boots keeps the board effect immunity given by the other (574a42445, 8f2c75e95)", () => {
@@ -123,7 +145,7 @@ test("losing an item keeps the type that another held item gives (37dba0067)", (
       }
     ]
   })
-  const [unit] = schemaValues(battle.simulation.blueTeam)
+  const [unit] = battle.blueUnits()
   assert.ok(unit.types.has(Synergy.FIRE))
 
   unit.removeItem(Item.FIRE_STONE)
@@ -134,34 +156,48 @@ test("losing an item keeps the type that another held item gives (37dba0067)", (
 })
 
 test("Lucky Punch does nothing out of its 5% chance (563e429fe)", (t) => {
-  const battle = createTestBattle()
-  const attacker = battle.spawn(Pkm.MAGIKARP, 3, 1, Team.BLUE_TEAM, {
-    items: [Item.LUCKY_PUNCH]
-  })
-  const target = battle.spawn(Pkm.SNORLAX, 3, 2, Team.RED_TEAM)
-  t.mock.method(Math, "random", () => 0.5)
+  for (const random of [0, 0.5]) {
+    const battle = createTestBattle()
+    const attacker = battle.spawn(Pkm.MAGIKARP, 3, 1, Team.BLUE_TEAM, {
+      items: [Item.LUCKY_PUNCH]
+    })
+    const target = battle.spawn(Pkm.SNORLAX, 3, 2, Team.RED_TEAM)
+    t.mock.method(Math, "random", () => random)
 
-  attacker.state.attack(attacker, battle.board, target)
+    attacker.state.attack(attacker, battle.board, target)
 
-  assert.deepEqual([target.positionX, target.positionY], [3, 2], "not pushed")
-  assert.deepEqual([attacker.positionX, attacker.positionY], [3, 1])
+    const punched = abilityBroadcasts(battle.broadcasts).some(
+      (b) => b.skill === "FOCUS_PUNCH"
+    )
+    if (random < 0.05) {
+      assert.ok(punched, "in its 5% chance")
+    } else {
+      assert.equal(punched, false)
+      assert.deepEqual(
+        [target.positionX, target.positionY],
+        [3, 2],
+        "not pushed"
+      )
+      assert.deepEqual([attacker.positionX, attacker.positionY], [3, 1])
+    }
+    t.mock.restoreAll()
+  }
 })
 
 test("a Surfboard given to a Pikachu holding 3 items does not turn it into Pikachu Surfer (d540447b4)", () => {
-  const { player, units, drop } = createTestPickPhase([
-    { name: Pkm.PIKACHU, x: 0, y: 1 }
-  ])
-  const [pikachu] = units
-  for (const item of [Item.MYSTIC_WATER, Item.CHARCOAL, Item.MAGNET]) {
-    pikachu.items.add(item)
+  for (const held of [[], [Item.MYSTIC_WATER, Item.CHARCOAL, Item.MAGNET]]) {
+    const { player, units, drop } = createTestPickPhase([
+      { name: Pkm.PIKACHU, x: 0, y: 1, items: held }
+    ])
+    player.items.push(Item.SURFBOARD)
+
+    drop(Item.SURFBOARD, units[0])
+
+    const [unit] = schemaValues(player.board)
+    const full = held.length === 3
+    assert.equal(unit.name, full ? Pkm.PIKACHU : Pkm.PIKACHU_SURFER)
+    assert.equal(player.items.includes(Item.SURFBOARD), full)
   }
-  player.items.push(Item.SURFBOARD)
-
-  drop(Item.SURFBOARD, pikachu)
-
-  const [unit] = schemaValues(player.board)
-  assert.equal(unit.name, Pkm.PIKACHU)
-  assert.ok(player.items.includes(Item.SURFBOARD))
 })
 
 test("a Rare Candy does not Mega Evolve a Pokemon (309edabec)", () => {

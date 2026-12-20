@@ -1,7 +1,7 @@
-import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { test } from "node:test"
+import { assertNoProblems } from "../../test-report"
 import { Language } from "../../types/enum/Language"
 
 /**
@@ -53,11 +53,21 @@ test("translated descriptions give the values of the English ones", () => {
           const source = english[section][key]
           if (typeof source !== "string" || typeof text !== "string") return []
           const missing = missingArrays(source, text)
-          return missing.length > 0
-            ? [`${language} ${section}.${key}: ${missing.join(" ")}`]
-            : []
+          if (missing.length === 0) return []
+          return [
+            [
+              `${language} ${section}.${key}`,
+              `  English:     ${arrays(source).join(" ")}`,
+              `  translation: ${arrays(text).join(" ") || "(no value)"}`,
+              `  missing:     ${missing.join(" ")}`
+            ].join("\n")
+          ]
         })
       )
     })
-  assert.deepEqual(outdated, [])
+  assertNoProblems(outdated, {
+    what: "translated descriptions that do not give the values of the English text",
+    why: "Players then read wrong values in their language. This happens when an English value changes, or when a translation is made from an old copy of the file.",
+    fix: "put the English values in the translation, or delete the translation: the game then shows the English text. Each language is in app/public/dist/client/locales/<language>/translation.json."
+  })
 })

@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { readdirSync, readFileSync } from "node:fs"
 import { join, relative } from "node:path"
 import { test } from "node:test"
+import { assertNoProblems } from "./test-report"
 
 /**
  * Patterns of code that caused bugs more than once. These checks read the
@@ -31,6 +32,12 @@ const sources = sourceFiles(APP).map((path) => ({
 
 function lineOf(source: string, index: number) {
   return source.slice(0, index).split("\n").length
+}
+
+/** `app/core/x.ts:12  the code of that line`, to report a match. */
+function located(file: string, source: string, index: number) {
+  const line = lineOf(source, index)
+  return `app/${file}:${line}  ${source.split("\n")[line - 1].trim()}`
 }
 
 /** The expression written just before `end`: `cell.value`, `units[i]!`... */
@@ -107,22 +114,30 @@ test("a status is triggered on the unit that receives it", () => {
       return unit !== undefined && sameExpression(receiver, unit)
         ? []
         : [
-            `${file}:${lineOf(source, match.index)} ${receiver}.status.${match[1]}(…, ${unit}, …)`
+            `app/${file}:${lineOf(source, match.index)} ${receiver}.status.${match[1]}(…, ${unit}, …)`
           ]
     })
   )
-  assert.deepEqual(wrongUnits, [])
+  assertNoProblems(wrongUnits, {
+    what: "status triggers given another unit than the one that receives the status",
+    why: "The status then acts on the wrong unit: Icicle Missile froze its main target once for each unit hit (883d1ea9c).",
+    fix: "pass the unit whose status is triggered, as in `entityHit.status.triggerFreeze(2000, entityHit, pokemon)`."
+  })
 })
 
 test("a table of star tiers is read at stars - 1", () => {
   // Foul Play (343b66233): ([2, 4, 6, 12][pokemon.stars] ?? 12) * target.atk
   const STARS_AS_INDEX = /\]\s*\[\s*[\w.!?]+\.stars\s*\]/g
   const offByOne = sources.flatMap(({ file, source }) =>
-    [...source.matchAll(STARS_AS_INDEX)].map(
-      (match) => `${file}:${lineOf(source, match.index)}`
+    [...source.matchAll(STARS_AS_INDEX)].map((match) =>
+      located(file, source, match.index)
     )
   )
-  assert.deepEqual(offByOne, [])
+  assertNoProblems(offByOne, {
+    what: "star tables read at [stars] instead of [stars - 1]",
+    why: "Each caster then gets the value of the next star tier, and a 4 star caster reads past the table: Foul Play (343b66233).",
+    fix: "read the table at `[pokemon.stars - 1]`."
+  })
 })
 
 test("a ?? fallback is put in parentheses before an operator", () => {
@@ -130,9 +145,13 @@ test("a ?? fallback is put in parentheses before an operator", () => {
   // only multiplied the fallback, so AP did nothing below 5 stars
   const OPERATOR_AFTER_FALLBACK = /\?\?\s*-?\d*\.?\d+\s*(?:[*+%-]|\/(?![/*]))/g
   const unparenthesized = sources.flatMap(({ file, source }) =>
-    [...source.matchAll(OPERATOR_AFTER_FALLBACK)].map(
-      (match) => `${file}:${lineOf(source, match.index)} ${match[0]}`
+    [...source.matchAll(OPERATOR_AFTER_FALLBACK)].map((match) =>
+      located(file, source, match.index)
     )
   )
-  assert.deepEqual(unparenthesized, [])
+  assertNoProblems(unparenthesized, {
+    what: "?? fallbacks followed by an operator, without parentheses",
+    why: "The operator then applies only to the fallback, so it does nothing below 5 stars: Mind Blown ignored AP (a29430d5b).",
+    fix: "put the table and its fallback in parentheses: `([3, 4, 5, 8][pokemon.stars - 1] ?? 8) * x`."
+  })
 })

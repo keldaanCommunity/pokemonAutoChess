@@ -168,6 +168,7 @@ You might want to have full access rights on your local version. To do so, you c
 - AssetPack 1.7 emits packed atlases next to the output path of their `{tps}` directory. Run `npm test --prefix edit/assetpack` to check the Phaser atlas and index pipeline.
 - The game use precomputed data stored in `app/models/precomputed` folder ; You will need to run `npm run precompute` everytime you change pokemon or synergy data
 - We recommend VSCode and the extension Biome for formatting and linting
+- Run the tests with `npm test`. See [TESTING.md](TESTING.md) for where to put a test and how to write one
 
 ## How to deploy your own Pokemon Auto Chess
 

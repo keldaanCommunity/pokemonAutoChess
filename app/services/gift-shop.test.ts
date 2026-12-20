@@ -87,6 +87,9 @@ test("a gift cannot be given to a Pokemon (e4fd099c7)", () => {
     { name: Pkm.MAGIKARP, x: 0, y: 1 }
   ])
   const [magikarp] = units
+  player.items.push(Item.CHARCOAL)
+  drop(Item.CHARCOAL, magikarp)
+  assert.ok(magikarp.items.has(Item.CHARCOAL), "an item can be given")
 
   for (const gift of Gifts) {
     player.items.push(gift)
