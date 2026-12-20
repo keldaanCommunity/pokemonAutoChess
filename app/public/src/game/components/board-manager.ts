@@ -1155,9 +1155,8 @@ export default class BoardManager {
                 ? PokemonTint.SHINY
                 : PokemonTint.NORMAL // previous tint is still used here, this is the one we need to unload
             )
-            pokemonSprite.attackSprite =
-              PokemonAnimations[PkmByIndex[value as string]]?.attackSprite ??
-              pokemonSprite.attackSprite
+            pokemonSprite.projectile =
+              PokemonAnimations[PkmByIndex[value as string]]?.projectile
             // load the new ones
             pokemonSprite.lazyLoadAnimations(this.scene).then(() => {
               pokemonSprite.animationLocked = false

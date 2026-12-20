@@ -5,6 +5,7 @@ import { Ability } from "../../../../../types/enum/Ability"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  clamp01,
   drawBeamImpactArcs,
   drawBoardEdgeMask,
   getBoardBeamLine,
@@ -156,12 +157,7 @@ export const dynamaxCannonAnimation: AbilityAnimation = (args) => {
     if (!beam.active || !ray.active) return
     ray.clear()
     const fade =
-      1 -
-      Phaser.Math.Clamp(
-        (elapsed - timing.beamDuration) / timing.fadeDuration,
-        0,
-        1
-      )
+      1 - clamp01((elapsed - timing.beamDuration) / timing.fadeDuration)
     const opening = Math.min(1, 0.65 + elapsed / 55)
     const width = opening * fade * (1 + 0.04 * Math.sin(elapsed / 17))
     const length = line.length

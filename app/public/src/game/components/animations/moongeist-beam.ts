@@ -3,6 +3,8 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  addProceduralEffect,
+  clamp01,
   drawBeamImpactArcs,
   getBeamImpactArrival,
   getBoardBeamLine,
@@ -21,8 +23,6 @@ const palette = {
   pink: 0xf2a8ff
 }
 
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
-
 function drawShell(
   back: Phaser.GameObjects.Graphics,
   front: Phaser.GameObjects.Graphics,
@@ -33,8 +33,8 @@ function drawShell(
   back.clear()
   front.clear()
 
-  const appear = clamp(elapsed / 110)
-  const fade = 1 - clamp((elapsed - 905) / 205)
+  const appear = clamp01(elapsed / 110)
+  const fade = 1 - clamp01((elapsed - 905) / 205)
   const alpha = appear * fade
   if (alpha <= 0) return
 
@@ -84,8 +84,8 @@ function drawBeam(
   elapsed: number
 ) {
   graphics.clear()
-  const progress = clamp(elapsed / BEAM_TRAVEL_DURATION)
-  const fade = 1 - clamp((elapsed - 905) / 205)
+  const progress = clamp01(elapsed / BEAM_TRAVEL_DURATION)
+  const fade = 1 - clamp01((elapsed - 905) / 205)
   if (progress <= 0 || fade <= 0 || length <= 0) return
 
   const end = length * progress
@@ -154,8 +154,8 @@ function drawImpact(
   arrival: number
 ) {
   graphics.clear()
-  const progress = clamp((elapsed - arrival) / 75)
-  const fade = 1 - clamp((elapsed - arrival - 65) / 220)
+  const progress = clamp01((elapsed - arrival) / 75)
+  const fade = 1 - clamp01((elapsed - arrival - 65) / 220)
   const alpha = progress * fade
   if (alpha <= 0) return
 
@@ -187,8 +187,14 @@ export const moongeistBeamAnimation: AbilityAnimation = (args) => {
     .graphics({ x: line.x, y: line.y })
     .setRotation(beamAngle)
     .setDepth(DEPTH.PROJECTILE)
-  const shellBack = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  const shellFront = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
+  const companions: Phaser.GameObjects.Graphics[] = [beam]
+  const [shellBack, shellFront] = addProceduralEffect(scene, {
+    depths: [DEPTH.HIT_FX_ABOVE_POKEMON, DEPTH.HIT_FX_ABOVE_POKEMON],
+    duration: 1110,
+    delay: args.delay,
+    companions,
+    onUpdate: (elapsed) => draw(elapsed)
+  })
   const impacts = getImpactCells(args.data).map((cell) => {
     const [x, y] = transformEntityCoordinates(cell.x, cell.y, args.flip)
     const impactY = y - 20
@@ -201,16 +207,9 @@ export const moongeistBeamAnimation: AbilityAnimation = (args) => {
       arrival: getBeamImpactArrival(line, x, impactY, BEAM_TRAVEL_DURATION)
     }
   })
-  const visuals = [
-    shellBack,
-    shellFront,
-    beam,
-    ...impacts.map(({ graphics }) => graphics)
-  ]
-  visuals.forEach((visual) => scene.abilitiesVfxGroup?.add(visual))
+  companions.push(...impacts.map(({ graphics }) => graphics))
 
   const draw = (elapsed: number) => {
-    if (visuals.some((visual) => !visual.active)) return
     drawShell(shellBack, shellFront, casterX, casterY - 20, elapsed)
     drawBeam(beam, line.length, elapsed)
     impacts.forEach(({ graphics, arrival }) =>
@@ -218,19 +217,5 @@ export const moongeistBeamAnimation: AbilityAnimation = (args) => {
     )
   }
 
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: 1110,
-    delay: Math.max(0, args.delay ?? 0),
-    duration: 1110,
-    onUpdate: (counter) => draw(counter.getValue() ?? 0),
-    onComplete: () => shellBack.destroy()
-  })
-  shellBack.once(Phaser.GameObjects.Events.DESTROY, () => {
-    tween.stop()
-    shellFront.destroy()
-    beam.destroy()
-    impacts.forEach(({ graphics }) => graphics.destroy())
-  })
   draw(0)
 }

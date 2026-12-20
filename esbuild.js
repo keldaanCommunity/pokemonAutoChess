@@ -13,11 +13,13 @@ let hashIndexPlugin = {
     build.onStart(() => {
       const files = fs.readdirSync("app/public/dist/client")
       files.forEach((file) => {
-        // remove old files
-        if (file.startsWith("index-") && file.endsWith(".js")) {
-          fs.unlinkSync(`app/public/dist/client/${file}`)
-        }
-        if (file.startsWith("index-") && file.endsWith(".css")) {
+        // remove old hashed bundles and their source maps
+        if (
+          file.startsWith("index-") &&
+          (file.endsWith(".js") ||
+            file.endsWith(".css") ||
+            file.endsWith(".map"))
+        ) {
           fs.unlinkSync(`app/public/dist/client/${file}`)
         }
       })
@@ -54,7 +56,8 @@ context({
       process.env.FIREBASE_AUTH_EMULATOR_URL || ""
     ),
     "process.env.DISCORD_SERVER": `"${process.env.DISCORD_SERVER}"`,
-    "process.env.MIN_HUMAN_PLAYERS": `"${process.env.MIN_HUMAN_PLAYERS}"`
+    "process.env.MIN_HUMAN_PLAYERS": `"${process.env.MIN_HUMAN_PLAYERS}"`,
+    "process.env.MODE": JSON.stringify(process.env.MODE || "")
   }
 })
   .then((context) => {
@@ -80,13 +83,16 @@ context({
     process.exit(1)
   })
 
-// Second entry: the match-recorder WebWorker (recorder.worker.ts), built to a STABLE, unhashed filename so
-// recorder.ts can load it from a fixed URL (/recorder.worker.js; dist/client is served at root). A classic
+// Second entry: the match-recorder and replay-codec WebWorkers, built to STABLE, unhashed filenames so they
+// load from fixed paths (/recorder.worker.js, /replay-codec.worker.js; dist/client is served at root). A classic
 // (iife) worker with no ESM at runtime, matching the main bundle's es2016 target. Watched in dev; one-shot in
-// --build. Self-contained (bundles opfs-replay-writer + replay-format + msgpackr); needs none of the env defines.
+// --build. Self-contained; needs none of the env defines.
 context({
-  entryPoints: ["./app/public/src/game/recorder.worker.ts"],
-  outfile: "app/public/dist/client/recorder.worker.js",
+  entryPoints: [
+    "./app/public/src/game/recorder.worker.ts",
+    "./app/public/src/game/replay-codec.worker.ts"
+  ],
+  outdir: "app/public/dist/client",
   bundle: true,
   format: "iife",
   target: "es2016",

@@ -26,6 +26,6 @@ export function castAbility(
   abilityStrategy.process(pokemon, board, target, crit, preventDefaultAnim)
 
   pokemon.getEffects(OnAbilityCastEffect).forEach((effect) => {
-    effect.apply(pokemon, board, target, crit)
+    effect.apply({ pokemon, board, target, crit })
   })
 }

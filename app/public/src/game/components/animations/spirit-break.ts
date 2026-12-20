@@ -1,11 +1,14 @@
-import Phaser from "phaser"
+import type Phaser from "phaser"
 import { CELL_HEIGHT, CELL_WIDTH } from "../../../../../config"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { GROUND_EFFECT_HEIGHT_RATIO, isBoardCell } from "./helpers"
-
-const clamp01 = (value: number) => Math.max(0, Math.min(1, value))
+import {
+  addProceduralEffect,
+  clamp01,
+  GROUND_EFFECT_HEIGHT_RATIO,
+  isBoardCell
+} from "./helpers"
 
 function drawPolygon(
   graphics: Phaser.GameObjects.Graphics,
@@ -106,42 +109,14 @@ export const spiritBreakAnimation: AbilityAnimation = ({
     ? transformEntityCoordinates(targetX, targetY, flip)
     : [0, 0]
 
-  const casterAura = scene.add
-    .graphics({ x: casterScreenX, y: casterScreenY })
-    .setDepth(DEPTH.ABILITY_MAJOR)
-    .setScale(1.2)
-  const targetShadow = hasTarget
-    ? scene.add
-        .graphics({ x: targetScreenX, y: targetScreenY })
-        .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-        .setScale(0.5)
-    : null
-  const targetBurst = hasTarget
-    ? scene.add
-        .graphics({ x: targetScreenX, y: targetScreenY })
-        .setDepth(DEPTH.ABILITY_MAJOR)
-        .setScale(0.5)
-    : null
-  const visuals = [casterAura, targetShadow, targetBurst].filter(
-    (visual): visual is Phaser.GameObjects.Graphics => visual !== null
-  )
-  visuals.forEach((visual) => scene.abilitiesVfxGroup?.add(visual))
-
   const duration = hasTarget ? 1050 : 500
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: 1,
+  const companions: Phaser.GameObjects.Graphics[] = []
+  const [casterAura] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_MAJOR],
     duration,
-    delay: Math.max(0, delay ?? 0),
-    ease: "Linear",
-    onUpdate: (counter) => {
-      if (visuals.some((visual) => !visual.active)) {
-        counter.stop()
-        return
-      }
-
-      const progress = counter.getValue() ?? 0
-      casterAura.clear()
+    delay,
+    companions,
+    onUpdate: (_elapsed, progress) => {
       const auraProgress = clamp01(progress / 0.63)
       const auraAlpha = Math.sin(Math.PI * auraProgress) * 0.72
       if (auraAlpha > 0) {
@@ -243,15 +218,21 @@ export const spiritBreakAnimation: AbilityAnimation = ({
         targetBurst.fillStyle(0xffa4ef, bloomAlpha * 0.34)
         targetBurst.fillCircle(0, 0, radius * 0.2)
       }
-    },
-    onComplete: () => {
-      visuals.forEach((visual) => {
-        if (visual.active) visual.destroy()
-      })
     }
   })
-
-  visuals.forEach((visual) => {
-    visual.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  })
+  casterAura.setPosition(casterScreenX, casterScreenY).setScale(1.2)
+  const targetShadow = hasTarget
+    ? scene.add
+        .graphics({ x: targetScreenX, y: targetScreenY })
+        .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
+        .setScale(0.5)
+    : null
+  if (targetShadow) companions.push(targetShadow)
+  const targetBurst = hasTarget
+    ? scene.add
+        .graphics({ x: targetScreenX, y: targetScreenY })
+        .setDepth(DEPTH.ABILITY_MAJOR)
+        .setScale(0.5)
+    : null
+  if (targetBurst) companions.push(targetBurst)
 }

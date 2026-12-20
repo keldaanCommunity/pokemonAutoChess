@@ -4,6 +4,7 @@ import { EffectConfigs } from "../../config/game/effects"
 import { StatusConfigs } from "../../config/game/statuses"
 import { WeatherConfigs } from "../../config/game/weathers"
 import type { Board } from "../../core/board"
+import { OnBurnEffect } from "../../core/effects/effect"
 import { transformToIceFace } from "../../core/effects/passives"
 import type { PokemonEntity } from "../../core/pokemon-entity"
 import type Simulation from "../../core/simulation"
@@ -25,6 +26,7 @@ export default class Status extends Schema implements IStatus {
   @type("number") poisonStacks = 0
   @type("boolean") freeze = false
   @type("boolean") protect = false
+  @type("boolean") flyawayDodge = false
   @type("boolean") sleep = false
   @type("boolean") confusion = false
   @type("boolean") wound = false
@@ -69,6 +71,7 @@ export default class Status extends Schema implements IStatus {
   poisonDamageCooldown = StatusConfigs.POISONED.intervalSeconds * 1000
   freezeCooldown = 0
   protectCooldown = 0
+  flyawayDodgeCooldown = 0
   sleepCooldown = 0
   confusionCooldown = 0
   woundCooldown = 0
@@ -105,6 +108,8 @@ export default class Status extends Schema implements IStatus {
   clearPositiveStatus(entity: PokemonEntity) {
     this.ccCooldown = 0
     this.protectCooldown = 0
+    this.flyawayDodge = false
+    this.flyawayDodgeCooldown = 0
     this.safeguardCooldown = 0
     this.enrageCooldown = 0
     this.spikeArmorCooldown = 0
@@ -258,6 +263,10 @@ export default class Status extends Schema implements IStatus {
 
     if (this.protect) {
       this.updateProtect(dt)
+    }
+
+    if (this.flyawayDodge) {
+      this.updateFlyawayDodge(dt)
     }
 
     if (this.freeze) {
@@ -423,23 +432,13 @@ export default class Status extends Schema implements IStatus {
         this.burnOrigin = origin
       }
 
-      if (
-        pkm.passive === Passive.GUTS &&
-        !pkm.effects.has(EffectEnum.GUTS_PASSIVE)
-      ) {
-        pkm.effects.add(EffectEnum.GUTS_PASSIVE)
-        pkm.addAttack(5, pkm, 0, false)
-      }
-
-      if (pkm.passive === Passive.WELL_BAKED && !alreadyBurning) {
-        pkm.addDefense(20, pkm, 0, false)
-      }
-      if (pkm.items.has(Item.MAGMARIZER) && !alreadyBurning) {
-        pkm.addSpeed(30, pkm, 0, false)
-      }
-
-      if (pkm.items.has(Item.RAWST_BERRY)) {
-        pkm.eatBerry(Item.RAWST_BERRY)
+      if (!alreadyBurning) {
+        pkm.getEffects(OnBurnEffect).forEach((effect) => {
+          effect.apply({
+            pokemon: pkm,
+            player: pkm.player
+          })
+        })
       }
     }
   }
@@ -494,6 +493,11 @@ export default class Status extends Schema implements IStatus {
       }
 
       burnDamage = Math.round(burnDamage * (1 - max(1)(burnDamageResistance)))
+
+      if (pkm.effects.has(EffectEnum.TAR_SHOT)) {
+        burnDamage *= 2
+      }
+
       if (burnDamage > 0) {
         pkm.handleDamage({
           damage: burnDamage,
@@ -801,6 +805,23 @@ export default class Status extends Schema implements IStatus {
     }
   }
 
+  triggerFlyawayDodge(duration: number) {
+    if (this.flyawayDodge && duration > this.flyawayDodgeCooldown) {
+      this.flyawayDodgeCooldown = duration
+    } else if (!this.enraged && !this.flyawayDodge) {
+      this.flyawayDodge = true
+      this.flyawayDodgeCooldown = duration
+    }
+  }
+
+  updateFlyawayDodge(dt: number) {
+    if (this.flyawayDodgeCooldown - dt <= 0) {
+      this.flyawayDodge = false
+    } else {
+      this.flyawayDodgeCooldown -= dt
+    }
+  }
+
   triggerSleep(duration: number, pkm: PokemonEntity) {
     if (
       !this.sleep &&
@@ -851,7 +872,7 @@ export default class Status extends Schema implements IStatus {
   triggerConfusion(
     duration: number,
     pkm: PokemonEntity,
-    origin: PokemonEntity,
+    origin: PokemonEntity | null,
     apBoost = false
   ) {
     if (

@@ -10,10 +10,14 @@ export class PrismaticLaserStrategy extends AbilityStrategy {
     target: PokemonEntity,
     crit: boolean
   ) {
-    super.process(pokemon, board, target, crit)
+    // Capture the aim before the laser pushes the target away.
+    const targetX = target.positionX
+    const targetY = target.positionY
+    const targets: { x: number; y: number }[] = []
+    super.process(pokemon, board, target, crit, true)
     const flip = pokemon.team === Team.RED_TEAM
     for (let dx = -1; dx <= 1; dx++) {
-      const x = target.positionX + dx
+      const x = targetX + dx
       if (x < 0 || x >= board.columns) continue
       for (
         let y = flip ? 0 : board.rows - 1;
@@ -22,6 +26,7 @@ export class PrismaticLaserStrategy extends AbilityStrategy {
       ) {
         const entityOnCell = board.getEntityOnCell(x, y)
         if (entityOnCell && entityOnCell.team !== pokemon.team) {
+          targets.push({ x, y })
           entityOnCell.handleSpecialDamage(
             [30, 40, 50, 60, 120][pokemon.stars - 1] ?? 120,
             board,
@@ -41,5 +46,11 @@ export class PrismaticLaserStrategy extends AbilityStrategy {
         }
       }
     }
+    pokemon.broadcastAbility({
+      targetX,
+      targetY,
+      ap: Math.round(pokemon.ap * (crit ? pokemon.critPower : 1)),
+      data: { targets }
+    })
   }
 }

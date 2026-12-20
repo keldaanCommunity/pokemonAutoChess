@@ -5,7 +5,12 @@ import type {
 } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { drawSmokeCloud, isBoardCell } from "./helpers"
+import {
+  addProceduralEffect,
+  clamp01,
+  drawSmokeCloud,
+  isBoardCell
+} from "./helpers"
 
 const TAU = Math.PI * 2
 const CHARGE_DURATION = 260
@@ -14,8 +19,6 @@ const BEAM_TRAVEL = 180
 const BEAM_ORIGIN_FEATHER = 36
 const BEAM_WIDTH_SCALE = 0.86
 const IMPACT_DURATION = 330
-
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 
 type BeamLine = {
   x: number
@@ -66,12 +69,12 @@ function drawCharge(
   y: number,
   elapsed: number
 ) {
-  const appear = clamp(elapsed / 70)
-  const fade = 1 - clamp((elapsed - 235) / 75)
+  const appear = clamp01(elapsed / 70)
+  const fade = 1 - clamp01((elapsed - 235) / 75)
   const alpha = appear * fade
   if (alpha <= 0) return
 
-  const progress = clamp(elapsed / CHARGE_DURATION)
+  const progress = clamp01(elapsed / CHARGE_DURATION)
   const pulse = Math.sin(elapsed / 20) * 1.5
   const radius = 19 + progress * 10 + pulse
   const rotation = elapsed * 0.008
@@ -127,10 +130,10 @@ function drawBeam(
   elapsed: number
 ) {
   const travelElapsed = elapsed - BEAM_START
-  const progress = clamp(travelElapsed / BEAM_TRAVEL)
+  const progress = clamp01(travelElapsed / BEAM_TRAVEL)
   if (progress <= 0) return
 
-  const fade = 1 - clamp((travelElapsed - BEAM_TRAVEL) / 85)
+  const fade = 1 - clamp01((travelElapsed - BEAM_TRAVEL) / 85)
   if (fade <= 0) return
 
   const end = line.length * progress
@@ -183,7 +186,7 @@ function drawBeam(
 
     const featherEnd = Math.min(end, BEAM_ORIGIN_FEATHER)
     drawRange(0, featherEnd, (distance) => {
-      const progress = clamp(distance / BEAM_ORIGIN_FEATHER)
+      const progress = clamp01(distance / BEAM_ORIGIN_FEATHER)
       return progress * progress * (3 - 2 * progress)
     })
     if (end > featherEnd) drawRange(featherEnd, end, () => 1)
@@ -207,7 +210,7 @@ function drawBeam(
     for (let step = 0; step < segmentCount; step++) {
       const start = (featherEnd * step) / segmentCount
       const finish = (featherEnd * (step + 1)) / segmentCount
-      const progress = clamp((start + finish) / (2 * BEAM_ORIGIN_FEATHER))
+      const progress = clamp01((start + finish) / (2 * BEAM_ORIGIN_FEATHER))
       graphics.lineStyle(
         width,
         color,
@@ -228,7 +231,7 @@ function drawBeam(
 
   const headX = line.x + line.dx * end
   const headY = line.y + line.dy * end
-  const headAlpha = fade * clamp(end / BEAM_ORIGIN_FEATHER)
+  const headAlpha = fade * clamp01(end / BEAM_ORIGIN_FEATHER)
   graphics.fillStyle(0xe658ff, headAlpha * 0.8)
   graphics.fillCircle(headX, headY, 12 * BEAM_WIDTH_SCALE)
   graphics.fillStyle(0xffffff, headAlpha)
@@ -256,12 +259,12 @@ function drawImpact(
   const local = elapsed - (BEAM_START + BEAM_TRAVEL)
   if (local < 0 || local >= IMPACT_DURATION) return
 
-  const appear = clamp(local / 24)
-  const fade = 1 - clamp((local - 135) / 195)
+  const appear = clamp01(local / 24)
+  const fade = 1 - clamp01((local - 135) / 195)
   const alpha = appear * fade
   if (alpha <= 0) return
 
-  const expansion = 0.7 + 0.48 * clamp(local / 100)
+  const expansion = 0.7 + 0.48 * clamp01(local / 100)
   const cloudY = y - local * 0.018
   drawSmokeCloud(
     graphics,
@@ -315,16 +318,16 @@ function drawImpact(
     }
   }
 
-  graphics.fillStyle(0xf5a0ff, alpha * 0.55 * (1 - clamp(local / 90)))
+  graphics.fillStyle(0xf5a0ff, alpha * 0.55 * (1 - clamp01(local / 90)))
   graphics.fillCircle(x - 2, y - 3, 12)
-  graphics.fillStyle(0xffffff, alpha * 0.82 * (1 - clamp(local / 65)))
+  graphics.fillStyle(0xffffff, alpha * 0.82 * (1 - clamp01(local / 65)))
   graphics.fillCircle(x - 2, y - 3, 6)
 
   for (let i = 0; i < 11; i++) {
     const angle = (i / 11) * TAU + (i % 2 ? 0.28 : -0.18)
     const distance = 20 + (i % 4) * 4 + local * (0.1 + (i % 3) * 0.025)
     const length = 4 + (i % 3) * 3
-    const sparkAlpha = alpha * (1 - clamp(local / (150 + (i % 3) * 25)))
+    const sparkAlpha = alpha * (1 - clamp01(local / (150 + (i % 3) * 25)))
     graphics.lineStyle(i % 4 === 0 ? 2 : 1.2, 0xffe6ff, sparkAlpha)
     graphics.lineBetween(
       x + Math.cos(angle) * distance,
@@ -354,24 +357,16 @@ export const dragonEnergyAnimation: AbilityAnimation = (args) => {
   )
   const impactX = targetX
   const impactY = targetY - 20
-  const graphics = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
   const duration = BEAM_START + BEAM_TRAVEL + IMPACT_DURATION
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: duration,
-    delay: Math.max(0, args.delay ?? 0),
+
+  const [graphics] = addProceduralEffect(scene, {
+    depths: [DEPTH.HIT_FX_ABOVE_POKEMON],
     duration,
-    onUpdate: (counter) => {
-      if (!graphics.active) return
-      const elapsed = counter.getValue() ?? 0
-      graphics.clear()
+    delay: args.delay,
+    onUpdate: (elapsed) => {
       drawCharge(graphics, chargeX, chargeY, elapsed)
       drawBeam(graphics, line, elapsed)
       drawImpact(graphics, impactX, impactY, elapsed)
-    },
-    onComplete: () => graphics.destroy()
+    }
   })
-
-  scene.abilitiesVfxGroup?.add(graphics)
-  graphics.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
 }

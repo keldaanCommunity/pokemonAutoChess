@@ -8,6 +8,7 @@ import { getTreasureBoxReward } from "../config/game/town-encounters"
 import type Player from "../models/colyseus-models/player"
 import { PlayerChoice } from "../models/colyseus-models/player-choice"
 import type { Pokemon } from "../models/colyseus-models/pokemon"
+import { SpindaWheel } from "../models/colyseus-models/spinda-wheel"
 import PokemonFactory from "../models/pokemon-factory"
 import type GameRoom from "../rooms/game-room"
 import {
@@ -28,7 +29,7 @@ import { GameMode, Rarity } from "../types/enum/Game"
 import { Dishes } from "../types/enum/Item"
 import { Pkm, pkmsFromProposition } from "../types/enum/Pokemon"
 import { isOnBench } from "../utils/board"
-import { entries } from "../utils/object"
+import { min } from "../utils/number"
 import { pickNRandomIn, pickRandomIn } from "../utils/random"
 import { schemaValues } from "../utils/schemas"
 import { openTreasureChest } from "./effects/items"
@@ -84,12 +85,16 @@ export function testAtlasNodeCondition(
 type AtlasNodeEffect = (player: Player, room: GameRoom) => void
 
 function setPlayerLife(player: Player, room: GameRoom, life: number) {
-  player.life = life
-  if (room.state.gameMode !== GameMode.DOUBLE_UP) return
-
-  const partner = room.state.players.get(player.doubleUpPartnerId)
-  if (partner?.alive) {
-    partner.life = life
+  if (room.state.gameMode === GameMode.DOUBLE_UP) {
+    const gain = life - player.life
+    const halfGain = Math.ceil(min(0)(gain / 2))
+    player.life += halfGain
+    const partner = room.state.players.get(player.doubleUpPartnerId)
+    if (partner?.alive) {
+      partner.life = player.life
+    }
+  } else {
+    player.life = life
   }
 }
 
@@ -158,17 +163,7 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
   },
 
   spinda: (player, room) => {
-    const availableEncounterNodes = entries(AtlasTree.nodes)
-      .filter(
-        ([nodeId, node]) =>
-          node.type === "encounter" &&
-          player.atlasManager.unlockedNodes.has(nodeId) === false
-      )
-      .map(([nodeId]) => nodeId)
-    if (availableEncounterNodes.length === 0) return
-    const randomEncounter = pickRandomIn(availableEncounterNodes)
-    player.atlasManager.unlockedNodes.add(randomEncounter)
-    activateAtlasNode(randomEncounter, player, room)
+    player.spindaWheel = new SpindaWheel(player, room)
   },
 
   regirock: (player, room) => {
@@ -196,11 +191,9 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
   },
 
   celebi: (player, room) => {
-    const life =
-      player.lifeByStage[room.state.stageLevel - 1] ??
-      player.lifeByStage[0] ??
-      100
-    setPlayerLife(player, room, life)
+    const lifeBeforeLastRoundDamage =
+      player.life + (player.roundDamages.at(-1) ?? 0)
+    setPlayerLife(player, room, lifeBeforeLastRoundDamage)
   },
 
   makuhita: (player) => {

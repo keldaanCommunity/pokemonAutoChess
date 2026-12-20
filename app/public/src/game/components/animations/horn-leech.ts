@@ -2,13 +2,13 @@ import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { isBoardCell } from "./helpers"
+import { clamp01, isBoardCell } from "./helpers"
 
 const TRAVEL = 300
 const RETURN_START = 520
 const RETURN_END = 880
 const DURATION = 1320
-const { Clamp, Linear } = Phaser.Math
+const { Linear } = Phaser.Math
 
 function drawAntler(graphics: GameObjects.Graphics, side: number) {
   const points = new Phaser.Curves.Path(-38, 6 * side)
@@ -137,22 +137,20 @@ export const hornLeechAnimation: AbilityAnimation = ({
     onUpdate: (counter) => {
       if (!effect.active) return
       const time = counter.getValue() ?? 0
-      const travel = Phaser.Math.Easing.Cubic.Out(Clamp(time / TRAVEL, 0, 1))
-      const antlerFade = 1 - Clamp((time - 390) / 170, 0, 1)
+      const travel = Phaser.Math.Easing.Cubic.Out(clamp01(time / TRAVEL))
+      const antlerFade = 1 - clamp01((time - 390) / 170)
       const nod =
         time < TRAVEL
-          ? -0.22 +
-            0.48 * Phaser.Math.Easing.Sine.InOut(Clamp(time / TRAVEL, 0, 1))
+          ? -0.22 + 0.48 * Phaser.Math.Easing.Sine.InOut(clamp01(time / TRAVEL))
           : 0.26 *
-            (1 -
-              Phaser.Math.Easing.Cubic.Out(Clamp((time - TRAVEL) / 170, 0, 1)))
+            (1 - Phaser.Math.Easing.Cubic.Out(clamp01((time - TRAVEL) / 170)))
       antlers
         .setPosition(
           Linear(casterX, targetScreenX, travel),
           Linear(casterY, targetScreenY, travel)
         )
         .setRotation(angle + nod)
-        .setAlpha(Clamp(time / 40, 0, 1) * antlerFade)
+        .setAlpha(clamp01(time / 40) * antlerFade)
       light.clear()
 
       if (time < TRAVEL) {
@@ -165,7 +163,7 @@ export const hornLeechAnimation: AbilityAnimation = ({
             x + Math.cos(a) * 34,
             y + Math.sin(a) * 34,
             i === 0 ? 4 : 2.5,
-            Clamp(time / 60, 0, 1) * 0.75
+            clamp01(time / 60) * 0.75
           )
         }
       }

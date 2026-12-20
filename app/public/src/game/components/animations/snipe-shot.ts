@@ -5,7 +5,12 @@ import type {
 } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { drawWaterBubble, getImpactCells } from "./helpers"
+import {
+  clamp01,
+  drawWaterBubble,
+  findPokemonAt,
+  getImpactCells
+} from "./helpers"
 
 const ACQUISITION_DURATION = 300
 const FLIGHT_DURATION = 180
@@ -108,12 +113,7 @@ function drawRibbon(
 function playAcquisition(args: AbilityAnimationArgs) {
   const { scene, positionX, positionY, flip } = args
   const [x, y] = transformEntityCoordinates(positionX, positionY, flip)
-  const caster = args.pokemonsOnBoard.find(
-    (pokemon) =>
-      pokemon.active &&
-      pokemon.positionX === positionX &&
-      pokemon.positionY === positionY
-  )
+  const caster = findPokemonAt(args.pokemonsOnBoard, positionX, positionY)
   const sparkle = scene.add
     .graphics({ x, y: y - 42 })
     .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
@@ -183,13 +183,13 @@ function drawWaterStream(
   elapsed: number
 ) {
   graphics.clear()
-  const progress = Phaser.Math.Clamp(elapsed / FLIGHT_DURATION, 0, 1)
+  const progress = clamp01(elapsed / FLIGHT_DURATION)
   const totalDuration =
     FLIGHT_DURATION + TRAIL_HOLD_DURATION + TRAIL_FADE_DURATION
   const fade =
     elapsed <= FLIGHT_DURATION + TRAIL_HOLD_DURATION
       ? 1
-      : Phaser.Math.Clamp((totalDuration - elapsed) / TRAIL_FADE_DURATION, 0, 1)
+      : clamp01((totalDuration - elapsed) / TRAIL_FADE_DURATION)
   if (progress === 0 || fade === 0) return
 
   const normalX = -line.directionY
@@ -256,11 +256,9 @@ function drawSplash(
   const fade =
     elapsed <= SPLASH_EXPANSION_DURATION
       ? 1
-      : Phaser.Math.Clamp(
+      : clamp01(
           (SPLASH_DURATION - elapsed) /
-            (SPLASH_DURATION - SPLASH_EXPANSION_DURATION),
-          0,
-          1
+            (SPLASH_DURATION - SPLASH_EXPANSION_DURATION)
         )
   const radius = 5 + expansion * 9
   graphics.fillStyle(0x43d8ee, 0.32 * fade)
@@ -277,11 +275,7 @@ function drawSplash(
     const normalX = -directionY
     const normalY = directionX
     const stagger = i * 14
-    const travel = Phaser.Math.Clamp(
-      (elapsed - stagger) / (SPLASH_DURATION - stagger),
-      0,
-      1
-    )
+    const travel = clamp01((elapsed - stagger) / (SPLASH_DURATION - stagger))
     const drift = Phaser.Math.Easing.Quadratic.Out(travel) * (8 + (i % 3) * 3)
     const arc = Math.sin(travel * Math.PI) * (2 + (i % 3))
     const bob = Math.sin(elapsed / 24 + i * 1.6) * (0.6 + (i % 2) * 0.5)
@@ -360,8 +354,7 @@ export const snipeShotAnimation: AbilityAnimation = (args) => {
     const projectedDistance =
       (targetX - line.startX) * line.directionX +
       (targetY - 20 - line.startY) * line.directionY
-    const arrival =
-      FLIGHT_DURATION * Phaser.Math.Clamp(projectedDistance / line.length, 0, 1)
+    const arrival = FLIGHT_DURATION * clamp01(projectedDistance / line.length)
     playSplash(args, line, cell, index, arrival)
   })
 }

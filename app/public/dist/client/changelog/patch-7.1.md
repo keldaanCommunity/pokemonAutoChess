@@ -1,0 +1,97 @@
+# New Pokemons:
+
+- Rolycoly
+- Carkol
+- Coalossal
+
+# Changes to the Atlas
+
+- New effect for Spinda Atlas Node: Spin'da wheel and get a random reward, possibly activating another random encounter in the atlas
+
+# Changes to Pokemon & Abilities
+
+- Minior no longer gets +5 SPEED on each attack. Shields Down now reduce DEF by 10 and raise SPEED by 30, while Shields Up does the opposite.
+- Buff Nidorino: DEF/SPE_DEF: 4/4 → 5/5
+- Buff Horn Attack (Nidoran Male): 300/400/500/1000 → 500/500/500/1000% of ATK
+
+# Animations
+
+- New visual animation for Mega Drain (Bulbasaur line): only enemies actually drained show the effect
+- New visual animation for Play Rough (Azurill line, Mega Mawile)
+- New visual animation for Sunsteel Strike (Solgaleo): the landing effect now matches the damaged area (adjacent cells) instead of a wider Searing Shot ring
+- New visual animation for Hex (Litwick line), with an extra burst when the target has a status and takes double damage
+- New visual animation for Soak (Poliwag line, Tatsugiri)
+- New visual animation for Leech Life (Zubat line)
+- New visual animation for Fusion Bolt (Zekrom)
+- New visual animation for Icicle Crash (Swinub line)
+- New visual animation for Mud Bubble (Mudkip line)
+- New visual animation for Mystical Fire (Fennekin line)
+- New visual animation for Heavy Slam (Aron line): the damage now lands with the slam, 0.4 s after the cast (sooner with high attack speed)
+- New visual animation for Acid Armor (Goomy line), with a cue on melee attackers when they lose DEF
+- New visual animation for Razor Leaf (Seedot line), with a cut on every enemy hit along the line
+- New visual animation for Nuzzle (Pichu line, Pachirisu)
+- New visual animation for Aura Sphere (Riolu line), with a burst on every enemy hit along the line
+- New visual animation for Dark Void (Darkrai), with a black hole opening under every enemy hit
+- New visual animation for Multi-Attack (Silvally), with claw slashes on every adjacent enemy hit, colored by the held memory
+- New visual animation for Searing Shot (Victini), with a fire burst and burn glow on every enemy hit
+- New visual animation for Fleur Cannon (Magearna), with a burst on every enemy hit along the beam
+- New visual animation for Fell Stinger (Poipole line): the stinger is fired from the tail and grows with the caster's base ATK, showing the stacks gained from its passive; on a KO, the target's energy flows back into the caster
+- New visual animation for Ice Ball (Spheal line, Alolan Sandshrew line)
+- New visual animation for Dragon Claw (Bagon line): the slash now plays on the lowest HP adjacent enemy actually hit, instead of the attack target
+- New visual animation for Psycho Cut (Gallade, Mega Gallade): the three psychic blades now cut every enemy actually hit along the line
+- New visual animation for Steam Eruption (Volcanion), with a burn flash on every enemy hit
+- New visual animation for Wicked Blow (Urshifu Single Strike)
+- New visual animation for Surging Strikes (Urshifu Rapid Strike)
+- New visual animation for Bug Bite (Combee), showing the stolen berry being eaten
+- New visual animation for Fury Swipes (Teddiursa line): one claw swipe per hit
+- New visual animation for Pursuit (Larvitar line), which previously showed no effect, also when it chases a target that jumped away
+- New visual animation for Rock Head (Tyrunt line), which previously showed no effect
+
+
+# Changes to Synergies
+
+# Changes to Items
+
+- Nerf Soul Dew: 5 → 4 PP per second
+
+# Gameplay
+
+- Ability animations of Pokemon now speed up with attack speed so they never last longer than one attack
+- New ranged auto attack visuals for every synergy
+- New hit visuals for every synergy
+- Melee hits now show an impact matching the Pokemon's type
+- Auto attack projectiles and hits now grow with the attacker's ATK: one size bigger at twice its base ATK, then one more at each doubling (4x, 8x...), so you can see how far a Pokemon's ATK was raised
+- Ranged auto attack projectiles now follow their target if it moves and land on its body instead of the center of its cell
+- A dodged or blocked ranged auto attack no longer shows an impact
+- Auto attack animations now play once per attack, at their natural speed or faster with high attack speed, but never slower: slow Pokemon go back to their idle pose between two attacks instead of playing a slowed-down attack in a loop
+- Auto attack timing now follows each Pokemon's animation: the hit lands when the attack connects (end of the dash for melee Pokemon, launch for ranged ones) instead of being capped at half of the attack. Slow Pokemon now hit much sooner after starting their attack, while some fast Pokemon with a long wind-up hit slightly later
+
+# UI
+
+- Toned down the brightness or saturation of 29 maps that were too bright (snowy and sandy maps like Mt. Freeze, Frosty Forest, Desert Region) or too saturated (Stormy Sea, Sky Peak, Hidden Land, Treeshroud Forest...), so Pokemon stand out better on the board
+- Added an option to play with the original background colors of the maps
+
+# Bugfix
+
+- Fixed auto attack hits sometimes drawn twice or on the wrong Pokemon when several Pokemon of the same species attack the same target
+- Fixed a Pokemon changing form during a fight sometimes keeping the auto attack visual of its previous form
+- Fixed the attack animation of a paralyzed Pokemon not matching its reduced attack speed
+- Prevent Zygarde with Z-Ring to lose Z-Move when transforming into 100% form
+- Fixed Porygon not getting the Light synergy bonus when Conversion copies Light
+- Fixed an exploit where Trubbish could gain unlimited max HP by recycling the apples or Nanab Berries of a chef whose Chef Hat was taken off and put back
+- A Pokemon reaching 3 stars with a Star Piece now counts for the "Evolve!" Mission Order
+- Fixed Luster Purge (Latios) lowering SPE_DEF by 10 instead of 15 on its way back at 5 stars
+- Drill Run (Drilbur line) now deals 100 damage at 4 stars instead of 120, as its description says
+- Fixed the description of Mist Ball (Latias): at 4 stars, it lowers AP by 60, not 30
+- Meditate (Meditite line) now scales with stars as its description says: +200% of base ATK at 3 stars and +400% at 4 stars, instead of +100%
+- Spirit Break (Impidimp line) now lowers AP by 40 at 4 stars, as its description says
+- Stealth Rocks (Regirock) now keeps a 3 tile cone at 4 stars, as its description says
+- Fixed the descriptions of Zap Cannon, Psyshock and Burn Up not showing their 4 stars values
+- Fixed taking a Chef Hat off taking back more dishes than the chef cooked (such as Nanab Berries obtained another way), or taking them from Pokemon fed by another chef
+- Fixed Do It All Yourself treating 1 and 2 star HATCH avatars as one star higher, giving them less HP, attack and AP than intended
+- Fixed Astral Barrage, Corkscrew Crash and Gizmos and Gadgets crashing when cast with no enemy, or no ally, left on the board
+- Fixed Palafin Hero gaining one more star each time it is resurrected, which doubled the damage of Jet Punch
+
+# Misc
+
+- Updated the values shown in translated ability, passive and item descriptions, which were outdated in many languages

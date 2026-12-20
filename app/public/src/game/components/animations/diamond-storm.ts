@@ -2,10 +2,15 @@ import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getBoardBounds, isBoardCell } from "./helpers"
+import {
+  addProceduralEffect,
+  clamp01,
+  getBoardBounds,
+  isBoardCell
+} from "./helpers"
 
 const DURATION = 1350
-const { Clamp, Linear } = Phaser.Math
+const { Linear } = Phaser.Math
 
 function diamond(
   g: GameObjects.Graphics,
@@ -70,8 +75,8 @@ function diamondImpact(
   direction: number,
   elapsed: number
 ) {
-  const progress = Clamp(elapsed / 230, 0, 1)
-  const alpha = Clamp(elapsed / 35, 0, 1) * Clamp((230 - elapsed) / 140, 0, 1)
+  const progress = clamp01(elapsed / 230)
+  const alpha = clamp01(elapsed / 35) * clamp01((230 - elapsed) / 140)
   if (alpha <= 0) return
 
   for (let i = 0; i < 8; i++) {
@@ -99,7 +104,7 @@ function diamondImpact(
     )
   }
 
-  const flash = alpha * Clamp((100 - elapsed) / 65, 0, 1)
+  const flash = alpha * clamp01((100 - elapsed) / 65)
   if (flash > 0) diamond(g, x, y, 7, direction + 0.3, flash)
 
   for (let i = 0; i < 6; i++) {
@@ -163,23 +168,12 @@ export const diamondStormAnimation: AbilityAnimation = ({
     }
   }
 
-  const back = scene.add.graphics().setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const front = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  scene.abilitiesVfxGroup?.add(back)
-  scene.abilitiesVfxGroup?.add(front)
-
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: DURATION,
+  const [back, front] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.HIT_FX_ABOVE_POKEMON],
     duration: DURATION,
-    delay: Math.max(0, delay),
-    onUpdate: (counter) => {
-      if (!back.active || !front.active) return
-      const t = counter.getValue() ?? 0
-      back.clear()
-      front.clear()
-
-      const halo = Clamp(t / 180, 0, 1) * Clamp((750 - t) / 260, 0, 1)
+    delay,
+    onUpdate: (t) => {
+      const halo = clamp01(t / 180) * clamp01((750 - t) / 260)
       if (halo > 0) {
         for (const [g, start, end] of [
           [back, Math.PI, Math.PI * 2],
@@ -200,7 +194,7 @@ export const diamondStormAnimation: AbilityAnimation = ({
         }
       }
 
-      const orbitAlpha = Clamp(t / 160, 0, 1) * Clamp((730 - t) / 250, 0, 1)
+      const orbitAlpha = clamp01(t / 160) * clamp01((730 - t) / 250)
       if (orbitAlpha > 0) {
         for (let i = 0; i < 6; i++) {
           const angle = (i * Math.PI * 2) / 6 + t * 0.0016
@@ -234,7 +228,7 @@ export const diamondStormAnimation: AbilityAnimation = ({
             py > bottom - 6
           )
             continue
-          const alpha = Clamp(age / 55, 0, 1) * Clamp((travel - age) / 60, 0, 1)
+          const alpha = clamp01(age / 55) * clamp01((travel - age) / 60)
           diamond(front, px, py, 5 + (i % 2), p * 2 + i, alpha)
           if (i === 1) sparkle(front, px - 7, py + 4, 3, alpha * 0.7)
         }
@@ -247,12 +241,6 @@ export const diamondStormAnimation: AbilityAnimation = ({
           }
         }
       }
-    },
-    onComplete: () => {
-      back.destroy()
-      front.destroy()
     }
   })
-  back.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  front.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
 }

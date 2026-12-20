@@ -4,6 +4,7 @@ import pkg from "../../../../../package.json"
 import {
   BERRY_TREE_POSITIONS,
   BOARD_WIDTH,
+  getRegionBackgroundAdjust,
   getRegionTint,
   RegionDetails
 } from "../../../../config"
@@ -27,7 +28,7 @@ import type { Pkm } from "../../../../types/enum/Pokemon"
 import { isIn } from "../../../../utils/array"
 import { throttle } from "../../../../utils/function"
 import { logger } from "../../../../utils/logger"
-import { clamp } from "../../../../utils/number"
+import { clamp, min } from "../../../../utils/number"
 import { schemaValues } from "../../../../utils/schemas"
 import { clearTitleNotificationIcon } from "../../../../utils/window"
 import { selectConnectionOrbAvailable } from "../../hooks"
@@ -44,6 +45,7 @@ import BoardManager from "../components/board-manager"
 import ItemContainer from "../components/item-container"
 import ItemsContainer from "../components/items-container"
 import LoadingManager from "../components/loading-manager"
+import { applyMapColorAdjust } from "../components/map-color-adjust"
 import MinigameManager from "../components/minigame-manager"
 import PokemonSprite, { resetSpriteCounts } from "../components/pokemon-sprite"
 import { SellZone } from "../components/sell-zone"
@@ -192,6 +194,16 @@ export default class GameScene extends Scene {
       }
       clearTitleNotificationIcon()
     }
+  }
+
+  /** Applies the region's brightness/saturation correction, unless the player prefers the original tileset colors */
+  applyMapColors() {
+    applyMapColorAdjust(
+      this.map,
+      preference("originalMapColors")
+        ? { brightness: 1, saturation: 1 }
+        : getRegionBackgroundAdjust(this.mapName)
+    )
   }
 
   toggleTilesetAnimation(paused: boolean) {
@@ -463,6 +475,7 @@ export default class GameScene extends Scene {
       tileset.image?.setFilter(Phaser.Textures.FilterMode.NEAREST)
       map.createLayer(layer.name, tileset, 0, 0)?.setScale(2, 2)
     })
+    this.applyMapColors()
     this.toggleTilesetAnimation(preference("disableAnimatedTilemap"))
 
     // update region tint on pokemons
@@ -557,11 +570,11 @@ export default class GameScene extends Scene {
         const clickAnimation = this.add.sprite(
           x,
           y,
-          "attacks",
-          `WATER/cell/000.png`
+          "abilities",
+          `MINIGAME_CLICK/000.png`
         )
         clickAnimation.setDepth(DEPTH.INDICATOR)
-        clickAnimation.anims.play("WATER/cell")
+        clickAnimation.anims.play("MINIGAME_CLICK")
         this.tweens.add({
           targets: clickAnimation,
           x,
@@ -958,7 +971,10 @@ export default class GameScene extends Scene {
     }
     this.pokemonHovered = pokemonSprite
     const thickness = Math.round(
-      1 + Math.log(pokemonSprite.pokemon.def + pokemonSprite.pokemon.speDef)
+      1 +
+        min(0)(
+          Math.log(pokemonSprite.pokemon.def + pokemonSprite.pokemon.speDef)
+        )
     )
     this.setHovered(pokemonSprite.sprite, thickness)
   }

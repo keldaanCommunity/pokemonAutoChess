@@ -12,6 +12,11 @@ export const AbilityConfigs = {
   [Ability.GLACIATE]: {
     impactDelay: 300
   },
+  [Ability.HEAVY_SLAM]: {
+    // the casters' Hop animation at time scale 1: total and landing frame
+    hopDuration: 666,
+    landingTime: 590
+  },
   [Ability.FLOWER_TRICK]: {
     explosionDelay: 3000
   },
@@ -81,11 +86,14 @@ export const InimitableAbilities: Ability[] = [
   Ability.ORDER_UP,
   Ability.REVELATION_DANCE,
   Ability.SHADOW_FORCE,
+  Ability.SHIELDS_DOWN,
+  Ability.SHIELDS_UP,
   Ability.SKETCH,
   Ability.SKILL_SWAP,
   Ability.SWARM,
   Ability.TRANSE,
   Ability.UNBOUND,
   Ability.TERA_SHIFT,
+  Ability.VESPIQUEN_ORDERS,
   ...ZMoves
 ]

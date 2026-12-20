@@ -11,7 +11,7 @@ export class HornAttackStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit)
-    const damage = ([3, 4, 5, 10][pokemon.stars - 1] ?? 10) * pokemon.atk
+    const damage = ([5, 5, 5, 10][pokemon.stars - 1] ?? 10) * pokemon.atk
     target.handleSpecialDamage(damage, board, AttackType.SPECIAL, pokemon, crit)
     target.status.triggerArmorReduction(8000, target)
   }

@@ -36,11 +36,18 @@ export class PowderStrategy extends AbilityStrategy {
         enemyWithHighestSpeed.positionX,
         enemyWithHighestSpeed.positionY
       )
+      pokemon.broadcastAbility({
+        targetX: enemyWithHighestSpeed.positionX,
+        targetY: enemyWithHighestSpeed.positionY,
+        ap: Math.round(pokemon.ap * (crit ? pokemon.critPower : 1)),
+        data: {
+          targets: cells
+            .filter((cell) => cell.value && cell.value.team !== pokemon.team)
+            .map(({ x, y }) => ({ x, y }))
+        }
+      })
+
       for (const cell of cells) {
-        pokemon.broadcastAbility({
-          positionX: cell.x,
-          positionY: cell.y
-        })
         if (cell.value) {
           if (cell.value.team !== pokemon.team) {
             // Enemy: take damage and reduce SPEED

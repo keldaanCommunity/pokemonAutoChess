@@ -54,7 +54,7 @@ export function findBodyPoint(
   return point
 }
 
-function scanBodyPoint(
+export function scanBodyPoint(
   bitmap: { width: number; height: number; data: Uint8Array },
   x: number,
   y: number,

@@ -9,6 +9,8 @@ import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import type PokemonSprite from "../pokemon-sprite"
 import {
+  addProceduralEffect,
+  clamp01,
   getSpriteVerticalAnchors,
   interpolateColor,
   isBoardCell
@@ -72,7 +74,6 @@ type WishPath = {
   burst: { angle: number; distance: number; size: number; color: number }[]
 }
 
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 const { Linear: lerp, FloatBetween: randomFloat } = Phaser.Math
 
 function findSprite(sprites: PokemonSprite[], x: number, y: number) {
@@ -169,7 +170,7 @@ function buildPath(start: Point, end: Point, self: boolean, height: number) {
     const target = (i / PATH_SAMPLES) * total
     while (index < lengths.length - 2 && lengths[index + 1] < target) index++
     const span = lengths[index + 1] - lengths[index] || 1
-    const t = clamp((target - lengths[index]) / span)
+    const t = clamp01((target - lengths[index]) / span)
     points.push({
       x: lerp(raw[index].x, raw[index + 1].x, t),
       y: lerp(raw[index].y, raw[index + 1].y, t)
@@ -179,7 +180,7 @@ function buildPath(start: Point, end: Point, self: boolean, height: number) {
 }
 
 function pointOnPath(points: Point[], u: number): Point {
-  const position = clamp(u) * (points.length - 1)
+  const position = clamp01(u) * (points.length - 1)
   const index = Math.min(points.length - 2, Math.floor(position))
   const t = position - index
   return {
@@ -189,7 +190,7 @@ function pointOnPath(points: Point[], u: number): Point {
 }
 
 // Launch gently, then fall faster onto the ally like a shooting star
-const travelEase = (t: number) => Phaser.Math.Easing.Sine.InOut(clamp(t))
+const travelEase = (t: number) => Phaser.Math.Easing.Sine.InOut(clamp01(t))
 
 export const wishAnimation: AbilityAnimation = ({
   scene,
@@ -280,24 +281,13 @@ export const wishAnimation: AbilityAnimation = ({
     paths.push({ points, end, shed, dust, burst })
   }
 
-  const back = scene.add.graphics().setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const front = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  scene.abilitiesVfxGroup?.add(back)
-  scene.abilitiesVfxGroup?.add(front)
-
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: DURATION,
+  const [back, front] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.HIT_FX_ABOVE_POKEMON],
     duration: DURATION,
-    delay: Math.max(0, delay ?? 0),
-    onUpdate: (counter) => {
-      if (!back.active || !front.active) return
-      const time = counter.getValue() ?? 0
-      back.clear()
-      front.clear()
-
+    delay,
+    onUpdate: (time) => {
       // 1. The wish: golden twinkles and a soft halo above the caster
-      const halo = clamp(time / 120) * clamp((WISH_DURATION - time) / 180)
+      const halo = clamp01(time / 120) * clamp01((WISH_DURATION - time) / 180)
       if (halo > 0) {
         front.fillStyle(GOLD, halo * 0.22)
         front.fillEllipse(casterHead.x, casterHead.y - 6, 46, 26)
@@ -322,7 +312,7 @@ export const wishAnimation: AbilityAnimation = ({
       for (const path of paths) {
         const travel = (time - LAUNCH) / TRAVEL_DURATION
         const head = travelEase(travel)
-        const catchUp = clamp((time - ARRIVAL) / TAIL_CATCH_UP)
+        const catchUp = clamp01((time - ARRIVAL) / TAIL_CATCH_UP)
         const tail = Math.max(
           0,
           head - TRAIL_LENGTH * (1 - Phaser.Math.Easing.Quadratic.Out(catchUp))
@@ -351,7 +341,7 @@ export const wishAnimation: AbilityAnimation = ({
         }
         if (travel > 0 && travel < 1) {
           const at = pointOnPath(path.points, head)
-          drawStar(front, at.x, at.y, 9, time * 0.012, clamp(travel / 0.08))
+          drawStar(front, at.x, at.y, 9, time * 0.012, clamp01(travel / 0.08))
         }
 
         for (const sparkle of path.shed) {
@@ -373,7 +363,7 @@ export const wishAnimation: AbilityAnimation = ({
           const age = time - dust.start
           if (age <= 0 || age >= DUST_LIFETIME) continue
           const life = age / DUST_LIFETIME
-          front.fillStyle(DUST, 0.75 * clamp(age / 60) * (1 - life))
+          front.fillStyle(DUST, 0.75 * clamp01(age / 60) * (1 - life))
           front.fillCircle(
             dust.x + dust.vx * life,
             dust.y + dust.fall * life * life,
@@ -386,7 +376,7 @@ export const wishAnimation: AbilityAnimation = ({
         if (arrival < 0) continue
         const { x, y } = path.end
 
-        const flash = clamp(1 - arrival / 130)
+        const flash = clamp01(1 - arrival / 130)
         if (flash > 0) {
           front.fillStyle(STAR_CORE, flash * 0.85)
           front.fillCircle(x, y, 6 + 8 * (1 - flash))
@@ -396,8 +386,9 @@ export const wishAnimation: AbilityAnimation = ({
 
         const bubbleLife = arrival / BUBBLE_DURATION
         if (bubbleLife < 1) {
-          const grow = Phaser.Math.Easing.Back.Out(clamp(bubbleLife / 0.55))
-          const fade = clamp(bubbleLife / 0.12) * clamp((1 - bubbleLife) / 0.4)
+          const grow = Phaser.Math.Easing.Back.Out(clamp01(bubbleLife / 0.55))
+          const fade =
+            clamp01(bubbleLife / 0.12) * clamp01((1 - bubbleLife) / 0.4)
           const radiusX = 14 + 18 * grow
           const radiusY = radiusX * 0.95
           back.fillStyle(BUBBLE_FILL, fade * 0.22)
@@ -421,7 +412,7 @@ export const wishAnimation: AbilityAnimation = ({
         const burstLife = arrival / BURST_DURATION
         if (burstLife < 1) {
           const spread = Phaser.Math.Easing.Cubic.Out(burstLife)
-          const fade = clamp((1 - burstLife) / 0.5)
+          const fade = clamp01((1 - burstLife) / 0.5)
           for (const sparkle of path.burst) {
             const twinkle = 0.6 + 0.4 * Math.sin(arrival * 0.03 + sparkle.angle)
             drawTwinkle(
@@ -435,13 +426,6 @@ export const wishAnimation: AbilityAnimation = ({
           }
         }
       }
-    },
-    onComplete: () => {
-      back.destroy()
-      front.destroy()
     }
   })
-
-  back.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  front.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
 }

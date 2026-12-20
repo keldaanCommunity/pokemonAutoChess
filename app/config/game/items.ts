@@ -98,7 +98,7 @@ export const ItemStats: { [item in Item]?: { [stat in Stat]?: number } } = {
     [Stat.SPE_DEF]: 10
   },
   [Item.STAR_PIECE]: {},
-  [Item.LOOPLET]: { [Stat.SHIELD]: 50 },
+  [Item.LOOPLET]: { [Stat.SHIELD]: 100 },
   [Item.GOLD_BOW]: { [Stat.SHIELD]: 50 },
   [Item.TERA_ORB]: {},
   [Item.TEAL_MASK]: { [Stat.SHIELD]: 100, [Stat.SPEED]: 30 },

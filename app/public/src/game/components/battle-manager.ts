@@ -44,6 +44,23 @@ import {
 } from "./pokemon-animations"
 import PokemonSprite from "./pokemon-sprite"
 
+/** Transfer.POKEMON_DAMAGE. Old replays lack the ids and the autoAttack flag. */
+export type DamageMessage = {
+  x: number
+  y: number
+  amount: number
+  type: AttackType
+  /** Attacker species, or the effect that dealt the damage. */
+  index: string
+  /** Simulation id. */
+  id: string
+  targetId?: string
+  attackerId?: string
+  attackerOrientation?: Orientation
+  /** Set only on the damage of an auto attack. */
+  autoAttack?: boolean
+}
+
 export default class BattleManager {
   group: GameObjects.Group
   scene: GameScene
@@ -495,25 +512,34 @@ export default class BattleManager {
             pkm.targetX !== null &&
             pkm.targetY !== null
           ) {
-            let targetPokemon: PokemonSprite | undefined
-            for (const candidate of this.pokemonSprites.values()) {
-              if (
-                candidate.id !== pkm.id &&
-                candidate.positionX === pokemon.targetX &&
-                candidate.positionY === pokemon.targetY
-              ) {
-                targetPokemon = candidate
-                break
+            // The server sets targetEntityId with targetX/Y when attacking; the cell is only a fallback.
+            let targetPokemon = this.pokemonSprites.get(pokemon.targetEntityId)
+            if (!targetPokemon || targetPokemon.id === pkm.id) {
+              targetPokemon = undefined
+              for (const candidate of this.pokemonSprites.values()) {
+                if (
+                  candidate.id !== pkm.id &&
+                  candidate.positionX === pokemon.targetX &&
+                  candidate.positionY === pokemon.targetY
+                ) {
+                  targetPokemon = candidate
+                  break
+                }
               }
             }
-            const { delayBeforeShoot, travelTime, attackDuration } =
+            const { delayBeforeShoot, travelTime, animDuration } =
               getAttackTimings(pokemon)
+            this.animationManager.playAttackAnimation(
+              pkm,
+              this.flip,
+              animDuration
+            )
             pkm.attackAnimation(
               pokemon.targetX,
               pokemon.targetY,
               delayBeforeShoot,
               travelTime,
-              attackDuration,
+              animDuration,
               undefined,
               this.attackProjectiles,
               targetPokemon
@@ -710,9 +736,8 @@ export default class BattleManager {
               ? PokemonTint.SHINY
               : PokemonTint.NORMAL
             pkmSprite.unloadAnimations(this.scene, previousIndex, tint)
-            pkmSprite.attackSprite =
-              PokemonAnimations[PkmByIndex[value as string]]?.attackSprite ??
-              pkmSprite.attackSprite
+            pkmSprite.projectile =
+              PokemonAnimations[PkmByIndex[value as string]]?.projectile
             // load the new ones
             pkmSprite.lazyLoadAnimations(this.scene).then(() => {
               pkmSprite.animationLocked = false
@@ -1225,23 +1250,39 @@ export default class BattleManager {
     )
   }
 
-  displayDamage({
+  private findDamagedPokemon({
     x,
     y,
-    amount,
-    type,
-    index,
-    id,
-    attackerOrientation
-  }: {
-    x: number
-    y: number
-    amount: number
-    type: AttackType
-    index: string
-    id: string
-    attackerOrientation?: Orientation
-  }) {
+    targetId
+  }: Pick<DamageMessage, "x" | "y" | "targetId">) {
+    const byId = targetId ? this.pokemonSprites.get(targetId) : undefined
+    if (byId) return byId
+    for (const pokemonSprite of this.pokemonSprites.values()) {
+      if (pokemonSprite.positionX === x && pokemonSprite.positionY === y) {
+        return pokemonSprite
+      }
+    }
+  }
+
+  /**
+   * Ties an auto attack's damage to the projectile animating it, so the projectile's arrival draws the hit
+   * (and a projectile whose damage never comes, a dodge, draws none). Runs even when damage numbers are hidden.
+   * Returns true when the projectile owns this damage's hit.
+   */
+  claimProjectileDamage(message: DamageMessage) {
+    if (this.simulation?.id !== message.id) return false
+    return (
+      this.findDamagedPokemon(message)?.claimDamageForProjectile(message) ??
+      false
+    )
+  }
+
+  displayDamage(
+    message: DamageMessage,
+    ownedByProjectile = false,
+    showNumber = true
+  ) {
+    const { x, y, amount, type, index, id, attackerOrientation } = message
     if (this.simulation?.id === id) {
       const coordinates = transformEntityCoordinates(x, y, this.flip)
       const color =
@@ -1254,13 +1295,21 @@ export default class BattleManager {
       const isEffectIcon = isIn(EnvironmentalEffects, index)
       const textureKey = isEffectIcon ? `effect-${index}` : `portrait-${index}`
 
-      this.displayTween(color, coordinates, textureKey, amount, isEffectIcon)
-      let hitPosition = { x: coordinates[0], y: coordinates[1] }
-      for (const pokemonSprite of this.pokemonSprites.values()) {
-        if (pokemonSprite.positionX === x && pokemonSprite.positionY === y) {
-          hitPosition = pokemonSprite.getBodyWorldCenter()
-          break
-        }
+      if (showNumber) {
+        this.displayTween(color, coordinates, textureKey, amount, isEffectIcon)
+      }
+      // A ranged auto attack draws its hit where the projectile lands.
+      if (ownedByProjectile) return
+      const victim = this.findDamagedPokemon(message)
+      if (message.autoAttack) victim?.flashHit()
+      // An auto attack's hit grows with its attacker's ATK, like its projectile; ability hits do not.
+      const attacker =
+        message.autoAttack && message.attackerId
+          ? this.pokemonSprites.get(message.attackerId)
+          : undefined
+      const hitPosition = victim?.getBodyWorldCenter() ?? {
+        x: coordinates[0],
+        y: coordinates[1]
       }
       displayHit(
         this.scene,
@@ -1269,7 +1318,8 @@ export default class BattleManager {
         hitPosition.x,
         hitPosition.y,
         this.flip,
-        attackerOrientation
+        attackerOrientation,
+        attacker?.getAutoAttackArtScale()
       )
     }
   }

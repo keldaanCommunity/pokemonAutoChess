@@ -9,7 +9,12 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { OrientationVector } from "../../../../../utils/orientation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { GROUND_EFFECT_HEIGHT_RATIO, isBoardCellObject } from "./helpers"
+import {
+  addProceduralEffect,
+  clamp01,
+  GROUND_EFFECT_HEIGHT_RATIO,
+  isBoardCellObject
+} from "./helpers"
 
 const DURATION = 850
 const CYAN = 0x8febf8
@@ -17,7 +22,6 @@ const LILAC = 0xb9a2f5
 const INDIGO = 0x6066ab
 const ICE = 0xeeffff
 const ARC_COLORS = [LILAC, CYAN, 0xbaf5d9]
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 const RIBBON_BANDS = [
   { from: 0, to: 0.34, color: LILAC, alpha: 0.48 },
   { from: 0.34, to: 0.72, color: CYAN, alpha: 0.35 },
@@ -114,10 +118,10 @@ function drawCasterHalo(
   t: number
 ) {
   const phase = (t - 90) / 715
-  const alpha = clamp(phase / 0.18) * clamp((1 - phase) / 0.6)
+  const alpha = clamp01(phase / 0.18) * clamp01((1 - phase) / 0.6)
   if (alpha <= 0) return
 
-  const open = Phaser.Math.Easing.Cubic.Out(clamp(phase / 0.33))
+  const open = Phaser.Math.Easing.Cubic.Out(clamp01(phase / 0.33))
   const radius = 30 + open * 13
   const centerY = y - 25
   for (const isFront of [false, true]) {
@@ -196,10 +200,10 @@ function drawAllyArch(
   topEdge: number
 ) {
   const phase = t / 270
-  const alpha = clamp(phase / 0.18) * clamp((1 - phase) / 0.6)
+  const alpha = clamp01(phase / 0.18) * clamp01((1 - phase) / 0.6)
   if (alpha <= 0) return
 
-  const open = Phaser.Math.Easing.Cubic.Out(clamp(phase / 0.33))
+  const open = Phaser.Math.Easing.Cubic.Out(clamp01(phase / 0.33))
   const radius = 19 + 17 * open
   const height = Math.min(46, y - topEdge - 3) * (0.62 + 0.38 * open)
   const groundWidth = 2 * radius
@@ -227,7 +231,7 @@ function drawAllyArch(
     (u, offset) => y + 7 - Math.sin(Math.PI * u) * (height + offset)
   )
   for (let i = 0; i < 4; i++) {
-    const rise = clamp((phase - i * 0.06) * 1.45)
+    const rise = clamp01((phase - i * 0.06) * 1.45)
     if (rise <= 0 || rise >= 1) continue
     const side = i % 2 === 0 ? -1 : 1
     drawCrystal(
@@ -306,34 +310,23 @@ export const auroraVeilAnimation: AbilityAnimation = ({
     }
   }
 
-  const fx = scene.add.graphics().setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const casterFront = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  scene.abilitiesVfxGroup?.add(fx)
-  scene.abilitiesVfxGroup?.add(casterFront)
-
   const topEdge = topY - CELL_HEIGHT * 0.5
   const heightScale = Math.min(1, (y - topEdge - 2) / 65)
 
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: DURATION,
+  const [fx, casterFront] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.HIT_FX_ABOVE_POKEMON],
     duration: DURATION,
-    delay: Math.max(0, delay ?? 0),
-    onUpdate: (counter) => {
-      if (!fx.active || !casterFront.active) return
-      const t = counter.getValue() ?? 0
-      fx.clear()
-      casterFront.clear()
-
+    delay,
+    onUpdate: (t) => {
       for (const ally of allies) {
         const age = t - ally.launch
         const sinceArrival = age - ally.travel
-        const alpha = clamp(age / 66) * clamp((115 - sinceArrival) / 115)
+        const alpha = clamp01(age / 66) * clamp01((115 - sinceArrival) / 115)
         if (alpha <= 0) continue
 
-        const head = Phaser.Math.Easing.Sine.Out(clamp(age / ally.travel))
+        const head = Phaser.Math.Easing.Sine.Out(clamp01(age / ally.travel))
         const trail =
-          Math.max(0, head - 0.62) + clamp(sinceArrival / 115) * 0.62
+          Math.max(0, head - 0.62) + clamp01(sinceArrival / 115) * 0.62
         const progress = (u: number) => trail + (head - trail) * u
         const spread = (s: number) => Math.sin(Math.PI * s)
         const spanX = (u: number, offset: number) => {
@@ -368,8 +361,8 @@ export const auroraVeilAnimation: AbilityAnimation = ({
 
       for (let i = 0; i < 5; i++) {
         const age = t - i * 18
-        const rise = clamp(age / 270)
-        const glint = clamp(age / 65) * clamp((350 - age) / 160)
+        const rise = clamp01(age / 270)
+        const glint = clamp01(age / 65) * clamp01((350 - age) / 160)
         if (glint <= 0) continue
         drawCrystal(
           fx,
@@ -383,11 +376,6 @@ export const auroraVeilAnimation: AbilityAnimation = ({
       for (const ally of allies) {
         drawAllyArch(fx, ally.x, ally.y, t - ally.launch - ally.travel, topEdge)
       }
-    },
-    onComplete: () => {
-      fx.destroy()
-      casterFront.destroy()
     }
   })
-  fx.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
 }

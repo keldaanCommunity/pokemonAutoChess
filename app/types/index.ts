@@ -13,7 +13,7 @@ import type { PokemonCustoms } from "../models/colyseus-models/pokemon-customs"
 import type Status from "../models/colyseus-models/status"
 import type Synergies from "../models/colyseus-models/synergies"
 import type { Effects } from "../models/effects"
-import type { AttackSprite } from "./Animation"
+import type { AutoAttackProjectile } from "./Animation"
 import type { EvolutionRule } from "./EvolutionRules"
 import type { Ability } from "./enum/Ability"
 import type { DungeonPMDO } from "./enum/Dungeon"
@@ -471,7 +471,7 @@ export interface IPokemonEntity {
   stacksRequired: number
   isSpawn: boolean
   commands: ISimulationCommand[]
-  effectsSet: Set<EffectClass>
+  effectsSet: Set<EffectClass<any>>
   inSpotlight: boolean
 }
 
@@ -482,6 +482,7 @@ export interface IStatus {
   poisonStacks: number
   freeze: boolean
   protect: boolean
+  flyawayDodge: boolean
   sleep: boolean
   confusion: boolean
   wound: boolean
@@ -572,4 +573,4 @@ export interface IAttackEvent {
   delay: number
 }
 
-export type { AttackSprite }
+export type { AutoAttackProjectile }

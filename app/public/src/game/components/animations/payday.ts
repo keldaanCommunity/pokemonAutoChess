@@ -2,7 +2,7 @@ import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { drawGoldCoin, isBoardCell } from "./helpers"
+import { clamp01, drawGoldCoin, isBoardCell } from "./helpers"
 
 const LEAD_IN = 85
 const FLIGHT = 300
@@ -127,8 +127,8 @@ export const paydayAnimation: AbilityAnimation = ({
     onUpdate: (counter) => {
       if (!effect.active) return
       const time = counter.getValue() ?? 0
-      const travel = Clamp((time - LEAD_IN) / FLIGHT, 0, 1)
-      const charge = Clamp(time / LEAD_IN, 0, 1)
+      const travel = clamp01((time - LEAD_IN) / FLIGHT)
+      const charge = clamp01(time / LEAD_IN)
       launch.setAlpha(Math.sin(Math.PI * charge)).setScale(0.5 + charge * 0.6)
 
       const turn = Math.abs(Math.cos(travel * TAU * 1.65))
@@ -137,7 +137,7 @@ export const paydayAnimation: AbilityAnimation = ({
         .setPosition(flightX(travel), flightY(travel))
         .setScale(size * (0.25 + 0.75 * turn), size)
         .setRotation(tilt + Math.sin(travel * TAU) * 0.22)
-        .setAlpha(time < CONTACT ? Clamp(charge * 2, 0, 1) : 0)
+        .setAlpha(time < CONTACT ? clamp01(charge * 2) : 0)
 
       for (const [i, glint] of trail.entries()) {
         const lag = (i + 1) * 0.045
@@ -153,7 +153,7 @@ export const paydayAnimation: AbilityAnimation = ({
       if (time < CONTACT) return
 
       const elapsed = time - CONTACT
-      const flash = Clamp(elapsed / 110, 0, 1)
+      const flash = clamp01(elapsed / 110)
       impact.setAlpha((1 - flash) ** 2).setScale(0.52 + flash * 0.85)
 
       const fall = elapsed / SCATTER
@@ -168,7 +168,7 @@ export const paydayAnimation: AbilityAnimation = ({
           )
           .setRotation(phase + spin * fall)
           .setScale(size * spinWidth, size)
-          .setAlpha(1 - Clamp((fall - 0.49) / 0.51, 0, 1))
+          .setAlpha(1 - clamp01((fall - 0.49) / 0.51))
       }
     },
     onComplete: () => effect.destroy()

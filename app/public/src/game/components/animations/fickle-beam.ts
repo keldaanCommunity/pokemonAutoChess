@@ -2,13 +2,12 @@ import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { isBoardCell } from "./helpers"
+import { clamp01, isBoardCell } from "./helpers"
 
 const CHARGE = 480
 const STAGGER = 160
 const TRAVEL = 160
 const IMPACT = 260
-const { Clamp } = Phaser.Math
 
 function chargeOrb(
   g: GameObjects.Graphics,
@@ -83,7 +82,7 @@ export const fickleBeamAnimation: AbilityAnimation = ({
       for (const [i, beam] of beams.entries()) {
         const shotTime = t - CHARGE - i * STAGGER
         if (shotTime < 0) {
-          const alpha = Clamp((t - i * 35) / 180, 0, 1)
+          const alpha = clamp01((t - i * 35) / 180)
           chargeOrb(graphics, beam.startX, beam.startY, alpha, t)
           continue
         }
@@ -94,10 +93,10 @@ export const fickleBeamAnimation: AbilityAnimation = ({
         if (length === 0) continue
         const ux = dx / length
         const uy = dy / length
-        const progress = Clamp(shotTime / TRAVEL, 0, 1)
+        const progress = clamp01(shotTime / TRAVEL)
         const endX = beam.startX + dx * progress
         const endY = beam.startY + dy * progress
-        const fade = Clamp(1 - (shotTime - TRAVEL) / 150, 0, 1)
+        const fade = clamp01(1 - (shotTime - TRAVEL) / 150)
         if (fade > 0) {
           graphics.lineStyle(16, 0xff9f1c, 0.3 * fade)
           graphics.lineBetween(beam.startX, beam.startY, endX, endY)

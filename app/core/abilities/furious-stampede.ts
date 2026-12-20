@@ -14,7 +14,7 @@ export class FuriousStampedeStrategy extends AbilityStrategy {
   ) {
     super.process(pokemon, board, target, crit)
 
-    const baseTauros = [8, 12, 16, 20, 24][pokemon.stars - 1] ?? 20
+    const baseTauros = [8, 12, 16, 20, 24][pokemon.stars - 1] ?? 24
     const damage = [20, 25, 40, 65, 100][pokemon.stars - 1] ?? 100
     const flinchDuration = 3000
     const nbTauros = Math.round(

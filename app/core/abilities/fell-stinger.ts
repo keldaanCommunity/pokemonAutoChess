@@ -10,8 +10,12 @@ export class FellStingerStrategy extends AbilityStrategy {
     target: PokemonEntity,
     crit: boolean
   ) {
-    super.process(pokemon, board, target, crit)
-    const damageMultiplier = [4, 4, 4, 8][pokemon.stars - 1] ?? 9
+    super.process(pokemon, board, target, crit, true)
+    // Read before the damage: a KO can trigger effects that change them.
+    const { positionX: targetX, positionY: targetY } = target
+    const ap = Math.round(pokemon.ap * (crit ? pokemon.critPower : 1))
+    const atk = pokemon.baseAtk
+    const damageMultiplier = [4, 4, 4, 8][pokemon.stars - 1] ?? 8
     const damage = damageMultiplier * pokemon.baseAtk
     const { death } = target.handleSpecialDamage(
       damage,
@@ -23,5 +27,13 @@ export class FellStingerStrategy extends AbilityStrategy {
     if (death && !pokemon.isSpawn) {
       pokemon.addAttack(0.3 * pokemon.baseAtk, pokemon, 0, false)
     }
+    // The stinger's size shows the base ATK the Poipole line keeps stacking;
+    // `ko` shows the ATK taken from the knocked-out target.
+    pokemon.broadcastAbility({
+      targetX,
+      targetY,
+      ap,
+      data: { atk, ko: death }
+    })
   }
 }
