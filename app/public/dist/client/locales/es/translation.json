@@ -2347,7 +2347,7 @@
 		"FLING": "Cuando arroja la pelota, todos los enemigos entre el usuario y el recibidor reciben [30,30,30,100,SP]% de la SPEED como SPECIAL. Si no tiene una BALL, salta hacia una esquina del tablero y obtiene una nueva BALL.",
 		"REVELATION_DANCE": "Realiza una danza que proyecta plumas en casillas ADJACENT. Los enemigos reciben [15,30,50,80,SP] SPECIAL y los aliados ganan un bonus dependiendo del estilo:\n-Estilo Apasionado: [3,6,10,15,SP] SPEED\n-Estilo Animado: [2,4,6,10,SP] ATK\n-Estilo Plácido:   [2,4,6,10,SP] SPE_DEF\n-Estilo Refinado:  [10,20,40,80,SP] SHIELD",
 		"THUNDERCLAP_PRESS": "El objetivo es golpeado con un derribo eléctrico y empujado hacia atrás. Luego el objetivo y el enemigo golpeado por el mismo son PARALYSIS por 4 segundos y toman [20,40,80,160,SP] SPECIAL.",
-		"DRAGON_RAGE": "Gana [15,30,45,60,SP] SHIELD. Cada segundo por los próximos 6 segundos gana [5,10,15,20] más de SHIELD y realiza [5,10,15,20,SP] a enemigos ADJACENT. Cuando esta habilidad termina, consume el SHIELD restante y se cura por 40% de su valor.",
+		"DRAGON_RAGE": "Gana [8,15,30,60,SP] SHIELD. Cada segundo por los próximos 5 segundos gana [5,10,15,20] más de SHIELD y realiza [5,10,15,20,SP] a enemigos ADJACENT. Cuando esta habilidad termina, consume el SHIELD restante y se cura por 40% de su valor.",
 		"PURSUIT": "Realiza [35,70,140,280,420,SP] SPECIAL al objetivo y lo marca. Si el objetivo salta, se teletransporta o FLY_AWAY, salta junto a el y usa su habilidad de nuevo."
 	},
 	"effect": {

@@ -2446,7 +2446,7 @@
 		"FLING": "When throwing the BALL, all enemies in between user and receiver take [30,30,30,100,SP]% of user's SPEED as SPECIAL. If not holding a BALL, jump in a corner of the board and get a new BALL instead",
 		"REVELATION_DANCE": "Performs a dance which projects feathers on ADJACENT tiles. Enemies hit take [15,30,50,80,SP] SPECIAL and allies gain a bonus dependent of the style:\n- Baile Style: [3,6,10,15,SP] SPEED\n- Pom-Pom Style: [2,4,6,10,SP] ATK\n- Pa’u Style: [2,4,6,10,SP] SPE_DEF\n- Sensu Style: [10,20,40,80,SP] SHIELD",
 		"THUNDERCLAP_PRESS": "The target is hit with an electric bodyslam and pushed away. It and the enemy collided on the way are PARALYSIS for 4 seconds and take [20,40,80,160,SP] SPECIAL.",
-		"DRAGON_RAGE": "Gain [15,30,45,60,SP] SHIELD. Each second for the next 6 seconds, gain [5,10,15,20] more SHIELD and deal [5,10,15,20,SP] SPECIAL to ADJACENT enemies. When this ability ends, consume the remaining SHIELD and heal for 40% of its value.",
+		"DRAGON_RAGE": "Gain [8,15,30,60,SP] SHIELD. Each second for the next 5 seconds, gain [5,10,15,20] more SHIELD and deal [5,10,15,20,SP] SPECIAL to ADJACENT enemies. When this ability ends, consume the remaining SHIELD and heal for 40% of its value.",
 		"PURSUIT": "Deal [35,70,140,280,420,SP] SPECIAL to the target and marks it. If the target subsequently jumps, teleports or FLY_AWAY, jump next to it and cast again immediately.",
 		"ROCKY_PAYLOAD": "FLY_AWAY and drops a boulder on the nearest enemy in the path, dealing [10,20,30,60,SP] + [100,SP]% of DEF as SPECIAL ",
 		"AQUA_SWIRL": "Creates an oceanic swirl around the largest 3x3 group of Pokémon. For 3 seconds, it heals allies in the area for [5,10,15,20,SP] HP and deals [3,6,9,12,SP] SPECIAL to enemies every 0.5 seconds. At the end of the duration, the swirl dissipates, leaving enemies in the area with CHARM for 1 second.",
@@ -2477,7 +2477,7 @@
 		"FURIOUS_STAMPEDE": "A group of [8,12,16,20,24,SP] wild Tauros traverse the board on random rows, inflicting FLINCH for 3 seconds and dealing [20,25,40,65,100] SPECIAL to all enemies in their path.",
 		"NEVER_ENDING_NIGHTMARE": "A dark aura surrounds the user in a 4-tile radius, inflicting SILENCE for 5 seconds. During that time, 5 phantom hands strike randomly at enemies in the area, dealing [30,60,100,150,200,SP] SPECIAL. Cursed enemies are more likely to be targeted and receive 30% more damage.",
 		"SHATTERED_PSYCHE": "Spawns 3 mirrors around the enemy team, each one reflecting one random enemy. Then throws a psychic energy wave that bounces between the mirrors and shatter them. Enemies traversed by the wave take [10,20,40,80,150,SP] SPECIAL. Enemies reflected in the shattered mirrors take [20,40,80,150,300,SP] additional SPECIAL and get CONFUSION for 5 seconds.",
-		"GIZMOS_AND_GADGETS": "Distributes 4 random dubious gadgets to allies with free item slots. Each item given gives [50,SP] SHIELD to the ally receiving it. If not enough free item slots, random other items are dropped.",
+		"GIZMOS_AND_GADGETS": "Distributes 5 random dubious gadgets to allies with free item slots. Each item given gives [100,SP] SHIELD to the ally receiving it. If not enough free item slots, throws them to the nearest enemy, causing them to explode and deal [100,SP] SPECIAL each.",
 		"SUBZERO_SLAMMER": "An ice pillar forms beneath the caster, granting them [25,50,100,150,250] SHIELD. The caster then fires an ice beam that deals [10,20,30,50,100,SP] SPECIAL every 250 ms for 4 seconds, switching targets on KO. After 4 seconds, an ice explosion deals [15,30,60,100,200,SP] SPECIAL to the current target and ADJACENT enemies.",
 		"CONTINENTAL_CRUSH": "Summons a huge rock mountain for 5 seconds, a delay reduced by 10% for each ROCK ally on the board. The mountain then crashes in the middle of the enemy team, dealing [100,200,300,400,800,SP] SPECIAL to all enemies directly in the 3x3 zone below. Other enemies in a 3-tile radius are knocked back and take [20,40,80,160,SP] SPECIAL.",
 		"CORKSCREW_CRASH": "The user spins very fast and rams into the enemy team, dealing [20,40,80,120,200,SP] TRUE to up to 6 enemies before performing a final attack on the highest HP enemy for [50,100,150,200,300,SP] TRUE.",
@@ -2488,7 +2488,7 @@
 		"TERA_SHIFT": "Permanently transforms into Stellar Form",
 		"TERA_STARSTORM": "A rain of [6,12,20,40,100] Tera Shards fall on random tiles of the board. Each shard has a type taken randomly from user's active synergies and deals [40,60,80,120,150,SP] SPECIAL to enemies hit and give their associated synergy to allies hit, with [10,LK]% chance to give it permanently.",
 		"INFERNO_X": "Deal [400,400,400,400,800,SP]% of user ATK as SPECIAL to all ADJACENT enemy Pokémon.",
-		"EXPLOSION_Y": "Rise in the air and fall in the middle of the enemy team, causing an explosion dealing [40,60,80,120,240,SP] SPECIAL to all adjacent enemies."
+		"EXPLOSION_Y": "Rise in the air and fall in the middle of the enemy team, causing an explosion dealing [20,40,60,80,150,SP] SPECIAL to all adjacent enemies."
 	},
 	"effect": {
 		"STAMINA": "Stamina",
@@ -4670,6 +4670,7 @@
 		"redsea": "Red Sea",
 		"deerling": "Deerling",
 		"gliscor": "Gliscor",
+		"jirachi": "Jirachi",
 		"origin": "Origin"
 	},
 	"jukebox": {
@@ -5231,7 +5232,7 @@
 		"DUSKNOIR": "Dusknoir claims all the EMERA you earn over the next 2 stages.",
 		"OMANYTE": "Omanyte dug up some old fossils",
 		"AMPHAROS": "Where has everyone gone? Ampharos gives you the Connection Orb to help you find your friends.",
-		"AZURILL": "Azurill has a big brother to take care of him. When picking your starter, also get its evolution.",
+		"AZURILL": "Azurill has a big brother to take care of him. Starters are 2 STAR this game.",
 		"BIDOOF": "Yup yup! Bidoof brings Uncommon starters to the game !",
 		"LOUDRED": "WAKE UP! Starter Pokémon are Rare this game.",
 		"SPOINK": "Spoink lost their pearl ! Find it in a shop reroll to claim the 20 GOLD reward."

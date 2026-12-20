@@ -22,7 +22,7 @@ export const TownEncountersByStage: {
   [stageLevel: number]: { [encounter in TownEncounter]?: number }
 } = {
   0: {
-    [TownEncounters.AZURILL]: 1 / 5,
+    [TownEncounters.AZURILL]: 1 / 10,
     [TownEncounters.BIDOOF]: 1 / 5,
     [TownEncounters.LOUDRED]: 1 / 5
   },

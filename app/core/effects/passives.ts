@@ -39,6 +39,7 @@ import { Pkm, PkmFamily, PkmIndex } from "../../types/enum/Pokemon"
 import { SpecialGameRule } from "../../types/enum/SpecialGameRule"
 import { Synergy, SynergyArray } from "../../types/enum/Synergy"
 import { Weather } from "../../types/enum/Weather"
+import { ZMoves } from "../../types/enum/ZMoves"
 import { isIn, removeFromArray } from "../../utils/array"
 import { getAvatarString } from "../../utils/avatar"
 import { isOnBench } from "../../utils/board"
@@ -748,7 +749,9 @@ class ZygardeCellsEffect extends PeriodicEffect {
               pokemon.index = PkmIndex[Pkm.ZYGARDE_100]
               pokemon.name = Pkm.ZYGARDE_100
               pokemon.changePassive(Passive.NONE)
-              pokemon.skill = Ability.CORE_ENFORCER
+              if (!isIn(ZMoves, pokemon.skill)) {
+                pokemon.skill = Ability.CORE_ENFORCER
+              }
               pokemon.effectsSet.delete(this)
               if (pokemon.player) {
                 pokemon.player.pokemonsPlayed.add(Pkm.ZYGARDE_100)

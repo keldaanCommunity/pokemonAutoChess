@@ -27,7 +27,7 @@ import type { Pkm } from "../../../../types/enum/Pokemon"
 import { isIn } from "../../../../utils/array"
 import { throttle } from "../../../../utils/function"
 import { logger } from "../../../../utils/logger"
-import { clamp } from "../../../../utils/number"
+import { clamp, min } from "../../../../utils/number"
 import { schemaValues } from "../../../../utils/schemas"
 import { clearTitleNotificationIcon } from "../../../../utils/window"
 import { selectConnectionOrbAvailable } from "../../hooks"
@@ -958,7 +958,10 @@ export default class GameScene extends Scene {
     }
     this.pokemonHovered = pokemonSprite
     const thickness = Math.round(
-      1 + Math.log(pokemonSprite.pokemon.def + pokemonSprite.pokemon.speDef)
+      1 +
+        min(0)(
+          Math.log(pokemonSprite.pokemon.def + pokemonSprite.pokemon.speDef)
+        )
     )
     this.setHovered(pokemonSprite.sprite, thickness)
   }

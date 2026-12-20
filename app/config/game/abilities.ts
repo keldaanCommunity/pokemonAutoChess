@@ -87,5 +87,6 @@ export const InimitableAbilities: Ability[] = [
   Ability.TRANSE,
   Ability.UNBOUND,
   Ability.TERA_SHIFT,
+  Ability.VESPIQUEN_ORDERS,
   ...ZMoves
 ]

@@ -65,7 +65,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 0.75em;
+  gap: 0.25em;
   width: min(90%, 520px);
   min-height: 56px;
   padding: 0.5em 1em;
