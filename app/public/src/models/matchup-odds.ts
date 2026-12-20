@@ -113,5 +113,6 @@ export function getNextFight(state: GameState): NextFight | null {
 export function formatOdds(probability: number): string {
   if (probability > 0 && probability < 0.005) return "<1%"
   if (probability >= 0.995 && probability < 1) return ">99%"
+  if (probability === 1) return ""
   return `${Math.round(probability * 100)}%`
 }

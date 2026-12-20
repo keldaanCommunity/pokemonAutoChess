@@ -79,7 +79,7 @@ export default function GameNextFight(props: {
   const entries = useNextFight(props.playerId)
   if (entries.length === 0) return null
   return (
-    <div>
+    <div className="game-player-detail-section">
       {props.title}
       <div className="game-next-fight-row">
         {entries.map((entry) => (

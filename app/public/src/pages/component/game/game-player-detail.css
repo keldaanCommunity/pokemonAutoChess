@@ -18,8 +18,21 @@
   align-items: flex-start;
 }
 
-/* a synergy icon's circle sits 4px inside its box: line the circles up with the rows */
 .game-player-detail-synergies {
   display: flex;
-  margin: -4px 0 1px -4px;
+  justify-content: start;
+  gap: 0.25em;
+  align-items: center;
+}
+
+.game-player-detail-total-stats {
+  display: flex;
+  justify-content: space-around;
+  gap: 1em;
+}
+
+.game-player-detail-section {
+  background-color: var(--color-bg-secondary);
+  padding: 0.25em;
+  border-radius: 8px;
 }

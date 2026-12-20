@@ -46,8 +46,48 @@ export default function GamePlayerDetail(props: { player: IPlayer }) {
           <Money value={props.player.money} />
         </span>
       </div>
+      {synergyList.length > 0 && (
+        <div className="game-player-detail-synergies">
+          {synergyList.map((synergy, i) => (
+            <img
+              key={`${props.player.name}_${synergy}${i}_game-player-detail`}
+              src={`assets/types/${synergy}.svg`}
+              alt={synergy}
+              title={synergy}
+              className="synergy-icon"
+            />
+          ))}
+        </div>
+      )}
+      <div className="game-player-detail-total-stats">
+        <span>{t("total")}</span>
+        <span title={t("game_stats.total_money_earned")}>
+          <img
+            src="assets/icons/money_total.svg"
+            alt="$"
+            style={{ width: "24px", height: "24px" }}
+          />{" "}
+          {props.player.gameStats.totalMoneyEarned}
+        </span>
+        <span title={t("game_stats.total_player_damage_dealt")}>
+          <img
+            src="assets/icons/ATK.png"
+            alt="✊"
+            style={{ width: "24px", height: "24px" }}
+          />
+          {props.player.gameStats.totalPlayerDamageDealt}
+        </span>
+        <span title={t("game_stats.total_reroll_count")}>
+          <img
+            src="assets/ui/refresh.svg"
+            alt="↻"
+            style={{ width: "24px", height: "24px" }}
+          />{" "}
+          {props.player.gameStats.rerollCount}
+        </span>
+      </div>      
       {props.player.history.length > 0 && (
-        <div>
+        <div className="game-player-detail-section">
           <span className="game-player-detail-title">
             {t("previous_fights")}
           </span>
@@ -93,59 +133,6 @@ export default function GamePlayerDetail(props: { player: IPlayer }) {
           <span className="game-player-detail-title">{t("next_opponent")}</span>
         }
       />
-      {synergyList.length > 0 && (
-        <div className="game-player-detail-synergies">
-          {synergyList.map((synergy, i) => {
-            return (
-              <div
-                key={`${props.player.name}_${synergy}${i}_game-player-detail`}
-                style={{
-                  display: "flex",
-                  justifyContent: "space-around",
-                  alignItems: "center",
-                  flexFlow: "column"
-                }}
-              >
-                <img
-                  src={`assets/types/${synergy}.svg`}
-                  alt={synergy}
-                  title={synergy}
-                  className="synergy-icon"
-                />
-              </div>
-            )
-          })}
-        </div>
-      )}
-      <div
-        style={{ display: "flex", justifyContent: "space-between", gap: "1em" }}
-      >
-        <span>{t("total")}</span>
-        <span title={t("game_stats.total_money_earned")}>
-          <img
-            src="assets/icons/money_total.svg"
-            alt="$"
-            style={{ width: "24px", height: "24px" }}
-          />{" "}
-          {props.player.gameStats.totalMoneyEarned}
-        </span>
-        <span title={t("game_stats.total_player_damage_dealt")}>
-          <img
-            src="assets/icons/ATK.png"
-            alt="✊"
-            style={{ width: "24px", height: "24px" }}
-          />
-          {props.player.gameStats.totalPlayerDamageDealt}
-        </span>
-        <span title={t("game_stats.total_reroll_count")}>
-          <img
-            src="assets/ui/refresh.svg"
-            alt="↻"
-            style={{ width: "24px", height: "24px" }}
-          />{" "}
-          {props.player.gameStats.rerollCount}
-        </span>
-      </div>
     </div>
   )
 }
