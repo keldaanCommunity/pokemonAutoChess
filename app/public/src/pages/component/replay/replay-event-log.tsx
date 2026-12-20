@@ -225,6 +225,10 @@ const DEFAULT_ON: Record<Category, boolean> = {
   moves: false, // in-fight stepping, recovered for every board, opt-in
   engine: false // board/sim plumbing, opt-in
 }
+const ALL_ON = Object.fromEntries(CAT_ORDER.map((c) => [c, true])) as Record<
+  Category,
+  boolean
+>
 
 // derived pov-action types to category; defaults to economy
 const ACTION_CAT: Record<string, Category> = {
@@ -335,6 +339,8 @@ export default function ReplayEventLog({
     return new Set<string>()
   })
   const [expanded, setExpanded] = useState<Category | null>(null)
+  const [query, setQuery] = useState("") // text filter, not saved
+  const searchRef = useRef<HTMLInputElement>(null)
   // per-player filter; defaults to the recording player, stored as the on-set so it survives a reload
   const [playerOn, setPlayerOn] = useState<Set<string>>(() => {
     try {
@@ -435,6 +441,16 @@ export default function ReplayEventLog({
     if (!open) return
     const id = setInterval(() => force((n) => (n + 1) % 1e6), 200)
     return () => clearInterval(id)
+  }, [open])
+
+  // clicking the canvas doesn't unfocus the search box, and hotkeys don't work while it's focused
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => {
+      if (e.target !== searchRef.current) searchRef.current?.blur()
+    }
+    window.addEventListener("pointerdown", onDown)
+    return () => window.removeEventListener("pointerdown", onDown)
   }, [open])
 
   // persist
@@ -612,17 +628,24 @@ export default function ReplayEventLog({
   const multiPlayer = playerOn.size > 1
 
   const base = index?.gameStartMs ?? 0
-  // row shows when its (sub-)category is enabled and it's uid-less or owner-selected
-  const visible = useMemo(
-    () =>
-      events.filter(
-        (e) =>
-          enabled[e.cat] &&
-          !subOff.has(subId(e.cat, subKey(e))) &&
-          (e.uid == null || playerOn.has(e.uid))
-      ),
-    [events, enabled, subOff, playerOn]
-  )
+  // row shows when its (sub-)category is enabled, it's uid-less or owner-selected, and it matches the search
+  const visible = useMemo(() => {
+    // split on whitespace: \W treats non-ascii letters (chinese, cyrillic...) as separators
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+    const matches = (e: LogEvent) => {
+      // names only match when the player column is shown
+      const name = multiPlayer && e.uid ? (index?.playerNames[e.uid] ?? "") : ""
+      const text = `${e.summary} ${e.type} ${name}`.toLowerCase()
+      return words.every((w) => text.includes(w))
+    }
+    return events.filter(
+      (e) =>
+        enabled[e.cat] &&
+        !subOff.has(subId(e.cat, subKey(e))) &&
+        (e.uid == null || playerOn.has(e.uid)) &&
+        (!words.length || matches(e))
+    )
+  }, [events, enabled, subOff, playerOn, query, multiPlayer, index])
 
   // visible row at the playhead: last one with t <= currentMs
   const cur = room.currentMs
@@ -669,6 +692,29 @@ export default function ReplayEventLog({
 
   if (!open) return null
   const toggle = (k: Category) => setEnabled((e) => ({ ...e, [k]: !e[k] }))
+  const allPlayers = playerOrder.length ? playerOrder : [viewerUid]
+  const allOn =
+    CAT_ORDER.every((c) => enabled[c]) &&
+    subOff.size === 0 &&
+    allPlayers.every((u) => playerOn.has(u))
+  const atDefaults =
+    CAT_ORDER.every((c) => enabled[c] === DEFAULT_ON[c]) &&
+    subOff.size === 0 &&
+    playerOn.size === 1 &&
+    playerOn.has(viewerUid) &&
+    query === ""
+  const showAll = () => {
+    setEnabled(ALL_ON)
+    setSubOff(new Set<string>())
+    setPlayerOn(new Set(allPlayers))
+  }
+  // reset filters to defaults
+  const reset = () => {
+    setEnabled({ ...DEFAULT_ON })
+    setSubOff(new Set<string>())
+    setPlayerOn(new Set<string>([viewerUid]))
+    setQuery("")
+  }
   // one sub-type toggle; label may differ from the stored sub key
   const renderSubchip = (cat: Category, sub: string, label: string) => {
     const id = subId(cat, sub)
@@ -722,6 +768,31 @@ export default function ReplayEventLog({
           ×
         </button>
       </header>
+      <div className="replay-eventlog-search">
+        <input
+          ref={searchRef}
+          type="search"
+          placeholder={t("search")}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          // don't trigger the game's hotkeys while typing
+          onKeyDown={(e) => e.stopPropagation()}
+        />
+        <button
+          className="replay-eventlog-all"
+          disabled={allOn}
+          onClick={showAll}
+        >
+          {t("all")}
+        </button>
+        <button
+          className="replay-eventlog-reset"
+          disabled={atDefaults}
+          onClick={reset}
+        >
+          {t("reset")}
+        </button>
+      </div>
       <div className="replay-eventlog-filters">
         {/* merged combat chip; toggles casts/status/stats together, shown only if combat events exist */}
         {COMBAT_CATS.some((c) => subtypesByCat.has(c)) &&
