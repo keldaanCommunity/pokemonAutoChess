@@ -26,7 +26,7 @@
 		"SONG_OF_DESIRE": "Bài Ca Khát Vọng",
 		"CONFUSING_MIND": "Tâm Trí Rối Bời",
 		"KNOWLEDGE_THIEF": "Kẻ Trộm Kiến Thức",
-		"KING_SHIELD": "Khiên Của Nhà Vưa",
+		"KING_SHIELD": "Khiên Nhà Vua",
 		"EXPLOSION": "Vụ Nổ Lớn",
 		"NIGHTMARE": "Ác Mộng",
 		"CLANGOROUS_SOUL": "Linh Hồn Vang Vọng",
@@ -53,7 +53,8 @@
 		"SEISMIC_TOSS": "Thông Tấn Địa Cầu",
 		"GUILLOTINE": "Máy Chém",
 		"ROCK_SLIDE": "Đá Lở",
-		"THUNDER_SHOCK": "Sấm Sét",
+		"THUNDER_SHOCK": "Sốc Điện",
+		"THUNDER": "Sấm Sét",
 		"HYDRO_PUMP": "Bơm Cao Áp",
 		"DRACO_METEOR": "Long Tinh Vũ",
 		"BLAZE_KICK": "Cú Đá Lửa",
@@ -362,7 +363,8 @@
 		"FELL_STINGER": "Kim Châm Kết Liễu",
 		"GULP_MISSILE": "Thực Hoả Tiễn",
 		"SCHOOLING": "Bầy Đàn",
-		"DOUBLE_SHOCK": "Điện Quang Song Kích"
+		"DOUBLE_SHOCK": "Điện Quang Song Kích",
+		"HYPER_BEAM": "Chùm Tia Công Phá"
 	},
 	"pkm": {
 		"DEFAULT": "MissingNo.",
