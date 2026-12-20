@@ -4,6 +4,7 @@ import type { Client } from "colyseus"
 import { OnStageStartEffect } from "../../core/effects/effect"
 import { PassiveEffects } from "../../core/effects/passives"
 import {
+  createTestBattle,
   createTestPickPhase,
   createTestPlayer,
   createTestRoom
@@ -17,7 +18,11 @@ import { Pkm } from "../../types/enum/Pokemon"
 import { TownEncounters } from "../../types/enum/TownEncounter"
 import { schemaValues } from "../../utils/schemas"
 import type GameRoom from "../game-room"
-import { OnDragDropCombineCommand, OnUpdatePhaseCommand } from "./game-commands"
+import {
+  OnDragDropCombineCommand,
+  OnUpdateCommand,
+  OnUpdatePhaseCommand
+} from "./game-commands"
 
 test("no item can be dropped on a board unit once the fight has started (6c50a450a)", () => {
   const { state, player, units, drop } = createTestPickPhase([
@@ -209,4 +214,24 @@ test("Dusknoir claims the Emera of the 2 stages after it is met in town (d6aeee9
 
   // stage 24 is a PvE stage: no Emera anyway
   assert.deepEqual([22, 23, 25].map(emeraFromFight), [0, 0, 1])
+})
+
+test("a Sudowoodo sent as a Double Up reinforcement stays out of its tree if it already left it (447685a5f)", () => {
+  const source = createTestBattle({
+    blue: [{ name: Pkm.SUDOWOODO, x: 3, y: 1 }]
+  })
+  const partner = createTestBattle()
+  const [sudowoodo] = schemaValues(source.simulation.blueTeam)
+  assert.equal(sudowoodo.status.tree, true)
+  sudowoodo.status.tree = false // it left its tree during the fight
+  source.simulation.winnerId = source.bluePlayer.id
+  source.bluePlayer.doubleUpPartnerId = partner.bluePlayer.id
+  const command = new OnUpdateCommand()
+  command.room = source.room
+
+  command.sendReinforcements(source.simulation, partner.simulation)
+
+  const [reinforcement] = schemaValues(partner.simulation.blueTeam)
+  assert.equal(reinforcement?.name, Pkm.SUDOWOODO)
+  assert.equal(reinforcement.status.tree, false)
 })

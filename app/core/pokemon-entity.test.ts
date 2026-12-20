@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import { EffectConfigs } from "../config/game/effects"
 import { EffectEnum } from "../types/enum/Effect"
 import { AttackType, Team } from "../types/enum/Game"
 import { Item } from "../types/enum/Item"
@@ -76,4 +77,23 @@ test("Spike Armor and Shell Trap crit with the luck of their holder, and Spike A
   const [{ damage }] = spikeArmor.calls[0].arguments
   assert.equal(damage, holder.def * 2 * 2, "DEF x2 at 4 stars, crit x2")
   assert.equal(shellTrap.calls[0].arguments[4], true, "Shell Trap crit")
+})
+
+test("Strange Steam boosts special damage only (b27186ff0)", (t) => {
+  const battle = createTestBattle()
+  const attacker = battle.spawn(Pkm.MAGIKARP, 3, 1, Team.BLUE_TEAM)
+  const target = battle.spawn(Pkm.SNORLAX, 3, 2, Team.RED_TEAM)
+  attacker.effects.add(EffectEnum.STRANGE_STEAM)
+  const damage = t.mock.method(target.state, "handleDamage").mock
+  const dealt = (attackType: AttackType) => {
+    target.handleSpecialDamage(100, battle.board, attackType, attacker, false)
+    return damage.calls.at(-1)!.arguments[0].damage
+  }
+
+  assert.equal(dealt(AttackType.PHYSICAL), 100)
+  assert.equal(dealt(AttackType.TRUE), 100)
+  assert.equal(
+    dealt(AttackType.SPECIAL),
+    100 * (1 + EffectConfigs.STRANGE_STEAM.damageBonusPercent / 100)
+  )
 })

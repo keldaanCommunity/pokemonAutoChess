@@ -1,9 +1,13 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { GOURMET_COOK_DEFAULT_DURATION } from "../../config"
+import {
+  BOARD_WIDTH,
+  GOURMET_COOK_DEFAULT_DURATION,
+  SynergyConfigs
+} from "../../config"
 import { Ability } from "../../types/enum/Ability"
 import { EffectEnum } from "../../types/enum/Effect"
-import { Team } from "../../types/enum/Game"
+import { AttackType, Team } from "../../types/enum/Game"
 import { Item } from "../../types/enum/Item"
 import { Pkm } from "../../types/enum/Pokemon"
 import { Synergy } from "../../types/enum/Synergy"
@@ -15,6 +19,8 @@ import {
   createTestBattle,
   createTestPickPhase
 } from "../test-helpers"
+import { PeriodicEffect } from "./effect"
+import { drumBeat } from "./passives"
 
 test("Water Spring broadcasts the Mud Bubble animation, whatever the Mudkip's ability (59d8369bf)", () => {
   const battle = createTestBattle({
@@ -91,6 +97,46 @@ test("a Porygon that copies Light counts as in the spotlight and gets the Light 
   assert.ok(porygon.effects.has(EffectEnum.LIGHT_PULSE))
 })
 
+test("a Porygon that copies Ghost gets the dodge chance of the Ghost synergy, once (f496ce93a)", () => {
+  const battle = createTestBattle({
+    blue: [{ name: Pkm.PORYGON, x: 0, y: 1 }],
+    // Ghost is the opponent's top synergy: Porygon copies it
+    red: [
+      { name: Pkm.GASTLY, x: 0, y: 1 },
+      { name: Pkm.DUSKULL, x: 1, y: 1 },
+      { name: Pkm.MISDREAVUS, x: 2, y: 1 }
+    ]
+  })
+  const [porygon] = schemaValues(battle.simulation.blueTeam)
+  const dodge = porygon.dodge
+
+  battle.simulation.start()
+
+  assert.ok(porygon.types.has(Synergy.GHOST))
+  assert.equal(
+    porygon.dodge,
+    dodge + SynergyConfigs.GHOST.effectChance.value / 100
+  )
+})
+
+test("a red Porygon that copies Ground digs the hole under itself (1c862a47d)", () => {
+  const battle = createTestBattle({
+    // Ground is the opponent's top synergy: Porygon copies it
+    blue: [
+      { name: Pkm.GEODUDE, x: 0, y: 1 },
+      { name: Pkm.DIGLETT, x: 1, y: 1 }
+    ],
+    red: [{ name: Pkm.PORYGON, x: 5, y: 2 }]
+  })
+
+  battle.simulation.start()
+
+  const holes = [...battle.redPlayer.groundHoles]
+  const underPorygon = (2 - 1) * BOARD_WIDTH + 5 // row 2 of the red board
+  assert.equal(holes[underPorygon], SynergyConfigs.GROUND.maxDepth)
+  assert.equal(holes.filter((depth) => depth > 0).length, 1)
+})
+
 test("a Finizen that does not come from the board (Gold Mask) does not add a Palafin to the board (8b6cb38b8)", () => {
   const battle = createTestBattle()
   // what Gold Mask does: a new unit, only in the fight
@@ -111,6 +157,93 @@ test("a Finizen from the board still turns the board unit into Palafin (8b6cb38b
     schemaValues(battle.bluePlayer.board).map((p) => p.name),
     [Pkm.PALAFIN]
   )
+})
+
+test("a Finizen that turns into Palafin Hero gains a star (c0791cfdf)", () => {
+  const battle = createTestBattle({
+    blue: [{ name: Pkm.FINIZEN, x: 3, y: 2 }]
+  })
+  const [finizen] = schemaValues(battle.simulation.blueTeam)
+  const stars = finizen.stars
+
+  battle.simulation.start()
+
+  assert.equal(finizen.name, Pkm.PALAFIN_HERO)
+  assert.equal(finizen.stars, stars + 1)
+})
+
+test("a Palafin Hero brought back by a resurrection does not add another Palafin to the board (0649bea97)", () => {
+  const battle = createTestBattle({
+    blue: [{ name: Pkm.FINIZEN, x: 3, y: 2 }]
+  })
+  const [finizen] = schemaValues(battle.simulation.blueTeam)
+  battle.simulation.start()
+  const [palafin] = schemaValues(battle.bluePlayer.board)
+
+  finizen.resurrect()
+
+  assert.equal(finizen.name, Pkm.PALAFIN_HERO)
+  assert.deepEqual(schemaValues(battle.bluePlayer.board), [palafin])
+})
+
+test("a Palafin Hero brought back by a resurrection keeps its stars and stats", () => {
+  const battle = createTestBattle({
+    blue: [{ name: Pkm.FINIZEN, x: 3, y: 2 }]
+  })
+  const [hero] = schemaValues(battle.simulation.blueTeam)
+  battle.simulation.start()
+  const stats = () => ({
+    name: hero.name,
+    stars: hero.stars,
+    maxHP: hero.maxHP,
+    atk: hero.atk,
+    def: hero.def,
+    speDef: hero.speDef,
+    speed: hero.speed
+  })
+  const before = stats()
+
+  hero.resurrect()
+
+  assert.deepEqual(stats(), before)
+})
+
+test("a knocked out Finizen does not turn into Palafin Hero when its last ally falls (b53de70ba)", () => {
+  const battle = createTestBattle({
+    blue: [
+      { name: Pkm.FINIZEN, x: 3, y: 2 },
+      { name: Pkm.MAGIKARP, x: 4, y: 2 }
+    ]
+  })
+  const [finizen, ally] = schemaValues(battle.simulation.blueTeam)
+  battle.simulation.start()
+
+  for (const unit of [finizen, ally]) {
+    unit.handleSpecialDamage(9999, battle.board, AttackType.TRUE, null, false)
+  }
+
+  assert.equal(finizen.name, Pkm.FINIZEN)
+  assert.equal(finizen.hp, 0)
+})
+
+test("spawned allies do not count among the 5 knocked out allies that turn Finizen into Palafin Hero (b53de70ba)", () => {
+  const battle = createTestBattle({
+    blue: [
+      { name: Pkm.FINIZEN, x: 3, y: 2 },
+      ...[0, 1, 2, 4, 5, 6].map((x) => ({ name: Pkm.MAGIKARP, x, y: 1 }))
+    ]
+  })
+  const [finizen, ...allies] = schemaValues(battle.simulation.blueTeam)
+  const spawns = allies.slice(0, 5)
+  // e.g. the clones of the Bug synergy, already there when the fight starts
+  spawns.forEach((unit) => (unit.isSpawn = true))
+  battle.simulation.start()
+
+  for (const unit of spawns) {
+    unit.handleSpecialDamage(9999, battle.board, AttackType.TRUE, null, false)
+  }
+
+  assert.equal(finizen.name, Pkm.FINIZEN)
 })
 
 const COOKING_DONE = GOURMET_COOK_DEFAULT_DURATION + 500
@@ -204,4 +337,110 @@ test("a Nanab Berry recycled by Trubbish still counts when the Gourmet tier drop
   drop(Item.CHEF_HAT, tropius)
   advance(COOKING_DONE)
   assert.equal(nanabs().length, 0)
+})
+
+test("Zygarde 100% keeps its stats after a resurrection (1e18b6232)", () => {
+  const battle = createTestBattle({
+    blue: [{ name: Pkm.ZYGARDE_10, x: 3, y: 2 }],
+    beforeFight: (bluePlayer) => {
+      // every hole fully dug: 24 cells a second
+      for (let i = 0; i < 24; i++) {
+        bluePlayer.groundHoles[i] = SynergyConfigs.GROUND.maxDepth
+      }
+    }
+  })
+  const [zygarde] = schemaValues(battle.simulation.blueTeam)
+  const cells = [...zygarde.effectsSet].find(
+    (effect) => effect instanceof PeriodicEffect
+  )
+  assert.ok(cells)
+  for (let second = 0; second < 6; second++) {
+    cells.update(1000, zygarde, battle.board)
+    battle.advance(1000)
+  }
+  assert.equal(zygarde.name, Pkm.ZYGARDE_100)
+  const stats = () => [
+    zygarde.maxHP,
+    zygarde.atk,
+    zygarde.def,
+    zygarde.speDef,
+    zygarde.speed,
+    zygarde.range
+  ]
+  const before = stats()
+
+  zygarde.resurrect()
+
+  assert.equal(zygarde.name, Pkm.ZYGARDE_100)
+  assert.deepEqual(stats(), before)
+})
+
+for (const [name, form] of [
+  [Pkm.MIMIKYU, Pkm.MIMIKYU_BUSTED],
+  [Pkm.DARMANITAN, Pkm.DARMANITAN_ZEN],
+  [Pkm.GALARIAN_DARMANITAN, Pkm.GALARIAN_DARMANITAN_ZEN]
+] as const) {
+  test(`${form} keeps its stats after a resurrection, whether it started the fight in this form or not (218970d28, e5f083c5e)`, () => {
+    const battle = createTestBattle()
+    const transformed = battle.spawn(name, 3, 1, Team.BLUE_TEAM)
+    const born = battle.spawn(form, 5, 1, Team.BLUE_TEAM)
+    transformed.handleSpecialDamage(
+      0.8 * transformed.hp,
+      battle.board,
+      AttackType.TRUE,
+      null,
+      false
+    )
+    assert.equal(transformed.name, form)
+
+    for (const unit of [transformed, born]) {
+      const stats = () => ({
+        name: unit.name,
+        skill: unit.skill,
+        maxHP: unit.maxHP,
+        atk: unit.atk,
+        def: unit.def,
+        speDef: unit.speDef,
+        speed: unit.speed,
+        range: unit.range
+      })
+      const before = stats()
+
+      unit.resurrect()
+
+      assert.deepEqual(stats(), before, unit === born ? "born" : "transformed")
+    }
+  })
+}
+
+test("Pirouette Meloetta keeps its form on the bench (646ca8b7d)", () => {
+  const { player, units, move } = createTestPickPhase([
+    { name: Pkm.MELOETTA, x: 0, y: 1 }
+  ])
+  const at = (x: number, y: number) =>
+    schemaValues(player.board).find(
+      (p) => p.positionX === x && p.positionY === y
+    )!
+
+  move(units[0], 0, 3)
+  assert.equal(at(0, 3).name, Pkm.PIROUETTE_MELOETTA)
+
+  move(at(0, 3), 0, 0) // to the bench
+  assert.equal(at(0, 0).name, Pkm.PIROUETTE_MELOETTA)
+
+  move(at(0, 0), 0, 1)
+  assert.equal(at(0, 1).name, Pkm.MELOETTA)
+})
+
+test("Drummer gives 7 PP to its adjacent allies at 4 stars (f275fb9e2)", () => {
+  const battle = createTestBattle()
+  const drummer = battle.spawn(Pkm.RILLABOOM, 3, 1, Team.BLUE_TEAM, {
+    stars: 4
+  })
+  const ally = battle.spawn(Pkm.MAGIKARP, 4, 1, Team.BLUE_TEAM)
+  const pp = ally.pp
+
+  drumBeat(drummer, battle.board)
+
+  assert.equal(ally.pp, pp + 7)
 })
