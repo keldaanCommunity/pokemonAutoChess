@@ -1,18 +1,14 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import type { Client } from "colyseus"
-import { BOARD_WIDTH, GOURMET_COOK_DEFAULT_DURATION } from "../../config"
+import { GOURMET_COOK_DEFAULT_DURATION } from "../../config"
 import type { Pokemon } from "../../models/colyseus-models/pokemon"
 import PokemonFactory from "../../models/pokemon-factory"
-import {
-  OnDragDropItemCommand,
-  onPokemonChangePosition
-} from "../../rooms/commands/game-commands"
+import { onPokemonChangePosition } from "../../rooms/commands/game-commands"
 import { HerbaMysticas, Item } from "../../types/enum/Item"
 import { Passive } from "../../types/enum/Passive"
 import { Pkm } from "../../types/enum/Pokemon"
 import { schemaValues } from "../../utils/schemas"
-import { createTestPlayer, createTestRoom } from "../test-helpers"
+import { createTestPlayer, createTestRoom, dropItem } from "../test-helpers"
 import { OnSpotlightChangeEffect, OnStageStartEffect } from "./effect"
 import { equipItems, ItemEffects } from "./items"
 import { PassiveEffects } from "./passives"
@@ -47,22 +43,9 @@ function setupKitchen(team: { name: Pkm; x: number; y: number }[]) {
   })
   player.updateSynergies() // gives the Chef Hats of the Gourmet tier
 
-  const client = { auth: { uid: player.id }, send() {} } as unknown as Client
-
   /** The player drags an item from their inventory onto a unit. */
-  function drop(item: Item, pokemon: Pokemon) {
-    const command = new OnDragDropItemCommand()
-    command.room = room
-    command.state = state
-    command.execute({
-      client,
-      detail: {
-        zone: "board-zone",
-        index: pokemon.positionY * BOARD_WIDTH + pokemon.positionX,
-        id: item
-      }
-    })
-  }
+  const drop = (item: Item, pokemon: Pokemon) =>
+    dropItem(room, player, item, pokemon)
 
   /** The player moves a unit to the bench, which takes its Chef Hat off. */
   function bench(pokemon: Pokemon, x: number) {
