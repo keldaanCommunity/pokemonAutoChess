@@ -133,6 +133,26 @@ export function createRecorderWorker(deps: WorkerDeps) {
     if (deps.prune) await deps.prune(keepRecent, roomId)
   }
 
+  // on a quota error, delete the oldest recordings until the write fits or none are left
+  async function writeFreeingSpace(
+    roomId: string,
+    write: () => void | Promise<void>
+  ) {
+    let sealedCount: number | undefined
+    while (true) {
+      try {
+        return await write()
+      } catch (e) {
+        if (!deps.prune || !deps.list || !isQuotaError(e)) throw e
+        sealedCount ??= (await deps.list()).filter(
+          (r) => r.roomId !== roomId
+        ).length
+        if (sealedCount === 0) throw e
+        await deps.prune(--sealedCount, roomId)
+      }
+    }
+  }
+
   // process one inbound message; caller serializes calls (await each) so the async open can't race a duplicate handle
   async function handleMessage(msg: RecorderInMessage): Promise<void> {
     switch (msg.type) {
@@ -140,7 +160,9 @@ export function createRecorderWorker(deps: WorkerDeps) {
         const batchId = msg.batchId ?? 0
         // open (or reopen) the file; on failure nack so the main thread keeps the frames buffered and resends
         try {
-          await ensureOpen(msg.roomId, msg.meta)
+          await writeFreeingSpace(msg.roomId, () =>
+            ensureOpen(msg.roomId, msg.meta)
+          )
         } catch (e) {
           deps.post({
             type: "nack",
@@ -166,16 +188,12 @@ export function createRecorderWorker(deps: WorkerDeps) {
           break
         }
         try {
-          cur.writer.appendFrames(msg.frames) // atomic: fully appended, or rolled back + throws
+          // atomic: fully appended, or rolled back + throws
+          await writeFreeingSpace(msg.roomId, () =>
+            cur.writer.appendFrames(msg.frames)
+          )
         } catch (e) {
-          // rollback wrote nothing, so nack and the main thread resends; on a quota error first hard-prune sealed recordings (keep 0, active protected) so the resend can succeed
-          if (deps.prune && isQuotaError(e)) {
-            try {
-              await deps.prune(0, msg.roomId)
-            } catch {
-              // best effort; if it can't reclaim, the resend nacks again and frames stay buffered
-            }
-          }
+          // rollback wrote nothing, so nack and the main thread resends
           deps.post({
             type: "nack",
             roomId: msg.roomId,
