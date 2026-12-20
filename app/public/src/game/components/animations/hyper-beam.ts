@@ -5,6 +5,7 @@ import { Ability } from "../../../../../types/enum/Ability"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  clamp01,
   drawBeamImpactArcs,
   drawBoardEdgeMask,
   getBeamImpactArrival,
@@ -26,7 +27,6 @@ const colors = {
   light: 0xffec83,
   white: 0xfff9d1
 }
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 
 export const hyperBeamChargeAnimation: AbilityAnimation = (args) => {
   const line = getBoardBeamLine(args)
@@ -41,7 +41,7 @@ export const hyperBeamChargeAnimation: AbilityAnimation = (args) => {
     if (!back.active || !front.active) return
     back.clear()
     front.clear()
-    const alpha = clamp(progress * 5) * (1 - clamp((progress - 0.9) / 0.1))
+    const alpha = clamp01(progress * 5) * (1 - clamp01((progress - 0.9) / 0.1))
     const radius = 37 + 13 * progress
     const rotation = progress * 8
     for (let i = 0; i < 7; i++) {
@@ -134,8 +134,8 @@ export const hyperBeamAnimation: AbilityAnimation = (args) => {
   const draw = (elapsed: number) => {
     if (!beam.active) return
     beam.clear()
-    const progress = clamp(elapsed / TRAVEL)
-    const fade = 1 - clamp((elapsed - 450) / 250)
+    const progress = clamp01(elapsed / TRAVEL)
+    const fade = 1 - clamp01((elapsed - 450) / 250)
     const end = line.length * progress
     if (end > 0 && fade > 0) {
       const layers = [
@@ -209,9 +209,9 @@ export const hyperBeamAnimation: AbilityAnimation = (args) => {
       graphics.clear()
       const local = elapsed - arrival
       if (local < 0 || local > 290) return
-      const appear = clamp(local / 45)
-      const alpha = appear * (1 - clamp((local - 70) / 220))
-      const expansion = 1 + clamp(local / 160) * 0.5
+      const appear = clamp01(local / 45)
+      const alpha = appear * (1 - clamp01((local - 70) / 220))
+      const expansion = 1 + clamp01(local / 160) * 0.5
       drawBeamImpactArcs(graphics, local, expansion, alpha, 0x26130f)
       graphics.fillStyle(colors.white, alpha)
       graphics.fillCircle(0, 0, 10)

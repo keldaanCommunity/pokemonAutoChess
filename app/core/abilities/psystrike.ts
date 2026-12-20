@@ -15,10 +15,6 @@ export class PsystrikeStrategy extends AbilityStrategy {
     const furthestTarget =
       pokemon.state.getFarthestTarget(pokemon, board) ?? target
     const targetsHit: Set<PokemonEntity> = new Set()
-    pokemon.broadcastAbility({
-      targetX: furthestTarget.positionX,
-      targetY: furthestTarget.positionY
-    })
     const cells = board.getCellsBetween(
       pokemon.positionX,
       pokemon.positionY,
@@ -34,6 +30,17 @@ export class PsystrikeStrategy extends AbilityStrategy {
     if (targetsHit.size === 0) {
       targetsHit.add(furthestTarget) // guarantee at least the furthest target is hit
     }
+    pokemon.broadcastAbility({
+      targetX: furthestTarget.positionX,
+      targetY: furthestTarget.positionY,
+      ap: Math.round(pokemon.ap * (crit ? pokemon.critPower : 1)),
+      data: {
+        targets: [...targetsHit].map((enemy) => ({
+          x: enemy.positionX,
+          y: enemy.positionY
+        }))
+      }
+    })
     targetsHit.forEach((enemy) => {
       enemy.handleSpecialDamage(
         damage,

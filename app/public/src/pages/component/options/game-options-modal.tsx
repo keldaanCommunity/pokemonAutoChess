@@ -174,6 +174,15 @@ export default function GameOptionsModal(props: {
             />
             <Checkbox
               isDark
+              checked={preferences.originalMapColors}
+              onToggle={(checked) => {
+                setPreferences({ originalMapColors: checked })
+                getGameScene()?.applyMapColors()
+              }}
+              label={t("options.original_map_colors")}
+            />
+            <Checkbox
+              isDark
               checked={preferences.disableCameraShake}
               onToggle={(checked) => {
                 setPreferences({ disableCameraShake: checked })

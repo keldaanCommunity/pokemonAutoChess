@@ -46,7 +46,7 @@ import { SpecialGameRule } from "../types/enum/SpecialGameRule"
 import { Synergy } from "../types/enum/Synergy"
 import { Weather } from "../types/enum/Weather"
 import { count, isIn } from "../utils/array"
-import { distanceC, distanceM } from "../utils/distance"
+import { distanceC } from "../utils/distance"
 import { isPlainFunction } from "../utils/function"
 import { clamp, max, min, roundToNDigits } from "../utils/number"
 import { chance, pickNRandomIn } from "../utils/random"
@@ -131,6 +131,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
   simulation: Simulation
   baseTeam: Team
   baseAtk: number
+  baseSpeed: number
   baseDef: number
   baseSpeDef: number
   baseRange: number
@@ -149,7 +150,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
   isSpawn = false
   refToBoardPokemon: Pokemon
   commands = [] as SimulationCommand[]
-  effectsSet = new Set<EffectClass>()
+  effectsSet = new Set<EffectClass<any>>()
   sourcePlayer: Player | undefined = undefined // used to distinguish entities from double up partners joining the board
   itemStatsStolen = new Set<Item | EffectEnum>() // held items and buffs (Stone Edge) whose stats Spectral Thief took
   constructor(
@@ -178,6 +179,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     this.action = PokemonActionState.WALK
     this.orientation = Orientation.DOWNLEFT
     this.baseAtk = pokemon.atk
+    this.baseSpeed = pokemon.speed
     this.baseDef = pokemon.def
     this.baseSpeDef = pokemon.speDef
     this.baseRange = pokemon.range
@@ -309,9 +311,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     const { positionX, positionY } = this.refToBoardPokemon
     return (
       (positionX === lightX && positionY === lightY) ||
-      (this.passive === Passive.CONVERSION &&
-        this.hasSynergy(Synergy.LIGHT) &&
-        !this.items.has(Item.LIGHT_BALL))
+      this.effects.has(EffectEnum.CONVERSION_LIGHT)
     )
   }
 
@@ -347,6 +347,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     effect?: EffectEnum
     shouldTargetGainMana: boolean
     isRetaliation?: boolean
+    isAutoAttack?: boolean
   }) {
     return this.state.handleDamage({ target: this, ...params })
   }
@@ -357,7 +358,8 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     attackType: AttackType,
     attacker: PokemonEntity | null,
     crit: boolean,
-    apBoost = true
+    apBoost = true,
+    isAutoAttack = false
   ): { death: boolean; takenDamage: number } {
     if (
       this.status.protect ||
@@ -443,7 +445,8 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
         board,
         attackType,
         attacker,
-        shouldTargetGainMana: true
+        shouldTargetGainMana: true,
+        isAutoAttack
       })
 
       if (
@@ -865,11 +868,11 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     })
 
     ItemEffects[item]?.forEach((effectOrEffectFn) => {
-      const effect: Effect = isPlainFunction(effectOrEffectFn)
+      const effect: Effect<any> = isPlainFunction(effectOrEffectFn)
         ? effectOrEffectFn()
         : effectOrEffectFn
       if (effect instanceof OnItemGainedEffect) {
-        effect.apply(this, item) // OnItemGainedEffect from ItemEffects are applied immediately and not added to effectsSet
+        effect.apply({ pokemon: this, item }) // OnItemGainedEffect from ItemEffects are applied immediately and not added to effectsSet
       } else if (effect instanceof OnItemLostInCombatEffect) {
         return // OnItemLostInCombatEffect from ItemEffects are handled separately in removeItemEffect when removing items and not added to effectsSet
       } else {
@@ -878,7 +881,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     })
 
     this.getEffects(OnItemGainedEffect).forEach((effect) => {
-      effect.apply(this, item)
+      effect.apply({ pokemon: this, item })
     })
   }
 
@@ -915,11 +918,11 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     }
 
     ItemEffects[item]?.forEach((effectOrEffectFn) => {
-      const effect: Effect = isPlainFunction(effectOrEffectFn)
+      const effect: Effect<any> = isPlainFunction(effectOrEffectFn)
         ? effectOrEffectFn()
         : effectOrEffectFn
       if (effect instanceof OnItemLostInCombatEffect)
-        effect.apply(this, item) // OnItemLostInCombatEffect from ItemEffects are applied here because they are not added to effectsSet
+        effect.apply({ pokemon: this, item }) // OnItemLostInCombatEffect from ItemEffects are applied here because they are not added to effectsSet
       else if (effectOrEffectFn instanceof EffectClass)
         this.effectsSet.delete(effect)
       else if (isPlainFunction(effectOrEffectFn)) {
@@ -935,7 +938,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
 
     // apply the other OnItemLostInCombatEffect that could be present from other sources (passives, synergies, ...)
     this.getEffects(OnItemLostInCombatEffect).forEach((effect) => {
-      effect.apply(this, item)
+      effect.apply({ pokemon: this, item })
     })
   }
 
@@ -1039,38 +1042,6 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     specialDamage: number
     trueDamage: number
   }) {
-    if (this.passive === Passive.BERRY_EATER) {
-      for (const item of target.items.values()) {
-        Berries.includes(item) && this.eatBerry(item, target)
-      }
-    }
-
-    if (target.passive === Passive.PSYDUCK && chance(0.1, target)) {
-      target.status.triggerConfusion(3000, target, target)
-    }
-
-    if (this.name === Pkm.MINIOR) {
-      this.addSpeed(5, this, 1, false)
-    }
-
-    if (this.passive === Passive.DREAM_CATCHER && target.status.sleep) {
-      const allies = board.cells.filter(
-        (p) => p && p.team === this.team && p.id !== this.id
-      ) as PokemonEntity[]
-      const alliesHit = allies
-        .sort(
-          (a, b) =>
-            distanceM(a.positionX, a.positionY, this.targetX, this.targetY) -
-            distanceM(b.positionX, b.positionY, this.targetX, this.targetY)
-        )
-        .slice(0, 2)
-
-      alliesHit.forEach((ally) => {
-        ally.addShield(10, ally, 1, false)
-        ally.broadcastAbility({ skill: Ability.MOON_DREAM })
-      })
-    }
-
     this.getEffects(OnHitEffect).forEach((effect) => {
       effect.apply({
         attacker: this,
@@ -1383,7 +1354,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
   flyAway(
     board: Board,
     shouldSkydive = this.effects.has(EffectEnum.SKYDIVE),
-    shouldProtect = this.effects.has(EffectEnum.FEATHER_DANCE) ||
+    shouldDodge = this.effects.has(EffectEnum.FEATHER_DANCE) ||
       this.effects.has(EffectEnum.SKYDIVE) ||
       this.effects.has(EffectEnum.MAX_AIRSTREAM)
   ): { x: number; y: number; target: PokemonEntity } | null {
@@ -1407,9 +1378,9 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
         })
     }
 
-    if (shouldProtect) {
-      const { protectDurationSeconds } = EffectConfigs.FEATHER_DANCE
-      this.status.triggerProtect(protectDurationSeconds * 1000)
+    if (shouldDodge) {
+      const { flyawayDodgeDurationSeconds } = EffectConfigs.FEATHER_DANCE
+      this.status.triggerFlyawayDodge(flyawayDodgeDurationSeconds * 1000)
     }
     if (shouldSkydive && flyAwayCell?.target) {
       this.broadcastAbility({
@@ -1449,12 +1420,19 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     }
 
     // make enemies lose aggro after target flies away
-    board.cells
-      .filter(
-        (e): e is PokemonEntity =>
-          e instanceof PokemonEntity && e.hp > 0 && e.targetEntityId === this.id
-      )
-      .forEach((e) => e.setTarget(null))
+    // next tick: the attack in progress still reads attacker.targetX/Y
+    this.commands.push(
+      new DelayedCommand(() => {
+        board.cells
+          .filter(
+            (e): e is PokemonEntity =>
+              e instanceof PokemonEntity &&
+              e.hp > 0 &&
+              e.targetEntityId === this.id
+          )
+          .forEach((e) => e.setTarget(null))
+      }, 0)
+    )
 
     return flyAwayCell
   }
@@ -1516,7 +1494,11 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     cloneReference.items = this.items
     this.simulation.applyItemsEffects(cloneReference)
     cloneReference.getEffects(OnSpawnEffect).forEach((effect) => {
-      effect.apply(cloneReference, this.player, this.isSpawn)
+      effect.apply({
+        entity: cloneReference,
+        player: this.player,
+        isSpawn: this.isSpawn
+      })
     })
 
     this.maxHP = cloneReference.maxHP

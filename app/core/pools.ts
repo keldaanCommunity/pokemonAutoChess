@@ -13,6 +13,7 @@ import { LegendaryPool } from "../config/game/pools"
 import type Player from "../models/colyseus-models/player"
 import { PlayerChoice } from "../models/colyseus-models/player-choice"
 import { PokemonClasses } from "../models/colyseus-models/pokemon"
+import PokemonFactory from "../models/pokemon-factory"
 import { getPokemonData } from "../models/precomputed/precomputed-pokemon-data"
 import type GameState from "../rooms/states/game-state"
 import {
@@ -20,9 +21,11 @@ import {
   type Item,
   ItemComponentsNoFossilOrScarf
 } from "../types"
+import { EvolutionType } from "../types/EvolutionRules"
 import type { DungeonPMDO } from "../types/enum/Dungeon"
 import { Rarity } from "../types/enum/Game"
 import {
+  Eeveelutions,
   isRegionalVariant,
   Pkm,
   PkmFamily,
@@ -37,6 +40,7 @@ import { removeFromArray } from "../utils/array"
 import { chance, pickNRandomIn, pickRandomIn } from "../utils/random"
 import { schemaValues } from "../utils/schemas"
 import { getAltFormForPlayer } from "./alt-form-logic"
+import { EvolutionManager } from "./evolution-logic/evolution-manager"
 import { pickFirstPartners } from "./scribbles"
 
 function filterCandidates(
@@ -174,6 +178,26 @@ export function assignStarters(
     }
 
     removeFromArray(allCandidates, selected)
+
+    if (state.townEncounter === TownEncounters.AZURILL) {
+      const evolution =
+        selected === Pkm.EEVEE
+          ? pickRandomIn(Eeveelutions)
+          : EvolutionManager.getEvolution(
+              PokemonFactory.createPokemonFromName(selected as Pkm, player),
+              player,
+              {
+                type: EvolutionType.COUNT,
+                stageLevel: 0,
+                state
+              }
+            )
+
+      if (evolution !== Pkm.DEFAULT) {
+        selected = evolution
+      }
+    }
+
     pokemonsProposed.push(selected)
   }
 

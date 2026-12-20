@@ -11,7 +11,7 @@ export class CrunchStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit)
-    const damage = [40, 80, 160, 320][pokemon.stars - 1] ?? 320
+    const damage = [40, 80, 160, 320, 640][pokemon.stars - 1] ?? 640
     const { death } = target.handleSpecialDamage(
       damage,
       board,

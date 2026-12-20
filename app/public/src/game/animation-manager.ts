@@ -1,6 +1,11 @@
+import {
+  getAttackAnimDuration,
+  getAttackAnimTicks,
+  getAttackDuration,
+  POKEMON_ANIM_FPS
+} from "../../../core/attack-timings"
 import { getPokemonData } from "../../../models/precomputed/precomputed-pokemon-data"
 import { AnimationType } from "../../../types/Animation"
-import delays from "../../../types/delays.json"
 import {
   Orientation,
   OrientationFlip,
@@ -26,7 +31,6 @@ import type { DebugScene } from "./scenes/debug-scene"
 import type GameScene from "./scenes/game-scene"
 
 const FPS_EFFECTS = 20
-const FPS_POKEMON_ANIMS = 36
 
 export function getPokemonSpriteTint(
   index: string,
@@ -121,7 +125,7 @@ export default class AnimationManager {
             for (let i = 0; i < durationArray.length; i++) {
               if (frameArray[i]) {
                 frameArray[i]["duration"] =
-                  durationArray[i] * (1000 / FPS_POKEMON_ANIMS)
+                  durationArray[i] * (1000 / POKEMON_ANIM_FPS)
               }
             }
             const shouldLoop = [
@@ -353,13 +357,30 @@ export default class AnimationManager {
       action === PokemonActionState.HURT ||
       action === PokemonActionState.EMOTE
 
-    const timeScale =
-      action === PokemonActionState.ATTACK
-        ? getAttackAnimTimeScale(
-            pokemonSprite.pokemon.index,
-            pokemonSprite.pokemon.speed
-          )
-        : 1
+    let timeScale = 1
+    let repeat = loop ? -1 : 0
+    if (action === PokemonActionState.ATTACK) {
+      const anims = pokemonSprite.sprite?.anims
+      if (pokemonSprite.isPlayingAttackAnimation() && anims?.currentAnim) {
+        // The orientation changed during an attack: continue it in the new direction.
+        timeScale = getAttackAnimTimeScaleForDuration(
+          pokemonSprite.pokemon.index,
+          pokemonSprite.attackAnimationDuration
+        )
+        repeat = 0
+        const frame = anims.currentFrame
+        animConfig = {
+          startFrame: frame ? anims.currentAnim.frames.indexOf(frame) : 0,
+          ...animConfig
+        }
+      } else {
+        // Between two attacks (see playAttackAnimation), the Pokémon waits in its idle animation.
+        animation = this.convertPokemonActionStateToAnimationType(
+          PokemonActionState.IDLE,
+          pokemonSprite
+        )
+      }
+    }
 
     if (
       pokemonSprite.pokemon.passive === Passive.DRUMMER &&
@@ -390,7 +411,7 @@ export default class AnimationManager {
       this.play(pokemonSprite, animation, {
         flip,
         lock: shouldLock,
-        repeat: loop ? -1 : 0,
+        repeat,
         timeScale,
         animConfig
       })
@@ -418,6 +439,55 @@ export default class AnimationManager {
     }
   }
 
+  /**
+   * Plays the attack animation once, for one basic attack. When it ends before the next attack,
+   * the Pokémon goes back to its idle animation.
+   * @param duration how long the animation plays, in ms: animDuration from getAttackTimings, which
+   * accounts for paralysis. Defaults to the duration at the sprite's current speed.
+   */
+  playAttackAnimation(
+    pokemonSprite: PokemonSprite,
+    flip: boolean,
+    duration = getAttackAnimDuration(
+      pokemonSprite.pokemon.index,
+      getAttackDuration(pokemonSprite.pokemon.speed)
+    )
+  ) {
+    const { index } = pokemonSprite.pokemon
+    const attackId = pokemonSprite.startAttackAnimation(duration)
+    try {
+      this.play(
+        pokemonSprite,
+        this.convertPokemonActionStateToAnimationType(
+          PokemonActionState.ATTACK,
+          pokemonSprite
+        ),
+        {
+          flip,
+          repeat: 0,
+          timeScale: getAttackAnimTimeScaleForDuration(index, duration)
+        }
+      )
+    } catch (err) {
+      logger.warn(`Can't play attack animation for ${pokemonSprite?.name}`, err)
+    }
+    pokemonSprite.troopers?.forEach((trooper) => {
+      trooper.orientation = pokemonSprite.orientation
+      this.playAttackAnimation(trooper, flip, duration)
+    })
+    pokemonSprite.scene?.time.delayedCall(duration, () => {
+      // Ended explicitly: the timer runs on the smoothed frame delta, so scene.time.now may not have
+      // reached the end yet, and animatePokemon would then continue the attack instead of idling.
+      if (
+        pokemonSprite.scene &&
+        pokemonSprite.endAttackAnimation(attackId) &&
+        pokemonSprite.action === PokemonActionState.ATTACK
+      ) {
+        this.animatePokemon(pokemonSprite, PokemonActionState.ATTACK, flip)
+      }
+    })
+  }
+
   play(
     pkmSprite: PokemonSprite,
     animation: AnimationType,
@@ -425,7 +495,8 @@ export default class AnimationManager {
       flip?: boolean
       repeat?: number
       lock?: boolean
-      timeScale?: number
+      /** Fixed scale, or one computed from the animation's natural duration in ms. */
+      timeScale?: number | ((naturalDuration: number) => number)
       animConfig?: Partial<Phaser.Types.Animations.PlayAnimationConfig>
     } = {}
   ) {
@@ -464,17 +535,30 @@ export default class AnimationManager {
     )
       return
 
+    let timeScale: number | undefined
+    if (typeof config.timeScale === "function") {
+      const anim = this.game.anims.get(animKey)
+      const naturalDuration =
+        anim?.frames.reduce(
+          (total, frame) => total + (frame.duration || anim.msPerFrame),
+          0
+        ) ?? 0
+      timeScale = config.timeScale(naturalDuration)
+    } else {
+      timeScale = config.timeScale
+    }
+
     pkmSprite.sprite.anims.play({
       key: animKey,
       repeat: config.repeat,
-      timeScale: config.timeScale,
+      timeScale,
       ...config.animConfig
     })
     if (pkmSprite.shadow) {
       pkmSprite.shadow.anims.play({
         key: shadowKey,
         repeat: config.repeat,
-        timeScale: config.timeScale,
+        timeScale,
         ...config.animConfig
       })
     }
@@ -484,9 +568,20 @@ export default class AnimationManager {
   }
 }
 
+/** Playback speed that makes the attack animation last getAttackAnimDuration. */
 export function getAttackAnimTimeScale(pokemonIndex: string, speed: number) {
-  const t = delays[pokemonIndex]?.t || 36 // total number of frames in the animation
+  return getAttackAnimTimeScaleForDuration(
+    pokemonIndex,
+    getAttackAnimDuration(pokemonIndex, getAttackDuration(speed))
+  )
+}
 
-  const timeScale = (t * (0.4 + speed * 0.007)) / FPS_POKEMON_ANIMS
-  return timeScale
+/** Playback speed that makes the attack animation last `duration` ms. */
+export function getAttackAnimTimeScaleForDuration(
+  pokemonIndex: string,
+  duration: number
+) {
+  const { t } = getAttackAnimTicks(pokemonIndex)
+  const naturalDuration = (t * 1000) / POKEMON_ANIM_FPS
+  return duration > 0 ? naturalDuration / duration : 1
 }

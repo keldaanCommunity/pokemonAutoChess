@@ -324,36 +324,28 @@ export default class Simulation extends Schema implements ISimulation {
     skipSynergyEffects = false
   ) {
     const player = team === Team.BLUE_TEAM ? this.bluePlayer : this.redPlayer
-    const pokemonEntity = new PokemonEntity(pokemon, x, y, team, this)
-    pokemonEntity.isSpawn = isSpawn
-    pokemonEntity.orientation =
+    const entity = new PokemonEntity(pokemon, x, y, team, this)
+    entity.isSpawn = isSpawn
+    entity.orientation =
       team === Team.BLUE_TEAM ? Orientation.UPRIGHT : Orientation.DOWNLEFT
-    if (!skipSynergyEffects) this.applySynergyEffects(pokemonEntity)
-    this.applyItemsEffects(pokemonEntity)
+    if (!skipSynergyEffects) this.applySynergyEffects(entity)
+    this.applyItemsEffects(entity)
 
-    this.board.setEntityOnCell(
-      pokemonEntity.positionX,
-      pokemonEntity.positionY,
-      pokemonEntity
-    )
+    this.board.setEntityOnCell(entity.positionX, entity.positionY, entity)
 
     const dps = new Dps(
-      pokemonEntity.id,
-      getAvatarString(
-        pokemonEntity.index,
-        pokemonEntity.shiny,
-        pokemonEntity.emotion
-      )
+      entity.id,
+      getAvatarString(entity.index, entity.shiny, entity.emotion)
     )
     if (team == Team.BLUE_TEAM) {
-      this.blueTeam.set(pokemonEntity.id, pokemonEntity)
-      this.blueDpsMeter.set(pokemonEntity.id, dps)
+      this.blueTeam.set(entity.id, entity)
+      this.blueDpsMeter.set(entity.id, dps)
     }
     if (team == Team.RED_TEAM) {
-      this.redTeam.set(pokemonEntity.id, pokemonEntity)
-      this.redDpsMeter.set(pokemonEntity.id, dps)
+      this.redTeam.set(entity.id, entity)
+      this.redDpsMeter.set(entity.id, dps)
     }
-    this.entities.push(pokemonEntity)
+    this.entities.push(entity)
 
     /*
     Effects appliance order:
@@ -362,12 +354,12 @@ export default class Simulation extends Schema implements ISimulation {
     3) OnSpawn effects (can include effects coming from synergies/items)
     */
 
-    pokemon.onSpawn({ entity: pokemonEntity, simulation: this, isSpawn })
-    pokemonEntity.getEffects(OnSpawnEffect).forEach((effect) => {
-      effect.apply(pokemonEntity, player, isSpawn)
+    pokemon.onSpawn({ entity, simulation: this, isSpawn })
+    entity.getEffects(OnSpawnEffect).forEach((effect) => {
+      effect.apply({ entity, player, isSpawn })
     })
 
-    return pokemonEntity
+    return entity
   }
 
   getFirstFreeCell(team: Team): { x: number; y: number } | null {
@@ -567,7 +559,7 @@ export default class Simulation extends Schema implements ISimulation {
       if (effect instanceof OnDishConsumedEffect)
         effect.apply({ pokemon, dish, entity, player })
       if (effect instanceof OnSpawnEffect && entity)
-        effect.apply(entity, player, true)
+        effect.apply({ entity, player, isSpawn: true })
     })
 
     if (pokemon.passive === Passive.GLUTTON && !entity?.isGhostOpponent) {
@@ -1794,6 +1786,7 @@ export default class Simulation extends Schema implements ISimulation {
           !(this.room.state.gameMode === GameMode.DOUBLE_UP && !isPvE)
         ) {
           player.life -= playerDamage
+          player.roundDamages.push(playerDamage)
           if (playerDamage > 0) {
             client?.send(Transfer.PLAYER_DAMAGE, playerDamage)
           }
@@ -2071,5 +2064,9 @@ export default class Simulation extends Schema implements ISimulation {
         }
       })
     }
+  }
+
+  hasPokemonId(pokemonId: string): boolean {
+    return this.blueTeam.has(pokemonId) || this.redTeam.has(pokemonId)
   }
 }

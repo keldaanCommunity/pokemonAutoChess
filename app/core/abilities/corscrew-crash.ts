@@ -91,10 +91,11 @@ export class CorkscrewCrashStrategy extends AbilityStrategy {
     let finalX = BOARD_WIDTH / 2,
       finalY = BOARD_HEIGHT / 2
     pokemon.simulation.room.clock.setTimeout(() => {
-      const highestHpEnemy = [...enemies].reduce((prev, curr) =>
-        prev.hp > curr.hp ? prev : curr
+      const highestHpEnemy = enemies.reduce<PokemonEntity | undefined>(
+        (prev, curr) => (prev && prev.hp > curr.hp ? prev : curr),
+        undefined
       )
-      if (highestHpEnemy.hp > 0) {
+      if (highestHpEnemy && highestHpEnemy.hp > 0) {
         highestHpEnemy.handleSpecialDamage(
           damageFinal,
           board,

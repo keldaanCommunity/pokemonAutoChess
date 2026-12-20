@@ -4,10 +4,13 @@ import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import type PokemonSprite from "../pokemon-sprite"
 import {
+  addProceduralEffect,
+  clamp01,
+  findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
   getImpactCells,
-  getQuadraticBezierPoint,
-  getShadowWorldCenter
+  getPokemonGroundPoint,
+  getQuadraticBezierPoint
 } from "./helpers"
 
 type Point = { x: number; y: number }
@@ -25,7 +28,6 @@ type ImpactEffect = {
   sprite: PokemonSprite | undefined
 }
 
-const clamp = (value: number) => Math.max(0, Math.min(1, value))
 const AURA_DURATION = 1450
 const FLIGHT_MIN_DURATION = 360
 const FLIGHT_MAX_DURATION = 740
@@ -148,8 +150,8 @@ function drawAura(
   ground.clear()
   front.clear()
 
-  const appear = clamp(elapsed / 180)
-  const fade = clamp((AURA_DURATION - elapsed) / 420)
+  const appear = clamp01(elapsed / 180)
+  const fade = clamp01((AURA_DURATION - elapsed) / 420)
   const strength = appear * fade
   if (strength <= 0) return
 
@@ -195,7 +197,7 @@ function drawAura(
     front.fillCircle(x, y, 1.4)
   }
 
-  const orbitFade = clamp((740 - elapsed) / 340)
+  const orbitFade = clamp01((740 - elapsed) / 340)
   if (orbitFade > 0) {
     for (let i = 0; i < 4; i++) {
       const angle = elapsed * 0.008 + (i * Math.PI) / 2
@@ -215,16 +217,6 @@ function drawAura(
   }
 }
 
-function getShadowCenter(
-  sprite: PokemonSprite | undefined,
-  fallback: Point
-): Point {
-  const shadow = sprite?.shadow
-  if (!shadow?.active) return fallback
-
-  return getShadowWorldCenter(shadow)
-}
-
 export const nightmareAnimation: AbilityAnimation = ({
   scene,
   positionX,
@@ -240,10 +232,7 @@ export const nightmareAnimation: AbilityAnimation = ({
     flip
   )
   const source = { x: casterX, y: casterY - 18 }
-  const casterSprite = pokemonsOnBoard.find(
-    (pokemon) =>
-      pokemon.positionX === positionX && pokemon.positionY === positionY
-  )
+  const casterSprite = findPokemonAt(pokemonsOnBoard, positionX, positionY)
   const targets = getImpactCells(data)
   const flights: PhantomFlight[] = []
   const impacts: ImpactEffect[] = []
@@ -281,13 +270,10 @@ export const nightmareAnimation: AbilityAnimation = ({
         duration: travelDuration
       })
       if (phantomIndex === PHANTOMS_PER_TARGET - 1) {
-        const sprite = pokemonsOnBoard.find(
-          (pokemon) => pokemon.positionX === x && pokemon.positionY === y
-        )
+        const sprite = findPokemonAt(pokemonsOnBoard, x, y)
         const ground = scene.add
           .graphics()
           .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-        scene.abilitiesVfxGroup?.add(ground)
         impacts.push({
           fallback: { x: targetX, y: targetY + 5 },
           time: launch + travelDuration,
@@ -298,42 +284,26 @@ export const nightmareAnimation: AbilityAnimation = ({
     }
   })
 
-  const ground = scene.add
-    .graphics({
-      ...getShadowCenter(casterSprite, { x: casterX, y: casterY + 5 })
-    })
-    .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const front = scene.add
-    .graphics({ x: casterX, y: casterY })
-    .setDepth(DEPTH.PROJECTILE)
-  const swarm = scene.add.graphics().setDepth(DEPTH.PROJECTILE)
-  scene.abilitiesVfxGroup?.add(ground)
-  scene.abilitiesVfxGroup?.add(front)
-  scene.abilitiesVfxGroup?.add(swarm)
-
   const finalArrival = impacts.reduce(
     (latest, impact) => Math.max(latest, impact.time),
     0
   )
   const duration = Math.max(AURA_DURATION, finalArrival + 450)
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: 1,
+  const [ground, front, swarm] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.PROJECTILE, DEPTH.PROJECTILE],
     duration,
-    delay: Math.max(0, delay ?? 0),
-    onUpdate: (counter) => {
-      if (!ground.active || !front.active || !swarm.active) return
-      const elapsed = counter.progress * duration
-      const casterShadowCenter = getShadowCenter(casterSprite, {
+    delay,
+    companions: impacts.map((impact) => impact.ground),
+    onUpdate: (elapsed) => {
+      const casterShadowCenter = getPokemonGroundPoint(casterSprite, {
         x: casterX,
         y: casterY + 5
       })
       ground.setPosition(casterShadowCenter.x, casterShadowCenter.y)
       drawAura(ground, front, elapsed)
-      swarm.clear()
 
       flights.forEach((flight, index) => {
-        const progress = clamp((elapsed - flight.launch) / flight.duration)
+        const progress = clamp01((elapsed - flight.launch) / flight.duration)
         if (progress <= 0 || progress >= 1) return
 
         const point = getQuadraticBezierPoint(flight, progress)
@@ -367,11 +337,11 @@ export const nightmareAnimation: AbilityAnimation = ({
 
       impacts.forEach((impact) => {
         if (!impact.ground.active) return
-        const point = getShadowCenter(impact.sprite, impact.fallback)
+        const point = getPokemonGroundPoint(impact.sprite, impact.fallback)
         impact.ground.setPosition(point.x, point.y)
         impact.ground.clear()
 
-        const impactProgress = clamp((elapsed - impact.time) / 380)
+        const impactProgress = clamp01((elapsed - impact.time) / 380)
         if (impactProgress > 0 && impactProgress < 1) {
           const ringFade = Math.sin(Math.PI * impactProgress)
           const radius = 18 + impactProgress * 26
@@ -398,7 +368,7 @@ export const nightmareAnimation: AbilityAnimation = ({
           )
         }
 
-        const burstProgress = clamp((elapsed - impact.time) / 420)
+        const burstProgress = clamp01((elapsed - impact.time) / 420)
         if (burstProgress <= 0 || burstProgress >= 1) return
         const batFade = Math.min(
           1,
@@ -435,15 +405,12 @@ export const nightmareAnimation: AbilityAnimation = ({
           )
         }
       })
-    },
-    onComplete: () => {
-      if (ground.active) ground.destroy()
-      if (front.active) front.destroy()
-      if (swarm.active) swarm.destroy()
-      impacts.forEach((impact) => {
-        if (impact.ground.active) impact.ground.destroy()
-      })
     }
   })
-  ground.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
+  const casterGround = getPokemonGroundPoint(casterSprite, {
+    x: casterX,
+    y: casterY + 5
+  })
+  ground.setPosition(casterGround.x, casterGround.y)
+  front.setPosition(casterX, casterY)
 }

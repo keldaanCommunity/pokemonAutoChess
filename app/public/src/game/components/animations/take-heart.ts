@@ -2,7 +2,11 @@ import Phaser from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { GROUND_EFFECT_HEIGHT_RATIO } from "./helpers"
+import {
+  addProceduralEffect,
+  clamp01,
+  GROUND_EFFECT_HEIGHT_RATIO
+} from "./helpers"
 
 const DURATION = 1120
 const GATHER_END = 430
@@ -10,7 +14,6 @@ const VIOLET = 0xb88cff
 const PINK = 0xff8fe4
 const CYAN = 0x8feaff
 const WHITE = 0xfff4ff
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 
 function drawSpark(
   graphics: Phaser.GameObjects.Graphics,
@@ -42,8 +45,8 @@ function drawGathering(
   front: Phaser.GameObjects.Graphics,
   time: number
 ) {
-  const progress = clamp(time / GATHER_END)
-  const alpha = clamp(time / 100) * clamp((GATHER_END + 120 - time) / 130)
+  const progress = clamp01(time / GATHER_END)
+  const alpha = clamp01(time / 100) * clamp01((GATHER_END + 120 - time) / 130)
   if (alpha <= 0) return
 
   const squeeze = Phaser.Math.Easing.Sine.InOut(progress)
@@ -158,8 +161,8 @@ function drawRelease(
 ) {
   const elapsed = time - GATHER_END
   if (elapsed < 0) return
-  const progress = clamp(elapsed / 610)
-  const alpha = clamp(elapsed / 70) * clamp((DURATION - time) / 240)
+  const progress = clamp01(elapsed / 610)
+  const alpha = clamp01(elapsed / 70) * clamp01((DURATION - time) / 240)
   if (alpha <= 0) return
 
   const open = Phaser.Math.Easing.Cubic.Out(progress)
@@ -214,7 +217,7 @@ function drawRelease(
     time + 80
   )
 
-  const burst = clamp(1 - elapsed / 320)
+  const burst = clamp01(1 - elapsed / 320)
   if (burst > 0) {
     front.fillStyle(WHITE, burst * alpha * 0.74)
     front.fillCircle(0, centerY, 5 + burst * 11)
@@ -259,34 +262,16 @@ export const takeHeartAnimation: AbilityAnimation = ({
   delay
 }) => {
   const [x, y] = transformEntityCoordinates(positionX, positionY, flip)
-  const back = scene.add
-    .graphics({ x, y })
-    .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const front = scene.add
-    .graphics({ x, y })
-    .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  scene.abilitiesVfxGroup?.add(back)
-  scene.abilitiesVfxGroup?.add(front)
 
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: DURATION,
+  const [back, front] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.HIT_FX_ABOVE_POKEMON],
     duration: DURATION,
-    delay: Math.max(0, delay ?? 0),
-    onUpdate: (counter) => {
-      if (!back.active || !front.active) return
-      const time = counter.getValue() ?? 0
-      back.clear()
-      front.clear()
+    delay,
+    onUpdate: (time) => {
       drawGathering(back, front, time)
       drawRelease(back, front, time)
-    },
-    onComplete: () => {
-      if (back.active) back.destroy()
-      if (front.active) front.destroy()
     }
   })
-
-  back.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  front.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
+  back.setPosition(x, y)
+  front.setPosition(x, y)
 }

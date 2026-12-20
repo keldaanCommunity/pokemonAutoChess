@@ -552,6 +552,7 @@ import { TailGlowStrategy } from "./tail-glow"
 import { TailWhipStrategy } from "./tail-whip"
 import { TailwindStrategy } from "./tailwind"
 import { TakeHeartStrategy } from "./take-heart"
+import { TarShotStrategy } from "./tar-shot"
 import { TauntStrategy } from "./taunt"
 import { TeaTimeStrategy } from "./tea-time"
 import { TectonicRageStrategy } from "./tectonic-rage"
@@ -1396,6 +1397,7 @@ export const AbilityStrategies: { [key in Ability]: AbilityStrategy } = {
   [Ability.TAIL_WHIP]: new TailWhipStrategy(),
   [Ability.TAILWIND]: new TailwindStrategy(),
   [Ability.TAKE_HEART]: new TakeHeartStrategy(),
+  [Ability.TAR_SHOT]: new TarShotStrategy(),
   [Ability.TAUNT]: new TauntStrategy(),
   [Ability.TEA_TIME]: new TeaTimeStrategy(),
   [Ability.TECTONIC_RAGE]: new TectonicRageStrategy(),

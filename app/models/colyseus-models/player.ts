@@ -1,4 +1,4 @@
-import { ArraySchema, MapSchema, Schema, type, view } from "@colyseus/schema"
+﻿import { ArraySchema, MapSchema, Schema, type, view } from "@colyseus/schema"
 import {
   AdditionalPicksStages,
   BOARD_HEIGHT,
@@ -17,7 +17,7 @@ import {
 import { initBuriedItems } from "../../core/buried-items"
 import { CollectionUtils } from "../../core/collection"
 import { OnSpotlightChangeEffect } from "../../core/effects/effect"
-import { equipItem, unequipItem } from "../../core/effects/items"
+import { equipItems, unequipItem } from "../../core/effects/items"
 import { PassiveEffects } from "../../core/effects/passives"
 import {
   carryOverChangedAbilities,
@@ -113,6 +113,7 @@ import HistoryItem from "./history-item"
 import { PlayerChoice } from "./player-choice"
 import { Pokemon, PokemonClasses } from "./pokemon"
 import { PokemonCustoms } from "./pokemon-customs"
+import { SpindaWheel } from "./spinda-wheel"
 import Synergies, { computeSynergies } from "./synergies"
 import { Wanderer } from "./wanderer"
 
@@ -158,6 +159,7 @@ export default class Player extends Schema implements IPlayer {
   @type("string") title: Title | ""
   @type("string") role: Role
   @type([PlayerChoice]) choices = new ArraySchema<PlayerChoice>()
+  @type(SpindaWheel) spindaWheel: SpindaWheel | null = null
   @type(["string"]) pveRewards = new ArraySchema<Item>()
   @type(["string"]) pveRewardsPropositions = new ArraySchema<Item>()
   @type("float32") loadingProgress: number = 0
@@ -236,10 +238,9 @@ export default class Player extends Schema implements IPlayer {
   specialGameRule: SpecialGameRule | null = null // its easier to duplicate this here and in gamestate than passing gamestate everywhere we need it
   shopsSinceLastUnownShop: number = 0
   regions: DungeonPMDO[] = []
-  extraScarves: number = 0 // scarves obtained though other ways than normal synergy
   unownReminiscences: number = 0
   doubleUpEliminationRound: number = 999
-  lifeByStage: number[] = []
+  roundDamages: number[] = []
 
   constructor(
     id: string,
@@ -373,18 +374,17 @@ export default class Player extends Schema implements IPlayer {
     carryOverPermanentStats(newPokemon, [pokemon])
     carryOverChangedAbilities(newPokemon, [pokemon], this)
     carryOverTeraShards(newPokemon, [pokemon])
+    newPokemon.cook = pokemon.cook
     newPokemon.dishes = pokemon.dishes
     newPokemon.positionX = pokemon.positionX
     newPokemon.positionY = pokemon.positionY
     this.board.delete(pokemon.id)
     this.board.set(newPokemon.id, newPokemon)
     // items must be given after replacing the pokemon on board so that synergy items use the new pokemon reference for updateSynergies
-    pokemon.items.forEach((item) => {
-      equipItem(newPokemon, item, this)
-      if (item === Item.SHINY_CHARM) {
-        newPokemon.shiny = true
-      }
-    })
+    equipItems(newPokemon, schemaValues(pokemon.items), this) // one call, so synergies are never updated while the pokemon is missing some of its items
+    if (pokemon.items.has(Item.SHINY_CHARM)) {
+      newPokemon.shiny = true
+    }
     newPokemon.onAcquired(this)
     this.updateSynergies()
     this.pokemonsPlayed.add(newPokemon.name)
@@ -500,7 +500,10 @@ export default class Player extends Schema implements IPlayer {
 
     if (
       this.items.includes(Item.MISSION_ORDER_PINK) &&
-      schemaValues(this.board).filter((p) => p.stars >= 3).length >= 4
+      schemaValues(this.board).filter(
+        // a Star Piece gives one more star in fight
+        (p) => p.stars + (p.items.has(Item.STAR_PIECE) ? 1 : 0) >= 3
+      ).length >= 4
     ) {
       this.completeMissionOrder(Item.MISSION_ORDER_PINK)
     }
@@ -559,7 +562,6 @@ export default class Player extends Schema implements IPlayer {
   }
 
   getScarvesItemsWithNbScarves(n: number): Item[] {
-    n = n + this.extraScarves
     let i = 0
     const scarves: Item[] = []
     while (n > 0) {
@@ -713,28 +715,8 @@ export default class Player extends Schema implements IPlayer {
           currentNbHats--
         } else {
           const chef = hatHolders.at(-1)!
+          // the Chef Hat's unequip effect takes back the dishes the chef made
           unequipItem(chef, Item.CHEF_HAT, this)
-
-          if (chef.cook && chef.cook.dishesMade.length > 0) {
-            // chef lost its hat, remove all dishes made
-            chef.cook.dishesMade.forEach((dishToRemove, i) => {
-              if (
-                isIn(DishesGoingToInventory, dishToRemove) &&
-                this.items.includes(dishToRemove)
-              ) {
-                removeFromArray(this.items, dishToRemove)
-              } else if (chef.cook!.fedPokemonsId[i]) {
-                const pokemonEating = this.board.get(
-                  chef.cook!.fedPokemonsId[1]
-                )
-                if (pokemonEating) {
-                  pokemonEating.dishes.delete(dishToRemove)
-                  pokemonEating.action = PokemonActionState.IDLE
-                }
-              }
-            })
-          }
-
           hatHolders.pop()
           currentNbHats--
         }
@@ -748,9 +730,12 @@ export default class Player extends Schema implements IPlayer {
     if (previousNbDishes !== newNbDishes && hatHolders.length > 0) {
       hatHolders.forEach((chef) => {
         if (chef.cook && chef.cook.dishesMade.length > 0) {
-          if (newNbDishes === 1 && chef.cook?.dishesMade.length === 2) {
+          // dishes recycled by Trubbish are gone, but still count as cooked
+          const nbDishesCooked =
+            chef.cook.dishesMade.length + chef.cook.nbDishesRecycled
+          if (newNbDishes === 1 && nbDishesCooked === 2) {
             // if after cooking, gourmet goes from 4 to 3, needs to remove one of the two dishes
-            const dishToRemove = chef.cook.dishesMade[1]!
+            const dishToRemove = chef.cook.dishesMade.at(-1)!
             if (
               isIn(DishesGoingToInventory, dishToRemove) &&
               this.items.includes(dishToRemove)
@@ -766,10 +751,10 @@ export default class Player extends Schema implements IPlayer {
           } else if (
             previousNbDishes === 1 &&
             newNbDishes === 2 &&
-            chef.cook?.dishesMade.length === 2
+            nbDishesCooked === 2
           ) {
             // if going back to 4 gourmet after removing a dish, needs to give back the dish
-            const dishToAddBack = chef.cook.dishesMade[1]!
+            const dishToAddBack = chef.cook.dishesMade.at(-1)!
             if (isIn(DishesGoingToInventory, dishToAddBack)) {
               this.items.push(dishToAddBack)
             } else if (chef.cook.fedPokemonsId.length === 2) {

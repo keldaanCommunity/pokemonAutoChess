@@ -2,14 +2,14 @@ import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { isBoardCell } from "./helpers"
+import { addProceduralEffect, clamp01, isBoardCell } from "./helpers"
 
 const LEAD_IN = 100
 const FLIGHT = 210
 const IMPACT = LEAD_IN + FLIGHT
 const DURATION = 850
 const EFFECT_SCALE = 1.3
-const { Clamp, Linear } = Phaser.Math
+const { Linear } = Phaser.Math
 
 function drawBurst(
   g: GameObjects.Graphics,
@@ -19,8 +19,8 @@ function drawBurst(
   scale: number
 ) {
   if (elapsed < 0 || elapsed >= 480) return
-  const flash = Clamp(elapsed / 150, 0, 1)
-  const fade = Clamp(1 - elapsed / 480, 0, 1)
+  const flash = clamp01(elapsed / 150)
+  const fade = clamp01(1 - elapsed / 480)
   const radius = (8 + 27 * flash) * scale
 
   g.fillStyle(0x41205d, 0.75 * fade)
@@ -45,7 +45,7 @@ function drawBurst(
   g.fillCircle(x, y, 7 * scale * (1 - flash))
 
   for (let i = 0; i < 4; i++) {
-    const p = Clamp((elapsed - 60 - i * 35) / 360, 0, 1)
+    const p = clamp01((elapsed - 60 - i * 35) / 360)
     if (p <= 0 || p >= 1) continue
     const side = i % 2 === 0 ? -1 : 1
     g.fillStyle(i % 2 === 0 ? 0x70438d : 0xa43a60, 0.7 * (1 - p))
@@ -100,18 +100,12 @@ export const nightDazeAnimation: AbilityAnimation = ({
     }
   }
 
-  const effect = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  scene.abilitiesVfxGroup?.add(effect)
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: DURATION,
+  const [effect] = addProceduralEffect(scene, {
+    depths: [DEPTH.HIT_FX_ABOVE_POKEMON],
     duration: DURATION,
-    delay: Math.max(0, delay),
-    onUpdate: (counter) => {
-      if (!effect.active) return
-      const time = counter.getValue() ?? 0
-      effect.clear()
-      const charge = Clamp(time / LEAD_IN, 0, 1)
+    delay,
+    onUpdate: (time) => {
+      const charge = clamp01(time / LEAD_IN)
       if (time < LEAD_IN) {
         effect.fillStyle(0x70408c, 0.8 * Math.sin(Math.PI * charge))
         effect.fillCircle(startX, startY, (8 + charge * 14) * EFFECT_SCALE)
@@ -145,8 +139,6 @@ export const nightDazeAnimation: AbilityAnimation = ({
           (primary ? 1 : 0.7) * EFFECT_SCALE
         )
       }
-    },
-    onComplete: () => effect.destroy()
+    }
   })
-  effect.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
 }

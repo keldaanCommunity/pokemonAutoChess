@@ -4,6 +4,8 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  addProceduralEffect,
+  clamp01,
   GROUND_EFFECT_HEIGHT_RATIO,
   getImpactCells,
   isBoardCell
@@ -13,7 +15,6 @@ const DURATION = 600
 const WAVE_TRAVEL = 360
 const WAVE_LIFETIME = 450
 const WAVE_INTERVAL = 65
-const { Clamp } = Phaser.Math
 
 export const boomburstAnimation: AbilityAnimation = ({
   scene,
@@ -48,24 +49,14 @@ export const boomburstAnimation: AbilityAnimation = ({
         arrival: ((Math.hypot(dx, dy) - 0.2) / 1.24) * WAVE_TRAVEL
       }
     })
-  const burst = scene.add.graphics().setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const waves = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  scene.abilitiesVfxGroup?.add(burst)
-  scene.abilitiesVfxGroup?.add(waves)
 
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: DURATION,
+  const [burst, waves] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.HIT_FX_ABOVE_POKEMON],
     duration: DURATION,
-    delay: Math.max(0, delay),
-    onUpdate: (counter) => {
-      if (!burst.active || !waves.active) return
-      const t = counter.getValue() ?? 0
-      burst.clear()
-      waves.clear()
-
-      const burstAlpha = Clamp((300 - t) / 230, 0, 1)
-      const expansion = Phaser.Math.Easing.Cubic.Out(Clamp(t / 170, 0, 1))
+    delay,
+    onUpdate: (t) => {
+      const burstAlpha = clamp01((300 - t) / 230)
+      const expansion = Phaser.Math.Easing.Cubic.Out(clamp01(t / 170))
       const inner = 0.18 + expansion * 0.1
       const outer = 0.32 + expansion * 0.4
       if (burstAlpha > 0) {
@@ -92,11 +83,10 @@ export const boomburstAnimation: AbilityAnimation = ({
       for (let i = 0; i < 3; i++) {
         const age = t - i * WAVE_INTERVAL
         if (age < 0 || age >= WAVE_LIFETIME) continue
-        const progress = Clamp(age / WAVE_TRAVEL, 0, 1)
+        const progress = clamp01(age / WAVE_TRAVEL)
         const radius =
-          0.2 + 1.24 * progress + 0.03 * Clamp((age - WAVE_TRAVEL) / 90, 0, 1)
-        const alpha =
-          Clamp(age / 40, 0, 1) * Clamp((WAVE_LIFETIME - age) / 180, 0, 1)
+          0.2 + 1.24 * progress + 0.03 * clamp01((age - WAVE_TRAVEL) / 90)
+        const alpha = clamp01(age / 40) * clamp01((WAVE_LIFETIME - age) / 180)
         waves.lineStyle(5, 0xff8dbb, alpha * 0.38)
         waves.strokeEllipse(
           x,
@@ -117,7 +107,7 @@ export const boomburstAnimation: AbilityAnimation = ({
         const age = t - target.arrival
         if (age < 0 || age >= 200) continue
         const progress = age / 200
-        const alpha = Clamp(age / 30, 0, 1) * (1 - progress)
+        const alpha = clamp01(age / 30) * (1 - progress)
         const expansion = Phaser.Math.Easing.Cubic.Out(progress)
         for (let i = 0; i < 3; i++) {
           const radius = 12 + i * 6 + expansion * 12
@@ -134,13 +124,6 @@ export const boomburstAnimation: AbilityAnimation = ({
           }
         }
       }
-    },
-    onComplete: () => {
-      burst.destroy()
-      waves.destroy()
     }
   })
-
-  burst.once("destroy", () => tween.stop())
-  waves.once("destroy", () => tween.stop())
 }

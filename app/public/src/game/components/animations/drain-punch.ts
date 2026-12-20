@@ -5,7 +5,7 @@ import type {
 } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { isBoardCell } from "./helpers"
+import { addProceduralEffect, clamp01, isBoardCell } from "./helpers"
 
 const CHARGE_DURATION = 140
 const TRAVEL_START = 140
@@ -15,7 +15,6 @@ const IMPACT_DURATION = 230
 const RETURN_START = IMPACT_START + IMPACT_DURATION
 const RETURN_DURATION = 340
 const HEAL_DURATION = 250
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 
 function drawOrb(
   graphics: Phaser.GameObjects.Graphics,
@@ -89,7 +88,7 @@ function drawImpact(
   if (elapsed < 0 || elapsed >= IMPACT_DURATION) return
 
   const progress = elapsed / IMPACT_DURATION
-  const fade = 1 - clamp((progress - 0.55) / 0.45)
+  const fade = 1 - clamp01((progress - 0.55) / 0.45)
   const radius = 59 + progress * 10
   graphics.fillStyle(0xff63c5, fade * 0.12)
   graphics.fillCircle(x, y, radius)
@@ -116,7 +115,7 @@ function drawImpact(
   graphics.lineStyle(2.5, 0xffe45c, fade * 0.92)
   graphics.strokeCircle(x, y, radius)
 
-  const flash = clamp((80 - elapsed) / 65) * fade
+  const flash = clamp01((80 - elapsed) / 65) * fade
   graphics.fillStyle(0xfff9d1, flash * 0.75)
   graphics.fillCircle(x, y, 14)
   for (let i = 0; i < 5; i++) {
@@ -265,43 +264,27 @@ export const drainPunchAnimation: AbilityAnimation = ({
     ? RETURN_START + RETURN_DURATION + HEAL_DURATION
     : IMPACT_START + IMPACT_DURATION
 
-  const trail = scene.add.graphics().setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const front = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  const fist = scene.add
-    .graphics({ x: impactX, y: impactY })
-    .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-    .setAlpha(0)
-  drawFist(fist)
-  const fistScale = 0.8 * Math.min(10 / 3, 1 + ap / 200)
-  scene.abilitiesVfxGroup?.add(trail)
-  scene.abilitiesVfxGroup?.add(front)
-  scene.abilitiesVfxGroup?.add(fist)
-
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: duration,
+  const companions: Phaser.GameObjects.Graphics[] = []
+  const [trail, front] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.HIT_FX_ABOVE_POKEMON],
     duration,
-    delay: Math.max(0, delay),
-    onUpdate: (counter) => {
-      if (!trail.active || !front.active || !fist.active) return
-      const time = counter.getValue() ?? 0
-      trail.clear()
-      front.clear()
-
+    delay,
+    companions,
+    onUpdate: (time) => {
       if (time < IMPACT_START) {
         const progress =
           time < TRAVEL_START
             ? 0
-            : clamp((time - TRAVEL_START) / TRAVEL_DURATION)
+            : clamp01((time - TRAVEL_START) / TRAVEL_DURATION)
         const orbX = startX + (impactX - startX) * progress
         const orbY = startY + (impactY - startY) * progress
-        const charge = clamp(time / CHARGE_DURATION)
+        const charge = clamp01(time / CHARGE_DURATION)
         const radius = time < TRAVEL_START ? 4 + charge * 11 : 15
         drawTrail(trail, startX, startY, impactX, impactY, progress, time)
         drawOrb(front, orbX, orbY, radius, 1, time)
       } else {
         const impactTime = time - IMPACT_START
-        const fade = clamp(
+        const fade = clamp01(
           (impactTime - IMPACT_DURATION * 0.55) / (IMPACT_DURATION * 0.45)
         )
         fist.setAlpha(1 - fade).setScale(fistScale * (1 - 0.1 * fade))
@@ -309,7 +292,7 @@ export const drainPunchAnimation: AbilityAnimation = ({
       }
 
       if (hasHeal && time >= RETURN_START) {
-        const progress = clamp((time - RETURN_START) / RETURN_DURATION)
+        const progress = clamp01((time - RETURN_START) / RETURN_DURATION)
         const orbX = impactX + (startX - impactX) * progress
         const orbY = impactY + (startY - impactY) * progress
         drawTrail(trail, impactX, impactY, startX, startY, progress, time)
@@ -321,15 +304,15 @@ export const drainPunchAnimation: AbilityAnimation = ({
           time - (RETURN_START + RETURN_DURATION)
         )
       }
-    },
-    onComplete: () => {
-      if (trail.active) trail.destroy()
-      if (front.active) front.destroy()
-      if (fist.active) fist.destroy()
     }
   })
-
-  trail.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  front.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  fist.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
+  // Drawn once and only transformed afterwards, so it is not cleared per frame;
+  // created after `front` to stay above it.
+  const fist = scene.add
+    .graphics({ x: impactX, y: impactY })
+    .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
+    .setAlpha(0)
+  drawFist(fist)
+  companions.push(fist)
+  const fistScale = 0.8 * Math.min(10 / 3, 1 + ap / 200)
 }

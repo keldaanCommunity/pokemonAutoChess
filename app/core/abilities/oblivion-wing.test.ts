@@ -1,50 +1,21 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { ARMOR_FACTOR } from "../../config"
-import PokemonFactory from "../../models/pokemon-factory"
 import { Transfer } from "../../types"
 import { Team } from "../../types/enum/Game"
 import { Pkm } from "../../types/enum/Pokemon"
-import { Weather } from "../../types/enum/Weather"
-import { Board } from "../board"
-import { PokemonEntity } from "../pokemon-entity"
-import type Simulation from "../simulation"
+import { createTestBattle } from "../test-helpers"
 import { OblivionWingStrategy } from "./oblivion-wing"
 
 function setup() {
-  const board = new Board(8, 8)
-  const broadcasts: Array<{
-    type: Transfer
-    data: { targetX?: number; targetY?: number; ap?: number }
-  }> = []
-  const simulation = {
-    board,
-    weather: Weather.NEUTRAL,
-    room: { state: { time: 0 } },
-    blueAbilitiesCast: [],
-    redAbilitiesCast: [],
-    blueTeam: new Map(),
-    redTeam: new Map(),
-    blueEffects: new Set(),
-    redEffects: new Set(),
-    broadcastToSpectators(
-      type: Transfer,
-      data: { targetX?: number; targetY?: number; ap?: number }
-    ) {
-      broadcasts.push({ type, data })
-    }
-  } as unknown as Simulation
-  const create = (name: Pkm, x: number, y: number, team: Team) => {
-    const entity = new PokemonEntity(
-      PokemonFactory.createPokemonFromName(name),
-      x,
-      y,
-      team,
-      simulation
-    )
-    board.setEntityOnCell(x, y, entity)
-    return entity
-  }
+  const battle = createTestBattle()
+  const { board } = battle
+  const broadcasts = battle.broadcasts as Array<{
+    type: string
+    data: { skill?: string; targetX?: number; targetY?: number; ap?: number }
+  }>
+  const create = (name: Pkm, x: number, y: number, team: Team) =>
+    battle.spawn(name, x, y, team)
   const caster = create(Pkm.YVELTAL, 0, 3, Team.BLUE_TEAM)
   return { board, broadcasts, caster, create }
 }
@@ -84,7 +55,7 @@ test("Oblivion Wing favors the selected target on ties and applies AP and critic
   caster.hp = 100
   caster.ap = 50
   caster.critPower = 2
-  const target = create(Pkm.SNORLAX, 0, 6, Team.RED_TEAM)
+  const target = create(Pkm.SNORLAX, 0, 4, Team.RED_TEAM)
   const other = create(Pkm.SNORLAX, 6, 3, Team.RED_TEAM)
   const initialHP = target.hp
   const otherHP = other.hp
@@ -100,5 +71,5 @@ test("Oblivion Wing favors the selected target on ties and applies AP and critic
   const animation = broadcasts.find((event) => event.type === Transfer.ABILITY)
   assert.equal(animation?.data.ap, 100)
   assert.equal(animation?.data.targetX, 0)
-  assert.equal(animation?.data.targetY, 7)
+  assert.equal(animation?.data.targetY, 5)
 })

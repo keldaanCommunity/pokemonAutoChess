@@ -2,6 +2,8 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  clamp01,
+  findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
   getShadowLocalCenter,
   isBoardCellObject
@@ -23,10 +25,7 @@ export const soulTrapAnimation: AbilityAnimation = ({
     positionY,
     flip
   )
-  const casterSprite = pokemonsOnBoard.find(
-    (pokemon) =>
-      pokemon.positionX === positionX && pokemon.positionY === positionY
-  )
+  const casterSprite = findPokemonAt(pokemonsOnBoard, positionX, positionY)
   const targets: SoulTarget[] = Array.isArray(data.targets)
     ? data.targets.filter(isBoardCellObject)
     : []
@@ -88,7 +87,7 @@ export const soulTrapAnimation: AbilityAnimation = ({
           const angle =
             (index * Math.PI * 2) / Math.min(souls.length, 8) +
             progress * Math.PI * 2
-          const opacity = Math.max(0, Math.min(1, (1 - progress) / 0.2))
+          const opacity = clamp01((1 - progress) / 0.2)
           const x = casterX + Math.cos(angle) * 18
           const y = casterY - 18 + Math.sin(angle) * 9
           wisps.fillStyle(0x96ed5d, opacity * 0.8)

@@ -2,7 +2,12 @@ import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { GROUND_EFFECT_HEIGHT_RATIO, isBoardCell } from "./helpers"
+import {
+  addProceduralEffect,
+  clamp01,
+  GROUND_EFFECT_HEIGHT_RATIO,
+  isBoardCell
+} from "./helpers"
 
 export const GEOMANCY_DURATION = 2100
 const COLORS = [
@@ -16,7 +21,6 @@ const PILLARS = [
   { x: -44, y: 23, height: 105, width: 7, front: true },
   { x: 46, y: 23, height: 110, width: 7, front: true }
 ]
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 
 function drawPillarLayer(
   graphics: GameObjects.Graphics,
@@ -106,25 +110,13 @@ export const geomancyAnimation: AbilityAnimation = ({
   if (!isBoardCell(positionX, positionY)) return
 
   const [x, y] = transformEntityCoordinates(positionX, positionY, flip)
-  const back = scene.add
-    .graphics({ x, y })
-    .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const front = scene.add.graphics({ x, y }).setDepth(DEPTH.BOOST_FRONT)
-  const visuals = [back, front]
-  visuals.forEach((visual) => scene.abilitiesVfxGroup?.add(visual))
 
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: GEOMANCY_DURATION,
+  const [back, front] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.BOOST_FRONT],
     duration: GEOMANCY_DURATION,
-    delay: Math.max(0, delay ?? 0),
-    onUpdate: (counter) => {
-      if (!back.active || !front.active) return
-      const time = counter.getValue() ?? 0
-      back.clear()
-      front.clear()
-
-      const pillarAlpha = clamp(time / 180) * clamp((1050 - time) / 480)
+    delay,
+    onUpdate: (time) => {
+      const pillarAlpha = clamp01(time / 180) * clamp01((1050 - time) / 480)
       for (const pillar of PILLARS) {
         if (pillarAlpha === 0) break
         const graphics = pillar.front ? front : back
@@ -156,7 +148,7 @@ export const geomancyAnimation: AbilityAnimation = ({
       }
 
       const ringAlpha =
-        clamp((time - 390) / 350) * clamp((GEOMANCY_DURATION - time) / 450)
+        clamp01((time - 390) / 350) * clamp01((GEOMANCY_DURATION - time) / 450)
       for (let ring = 0; ring < 4; ring++) {
         const radiusX = 67 - ring * 7 + Math.sin(time * 0.004 + ring) * 2
         const radiusY = radiusX * GROUND_EFFECT_HEIGHT_RATIO
@@ -186,7 +178,7 @@ export const geomancyAnimation: AbilityAnimation = ({
       }
 
       const leafAlpha =
-        clamp(time / 240) * clamp((GEOMANCY_DURATION - time) / 400)
+        clamp01(time / 240) * clamp01((GEOMANCY_DURATION - time) / 400)
       for (let leaf = 0; leaf < 30; leaf++) {
         const offset = leaf < 24 ? leaf : (leaf - 24) * 4 + 1.5
         const angle = (offset / 24) * Math.PI * 2 + time * 0.0025
@@ -205,11 +197,8 @@ export const geomancyAnimation: AbilityAnimation = ({
           leafAlpha * (isFront ? 0.9 : 0.75)
         )
       }
-    },
-    onComplete: () => visuals.forEach((visual) => visual.destroy())
+    }
   })
-
-  visuals.forEach((visual) =>
-    visual.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  )
+  back.setPosition(x, y)
+  front.setPosition(x, y)
 }

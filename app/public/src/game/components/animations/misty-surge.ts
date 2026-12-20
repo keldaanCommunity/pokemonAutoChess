@@ -6,9 +6,12 @@ import type {
 import { distanceE } from "../../../../../utils/distance"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { GROUND_EFFECT_HEIGHT_RATIO, getSurgeAllies } from "./helpers"
-
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
+import {
+  addProceduralEffect,
+  clamp01,
+  GROUND_EFFECT_HEIGHT_RATIO,
+  getSurgeAllies
+} from "./helpers"
 
 function addMistyCue(
   scene: AbilityAnimationArgs["scene"],
@@ -19,31 +22,17 @@ function addMistyCue(
   phase: number
 ) {
   const duration = isCaster ? 900 : 780
-  const back = scene.add
-    .graphics({ x, y })
-    .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-    .setScale(1.6)
-  const front = scene.add
-    .graphics({ x, y })
-    .setDepth(DEPTH.PROJECTILE)
-    .setScale(1.6)
-  scene.abilitiesVfxGroup?.add(back)
-  scene.abilitiesVfxGroup?.add(front)
 
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: 1,
+  const [back, front] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.PROJECTILE],
     duration: duration * 1.5,
     delay,
-    onUpdate: (counter) => {
-      if (!back.active || !front.active) return
-      const time = counter.progress * duration
-      const bloom = Phaser.Math.Easing.Sine.Out(clamp(time / 180))
-      const fadeIn = Phaser.Math.Easing.Sine.InOut(clamp(time / 240))
-      const alpha = fadeIn * clamp((duration - time) / 240) * 1.4
+    onUpdate: (_elapsed, progress) => {
+      const time = progress * duration
+      const bloom = Phaser.Math.Easing.Sine.Out(clamp01(time / 180))
+      const fadeIn = Phaser.Math.Easing.Sine.InOut(clamp01(time / 240))
+      const alpha = fadeIn * clamp01((duration - time) / 240) * 1.4
       const width = (isCaster ? 64 : 53) * (0.72 + bloom * 0.28)
-      back.clear()
-      front.clear()
 
       back.fillStyle(0x7565bb, alpha * 0.23)
       back.fillEllipse(0, 9, width, width * GROUND_EFFECT_HEIGHT_RATIO)
@@ -104,21 +93,20 @@ function addMistyCue(
         const angle = phase + sparkle * 2.4
         const sparkleX = Math.cos(angle) * (15 + progress * 12)
         const sparkleY = -8 - progress * (isCaster ? 55 : 42)
-        const sparkleAlpha = clamp(alpha * Math.sin(Math.PI * progress) * 0.85)
+        const sparkleAlpha = clamp01(
+          alpha * Math.sin(Math.PI * progress) * 0.85
+        )
         const size = 1.8 + (sparkle % 2) * 0.7
         front.lineStyle(1.2, 0xe7fbff, sparkleAlpha)
         front.lineBetween(sparkleX - size, sparkleY, sparkleX + size, sparkleY)
         front.lineBetween(sparkleX, sparkleY - size, sparkleX, sparkleY + size)
       }
-    },
-    onComplete: () => {
-      if (back.active) back.destroy()
-      if (front.active) front.destroy()
     }
   })
-
-  back.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  front.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
+  back.setScale(1.6)
+  back.setPosition(x, y)
+  front.setScale(1.6)
+  front.setPosition(x, y)
 }
 
 export const mistySurgeAnimation: AbilityAnimation = ({

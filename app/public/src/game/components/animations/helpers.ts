@@ -5,6 +5,10 @@ import {
   CELL_HEIGHT,
   CELL_WIDTH
 } from "../../../../../config"
+import {
+  getAbilityAnimTimeScale,
+  getAttackSpeed
+} from "../../../../../config/game/ability-animation-speed"
 import type {
   AbilityAnimation,
   AbilityAnimationArgs,
@@ -12,7 +16,6 @@ import type {
   AbilityAnimationOptions,
   HitSprite
 } from "../../../../../types/Animation"
-import { AttackSpriteScale } from "../../../../../types/Animation"
 import type { Ability } from "../../../../../types/enum/Ability"
 import type { Orientation } from "../../../../../types/enum/Game"
 import { distanceM } from "../../../../../utils/distance"
@@ -25,10 +28,30 @@ import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import type { DebugScene } from "../../scenes/debug-scene"
 import type GameScene from "../../scenes/game-scene"
+import { pixelHitArts } from "../auto-attack-projectiles/hit-arts"
+import {
+  ART_SCALE,
+  playPixelEffect
+} from "../auto-attack-projectiles/pixel-art"
 import type PokemonSprite from "../pokemon-sprite"
 
 /** Vertical-to-horizontal size for circular effects projected onto the ground. */
 export const GROUND_EFFECT_HEIGHT_RATIO = 0.5
+
+export function clamp01(value: number) {
+  return Phaser.Math.Clamp(value, 0, 1)
+}
+
+const GLACIATE_CRYSTAL_FRAMES = Array.from(
+  { length: 15 },
+  (_, index) => `GLACIATE/${index.toString().padStart(3, "0")}.png`
+)
+
+export function getGlaciateCrystalFrames(scene: AbilityAnimationArgs["scene"]) {
+  if (!scene.textures.exists("abilities")) return []
+  const texture = scene.textures.get("abilities")
+  return GLACIATE_CRYSTAL_FRAMES.filter((frame) => texture.has(frame))
+}
 
 export type AbilityCoordinates =
   | [number, number, boolean?]
@@ -61,6 +84,31 @@ export function isBoardCellObject(
     typeof value.y === "number" &&
     isBoardCell(value.x, value.y)
   )
+}
+
+/**
+ * Last board cell of the server's `effectInOrientation` line: one of 8
+ * directions from the caster toward the target, up to the board edge. Used
+ * when the payload has no `end` (sprite viewer presets).
+ */
+export function getOrientationLineEnd(
+  casterX: number,
+  casterY: number,
+  targetX: number,
+  targetY: number
+) {
+  const stepX = Math.sign(targetX - casterX)
+  const stepY = Math.sign(targetY - casterY)
+  let end = { x: targetX, y: targetY }
+  if (stepX === 0 && stepY === 0) return end
+  for (
+    let x = casterX + stepX, y = casterY + stepY;
+    isBoardCell(x, y);
+    x += stepX, y += stepY
+  ) {
+    end = { x, y }
+  }
+  return end
 }
 
 /** Draws a pixel-stepped cloud; phase animates its shape, not its position. */
@@ -124,6 +172,430 @@ export function drawSmokeCloud(
   )
 }
 
+/** Draws a tapered, undulating gust; timing inputs and time are in milliseconds. */
+export function drawWavyGust(
+  graphics: GameObjects.Graphics,
+  start: { x: number; y: number },
+  end: { x: number; y: number },
+  time: number,
+  travelDuration: number,
+  duration: number,
+  fadeDuration: number,
+  bandColors: readonly [number, number, number],
+  highlightColor: number,
+  opacityScale = 1,
+  includeHighlightLines = true,
+  includeBands = true
+) {
+  const dx = end.x - start.x
+  const dy = end.y - start.y
+  const distance = Math.hypot(dx, dy)
+  if (distance < 1) return null
+
+  const progress = clamp01(time / travelDuration)
+  const reach = distance * Phaser.Math.Easing.Quadratic.Out(progress)
+  const fadeProgress = clamp01(
+    (time - (duration - fadeDuration)) / fadeDuration
+  )
+  const fade =
+    clamp01(time / 35) * (1 - Phaser.Math.Easing.Sine.InOut(fadeProgress))
+  const directionX = dx / distance
+  const directionY = dy / distance
+  const normalX = -directionY
+  const normalY = directionX
+  const steps = Math.max(2, Math.ceil(reach / 12))
+  const endpointFadeSteps = Math.min(5, Math.max(1, Math.floor(steps * 0.2)))
+  const smoothstep = (value: number) => {
+    const clamped = clamp01(value)
+    return clamped * clamped * (3 - 2 * clamped)
+  }
+  const endpointOpacity = (fraction: number) =>
+    Math.min(
+      smoothstep((fraction * steps) / endpointFadeSteps),
+      smoothstep(((1 - fraction) * steps) / endpointFadeSteps)
+    )
+  const arrivalProgress = Phaser.Math.Easing.Quadratic.Out(
+    clamp01((progress - 0.72) / 0.28)
+  )
+  const layers = [
+    { color: bandColors[0], width: 44, alpha: 0.18 },
+    { color: bandColors[1], width: 30, alpha: 0.2 },
+    { color: bandColors[2], width: 16, alpha: 0.17 }
+  ]
+
+  if (includeBands) {
+    for (let layerIndex = 0; layerIndex < layers.length; layerIndex++) {
+      const layer = layers[layerIndex]
+      const getPoint = (fraction: number, side: number) => {
+        const endOpacity = endpointOpacity(fraction)
+        const along = reach * fraction
+        const tipExpansion =
+          1 + 0.22 * arrivalProgress * clamp01((fraction - 0.55) / 0.45)
+        const tipSoftening =
+          1 -
+          0.16 *
+            Phaser.Math.Easing.Sine.InOut(clamp01((fraction - 0.72) / 0.28))
+        const taper =
+          (0.62 + 0.38 * Math.sin(fraction * Math.PI)) *
+          tipExpansion *
+          tipSoftening
+        const centerDrift =
+          Math.sin(fraction * 4.5 * Math.PI - time * 0.009) * 2.5 +
+          Math.sin(fraction * 2.5 * Math.PI + time * 0.006) * 1.5
+        const edgeDrift =
+          Math.sin(fraction * 8 * Math.PI - time * 0.012 + layerIndex) * 1.4
+        const offset =
+          centerDrift * endOpacity +
+          side * (layer.width * taper * endOpacity + edgeDrift * endOpacity)
+        return new Phaser.Math.Vector2(
+          start.x + directionX * along + normalX * offset,
+          start.y + directionY * along + normalY * offset
+        )
+      }
+      const leftPoints = Array.from({ length: steps + 1 }, (_, step) =>
+        getPoint(step / steps, 1)
+      )
+      const rightPoints = Array.from({ length: steps + 1 }, (_, step) =>
+        getPoint(step / steps, -1)
+      )
+      const drawBand = (firstStep: number, lastStep: number, alpha: number) => {
+        if (firstStep >= lastStep) return
+        graphics.fillStyle(
+          layer.color,
+          fade * layer.alpha * alpha * opacityScale
+        )
+        graphics.fillPoints(
+          [
+            ...leftPoints.slice(firstStep, lastStep + 1),
+            ...rightPoints.slice(firstStep, lastStep + 1).reverse()
+          ],
+          true
+        )
+      }
+
+      for (let step = 0; step < endpointFadeSteps; step++) {
+        drawBand(step, step + 1, smoothstep((step + 0.5) / endpointFadeSteps))
+      }
+      drawBand(endpointFadeSteps, steps - endpointFadeSteps, 1)
+      for (let step = 0; step < endpointFadeSteps; step++) {
+        const segment = steps - endpointFadeSteps + step
+        drawBand(
+          segment,
+          segment + 1,
+          smoothstep(1 - (step + 0.5) / endpointFadeSteps)
+        )
+      }
+    }
+  }
+
+  if (includeBands && includeHighlightLines) {
+    for (let index = 0; index < 3; index++) {
+      const points = Array.from({ length: steps + 1 }, (_, step) => {
+        const fraction = step / steps
+        const endOpacity = endpointOpacity(fraction)
+        const along = reach * fraction
+        const tipExpansion =
+          1 + 0.22 * arrivalProgress * clamp01((fraction - 0.55) / 0.45)
+        const tipSoftening =
+          1 -
+          0.16 *
+            Phaser.Math.Easing.Sine.InOut(clamp01((fraction - 0.72) / 0.28))
+        const taper =
+          (0.4 + Math.sin(fraction * Math.PI) * 0.6) *
+          tipExpansion *
+          tipSoftening
+        const drift =
+          Math.sin(fraction * 3 * Math.PI - time * 0.009 + index * 2.1) * 4 +
+          Math.sin(fraction * 5 * Math.PI + time * 0.006 + index) * 1.5
+        return new Phaser.Math.Vector2(
+          start.x + directionX * along + normalX * drift * taper * endOpacity,
+          start.y + directionY * along + normalY * drift * taper * endOpacity
+        )
+      })
+      const width = 1.1 + (index % 2) * 0.4
+      for (let step = 0; step < endpointFadeSteps; step++) {
+        graphics.lineStyle(
+          width,
+          highlightColor,
+          fade *
+            0.32 *
+            smoothstep((step + 0.5) / endpointFadeSteps) *
+            opacityScale
+        )
+        graphics.lineBetween(
+          points[step].x,
+          points[step].y,
+          points[step + 1].x,
+          points[step + 1].y
+        )
+      }
+      const middlePoints = points.slice(
+        endpointFadeSteps,
+        steps - endpointFadeSteps + 1
+      )
+      if (middlePoints.length > 1) {
+        graphics.lineStyle(width, highlightColor, fade * 0.32 * opacityScale)
+        graphics.strokePoints(middlePoints, false)
+      }
+      for (let step = 0; step < endpointFadeSteps; step++) {
+        const segment = steps - endpointFadeSteps + step
+        graphics.lineStyle(
+          width,
+          highlightColor,
+          fade *
+            0.32 *
+            smoothstep(1 - (step + 0.5) / endpointFadeSteps) *
+            opacityScale
+        )
+        graphics.lineBetween(
+          points[segment].x,
+          points[segment].y,
+          points[segment + 1].x,
+          points[segment + 1].y
+        )
+      }
+    }
+  }
+
+  return { reach, directionX, directionY, fade, endpointOpacity }
+}
+
+/** Draws one half of GLACIATE's caster orbit around a world-space anchor. */
+export function drawGlaciateCasterWind(
+  graphics: GameObjects.Graphics,
+  x: number,
+  y: number,
+  time: number,
+  front: boolean,
+  duration: number,
+  fadeDuration: number,
+  orbitScale = 0.7
+) {
+  const fadeProgress = clamp01(
+    (time - (duration - fadeDuration)) / fadeDuration
+  )
+  const fade = 1 - Phaser.Math.Easing.Sine.InOut(fadeProgress)
+  const BLUE = 0x51b9e8
+  const ICE = 0x9deaff
+  const PALE_ICE = 0xd9fbff
+  const alpha = fade * clamp01(time / 60)
+  const tracks = [
+    {
+      radiusX: 140,
+      radiusY: 37,
+      offsetX: -22,
+      offsetY: -29,
+      tilt: -0.16,
+      speed: 0.008,
+      phase: -0.1,
+      gap: 0.42,
+      sweepX: 5,
+      sweepY: 8,
+      width: 3.2,
+      color: BLUE,
+      opacity: 0.78
+    },
+    {
+      radiusX: 108,
+      radiusY: 44,
+      offsetX: 18,
+      offsetY: -45,
+      tilt: 0.18,
+      speed: -0.0095,
+      phase: 0.08,
+      gap: 0.48,
+      sweepX: 4,
+      sweepY: 10,
+      width: 2.8,
+      color: ICE,
+      opacity: 0.9
+    },
+    {
+      radiusX: 88,
+      radiusY: 23,
+      offsetX: -4,
+      offsetY: -23,
+      tilt: 0.36,
+      speed: 0.011,
+      phase: -0.12,
+      gap: 0.55,
+      sweepX: 6,
+      sweepY: 7,
+      width: 2.4,
+      color: PALE_ICE,
+      opacity: 0.86
+    }
+  ]
+  const segments = 32
+  const orbitFlakePaths: Phaser.Math.Vector2[][] = []
+
+  for (const track of tracks) {
+    const orbitPhase = time * track.speed
+    const startAngle =
+      (front ? 0 : Math.PI) + track.gap + track.phase + orbitPhase
+    const endAngle =
+      (front ? Math.PI : Math.PI * 2) - track.gap + track.phase + orbitPhase
+    const rotation = track.tilt
+    const centers = Array.from({ length: segments + 1 }, (_, index) => {
+      const angle = startAngle + (index / segments) * (endAngle - startAngle)
+      const curvePhase = angle * 2 + track.phase
+      const localX =
+        Math.cos(angle) * track.radiusX + Math.sin(curvePhase) * track.sweepX
+      const localY =
+        Math.sin(angle) * track.radiusY + Math.sin(curvePhase) * track.sweepY
+      return new Phaser.Math.Vector2(
+        x +
+          orbitScale *
+            (track.offsetX +
+              localX * Math.cos(rotation) -
+              localY * Math.sin(rotation)),
+        y +
+          orbitScale *
+            (track.offsetY +
+              localX * Math.sin(rotation) +
+              localY * Math.cos(rotation))
+      )
+    })
+    const glow: Phaser.Math.Vector2[] = []
+    const reverseGlow: Phaser.Math.Vector2[] = []
+    const outer: Phaser.Math.Vector2[] = []
+    const inner: Phaser.Math.Vector2[] = []
+    const reverseOuter: Phaser.Math.Vector2[] = []
+    const reverseInner: Phaser.Math.Vector2[] = []
+
+    centers.forEach((point, index) => {
+      const previous = centers[Math.max(0, index - 1)]
+      const next = centers[Math.min(segments, index + 1)]
+      const tangentX = next.x - previous.x
+      const tangentY = next.y - previous.y
+      const tangentLength = Math.hypot(tangentX, tangentY) || 1
+      const normalX = -tangentY / tangentLength
+      const normalY = tangentX / tangentLength
+      const fraction = index / segments
+      const taper = Math.pow(Math.sin(Math.PI * fraction), 0.72)
+      const halfWidth = track.width * taper
+      const glowHalfWidth = halfWidth * 2.5
+      const innerHalfWidth = halfWidth * 0.34
+
+      glow.push(
+        new Phaser.Math.Vector2(
+          point.x + normalX * glowHalfWidth,
+          point.y + normalY * glowHalfWidth
+        )
+      )
+      reverseGlow.push(
+        new Phaser.Math.Vector2(
+          point.x - normalX * glowHalfWidth,
+          point.y - normalY * glowHalfWidth
+        )
+      )
+      outer.push(
+        new Phaser.Math.Vector2(
+          point.x + normalX * halfWidth,
+          point.y + normalY * halfWidth
+        )
+      )
+      reverseOuter.push(
+        new Phaser.Math.Vector2(
+          point.x - normalX * halfWidth,
+          point.y - normalY * halfWidth
+        )
+      )
+      inner.push(
+        new Phaser.Math.Vector2(
+          point.x + normalX * innerHalfWidth,
+          point.y + normalY * innerHalfWidth
+        )
+      )
+      reverseInner.push(
+        new Phaser.Math.Vector2(
+          point.x - normalX * innerHalfWidth,
+          point.y - normalY * innerHalfWidth
+        )
+      )
+    })
+
+    graphics.fillStyle(BLUE, alpha * (front ? 0.13 : 0.1))
+    graphics.fillPoints([...glow, ...reverseGlow.reverse()], true)
+    graphics.fillStyle(
+      track.color,
+      alpha * track.opacity * (front ? 0.35 : 0.28)
+    )
+    graphics.fillPoints([...outer, ...reverseOuter.reverse()], true)
+    graphics.fillStyle(
+      front ? PALE_ICE : ICE,
+      alpha * track.opacity * (front ? 0.34 : 0.29)
+    )
+    graphics.fillPoints([...inner, ...reverseInner.reverse()], true)
+    if (front) orbitFlakePaths.push(centers)
+  }
+
+  if (front) {
+    const flakePositions = [0.2, 0.5, 0.8]
+    orbitFlakePaths.forEach((path, pathIndex) => {
+      flakePositions.forEach((progress, flakeIndex) => {
+        const position = ((progress + pathIndex * 0.07) % 1) * (path.length - 1)
+        const segment = Math.floor(position)
+        const fraction = position - segment
+        const from = path[segment]
+        const to = path[Math.min(path.length - 1, segment + 1)]
+        drawSnowflake(
+          graphics,
+          Phaser.Math.Linear(from.x, to.x, fraction),
+          Phaser.Math.Linear(from.y, to.y, fraction),
+          3.4 + (flakeIndex % 2) * 0.5,
+          alpha * 0.84,
+          PALE_ICE
+        )
+      })
+    })
+
+    for (let index = 0; index < 3; index++) {
+      const angle = time * 0.0011 + index * ((Math.PI * 2) / 3)
+      drawSnowflake(
+        graphics,
+        x + Math.cos(angle) * 24 * (orbitScale / 0.7),
+        y + (-34 + Math.sin(angle) * 16) * (orbitScale / 0.7),
+        3.4 + (index % 2) * 0.6,
+        alpha * 0.9,
+        PALE_ICE
+      )
+    }
+  }
+}
+
+export function drawIceShard(
+  graphics: GameObjects.Graphics,
+  x: number,
+  y: number,
+  angle: number,
+  length: number,
+  width: number,
+  alpha: number,
+  paleIce: number,
+  ice: number
+) {
+  const cosine = Math.cos(angle)
+  const sine = Math.sin(angle)
+  const points = [
+    [0, -length],
+    [width, -length * 0.12],
+    [0, length * 0.7],
+    [-width * 0.65, -length * 0.08]
+  ].map(
+    ([localX, localY]) =>
+      new Phaser.Math.Vector2(
+        x + localX * cosine - localY * sine,
+        y + localX * sine + localY * cosine
+      )
+  )
+
+  graphics.fillStyle(paleIce, alpha * 0.9)
+  graphics.fillPoints(points, true)
+  graphics.lineStyle(1, ice, alpha * 0.9)
+  graphics.strokePoints(points, true)
+}
+
 /** Draws an eight-armed snowflake outline; callers provide its color and alpha. */
 export function drawSnowflake(
   graphics: GameObjects.Graphics,
@@ -176,6 +648,40 @@ export function drawFourPointStar(
   )
 }
 
+/**
+ * Draws a heart centered at (x, y) with a 1 px outline and a white glint.
+ * `size` is about the heart's half width.
+ */
+export function drawHeart(
+  graphics: GameObjects.Graphics,
+  x: number,
+  y: number,
+  size: number,
+  alpha: number,
+  color: number,
+  outline: number
+) {
+  if (alpha <= 0) return
+  const lobe = size * 0.3
+  const fill = (fillColor: number, grow: number) => {
+    graphics.fillStyle(fillColor, alpha)
+    graphics.fillCircle(x - lobe, y - lobe * 0.4, lobe + grow)
+    graphics.fillCircle(x + lobe, y - lobe * 0.4, lobe + grow)
+    graphics.fillTriangle(
+      x - size * 0.6 - grow,
+      y - grow * 0.2,
+      x + size * 0.6 + grow,
+      y - grow * 0.2,
+      x,
+      y + size * 0.62 + grow * 1.4
+    )
+  }
+  fill(outline, 1)
+  fill(color, 0)
+  graphics.fillStyle(0xffffff, 0.85 * alpha)
+  graphics.fillRect(x - lobe - 1, y - lobe, 2, 2)
+}
+
 /** Draws a translucent water bubble centered at the given position. */
 export function drawWaterBubble(
   graphics: GameObjects.Graphics,
@@ -225,6 +731,106 @@ export function getQuadraticBezierPoint(
   }
 }
 
+export type DrainOrbPalette = {
+  glow: number
+  highlight: number
+  mote: number
+  trail: number
+  sparkle: number
+  head: number
+  core: number
+}
+
+export const LEECH_LIFE_ORB_PALETTE: DrainOrbPalette = {
+  glow: 0x4dffa6,
+  highlight: 0xd8fff0,
+  mote: 0xc8ffe4,
+  trail: 0x7dffc0,
+  sparkle: 0xe2fff0,
+  head: 0x8affc9,
+  core: 0xf3fff8
+}
+
+/**
+ * Draws a life-drain orb at `progress` (0..1) along `curve`: a tapered glowing
+ * stream, drifting motes, an optional trailing sparkle and a bright head that
+ * fades on arrival. `motes` offsets are in progress units behind the head.
+ */
+export function drawDrainOrb(
+  graphics: GameObjects.Graphics,
+  curve: Parameters<typeof getQuadraticBezierPoint>[0],
+  progress: number,
+  sparkle: boolean,
+  motes: readonly { offset: number; side: number }[],
+  palette: DrainOrbPalette = LEECH_LIFE_ORB_PALETTE
+) {
+  const { Easing, Linear } = Phaser.Math
+  const tail = Math.max(0, progress - 0.32)
+  const stream: Phaser.Math.Vector2[] = []
+  for (let i = 0; i <= 8; i++) {
+    const p = getQuadraticBezierPoint(
+      curve,
+      Easing.Sine.InOut(Linear(tail, progress, i / 8))
+    )
+    stream.push(new Phaser.Math.Vector2(p.x, p.y))
+  }
+  const streamFade = 1 - clamp01((progress - 0.8) / 0.2)
+  // Tapered glow: thin and faint at the tail, wider and brighter near the head.
+  for (let i = 1; i < stream.length; i++) {
+    const k = i / (stream.length - 1)
+    const a = stream[i - 1]
+    const b = stream[i]
+    graphics.lineStyle(1 + k * 6, palette.glow, (0.04 + k * 0.22) * streamFade)
+    graphics.lineBetween(a.x, a.y, b.x, b.y)
+    if (k > 0.5) {
+      graphics.lineStyle(
+        1 + (k - 0.5) * 3,
+        palette.highlight,
+        (k - 0.5) * 0.9 * streamFade
+      )
+      graphics.lineBetween(a.x, a.y, b.x, b.y)
+    }
+  }
+  const head = getQuadraticBezierPoint(curve, Easing.Sine.InOut(progress))
+  const before = getQuadraticBezierPoint(
+    curve,
+    Easing.Sine.InOut(Math.max(0, progress - 0.02))
+  )
+  const dirX = head.x - before.x
+  const dirY = head.y - before.y
+  const length = Math.hypot(dirX, dirY) || 1
+  for (const mote of motes) {
+    const t = progress - mote.offset
+    if (t <= 0) continue
+    const p = getQuadraticBezierPoint(curve, Easing.Sine.InOut(t))
+    const drift = mote.side * (2 + mote.offset * 30)
+    graphics.fillStyle(palette.mote, 0.9 * (1 - mote.offset / 0.4) * streamFade)
+    graphics.fillCircle(
+      p.x - (dirY / length) * drift,
+      p.y + (dirX / length) * drift,
+      1.6
+    )
+  }
+  for (let i = 3; i >= 1; i--) {
+    const t = progress - i * 0.07
+    if (t <= 0) continue
+    const p = getQuadraticBezierPoint(curve, Easing.Sine.InOut(t))
+    graphics.fillStyle(palette.trail, 0.32 * (1 - i / 4))
+    graphics.fillCircle(p.x, p.y, 4.5 - i)
+  }
+  if (sparkle && progress > 0.14) {
+    const p = getQuadraticBezierPoint(curve, Easing.Sine.InOut(progress - 0.14))
+    drawFourPointStar(graphics, p.x, p.y, 3.5, palette.sparkle, 0.85)
+  }
+  const arrival = 1 - clamp01((progress - 0.85) / 0.15)
+  graphics.fillStyle(palette.glow, 0.3 * arrival)
+  graphics.fillCircle(head.x, head.y, 8)
+  graphics.fillStyle(palette.head, 0.95 * arrival)
+  graphics.fillCircle(head.x, head.y, 4.5)
+  graphics.fillStyle(palette.core, arrival)
+  graphics.fillCircle(head.x, head.y, 2)
+}
+
 /** World-space anchors along the sprite origin's vertical axis within its trimmed frame. */
 export function getSpriteVerticalAnchors(
   sprite: GameObjects.Sprite | undefined
@@ -263,25 +869,30 @@ export function getShadowLocalCenter(shadow: GameObjects.Sprite) {
   }
 }
 
-/** Adds the shared blue ground halo at the caster's shadow. */
+/** Adds a ground halo at the caster's shadow, with optional per-layer colors. */
 export function addCasterHalo(
   args: AbilityAnimationArgs,
   x: number,
   y: number,
   duration: number,
-  color?: number
+  colors?:
+    | number
+    | { fill: number; outline: number; highlight: number; inner?: number }
 ) {
   const { scene, positionX, positionY, pokemonsOnBoard, delay = 0 } = args
-  const casterSprite = pokemonsOnBoard.find(
-    (pokemon) =>
-      pokemon.positionX === positionX && pokemon.positionY === positionY
-  )
+  const casterSprite = findPokemonAt(pokemonsOnBoard, positionX, positionY)
   const halo = scene.add
     .graphics({ x, y: y + 5 })
     .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const fillColor = color ?? 0x0878ff
-  const outlineColor = color ?? 0x21cfff
-  const highlightColor = color ?? 0xbaffff
+  const palette =
+    typeof colors === "number"
+      ? { fill: colors, outline: colors, highlight: colors, inner: undefined }
+      : (colors ?? {
+          fill: 0x0878ff,
+          outline: 0x21cfff,
+          highlight: 0xbaffff,
+          inner: undefined
+        })
   if (casterSprite) {
     halo.setPosition(0, 5)
     casterSprite.addAt(halo, casterSprite.getIndex(casterSprite.sprite))
@@ -301,26 +912,243 @@ export function addCasterHalo(
         const center = getShadowLocalCenter(shadow)
         halo.setPosition(center.x, center.y)
       }
-      const fade =
-        Phaser.Math.Clamp(time / 70, 0, 1) *
-        Phaser.Math.Clamp((duration - time) / 130, 0, 1)
+      const fade = clamp01(time / 70) * clamp01((duration - time) / 130)
       halo.clear()
-      halo.fillStyle(fillColor, fade * 0.36)
+      halo.fillStyle(palette.fill, fade * 0.36)
       halo.fillEllipse(0, 0, 82, 82 * GROUND_EFFECT_HEIGHT_RATIO)
-      halo.lineStyle(3, outlineColor, fade * 0.95)
+      halo.lineStyle(3, palette.outline, fade * 0.95)
       halo.strokeEllipse(0, 0, 80, 80 * GROUND_EFFECT_HEIGHT_RATIO)
-      halo.lineStyle(1.5, highlightColor, fade * 0.65)
+      halo.lineStyle(1.5, palette.highlight, fade * 0.65)
       halo.strokeEllipse(0, 0, 58, 58 * GROUND_EFFECT_HEIGHT_RATIO)
+      if (palette.inner !== undefined) {
+        halo.lineStyle(2, palette.inner, fade * 0.8)
+        halo.strokeEllipse(0, 0, 38, 38 * GROUND_EFFECT_HEIGHT_RATIO)
+      }
     },
     onComplete: () => halo.destroy()
   })
   halo.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
 }
 
+/**
+ * Adds a FILL-tinted copy of a Pokemon's image just above it in its container
+ * (or just below it with `below`), hidden until synced. Returns undefined when
+ * the image is missing or still the loading placeholder. The caller owns the
+ * copy's cleanup.
+ */
+export function addPokemonTintOverlay(
+  scene: AbilityAnimationArgs["scene"],
+  pokemon: PokemonSprite | undefined,
+  tint: number,
+  below = false
+) {
+  const source = pokemon?.sprite
+  if (!pokemon || !source?.active || source.texture.key === "loading_pokeball")
+    return undefined
+  const overlay = scene.add
+    .sprite(source.x, source.y, source.texture.key, source.frame.name)
+    .setTintMode(Phaser.TintModes.FILL)
+    .setTint(tint)
+    .setAlpha(0)
+    .setVisible(false)
+  pokemon.addAt(overlay, pokemon.getIndex(source) + (below ? 0 : 1))
+  return overlay
+}
+
+/** Copies the source image's frame and transform onto a tint overlay, then applies alpha. */
+export function syncPokemonTintOverlay(
+  overlay: GameObjects.Sprite | undefined,
+  source: GameObjects.Sprite | undefined,
+  alpha: number
+) {
+  if (!overlay?.active || !source?.active) return
+  overlay
+    .setTexture(source.texture.key, source.frame.name)
+    .setPosition(source.x, source.y)
+    .setOrigin(source.originX, source.originY)
+    .setScale(source.scaleX, source.scaleY)
+    .setRotation(source.rotation)
+    .setFlip(source.flipX, source.flipY)
+    .setVisible(source.visible && alpha > 0)
+    .setAlpha(alpha)
+}
+
+export interface PokemonRim {
+  overlay: GameObjects.Sprite | undefined
+  angle: number
+  radius: number
+  alpha: number
+}
+
+/**
+ * Silhouette outline: FILL-tinted copies behind the image, one per direction
+ * and layer. Pass the outer layer first so inner layers draw above it.
+ */
+export function addPokemonRims(
+  scene: AbilityAnimationArgs["scene"],
+  pokemon: PokemonSprite | undefined,
+  layers: readonly { tint: number; radius: number; alpha: number }[],
+  directions = 8
+): PokemonRim[] {
+  return layers.flatMap(({ tint, radius, alpha }, layer) =>
+    Array.from({ length: directions }, (_, index) => ({
+      overlay: addPokemonTintOverlay(scene, pokemon, tint, true),
+      // Stagger each layer half a step so the outline has no gaps.
+      angle: ((index + (layer % 2) / 2) * Math.PI * 2) / directions,
+      radius,
+      alpha
+    }))
+  )
+}
+
+/** Syncs rims onto the source image at `alpha`, each offset by `radiusOf(rim)`. */
+export function syncPokemonRims(
+  rims: readonly PokemonRim[],
+  source: GameObjects.Sprite | undefined,
+  alpha: number,
+  radiusOf: (rim: PokemonRim) => number = (rim) => rim.radius
+) {
+  if (!source) return
+  for (const rim of rims) {
+    if (!rim.overlay) continue
+    syncPokemonTintOverlay(rim.overlay, source, rim.alpha * alpha)
+    const radius = radiusOf(rim)
+    rim.overlay.setPosition(
+      source.x + Math.cos(rim.angle) * radius,
+      source.y + Math.sin(rim.angle) * radius
+    )
+  }
+}
+
 /** Center of the trimmed shadow frame in world coordinates. */
 export function getShadowWorldCenter(shadow: GameObjects.Sprite) {
   const center = getShadowFrameCenter(shadow)
   return shadow.getWorldTransformMatrix().transformPoint(center.x, center.y)
+}
+
+/** The active Pokemon sprite standing on board cell (x, y), if any. */
+export function findPokemonAt(
+  pokemons: readonly PokemonSprite[],
+  x: number,
+  y: number
+) {
+  return pokemons.find(
+    (pokemon) =>
+      pokemon.active && pokemon.positionX === x && pokemon.positionY === y
+  )
+}
+
+/** World center of a Pokemon's visible shadow, or `fallback` when it has none. */
+export function getPokemonGroundPoint(
+  pokemon: PokemonSprite | null | undefined,
+  fallback: { x: number; y: number }
+): { x: number; y: number } {
+  const shadow = pokemon?.active ? pokemon.shadow : undefined
+  return shadow?.active && shadow.frame
+    ? getShadowWorldCenter(shadow)
+    : fallback
+}
+
+/**
+ * Runs a procedural effect drawn on Graphics layers created at `depths` (in
+ * that order) and redrawn from one counter tween: on every frame the layers are
+ * cleared (unless `clear` is false), then `onUpdate` gets the elapsed time in ms
+ * and the progress in [0, 1]. The first layer owns the effect: it alone joins
+ * `abilitiesVfxGroup`, and destroying it (on completion or when the group is
+ * cleared) stops the tween and destroys the other layers and the `companions`,
+ * read at that moment so the caller may push to the array later.
+ */
+export function addProceduralEffect<const D extends readonly number[]>(
+  scene: AbilityAnimationArgs["scene"],
+  options: {
+    depths: D
+    duration: number
+    delay?: number
+    clear?: boolean
+    companions?: ({ destroy(): unknown } | null | undefined)[]
+    onUpdate: (elapsed: number, progress: number) => void
+    onComplete?: () => void
+  }
+): { [K in keyof D]: GameObjects.Graphics } {
+  const { duration, clear = true, companions = [] } = options
+  const layers = options.depths.map((depth) =>
+    scene.add.graphics().setDepth(depth)
+  )
+  const owner = layers[0]
+  scene.abilitiesVfxGroup?.add(owner)
+
+  const tween = scene.tweens.addCounter({
+    from: 0,
+    to: duration,
+    duration,
+    delay: Math.max(0, options.delay ?? 0),
+    onUpdate: (counter) => {
+      if (!owner.active) return
+      if (clear) layers.forEach((layer) => layer.clear())
+      const elapsed = counter.getValue() ?? 0
+      options.onUpdate(elapsed, duration > 0 ? elapsed / duration : 1)
+    },
+    onComplete: () => {
+      options.onComplete?.()
+      owner.destroy()
+    }
+  })
+
+  owner.once(Phaser.GameObjects.Events.DESTROY, () => {
+    tween.stop()
+    layers.slice(1).forEach((layer) => layer.destroy())
+    companions.forEach((companion) => companion?.destroy())
+  })
+  return layers as { [K in keyof D]: GameObjects.Graphics }
+}
+
+/** One frame duration unit of `durations.json` (1/36 s), in ms. */
+export const DURATION_UNIT_MS = 1000 / 36
+
+/**
+ * Times in ms at which moments of the caster's ability sprite happen, played
+ * at the speed the caster's sprite uses (`getAbilityAnimTimeScale`): the
+ * ability's base speed-up, then compressed to fit one attack slot.
+ * `spriteDuration` and `frameTimes` are at natural speed, in ms.
+ */
+export function getSpriteFrameTimes(
+  caster: PokemonSprite | undefined,
+  ability: Ability,
+  spriteDuration: number,
+  frameTimes: number[]
+) {
+  const pokemon = caster?.pokemon
+  const attackSpeed = pokemon
+    ? getAttackSpeed(
+        pokemon.speed ?? 0,
+        "status" in pokemon && pokemon.status.paralysis
+      )
+    : 0
+  const timeScale = getAbilityAnimTimeScale(
+    spriteDuration,
+    attackSpeed,
+    ability
+  )
+  return frameTimes.map((time) => time / timeScale)
+}
+
+/**
+ * Ground point (visible shadow) and body top/center of a Pokemon in world
+ * coordinates. Without a sprite, the body spans `fallbackHeight` above the ground.
+ */
+export function getPokemonAnchors(
+  pokemon: PokemonSprite | null | undefined,
+  fallback: { x: number; y: number },
+  fallbackHeight = 50
+) {
+  const ground = getPokemonGroundPoint(pokemon, fallback)
+  const body = getSpriteVerticalAnchors(pokemon?.sprite)
+  return {
+    x: ground.x,
+    y: ground.y,
+    top: body?.top ?? ground.y - fallbackHeight,
+    center: body?.center ?? ground.y - fallbackHeight / 2
+  }
 }
 
 /** Combat board bounds in world coordinates; positive padding insets every edge. */
@@ -378,10 +1206,7 @@ export function getBeamImpactArrival(
   travelDuration: number
 ) {
   const distance = Math.max(0, (x - line.x) * line.dx + (y - line.y) * line.dy)
-  return (
-    travelDuration *
-    Phaser.Math.Clamp(distance / Math.max(1, line.length), 0, 1)
-  )
+  return travelDuration * clamp01(distance / Math.max(1, line.length))
 }
 
 /** Strokes a segmented elliptical arc in the graphics object's coordinates. */
@@ -496,9 +1321,12 @@ export function drawBoardEdgeMask(
   }
 }
 
-/** Returns unique valid target cells in payload order, considering at most one board's worth. */
-export function getImpactCells(data: AbilityAnimationArgs["data"]) {
-  const targets: unknown = data.targets
+/** Returns unique valid cells of `data[key]` in payload order, considering at most one board's worth. */
+export function getImpactCells(
+  data: AbilityAnimationArgs["data"],
+  key = "targets"
+) {
+  const targets: unknown = data?.[key]
   if (!Array.isArray(targets)) return []
   const seen = new Set<number>()
   return targets
@@ -579,56 +1407,48 @@ export type TweenAnimationMakerOptions = {
   destroyOnTweenComplete?: boolean
 }
 
+/** px a melee hit is moved from the body center toward its attacker. */
+const MELEE_HIT_ATTACKER_BIAS = 4
+
 export function displayHit(
   scene: GameScene | DebugScene,
   hitSpriteTypes: HitSprite | HitSprite[],
   x: number,
   y: number,
   flip: boolean,
-  attackerOrientation?: Orientation
+  attackerOrientation?: Orientation,
+  /** Screen px per art pixel: an auto attack's hit grows with its attacker's ATK. */
+  scale = ART_SCALE
 ) {
   const hitSpriteType = Array.isArray(hitSpriteTypes)
     ? pickRandomIn(hitSpriteTypes)
     : hitSpriteTypes
-  const frame = `${hitSpriteType}/000.png`
-
-  if (
-    !scene.textures.exists("attacks") ||
-    !scene.textures.get("attacks").has(frame)
-  ) {
-    logger.warn(`Missing frame: ${frame} in attacks texture`)
-    return null
+  const pixelArt = pixelHitArts[hitSpriteType]
+  if (!pixelArt) {
+    logger.warn(`Missing hit art: ${hitSpriteType}`)
+    return
   }
 
-  if (!scene.anims.exists(hitSpriteType)) {
-    logger.warn(`Missing animation: ${hitSpriteType}`)
-    return null
-  }
-
-  let attackerOffsetX = 0
-  let attackerOffsetY = 0
+  // No random scatter: a melee hit sits on the body, nudged toward the side the attacker strikes from;
+  // a ranged hit (no attacker orientation) sits exactly where the projectile landed.
+  let hitX = x
+  let hitY = y
   if (attackerOrientation) {
     const [directionX, directionY] = OrientationVector[attackerOrientation]
-    const biasDistance =
-      (Math.random() * 6) / Math.hypot(directionX, directionY)
-    attackerOffsetX = -directionX * biasDistance
-    attackerOffsetY = (flip ? -directionY : directionY) * biasDistance
+    const bias = MELEE_HIT_ATTACKER_BIAS / Math.hypot(directionX, directionY)
+    hitX -= directionX * bias
+    hitY += (flip ? -directionY : directionY) * bias
   }
-  const hitSprite = scene.add.sprite(
-    x + attackerOffsetX + (Math.random() - 0.5) * 30,
-    y + attackerOffsetY + (Math.random() - 0.5) * 30,
-    "attacks",
-    `${hitSpriteType}/000.png`
+  playPixelEffect(
+    scene,
+    pixelArt,
+    hitX,
+    hitY,
+    DEPTH.HIT_FX_ABOVE_POKEMON,
+    0,
+    0,
+    scale
   )
-  hitSprite
-    .setOrigin(0.5, 0.5)
-    .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-    .setScale(...(AttackSpriteScale[hitSpriteType] ?? [1, 1]))
-  hitSprite.anims.play(hitSpriteType)
-  hitSprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
-    hitSprite.destroy()
-  })
-  scene.abilitiesVfxGroup?.add(hitSprite)
 }
 
 export function addAbilitySprite(
@@ -779,13 +1599,15 @@ export const onSprite =
     ) => void
   ) =>
   (args) => {
-    const casterSprite = args.pokemonsOnBoard.find(
-      (pkmUI) =>
-        pkmUI.positionX === args.positionX && pkmUI.positionY === args.positionY
+    const casterSprite = findPokemonAt(
+      args.pokemonsOnBoard,
+      args.positionX,
+      args.positionY
     )
-    const targetSprite = args.pokemonsOnBoard.find(
-      (pkmUI) =>
-        pkmUI.positionX === args.targetX && pkmUI.positionY === args.targetY
+    const targetSprite = findPokemonAt(
+      args.pokemonsOnBoard,
+      args.targetX,
+      args.targetY
     )
     handler({ casterSprite, targetSprite, ...args })
   }
@@ -1074,10 +1896,7 @@ export function followDashMovement(
     flip
   )
   const casterSprite =
-    args.pokemonsOnBoard.find(
-      (pokemon) =>
-        pokemon.positionX === positionX && pokemon.positionY === positionY
-    ) ??
+    findPokemonAt(args.pokemonsOnBoard, positionX, positionY) ??
     args.pokemonsOnBoard.reduce<PokemonSprite | undefined>(
       (closest, pokemon) => {
         if (!closest) return pokemon
@@ -1241,3 +2060,79 @@ export const poppingIcon: AbilityAnimationMaker<
     scale: options.scale ?? 0.25,
     tweenProps: { scale: options?.maxScale ?? 3, ...(options.tweenProps ?? {}) }
   })(args)
+
+// Pixel flames from the FIRE ability sprite: frame 0 is the spawn spark (a
+// white disc shown where a fire starts), frames 1–8 one flame's life from spark
+// through full flames (3–6) to a wisp. Pool them with `createFlamePool`.
+export const FLAME_FRAME_COUNT = 8
+export const FLAME_LOOP_FIRST = 2
+export const FLAME_LOOP_FRAMES = 4
+export const FLAME_LOOP_MS = 70
+export const FLAME_ORIGIN_Y = 23 / 24
+export const FIRE_SPARK_FRAME = "FIRE/000.png"
+
+/** Atlas frame of the FIRE sprite for flame frame `index` (0–7). */
+export function getFlameFrameName(index: number) {
+  return `FIRE/${String(index + 1).padStart(3, "0")}.png`
+}
+
+/** Frame for a flame that lives once, `age` going from 0 to 1. */
+export function getLifeFrame(age: number) {
+  return Math.min(FLAME_FRAME_COUNT - 1, Math.floor(age * FLAME_FRAME_COUNT))
+}
+
+/** Frame for a flame that keeps burning. */
+export function getLoopFrame(elapsed: number, offset: number) {
+  return (
+    FLAME_LOOP_FIRST +
+    (Math.floor(elapsed / FLAME_LOOP_MS + offset) % FLAME_LOOP_FRAMES)
+  )
+}
+
+/** Fixed set of flame images at one depth, shown in draw order each update. */
+export function createFlamePool(
+  scene: Phaser.Scene,
+  depth: number,
+  size: number,
+  companions: { destroy(): unknown }[]
+) {
+  const images: GameObjects.Image[] = []
+  if (scene.textures.get("abilities").has(getFlameFrameName(0))) {
+    for (let index = 0; index < size; index++) {
+      const image = scene.add
+        .image(0, 0, "abilities", getFlameFrameName(0))
+        .setOrigin(0.5, FLAME_ORIGIN_Y)
+        .setDepth(depth)
+        .setVisible(false)
+      images.push(image)
+      companions.push(image)
+    }
+  }
+  let next = 0
+  return {
+    begin() {
+      next = 0
+    },
+    draw(
+      x: number,
+      y: number,
+      frame: number,
+      scale: number,
+      flipX = false,
+      alpha = 1
+    ) {
+      const image = images[next++]
+      if (!image?.active) return
+      image
+        .setPosition(Math.round(x / 2) * 2, Math.round(y / 2) * 2)
+        .setFrame(getFlameFrameName(frame))
+        .setScale(scale)
+        .setFlipX(flipX)
+        .setAlpha(alpha)
+        .setVisible(true)
+    },
+    end() {
+      for (; next < images.length; next++) images[next]?.setVisible(false)
+    }
+  }
+}

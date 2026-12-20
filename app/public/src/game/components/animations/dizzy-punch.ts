@@ -2,7 +2,13 @@ import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getShadowWorldCenter, isBoardCell } from "./helpers"
+import {
+  addProceduralEffect,
+  clamp01,
+  findPokemonAt,
+  getPokemonGroundPoint,
+  isBoardCell
+} from "./helpers"
 
 const LEAD_IN = 65
 const TRAVEL_DURATION = 165
@@ -12,7 +18,6 @@ const DUCK_DELAYS = [0, 10, 20, 30, 40, 50, 60, 70]
 const DUCK_ANGLES = [-2.9, -2.55, -2.2, -1.85, -1.5, -1.15, -0.8, -0.45]
 const DUCK_SCALES = [0.78, 0.9, 0.72, 0.85, 0.75, 0.88, 0.74, 0.82]
 const DUCK_DURATION = DUCK_FLIGHT_DURATION + DUCK_DELAYS[DUCK_DELAYS.length - 1]
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 
 function quadraticPoint(
   startX: number,
@@ -43,7 +48,7 @@ function drawAnticipation(
   elapsed: number
 ) {
   const progress = elapsed / LEAD_IN
-  const alpha = clamp(elapsed / 12) * clamp((LEAD_IN - elapsed) / 12)
+  const alpha = clamp01(elapsed / 12) * clamp01((LEAD_IN - elapsed) / 12)
   const pulse = 1 + Math.sin(progress * Math.PI) * 0.08
   const centerY = y - 14
 
@@ -366,7 +371,7 @@ function drawConfusionDucks(
     if (age < 0 || age >= DUCK_FLIGHT_DURATION) continue
 
     const progress = age / DUCK_FLIGHT_DURATION
-    const lateSpread = clamp((progress - 0.65) / 0.35)
+    const lateSpread = clamp01((progress - 0.65) / 0.35)
     const distance =
       10 + 40 * Phaser.Math.Easing.Cubic.Out(progress) + 14 * lateSpread
     const angle = DUCK_ANGLES[index]
@@ -374,7 +379,7 @@ function drawConfusionDucks(
     const duckX = x + Math.cos(angle) * distance - Math.sin(angle) * wobble
     const duckY =
       y + Math.sin(angle) * distance + Math.cos(angle) * wobble - progress * 5
-    const alpha = clamp(age / 22) * clamp((DUCK_FLIGHT_DURATION - age) / 55)
+    const alpha = clamp01(age / 22) * clamp01((DUCK_FLIGHT_DURATION - age) / 55)
 
     drawDuck(
       graphics,
@@ -415,21 +420,14 @@ export const dizzyPunchAnimation: AbilityAnimation = ({
     targetY,
     flip
   )
-  const targetSprite = pokemonsOnBoard.find(
-    (pokemon) =>
-      pokemon.active &&
-      pokemon.positionX === targetX &&
-      pokemon.positionY === targetY
-  )
+  const targetSprite = findPokemonAt(pokemonsOnBoard, targetX, targetY)
   const getImpactCenter = () => {
-    const shadow = targetSprite?.shadow
-    if (shadow?.active) {
-      return getShadowWorldCenter(shadow)
-    }
-
-    return targetSprite?.active
-      ? targetSprite.getWorldTransformMatrix().transformPoint(0, 5)
-      : { x: targetScreenX, y: targetScreenY + 5 }
+    return getPokemonGroundPoint(
+      targetSprite,
+      targetSprite?.active
+        ? targetSprite.getWorldTransformMatrix().transformPoint(0, 5)
+        : { x: targetScreenX, y: targetScreenY + 5 }
+    )
   }
   const distance = Math.hypot(targetScreenX - casterX, targetScreenY - casterY)
   if (distance === 0) return
@@ -444,24 +442,12 @@ export const dizzyPunchAnimation: AbilityAnimation = ({
   const controlY = (startY + endY) / 2 - 34
   const impactStart = LEAD_IN + TRAVEL_DURATION
   const duration = impactStart + Math.max(IMPACT_DURATION, DUCK_DURATION)
-  const fx = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  const impactBackdrop = scene.add
-    .graphics()
-    .setDepth(DEPTH.HIT_FX_BELOW_POKEMON)
-  scene.abilitiesVfxGroup?.add(fx)
-  scene.abilitiesVfxGroup?.add(impactBackdrop)
 
-  const timeline = scene.tweens.addCounter({
-    from: 0,
-    to: duration,
+  const [fx, impactBackdrop] = addProceduralEffect(scene, {
+    depths: [DEPTH.HIT_FX_ABOVE_POKEMON, DEPTH.HIT_FX_BELOW_POKEMON],
     duration,
-    delay: Math.max(0, delay),
-    onUpdate: (counter) => {
-      if (!fx.active || !impactBackdrop.active) return
-      const elapsed = counter.getValue() ?? 0
-      fx.clear()
-      impactBackdrop.clear()
-
+    delay,
+    onUpdate: (elapsed) => {
       if (elapsed < LEAD_IN) {
         drawAnticipation(fx, casterX, casterY, elapsed)
       } else if (elapsed < impactStart) {
@@ -498,13 +484,6 @@ export const dizzyPunchAnimation: AbilityAnimation = ({
         impactCenter.y,
         elapsed - impactStart
       )
-    },
-    onComplete: () => {
-      fx.destroy()
-      impactBackdrop.destroy()
     }
   })
-
-  fx.once(Phaser.GameObjects.Events.DESTROY, () => timeline.stop())
-  impactBackdrop.once(Phaser.GameObjects.Events.DESTROY, () => timeline.stop())
 }

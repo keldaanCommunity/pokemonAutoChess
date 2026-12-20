@@ -21,6 +21,7 @@ import { logger } from "../utils/logger"
 import { capUint16, max, min } from "../utils/number"
 import { chance, pickRandomIn } from "../utils/random"
 import type { Board, Cell } from "./board"
+import { canDodge } from "./dodge-logic"
 import {
   BeforeTakingDamageEffect,
   OnHealReceivedEffect,
@@ -115,13 +116,8 @@ export default abstract class PokemonState {
       }
 
       if (
-        chance(dodgeChance, target, 0.9) &&
-        !pokemon.items.has(Item.XRAY_VISION) &&
-        !pokemon.effects.has(EffectEnum.LOCK_ON) &&
-        !target.status.paralysis &&
-        !target.status.sleep &&
-        !target.status.freeze &&
-        !target.status.locked
+        canDodge(target, pokemon) &&
+        (target.status.flyawayDodge || chance(dodgeChance, target, 0.9))
       ) {
         isAttackSuccessful = false
         damage = 0
@@ -172,7 +168,6 @@ export default abstract class PokemonState {
           pokemon.atk *
           ([2, 2, 2, 5][pokemon.stars - 1] ?? 5) *
           (1 + pokemon.ap / 100)
-        pokemon.effects.delete(EffectEnum.LOCK_ON)
       }
       if (pokemon.effects.has(EffectEnum.RAINBOW_BEAN_STEEL)) {
         trueDamagePart += 0.1
@@ -223,7 +218,8 @@ export default abstract class PokemonState {
           board,
           attackType: AttackType.PHYSICAL,
           attacker: pokemon,
-          shouldTargetGainMana: true
+          shouldTargetGainMana: true,
+          isAutoAttack: true
         })
         totalTakenDamage += takenDamage
         if (death) hasAttackKilled = true
@@ -237,7 +233,8 @@ export default abstract class PokemonState {
           AttackType.SPECIAL,
           pokemon,
           false,
-          false
+          false,
+          true
         )
         totalTakenDamage += takenDamage
         if (death) hasAttackKilled = true
@@ -250,11 +247,15 @@ export default abstract class PokemonState {
           board,
           attackType: AttackType.TRUE,
           attacker: pokemon,
-          shouldTargetGainMana: true
+          shouldTargetGainMana: true,
+          isAutoAttack: true
         })
         totalTakenDamage += takenDamage
         if (death) hasAttackKilled = true
       }
+
+      // consumed only once the damage is dealt, so that canDodge() still sees it
+      pokemon.effects.delete(EffectEnum.LOCK_ON)
 
       pokemon.onAttack({
         target,
@@ -335,7 +336,11 @@ export default abstract class PokemonState {
       const overheal = min(0)(heal - missingHP)
       pokemon.hp += healReceived
 
-      if (origin && healReceived > 0) {
+      if (
+        origin &&
+        healReceived > 0 &&
+        pokemon.simulation.hasPokemonId(pokemon.id)
+      ) {
         if (pokemon.simulation.room.state.time < FIGHTING_PHASE_DURATION) {
           pokemon.simulation.broadcastToSpectators(Transfer.POKEMON_HEAL, {
             index: caster?.index ?? origin,
@@ -386,7 +391,7 @@ export default abstract class PokemonState {
 
       shield = Math.round(shield)
       pokemon.shield = min(0)(pokemon.shield + shield)
-      if (caster && shield > 0) {
+      if (caster && shield > 0 && pokemon.simulation.hasPokemonId(pokemon.id)) {
         if (pokemon.simulation.room.state.time < FIGHTING_PHASE_DURATION) {
           pokemon.simulation.broadcastToSpectators(Transfer.POKEMON_HEAL, {
             index: caster.index,
@@ -428,7 +433,8 @@ export default abstract class PokemonState {
     attacker,
     effect,
     shouldTargetGainMana,
-    isRetaliation = false
+    isRetaliation = false,
+    isAutoAttack = false
   }: {
     target: PokemonEntity
     damage: number
@@ -438,6 +444,8 @@ export default abstract class PokemonState {
     effect?: EffectEnum
     shouldTargetGainMana: boolean
     isRetaliation?: boolean
+    /** Damage of the auto attack itself, so the client can tie it to the projectile it animates. */
+    isAutoAttack?: boolean
   }): { death: boolean; takenDamage: number } {
     let death = false
     let takenDamage = 0
@@ -713,7 +721,8 @@ export default abstract class PokemonState {
             attackType,
             attacker,
             shouldTargetGainMana,
-            isRetaliation
+            isRetaliation,
+            isAutoAttack
           })
         }
       }
@@ -789,7 +798,14 @@ export default abstract class PokemonState {
             x: pokemon.positionX,
             y: pokemon.positionY,
             id: pokemon.simulation.id,
-            ...(attacker ? { attackerOrientation: attacker.orientation } : {})
+            targetId: pokemon.id,
+            ...(attacker
+              ? {
+                  attackerId: attacker.id,
+                  attackerOrientation: attacker.orientation
+                }
+              : {}),
+            ...(isAutoAttack ? { autoAttack: true } : {})
           })
         }
       }

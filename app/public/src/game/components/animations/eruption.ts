@@ -2,7 +2,12 @@ import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { addAbilitySprite, drawSmokeCloud, isBoardCell } from "./helpers"
+import {
+  addAbilitySprite,
+  clamp01,
+  drawSmokeCloud,
+  isBoardCell
+} from "./helpers"
 
 export const ERUPTION_SHOT_INTERVAL = 100
 export const ERUPTION_SHOT_DURATION = 600
@@ -11,7 +16,6 @@ const CAST_FADE_DURATION = 550
 const FALL_DURATION = 240
 const SCORIA_ARC_HEIGHT = 120
 const COLUMN_BASE_OFFSET = 10
-const { Clamp } = Phaser.Math
 
 export function eruptionCastDuration(lastShotDelay: number) {
   return lastShotDelay + FALL_DURATION + CAST_FADE_DURATION
@@ -100,7 +104,7 @@ function castEruption(args: Parameters<AbilityAnimation>[0]) {
     onUpdate: (counter) => {
       if (!flame.active || !column.active || !smoke.active) return
       const time = counter.getValue() ?? 0
-      const fade = Clamp((duration - time) / CAST_FADE_DURATION, 0, 1)
+      const fade = clamp01((duration - time) / CAST_FADE_DURATION)
       const frame =
         time < 250
           ? Math.floor(time / 50)
@@ -119,7 +123,7 @@ function castEruption(args: Parameters<AbilityAnimation>[0]) {
           x + chunk.dx * p,
           y - chunk.height * p - 25 * Math.sin(Math.PI * p),
           chunk.size,
-          fade * Clamp((1 - p) * 3, 0, 1),
+          fade * clamp01((1 - p) * 3),
           chunk.molten
         )
         if (i % 2 === 0) {
@@ -131,7 +135,7 @@ function castEruption(args: Parameters<AbilityAnimation>[0]) {
       for (const puff of puffs) {
         const age = time - puff.start
         if (age < 0) continue
-        const spread = Clamp(age / 850, 0, 1)
+        const spread = clamp01(age / 850)
         const px = x + puff.side * (puff.distance + spread * 14)
         const radius = puff.size * (0.55 + spread * 0.65)
         const py = y + 24 - puff.height - spread * 8 - radius * 0.12
@@ -236,7 +240,7 @@ function fallingScoria(args: Parameters<AbilityAnimation>[0]) {
       const fade = 1 - p
       effect.fillStyle(0xffa51b, fade * 0.85)
       effect.fillEllipse(x, y + 6, 14 + p * 25, 6 + p * 8)
-      effect.fillStyle(0xffe87b, Clamp(1 - age / 90, 0, 1))
+      effect.fillStyle(0xffe87b, clamp01(1 - age / 90))
       effect.fillEllipse(x, y + 3, 17 + p * 12, 11)
       for (const fragment of fragments) {
         const spread = 1 - (1 - p) ** 2

@@ -26,7 +26,7 @@ export class TwisterStrategy extends AbilityStrategy {
             radius,
             false
           )
-    const flyRange = [1, 2, 3, 4, 5][pokemon.stars - 1] ?? 6
+    const flyRange = [1, 2, 3, 4, 5][pokemon.stars - 1] ?? 5
     cells.forEach((cell) => {
       if (cell.value && pokemon.team != cell.value.team) {
         cell.value.handleSpecialDamage(

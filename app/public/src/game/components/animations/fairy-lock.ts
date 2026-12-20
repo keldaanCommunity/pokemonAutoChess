@@ -3,6 +3,8 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  addProceduralEffect,
+  clamp01,
   GROUND_EFFECT_HEIGHT_RATIO,
   getQuadraticBezierPoint,
   isBoardCell,
@@ -20,7 +22,6 @@ type ImpactPath = {
   travelDuration: number
 }
 type ImpactCurve = Pick<ImpactPath, "start" | "control" | "end">
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 
 function makeChainLinks(caster: Point, target: Point): ChainLink[] {
   const casterLoop = { x: caster.x, y: caster.y + 7 }
@@ -387,26 +388,17 @@ export const fairyLockAnimation: AbilityAnimation = ({
   const fadeDuration = 360
   const impactStart = 650
   const impactDuration = 440
-  const ground = scene.add.graphics().setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const front = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  const visuals = [ground, front]
-  visuals.forEach((visual) => scene.abilitiesVfxGroup?.add(visual))
 
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: duration,
+  const [ground, front] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.HIT_FX_ABOVE_POKEMON],
     duration,
-    delay: Math.max(0, delay),
-    onUpdate: (counter) => {
-      if (visuals.some((visual) => !visual.active)) return
-      const time = counter.getValue() ?? 0
-      const opacity = clamp((duration - time) / fadeDuration)
-      const progress = clamp(time / revealDuration)
-      ground.clear()
-      front.clear()
+    delay,
+    onUpdate: (time) => {
+      const opacity = clamp01((duration - time) / fadeDuration)
+      const progress = clamp01(time / revealDuration)
 
       for (const center of [caster, target]) {
-        const glow = clamp(time / 100) * opacity
+        const glow = clamp01(time / 100) * opacity
         ground.fillStyle(0xe848bd, glow * 0.24)
         ground.fillEllipse(
           center.x,
@@ -429,21 +421,21 @@ export const fairyLockAnimation: AbilityAnimation = ({
       }
 
       if (progress > 0.22) {
-        drawFrontWrap(front, caster, opacity * clamp((progress - 0.22) / 0.2))
+        drawFrontWrap(front, caster, opacity * clamp01((progress - 0.22) / 0.2))
       }
       if (progress > 0.78) {
-        drawFrontWrap(front, target, opacity * clamp((progress - 0.78) / 0.2))
+        drawFrontWrap(front, target, opacity * clamp01((progress - 0.78) / 0.2))
       }
 
       for (const path of impactPaths) {
         const elapsed = time - impactStart - path.delay
         if (elapsed < 0) continue
-        const travelProgress = clamp(elapsed / path.travelDuration)
+        const travelProgress = clamp01(elapsed / path.travelDuration)
         if (travelProgress < 1) {
           drawImpactTravel(front, path, travelProgress, opacity)
           continue
         }
-        const impactProgress = clamp(
+        const impactProgress = clamp01(
           (elapsed - path.travelDuration) / impactDuration
         )
         if (impactProgress < 1) {
@@ -451,10 +443,10 @@ export const fairyLockAnimation: AbilityAnimation = ({
         }
       }
 
-      const lockProgress = clamp((time - revealDuration - 120) / 200)
+      const lockProgress = clamp01((time - revealDuration - 120) / 200)
       if (lockProgress > 0) {
         const pop = Phaser.Math.Easing.Back.Out(lockProgress)
-        const lockAlpha = opacity * clamp(lockProgress * 5)
+        const lockAlpha = opacity * clamp01(lockProgress * 5)
         drawLock(
           front,
           casterX,
@@ -472,11 +464,6 @@ export const fairyLockAnimation: AbilityAnimation = ({
           time
         )
       }
-    },
-    onComplete: () => visuals.forEach((visual) => visual.destroy())
-  })
-
-  visuals.forEach((visual) => {
-    visual.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
+    }
   })
 }

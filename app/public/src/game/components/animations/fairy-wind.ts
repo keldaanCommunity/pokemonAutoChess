@@ -7,7 +7,13 @@ import type {
 import { distanceE } from "../../../../../utils/distance"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { drawFourPointStar, getBoardBounds, isBoardCellObject } from "./helpers"
+import {
+  addProceduralEffect,
+  clamp01,
+  drawFourPointStar,
+  getBoardBounds,
+  isBoardCellObject
+} from "./helpers"
 
 const GATHER_DURATION = 180
 const MAX_STAGGER = 250
@@ -25,8 +31,6 @@ type WindPath = {
   normalY: number
   launch: number
 }
-
-const clamp = (value: number) => Math.max(0, Math.min(1, value))
 
 export const fairyWindAnimation: AbilityAnimation = ({
   scene,
@@ -87,23 +91,12 @@ export const fairyWindAnimation: AbilityAnimation = ({
     }
   }
 
-  const mist = scene.add.graphics().setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const glints = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  scene.abilitiesVfxGroup?.add(mist)
-  scene.abilitiesVfxGroup?.add(glints)
-
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: DURATION,
+  const [mist, glints] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.HIT_FX_ABOVE_POKEMON],
     duration: DURATION,
-    delay: Math.max(0, delay ?? 0),
-    onUpdate: (counter) => {
-      if (!mist.active || !glints.active) return
-      const time = counter.getValue() ?? 0
-      mist.clear()
-      glints.clear()
-
-      const gather = clamp(time / 60) * clamp((GATHER_DURATION - time) / 90)
+    delay,
+    onUpdate: (time) => {
+      const gather = clamp01(time / 60) * clamp01((GATHER_DURATION - time) / 90)
       if (gather > 0) {
         mist.fillStyle(0x73e8dc, gather * 0.2)
         mist.fillEllipse(startX, startY, 86, 48)
@@ -127,12 +120,12 @@ export const fairyWindAnimation: AbilityAnimation = ({
         const age = time - path.launch
         if (age <= 0) continue
 
-        const progress = clamp(age / TRAVEL_DURATION)
+        const progress = clamp01(age / TRAVEL_DURATION)
         const head = Phaser.Math.Easing.Sine.Out(progress)
         const tail = Math.max(0, head - 0.62)
         const fade =
-          clamp(age / 55) *
-          clamp((TRAVEL_DURATION + ARRIVAL_DURATION - age) / ARRIVAL_DURATION)
+          clamp01(age / 55) *
+          clamp01((TRAVEL_DURATION + ARRIVAL_DURATION - age) / ARRIVAL_DURATION)
         const pointAt = (t: number, offset = 0) => {
           const spread = Math.sin(Math.PI * t) * offset
           return {
@@ -217,9 +210,9 @@ export const fairyWindAnimation: AbilityAnimation = ({
 
         const arrival = age - TRAVEL_DURATION
         const arrivalAlpha =
-          clamp(arrival / 35) * clamp((ARRIVAL_DURATION - arrival) / 100)
+          clamp01(arrival / 35) * clamp01((ARRIVAL_DURATION - arrival) / 100)
         if (arrivalAlpha > 0) {
-          const pulse = Math.sin(Math.PI * clamp(arrival / ARRIVAL_DURATION))
+          const pulse = Math.sin(Math.PI * clamp01(arrival / ARRIVAL_DURATION))
           mist.fillStyle(0x72ebdd, arrivalAlpha * 0.2)
           mist.fillEllipse(path.x, path.y, 58 + pulse * 24, 30 + pulse * 14)
           mist.fillStyle(0xe4fff9, arrivalAlpha * 0.13)
@@ -230,7 +223,7 @@ export const fairyWindAnimation: AbilityAnimation = ({
               path.x + (sparkle - 1) * 9,
               path.y -
                 5 -
-                clamp(arrival / ARRIVAL_DURATION) * (12 + sparkle * 3),
+                clamp01(arrival / ARRIVAL_DURATION) * (12 + sparkle * 3),
               9 + (sparkle % 2) * 3,
               sparkle === 1 ? 0xfff4a8 : 0xc5fff7,
               arrivalAlpha * (sparkle === 1 ? 0.9 : 0.7)
@@ -238,13 +231,6 @@ export const fairyWindAnimation: AbilityAnimation = ({
           }
         }
       }
-    },
-    onComplete: () => {
-      mist.destroy()
-      glints.destroy()
     }
   })
-
-  mist.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  glints.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
 }

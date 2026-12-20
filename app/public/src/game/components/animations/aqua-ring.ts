@@ -5,7 +5,9 @@ import { logger } from "../../../../../utils/logger"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  clamp01,
   drawWaterBubble,
+  findPokemonAt,
   getBoardBounds,
   getSurgeAllies,
   isBoardCellObject
@@ -42,10 +44,7 @@ export const aquaRingAnimation: AbilityAnimation = ({
   const caster =
     typeof data.casterId === "string"
       ? pokemonsOnBoard.find((pokemon) => pokemon.id === data.casterId)
-      : pokemonsOnBoard.find(
-          (pokemon) =>
-            pokemon.positionX === positionX && pokemon.positionY === positionY
-        )
+      : findPokemonAt(pokemonsOnBoard, positionX, positionY)
   const allies = getSurgeAllies(data, data.destination.x, data.destination.y)
     .filter(
       (ally) =>
@@ -97,10 +96,9 @@ export const aquaRingAnimation: AbilityAnimation = ({
         if (!water.active || !bubbles.active) return
         const time = counter.getValue() ?? 0
         const fade =
-          Phaser.Math.Clamp(time / 180, 0, 1) *
-          Phaser.Math.Clamp((AQUA_RING_DURATION - time) / 400, 0, 1)
+          clamp01(time / 180) * clamp01((AQUA_RING_DURATION - time) / 400)
         const expansion = Phaser.Math.Easing.Quadratic.Out(
-          Phaser.Math.Clamp(time / EXPANSION_DURATION, 0, 1)
+          clamp01(time / EXPANSION_DURATION)
         )
         const flow = time * 0.006
         const breathing = Math.sin(time * 0.004) * 4
@@ -194,10 +192,8 @@ export const aquaRingAnimation: AbilityAnimation = ({
           )
             continue
           for (let i = 0; i < BUBBLE_COUNT; i++) {
-            const progress = Phaser.Math.Clamp(
-              (age - i * BUBBLE_STAGGER) / BUBBLE_DURATION,
-              0,
-              1
+            const progress = clamp01(
+              (age - i * BUBBLE_STAGGER) / BUBBLE_DURATION
             )
             if (progress === 0 || progress === 1) continue
             const alpha = Math.sin(progress * Math.PI)

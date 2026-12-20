@@ -20,6 +20,8 @@ export class ShieldsDownStrategy extends AbilityStrategy {
     pokemon.name = pkm
     pokemon.skill = Ability.SHIELDS_UP
     pokemon.cooldown = 0
+    pokemon.addDefense(-10, pokemon, 0, false)
+    pokemon.addSpeed(30, pokemon, 0, false)
     if (pokemon.player) {
       pokemon.player.pokemonsPlayed.add(pkm)
     }

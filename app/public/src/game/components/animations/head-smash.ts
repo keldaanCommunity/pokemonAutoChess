@@ -2,11 +2,10 @@ import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { isBoardCell } from "./helpers"
+import { addProceduralEffect, clamp01, isBoardCell } from "./helpers"
 
 const CHARGE_DURATION = 180
 const IMPACT_DURATION = 420
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 
 type ImpactPuff = {
   x: number
@@ -40,8 +39,8 @@ function drawCharge(
   directionY: number,
   elapsed: number
 ) {
-  const fadeIn = clamp(elapsed / 55)
-  const fadeOut = clamp((CHARGE_DURATION + 120 - elapsed) / 120)
+  const fadeIn = clamp01(elapsed / 55)
+  const fadeOut = clamp01((CHARGE_DURATION + 120 - elapsed) / 120)
   const alpha = fadeIn * fadeOut
   const pulse = 1 + Math.sin(elapsed * 0.035) * 0.06
   const centerY = y - 20
@@ -63,7 +62,7 @@ function drawCharge(
   front.strokeEllipse(x, centerY, 55 * pulse, 66 * pulse)
   const chargeX = x + directionX * 21
   const chargeY = centerY + directionY * 21
-  const chargeSize = 0.65 + 0.35 * clamp(elapsed / CHARGE_DURATION)
+  const chargeSize = 0.65 + 0.35 * clamp01(elapsed / CHARGE_DURATION)
   front.fillStyle(0xff8e15, alpha * 0.46)
   front.fillCircle(chargeX, chargeY, 23 * chargeSize)
   front.fillStyle(0xffdf35, alpha * 0.85)
@@ -87,7 +86,7 @@ function drawCharge(
       x + dx * inner + dy * width,
       centerY + dy * inner - dx * width
     )
-    const sparkDistance = outer + 6 - clamp(elapsed / CHARGE_DURATION) * 12
+    const sparkDistance = outer + 6 - clamp01(elapsed / CHARGE_DURATION) * 12
     front.fillStyle(0xffffb0, alpha * 0.96)
     front.fillCircle(
       x + dx * sparkDistance,
@@ -160,14 +159,14 @@ function drawImpact(
   puffs: ImpactPuff[],
   rocks: ImpactRock[]
 ) {
-  const progress = clamp(elapsed / IMPACT_DURATION)
-  const flash = clamp((115 - elapsed) / 70)
+  const progress = clamp01(elapsed / IMPACT_DURATION)
+  const flash = clamp01((115 - elapsed) / 70)
 
   for (const puff of puffs) {
     const age = elapsed - puff.delay
     if (age < 0) continue
-    const growth = 0.45 + 0.55 * clamp(age / 110)
-    const alpha = clamp(age / 28) * clamp((IMPACT_DURATION - elapsed) / 180)
+    const growth = 0.45 + 0.55 * clamp01(age / 110)
+    const alpha = clamp01(age / 28) * clamp01((IMPACT_DURATION - elapsed) / 180)
     const px = x + puff.x + puff.driftX * progress
     const py = y + puff.y + puff.driftY * progress
     const width = puff.width * growth
@@ -199,9 +198,9 @@ function drawImpact(
   for (const rock of rocks) {
     const age = elapsed - rock.delay
     if (age < 0) continue
-    const time = clamp(age / (IMPACT_DURATION - rock.delay))
+    const time = clamp01(age / (IMPACT_DURATION - rock.delay))
     const travel = 1 - (1 - time) ** 2
-    const alpha = clamp(age / 25) * clamp((IMPACT_DURATION - elapsed) / 100)
+    const alpha = clamp01(age / 25) * clamp01((IMPACT_DURATION - elapsed) / 100)
     const px = x + rock.dx * travel
     const py = y + rock.dy * travel + 20 * travel * travel
     const angle = rock.rotation + rock.spin * travel
@@ -322,77 +321,51 @@ export const headSmashAnimation: AbilityAnimation = (args) => {
     }
   })
 
-  const chargeBehind = scene.add
-    .graphics()
-    .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const chargeFront = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  const projectileAndImpact = scene.add
-    .graphics()
-    .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  scene.abilitiesVfxGroup?.add(chargeBehind)
-  scene.abilitiesVfxGroup?.add(chargeFront)
-  scene.abilitiesVfxGroup?.add(projectileAndImpact)
-
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: totalDuration,
-    duration: totalDuration,
-    delay: Math.max(0, args.delay ?? 0),
-    onUpdate: (counter) => {
-      if (
-        !chargeBehind.active ||
-        !chargeFront.active ||
-        !projectileAndImpact.active
-      ) {
-        return
-      }
-
-      const elapsed = counter.getValue() ?? 0
-      drawCharge(
-        chargeBehind,
-        chargeFront,
-        casterX,
-        casterY,
-        aimDirectionX,
-        aimDirectionY,
-        elapsed
-      )
-      projectileAndImpact.clear()
-
-      if (hasTarget && elapsed >= CHARGE_DURATION && elapsed < impactStart) {
-        const progress = (elapsed - CHARGE_DURATION) / travelDuration
-        const easedProgress = Phaser.Math.Easing.Cubic.Out(progress)
-        const x = startX + dx * easedProgress
-        const y = startY + dy * easedProgress
-        drawProjectile(
-          projectileAndImpact,
-          x,
-          y,
-          directionX,
-          directionY,
-          distance * easedProgress
+  const [chargeBehind, chargeFront, projectileAndImpact] = addProceduralEffect(
+    scene,
+    {
+      depths: [
+        DEPTH.ABILITY_BELOW_POKEMON,
+        DEPTH.HIT_FX_ABOVE_POKEMON,
+        DEPTH.HIT_FX_ABOVE_POKEMON
+      ],
+      duration: totalDuration,
+      delay: args.delay,
+      onUpdate: (elapsed) => {
+        drawCharge(
+          chargeBehind,
+          chargeFront,
+          casterX,
+          casterY,
+          aimDirectionX,
+          aimDirectionY,
+          elapsed
         )
-      } else if (hasTarget && elapsed >= impactStart) {
-        drawImpact(
-          projectileAndImpact,
-          endX,
-          endY,
-          elapsed - impactStart,
-          puffs,
-          rocks
-        )
+
+        if (hasTarget && elapsed >= CHARGE_DURATION && elapsed < impactStart) {
+          const progress = (elapsed - CHARGE_DURATION) / travelDuration
+          const easedProgress = Phaser.Math.Easing.Cubic.Out(progress)
+          const x = startX + dx * easedProgress
+          const y = startY + dy * easedProgress
+          drawProjectile(
+            projectileAndImpact,
+            x,
+            y,
+            directionX,
+            directionY,
+            distance * easedProgress
+          )
+        } else if (hasTarget && elapsed >= impactStart) {
+          drawImpact(
+            projectileAndImpact,
+            endX,
+            endY,
+            elapsed - impactStart,
+            puffs,
+            rocks
+          )
+        }
       }
-    },
-    onComplete: () => {
-      chargeBehind.destroy()
-      chargeFront.destroy()
-      projectileAndImpact.destroy()
     }
-  })
-
-  chargeBehind.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  chargeFront.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  projectileAndImpact.once(Phaser.GameObjects.Events.DESTROY, () =>
-    tween.stop()
   )
 }

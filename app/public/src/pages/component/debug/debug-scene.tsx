@@ -19,6 +19,7 @@ const PREVIEW_ZOOM_STEP = 0.25
 export default function DebugSceneContainer({
   pkm = Pkm.RATTATA,
   speed,
+  atk,
   orientation = Orientation.DOWNLEFT,
   animationType = "Idle",
   shiny,
@@ -27,11 +28,13 @@ export default function DebugSceneContainer({
   map,
   weather,
   fitBoard,
+  onOrientationChange,
   height = 100,
   width = 100
 }: {
   pkm?: Pkm
   speed?: number
+  atk?: number
   orientation?: Orientation
   animationType?: string
   shiny: boolean
@@ -40,6 +43,7 @@ export default function DebugSceneContainer({
   map: DungeonPMDO | "plain"
   weather: Weather
   fitBoard: boolean
+  onOrientationChange?: (orientation: Orientation) => void
   height?: number
   width?: number
 }) {
@@ -65,6 +69,7 @@ export default function DebugSceneContainer({
     () => ({
       pkm,
       speed,
+      atk,
       orientation,
       animationType,
       status,
@@ -76,6 +81,7 @@ export default function DebugSceneContainer({
     [
       pkm,
       speed,
+      atk,
       orientation,
       animationType,
       status,
@@ -158,8 +164,16 @@ export default function DebugSceneContainer({
   useEffect(() => {
     if (loaded) {
       setElapsed(null)
-      const { pkm, speed, orientation, animationType, status, shiny, preview } =
-        spriteRequest
+      const {
+        pkm,
+        speed,
+        atk,
+        orientation,
+        animationType,
+        status,
+        shiny,
+        preview
+      } = spriteRequest
       debugScene.current?.updateSprite(
         pkm,
         orientation,
@@ -168,7 +182,8 @@ export default function DebugSceneContainer({
         shiny,
         preview,
         () => setReadySprites(spriteRequest),
-        speed
+        speed,
+        atk
       )
     }
   }, [loaded, spriteRequest])
@@ -186,6 +201,10 @@ export default function DebugSceneContainer({
   useEffect(() => {
     if (loadedScene) loadedScene.loopPreview = loop
   }, [loadedScene, loop])
+
+  useEffect(() => {
+    if (loadedScene) loadedScene.onCasterOrientationChange = onOrientationChange
+  }, [loadedScene, onOrientationChange])
 
   useEffect(() => {
     if (!ready || !loadedScene || !isTimelinePreview) return

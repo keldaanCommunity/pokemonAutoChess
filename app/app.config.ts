@@ -454,13 +454,10 @@ export const server = defineServer({
 
     app.get("/meta/types", async (req, res) => {
       const userAuth = await authUser(req, res)
-      if (!userAuth) return
-      const user = await UserMetadata.findOne({ uid: userAuth.uid })
-      if (!user || user.role !== Role.ADMIN) {
+      if (!userAuth) {
         res.status(403).send("Unauthorized")
         return
       }
-
       res.send(computeSynergyAverages())
     })
 
