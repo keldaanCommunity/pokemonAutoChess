@@ -133,8 +133,8 @@ function setPendingOp(
 }
 function getWorker(): Worker {
   if (!worker) {
-    // own esbuild entry at /recorder.worker.js; stable url (new URL(..., import.meta.url) is empty under es2016); classic non-module worker
-    worker = new Worker("/recorder.worker.js")
+    // own esbuild entry at /recorder.worker.js; fixed path (new URL(..., import.meta.url) is empty under es2016); classic non-module worker
+    worker = new Worker(`/recorder.worker.js?v=${pkg.assetsVersion}`)
     worker.onmessage = (e: MessageEvent) => {
       const m = e.data
       if (
@@ -382,7 +382,7 @@ export function installRecorder() {
     (v) => {
       worker?.postMessage({ type: "config", keep: v })
     },
-    false
+    true
   )
 
   // ask the browser to persist OPFS so a recording isn't evicted mid-game (best effort)
