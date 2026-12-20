@@ -19,6 +19,7 @@ export class GizmosAndGadgetsStrategy extends AbilityStrategy {
     const allies = board.cells.filter<PokemonEntity>(
       (v): v is PokemonEntity => v != null && v.team === pokemon.team
     )
+    if (allies.length === 0) return
 
     const itemsToGive = pickNRandomIn(DubiousGadgets, nbGadgets)
     for (const item of itemsToGive) {

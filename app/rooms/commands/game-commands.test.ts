@@ -1,26 +1,28 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import type { Client } from "colyseus"
-import { BOARD_WIDTH } from "../config"
-import { OnStageStartEffect } from "../core/effects/effect"
-import { PassiveEffects } from "../core/effects/passives"
+import { OnStageStartEffect } from "../../core/effects/effect"
+import { PassiveEffects } from "../../core/effects/passives"
 import {
-  createTestGameState,
+  createTestBattle,
   createTestPickPhase,
-  createTestPlayer
-} from "../core/test-helpers"
-import type Player from "../models/colyseus-models/player"
-import type { Pokemon } from "../models/colyseus-models/pokemon"
-import PokemonFactory from "../models/pokemon-factory"
-import { GamePhaseState } from "../types/enum/Game"
-import { Item } from "../types/enum/Item"
-import { Passive } from "../types/enum/Passive"
-import { Pkm } from "../types/enum/Pokemon"
-import { schemaValues } from "../utils/schemas"
-import { OnDragDropCombineCommand } from "./commands/game-commands"
-import GameRoom from "./game-room"
-
-/** Room command bugs fixed since 7.0. */
+  createTestPlayer,
+  createTestRoom
+} from "../../core/test-helpers"
+import type Player from "../../models/colyseus-models/player"
+import type { Pokemon } from "../../models/colyseus-models/pokemon"
+import { GamePhaseState } from "../../types/enum/Game"
+import { Item } from "../../types/enum/Item"
+import { Passive } from "../../types/enum/Passive"
+import { Pkm } from "../../types/enum/Pokemon"
+import { TownEncounters } from "../../types/enum/TownEncounter"
+import { schemaValues } from "../../utils/schemas"
+import type GameRoom from "../game-room"
+import {
+  OnDragDropCombineCommand,
+  OnUpdateCommand,
+  OnUpdatePhaseCommand
+} from "./game-commands"
 
 test("no item can be dropped on a board unit once the fight has started (6c50a450a)", () => {
   const { state, player, units, drop } = createTestPickPhase([
@@ -159,34 +161,77 @@ test("gaining a Normal tier gives a new Silk Scarf, not a copy of an item crafte
   ])
 })
 
-test("a Double Up trade gives the Atlas items back to their owner (53e24a469)", () => {
-  const state = createTestGameState()
-  const [playerA, playerB] = ["player-a", "player-b"].map((id) =>
+/** The OnUpdatePhaseCommand of a test room, to run its phase steps. */
+function phaseCommand(room: GameRoom) {
+  const command = new OnUpdatePhaseCommand()
+  command.room = room
+  command.state = room.state
+  return command
+}
+
+test("a Pokémon training in the dojo comes back even when its return stage is skipped (52d2ed66e)", () => {
+  const { room, state, player, units, drop } = createTestPickPhase([
+    { name: Pkm.GEODUDE, x: 3, y: 1 }
+  ])
+  const [geodude] = units
+  const { maxHP } = geodude
+  const command = phaseCommand(room)
+
+  state.stageLevel = 15
+  player.items.push(Item.BRONZE_DOJO_TICKET)
+  drop(Item.BRONZE_DOJO_TICKET, geodude) // 3 stages of training: back at stage 18
+  assert.equal(player.board.get(geodude.id)?.name, Pkm.SUBSTITUTE)
+
+  state.stageLevel = 16
+  command.updatePlayerBetweenStages(player)
+  assert.equal(player.pokemonsTrainingInDojo.length, 1, "still training")
+
+  // Grovyle, met in town at stage 17, skips 2 stages: 17 -> 19
+  state.stageLevel = 19
+  command.updatePlayerBetweenStages(player)
+
+  assert.equal(player.pokemonsTrainingInDojo.length, 0)
+  assert.equal(player.board.get(geodude.id), geodude, "back on the board")
+  assert.deepEqual([geodude.positionX, geodude.positionY], [3, 1])
+  assert.equal(geodude.maxHP, maxHP + 50, "bronze ticket bonus")
+})
+
+test("Dusknoir claims the Emera of the 2 stages after it is met in town (d6aeee986)", () => {
+  const { room, state } = createTestRoom()
+  // 2 players alive, so that the game goes on after each fight
+  const [player] = ["player", "opponent"].map((id) =>
     createTestPlayer(state, id)
   )
-  const tradeSpot = (player: Player, name: Pkm, items: Item[]) => {
-    const pokemon = PokemonFactory.createPokemonFromName(name, player)
-    pokemon.positionX = BOARD_WIDTH - 1
-    pokemon.positionY = 0
-    items.forEach((item) => pokemon.items.add(item))
-    player.board.set(pokemon.id, pokemon)
-    return pokemon
+  const command = phaseCommand(room)
+  state.townEncounter = TownEncounters.DUSKNOIR // met in town at stage 22
+
+  const emeraFromFight = (stage: number) => {
+    state.stageLevel = stage
+    const emera = player.atlasManager.emera
+    command.stopFightingPhase()
+    return player.atlasManager.emera - emera
   }
-  const pokemonA = tradeSpot(playerA, Pkm.GEODUDE, [
-    Item.STAR_PIECE,
-    Item.CHOICE_SPECS
-  ])
-  const pokemonB = tradeSpot(playerB, Pkm.ODDISH, [])
-  const room = {
-    state,
-    broadcast() {},
-    checkEvolutionsAfterPokemonAcquired() {}
-  } as unknown as GameRoom
 
-  GameRoom.prototype.tradePokemonWithPartner.call(room, playerA, playerB)
+  // stage 24 is a PvE stage: no Emera anyway
+  assert.deepEqual([22, 23, 25].map(emeraFromFight), [0, 0, 1])
+})
 
-  assert.ok(playerB.board.has(pokemonA.id))
-  assert.ok(playerA.board.has(pokemonB.id))
-  assert.deepEqual([...pokemonA.items.values()], [Item.CHOICE_SPECS])
-  assert.deepEqual([...playerA.items], [Item.STAR_PIECE])
+test("a Sudowoodo sent as a Double Up reinforcement stays out of its tree if it already left it (447685a5f)", () => {
+  const source = createTestBattle({
+    blue: [{ name: Pkm.SUDOWOODO, x: 3, y: 1 }]
+  })
+  const partner = createTestBattle()
+  const [sudowoodo] = schemaValues(source.simulation.blueTeam)
+  assert.equal(sudowoodo.status.tree, true)
+  sudowoodo.status.tree = false // it left its tree during the fight
+  source.simulation.winnerId = source.bluePlayer.id
+  source.bluePlayer.doubleUpPartnerId = partner.bluePlayer.id
+  const command = new OnUpdateCommand()
+  command.room = source.room
+
+  command.sendReinforcements(source.simulation, partner.simulation)
+
+  const [reinforcement] = schemaValues(partner.simulation.blueTeam)
+  assert.equal(reinforcement?.name, Pkm.SUDOWOODO)
+  assert.equal(reinforcement.status.tree, false)
 })

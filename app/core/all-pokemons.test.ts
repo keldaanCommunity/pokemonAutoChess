@@ -1,4 +1,9 @@
+import assert from "node:assert/strict"
 import { describe, test } from "node:test"
+import PokemonFactory from "../models/pokemon-factory"
+import { EvolutionType } from "../types/EvolutionRules"
+import { Rarity } from "../types/enum/Game"
+import { Passive } from "../types/enum/Passive"
 import { Pkm } from "../types/enum/Pokemon"
 import { DEFAULT_RED_TEAM, playFight, seededRandom } from "./test-helpers"
 
@@ -26,4 +31,31 @@ describe("every pokemon can fight", () => {
       )
     })
   }
+})
+
+/** Units hatching into a random pokemon, with a passive that says which. */
+const RANDOM_HATCHES: Partial<Record<Pkm, string>> = {
+  [Pkm.EGG]: "hatches into a random pokemon",
+  [Pkm.SPEWPA]: "hatches into one of the Vivillon forms"
+}
+
+test("a HATCH unit that evolves has the HATCH passive and evolution rule, and only it", () => {
+  // Turtwig and Snivy lines (582e18b85): the HATCH Turtwig did not hatch,
+  // and the RARE Snivy hatched
+  const mismatches = pokemons
+    .filter((pkm) => !(pkm in RANDOM_HATCHES))
+    .flatMap((pkm) => {
+      const pokemon = PokemonFactory.createPokemonFromName(pkm)
+      const hatchUnit =
+        pokemon.rarity === Rarity.HATCH &&
+        (pokemon.evolution !== Pkm.DEFAULT || pokemon.evolutions.length > 0)
+      const hatchPassive = pokemon.passive === Passive.HATCH
+      const hatchRule = pokemon.evolutionRule.type === EvolutionType.HATCH
+      return hatchUnit === hatchPassive && hatchUnit === hatchRule
+        ? []
+        : [
+            `${pkm}: rarity ${pokemon.rarity}, passive ${pokemon.passive}, evolution rule ${pokemon.evolutionRule.type}`
+          ]
+    })
+  assert.deepEqual(mismatches, [])
 })

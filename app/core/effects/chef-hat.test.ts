@@ -14,11 +14,10 @@ import { equipItems, ItemEffects } from "./items"
 import { PassiveEffects } from "./passives"
 
 /**
- * Chef Hat exploits fixed since 7.0. Items are dropped through the real
- * OnDragDropItemCommand and units are benched through the real
- * onPokemonChangePosition, so the item effects run in the same order as in a
- * game: the Chef Hat effects run before the command checks whether the unit
- * can actually hold the hat.
+ * Items are dropped through the real OnDragDropItemCommand and units are
+ * benched through the real onPokemonChangePosition, so the item effects run in
+ * the same order as in a game: the Chef Hat effects run before the command
+ * checks whether the unit can actually hold the hat.
  */
 
 // cooking runs on a 500ms interval and lasts the default duration at stage 0
@@ -341,4 +340,39 @@ test("a chef that transforms keeps track of its dishes: Cherrim entering the spo
     0,
     "taking the hat off still takes back the dishes cooked before the transformation"
   )
+})
+
+test("a dish given back by a chef goes to another unit when the one it fed cannot eat it anymore (a89389ea4)", () => {
+  // 3 Gourmet units: Gourmet tier 1, 1 dish
+  const kitchen = setupKitchen([
+    { name: Pkm.MUNCHLAX, x: 0, y: 3 },
+    { name: Pkm.APPLIN, x: 7, y: 3 },
+    { name: Pkm.LICKITUNG, x: 4, y: 1 },
+    { name: Pkm.BULBASAUR, x: 4, y: 2 } // its only neighbour
+  ])
+  const { player, room } = kitchen
+  const [, , lickitung, bulbasaur] = kitchen.units
+  kitchen.drop(Item.CHEF_HAT, lickitung)
+  kitchen.advance(COOKING_DONE)
+  assert.ok(bulbasaur.dishes.has(Item.RAGE_CANDY_BAR))
+
+  kitchen.bench(lickitung, 0) // the dish is taken back
+  bulbasaur.dishes.add(Item.ROCK_SALT) // another dish: it cannot eat more
+  lickitung.positionX = 4
+  lickitung.positionY = 1
+  onPokemonChangePosition({
+    pokemon: lickitung,
+    newX: 4,
+    newY: 1,
+    oldX: 0,
+    oldY: 0,
+    player,
+    state: room.state,
+    room
+  })
+  player.updateSynergies()
+  kitchen.drop(Item.CHEF_HAT, lickitung) // the dish is given back
+
+  assert.equal(bulbasaur.dishes.has(Item.RAGE_CANDY_BAR), false)
+  assert.equal(kitchen.count([Item.RAGE_CANDY_BAR]), 1, "not lost")
 })

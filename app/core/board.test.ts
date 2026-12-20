@@ -1,6 +1,10 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { Board } from "./board"
+import { BOARD_HEIGHT, BOARD_WIDTH } from "../config"
+import { Orientation, Team } from "../types/enum/Game"
+import { OrientationVector } from "../utils/orientation"
+import { Board, effectInOrientation } from "./board"
+import { createTestBattle } from "./test-helpers"
 
 test("getLineEnd projects beyond the target without enumerating board cells", (t) => {
   const board = new Board(6, 8)
@@ -62,4 +66,28 @@ test("getBestLine returns no line when no cells match", () => {
     board.getBestLine(2, 2, () => false),
     []
   )
+})
+
+test("a line ability reaches the edge of the board in every direction (e5979f269)", () => {
+  const battle = createTestBattle()
+  const caster = { positionX: 3, positionY: 2, team: Team.BLUE_TEAM }
+
+  for (const orientation of Object.values(Orientation)) {
+    const [dx, dy] = OrientationVector[orientation]
+    const expected: string[] = []
+    for (
+      let x = caster.positionX + dx, y = caster.positionY + dy;
+      x >= 0 && x < BOARD_WIDTH && y >= 0 && y < BOARD_HEIGHT;
+      x += dx, y += dy
+    ) {
+      expected.push(`${x},${y}`)
+    }
+
+    const cells: string[] = []
+    effectInOrientation(battle.board, caster, orientation, (cell) =>
+      cells.push(`${cell.x},${cell.y}`)
+    )
+
+    assert.deepEqual(cells, expected, orientation)
+  }
 })
