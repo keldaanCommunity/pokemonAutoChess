@@ -746,7 +746,7 @@ function ReplayLibrary({
                     value={keep}
                     onChange={(e) => setKeep(Number(e.target.value))}
                   >
-                    {[1, 2, 3, 5, 10, 20].map((n) => (
+                    {[1, 2, 3, 5, 10, 20, 50, 100].map((n) => (
                       <option key={n} value={n}>
                         {n}
                       </option>
