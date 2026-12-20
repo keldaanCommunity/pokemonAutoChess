@@ -9,7 +9,7 @@ import { DelayedCommand } from "../simulation-command"
 import { AbilityStrategy } from "./ability-strategy"
 
 class DragonRageEffect extends PeriodicEffect {
-  ticksRemaining = 6
+  ticksRemaining = 5
   // tracks only the shield granted by this ability, so unrelated shield sources aren't converted to heal
   shieldGiven = 0
   constructor(pokemon: PokemonEntity, crit: boolean) {
@@ -77,14 +77,14 @@ export class DragonRageStrategy extends AbilityStrategy {
   requiresTarget = false
   process(pokemon: PokemonEntity, board: Board, target: null, crit: boolean) {
     super.process(pokemon, board, target, crit, true)
-    const initialShield = [15, 30, 45, 60][pokemon.stars - 1] ?? 60
+    const initialShield = [8, 15, 30, 60][pokemon.stars - 1] ?? 60
     if (pokemon.effects.has(EffectEnum.DRAGON_RAGE)) {
       const dragonRageEffect = Array.from(pokemon.effectsSet).find(
         (effect) => effect instanceof DragonRageEffect
       )
       if (dragonRageEffect) {
         dragonRageEffect.consumeShield(pokemon)
-        dragonRageEffect.ticksRemaining = 6
+        dragonRageEffect.ticksRemaining = 5
         dragonRageEffect.grantShield(pokemon, initialShield, crit)
       }
     } else {
