@@ -741,6 +741,7 @@ const cookDish = ({
     chef.cook = {
       dishesMade: [],
       fedPokemonsId: [],
+      nbDishesRecycled: 0,
       cookingProcess: cookInterval
     }
   }
@@ -770,17 +771,19 @@ const cookWhenGivenHatEffect = new OnItemDroppedEffect(
       !pokemon.items.has(Item.CHEF_HAT) &&
       pokemon.items.size < 3
     if (!canEquip) return false // prevent item effect if not equipped
-    if (pokemon.cook && pokemon.cook.dishesMade.length > 0) {
+    const { cook } = pokemon
+    if (cook && cook.dishesMade.length + cook.nbDishesRecycled > 0) {
       const nbDishes =
         NB_DISHES_PER_GOURMET_SYNERGY[
           getSynergyTier(player.synergies, Synergy.GOURMET)
         ] ?? 0
-      pokemon.cook.dishesMade.forEach((dishToAddBack, i) => {
-        if (i >= nbDishes) return // gourmet tier decreased, don't give more dishes than allowed
+      cook.dishesMade.forEach((dishToAddBack, i) => {
+        // gourmet tier decreased, don't give more dishes than allowed
+        if (i + cook.nbDishesRecycled >= nbDishes) return
         if (isIn(DishesGoingToInventory, dishToAddBack)) {
           player.items.push(dishToAddBack)
-        } else if (pokemon.cook!.fedPokemonsId[i]) {
-          let pokemonEating = player.board.get(pokemon.cook!.fedPokemonsId[i])
+        } else if (cook.fedPokemonsId[i]) {
+          let pokemonEating = player.board.get(cook.fedPokemonsId[i])
           if (!pokemonEating || !pokemonEating.canEat) {
             // find another pokemon to give the dish to
             const candidates = schemaValues(player.board).filter(
@@ -1791,14 +1794,7 @@ export const ItemEffects: {
       if (pokemon.stars === 5 && pokemon.player) {
         pokemon.player.titles.add(Title.FIVE_STARS)
       }
-      if (
-        pokemon.player &&
-        pokemon.player.items.includes(Item.MISSION_ORDER_PINK) &&
-        schemaValues(pokemon.player.board).filter((p) => p.stars >= 3).length >=
-          4
-      ) {
-        pokemon.player.completeMissionOrder(Item.MISSION_ORDER_PINK)
-      }
+      // the pink Mission Order counts the Star Piece when it is equipped (Player.updateSynergies)
     }),
     new OnItemLostInCombatEffect(({ pokemon }) => {
       pokemon.stars = min(1)(pokemon.stars - 1)

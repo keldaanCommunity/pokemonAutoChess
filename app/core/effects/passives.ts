@@ -3,6 +3,7 @@ import { EffectConfigs } from "../../config/game/effects"
 import { FossilPkmByStone } from "../../config/game/items"
 import { StatusConfigs } from "../../config/game/statuses"
 import { SynergyConfigs, SynergyTiers } from "../../config/game/synergies"
+import type Player from "../../models/colyseus-models/player"
 import {
   BasculinWhite,
   type Pokemon,
@@ -958,6 +959,10 @@ const conversionEffect = new OnSimulationStartEffect(
     const synergyCopied = pickRandomIn(opponent.synergies.getTopSynergies(1))
     if (entity.hasSynergy(synergyCopied)) return // does not copy if already has the synergy
     entity.types.add(synergyCopied)
+    if (synergyCopied === Synergy.LIGHT) {
+      // in the spotlight before the Light effect is applied, which checks it
+      entity.effects.add(EffectEnum.CONVERSION_LIGHT)
+    }
     const effect =
       SynergyTiers[synergyCopied].find((effect) =>
         opponent.effects.has(effect)
@@ -1001,10 +1006,6 @@ const conversionEffect = new OnSimulationStartEffect(
         )
         entity.addSpeed(dragonLevel * speedPerStar, entity, 0, false)
       }
-    }
-
-    if (synergyCopied === Synergy.LIGHT) {
-      entity.effects.add(EffectEnum.CONVERSION_LIGHT)
     }
 
     // when converting to gourmet, get a Chef hat. Useless but funny
@@ -1345,6 +1346,21 @@ export function transformToNoice(entity: PokemonEntity) {
   entity.shield = 0
 }
 
+/**
+ * A dish that a chef put in the inventory is gone for good once Trubbish
+ * recycles it: the chef can no longer take it back when losing its Chef Hat,
+ * nor give it back when getting the hat again.
+ */
+function recycleCookedDish(player: Player, dish: Item) {
+  if (!isIn(DishesGoingToInventory, dish)) return
+  const chef = schemaValues(player.board).find((p) =>
+    p.cook?.dishesMade.includes(dish)
+  )
+  if (!chef?.cook) return
+  removeFromArray(chef.cook.dishesMade, dish)
+  chef.cook.nbDishesRecycled++
+}
+
 export const PassiveEffects: Partial<
   Record<Passive, (Effect<any> | (() => Effect<any>))[]>
 > = {
@@ -1664,10 +1680,14 @@ export const PassiveEffects: Partial<
       if (Berries.includes(item)) {
         pokemon.addMaxHP(SpecialBerries.includes(item) ? 45 : 15)
         removeFromArray(player.items, item)
+        recycleCookedDish(player, item)
         return false
-      } else if (isIn(DishesGoingToInventory, item)) {
+      } else if (
+        isIn(DishesGoingToInventory, item) &&
+        item !== Item.NANAB_BERRY // a berry: recycled above
+      ) {
         const hpGainedByDish: Record<
-          (typeof DishesGoingToInventory)[number],
+          Exclude<(typeof DishesGoingToInventory)[number], Item.NANAB_BERRY>,
           number
         > = {
           [Item.TART_APPLE]: 15,
@@ -1675,14 +1695,14 @@ export const PassiveEffects: Partial<
           [Item.SIRUPY_APPLE]: 15,
           [Item.TINY_MUSHROOM]: 10,
           [Item.BIG_MUSHROOM]: 20,
-          [Item.BALM_MUSHROOM]: 50,
-          [Item.NANAB_BERRY]: 20
+          [Item.BALM_MUSHROOM]: 50
         }
         if (pokemon.canEat) {
           pokemon.addMaxHP(hpGainedByDish[item])
           pokemon.dishes.add(item)
           pokemon.action = PokemonActionState.EAT
           removeFromArray(player.items, item)
+          recycleCookedDish(player, item)
         }
         return false
       } else if (ConsumableItems.includes(item)) {

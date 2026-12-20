@@ -502,7 +502,10 @@ export default class Player extends Schema implements IPlayer {
 
     if (
       this.items.includes(Item.MISSION_ORDER_PINK) &&
-      schemaValues(this.board).filter((p) => p.stars >= 3).length >= 4
+      schemaValues(this.board).filter(
+        // a Star Piece gives one more star in fight
+        (p) => p.stars + (p.items.has(Item.STAR_PIECE) ? 1 : 0) >= 3
+      ).length >= 4
     ) {
       this.completeMissionOrder(Item.MISSION_ORDER_PINK)
     }
@@ -749,9 +752,12 @@ export default class Player extends Schema implements IPlayer {
     if (previousNbDishes !== newNbDishes && hatHolders.length > 0) {
       hatHolders.forEach((chef) => {
         if (chef.cook && chef.cook.dishesMade.length > 0) {
-          if (newNbDishes === 1 && chef.cook?.dishesMade.length === 2) {
+          // dishes recycled by Trubbish are gone, but still count as cooked
+          const nbDishesCooked =
+            chef.cook.dishesMade.length + chef.cook.nbDishesRecycled
+          if (newNbDishes === 1 && nbDishesCooked === 2) {
             // if after cooking, gourmet goes from 4 to 3, needs to remove one of the two dishes
-            const dishToRemove = chef.cook.dishesMade[1]!
+            const dishToRemove = chef.cook.dishesMade.at(-1)!
             if (
               isIn(DishesGoingToInventory, dishToRemove) &&
               this.items.includes(dishToRemove)
@@ -767,10 +773,10 @@ export default class Player extends Schema implements IPlayer {
           } else if (
             previousNbDishes === 1 &&
             newNbDishes === 2 &&
-            chef.cook?.dishesMade.length === 2
+            nbDishesCooked === 2
           ) {
             // if going back to 4 gourmet after removing a dish, needs to give back the dish
-            const dishToAddBack = chef.cook.dishesMade[1]!
+            const dishToAddBack = chef.cook.dishesMade.at(-1)!
             if (isIn(DishesGoingToInventory, dishToAddBack)) {
               this.items.push(dishToAddBack)
             } else if (chef.cook.fedPokemonsId.length === 2) {
