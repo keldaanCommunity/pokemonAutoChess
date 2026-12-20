@@ -2,22 +2,29 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import type { Client } from "colyseus"
 import { BOARD_WIDTH } from "../config"
+import { AtlasTree } from "../config/game/atlas"
 import { OnStageStartEffect } from "../core/effects/effect"
 import { PassiveEffects } from "../core/effects/passives"
 import {
   createTestGameState,
   createTestPickPhase,
-  createTestPlayer
+  createTestPlayer,
+  createTestRoom
 } from "../core/test-helpers"
 import type Player from "../models/colyseus-models/player"
 import type { Pokemon } from "../models/colyseus-models/pokemon"
 import PokemonFactory from "../models/pokemon-factory"
 import { GamePhaseState } from "../types/enum/Game"
-import { Item } from "../types/enum/Item"
+import { Item, SynergyGems, SynergyGivenByGem } from "../types/enum/Item"
 import { Passive } from "../types/enum/Passive"
 import { Pkm } from "../types/enum/Pokemon"
+import { TownEncounters } from "../types/enum/TownEncounter"
+import { isIn } from "../utils/array"
 import { schemaValues } from "../utils/schemas"
-import { OnDragDropCombineCommand } from "./commands/game-commands"
+import {
+  OnDragDropCombineCommand,
+  OnUpdatePhaseCommand
+} from "./commands/game-commands"
 import GameRoom from "./game-room"
 
 /** Room command bugs fixed since 7.0. */
@@ -189,4 +196,82 @@ test("a Double Up trade gives the Atlas items back to their owner (53e24a469)", 
   assert.ok(playerA.board.has(pokemonB.id))
   assert.deepEqual([...pokemonA.items.values()], [Item.CHOICE_SPECS])
   assert.deepEqual([...playerA.items], [Item.STAR_PIECE])
+})
+
+/** The OnUpdatePhaseCommand of a test room, to run its phase steps. */
+function phaseCommand(room: GameRoom) {
+  const command = new OnUpdatePhaseCommand()
+  command.room = room
+  command.state = room.state
+  return command
+}
+
+test("a Pokémon training in the dojo comes back even when its return stage is skipped (52d2ed66e)", () => {
+  const { room, state, player, units, drop } = createTestPickPhase([
+    { name: Pkm.GEODUDE, x: 3, y: 1 }
+  ])
+  const [geodude] = units
+  const { maxHP } = geodude
+  const command = phaseCommand(room)
+
+  state.stageLevel = 15
+  player.items.push(Item.BRONZE_DOJO_TICKET)
+  drop(Item.BRONZE_DOJO_TICKET, geodude) // 3 stages of training: back at stage 18
+  assert.equal(player.board.get(geodude.id)?.name, Pkm.SUBSTITUTE)
+
+  state.stageLevel = 16
+  command.updatePlayerBetweenStages(player)
+  assert.equal(player.pokemonsTrainingInDojo.length, 1, "still training")
+
+  // Grovyle, met in town at stage 17, skips 2 stages: 17 -> 19
+  state.stageLevel = 19
+  command.updatePlayerBetweenStages(player)
+
+  assert.equal(player.pokemonsTrainingInDojo.length, 0)
+  assert.equal(player.board.get(geodude.id), geodude, "back on the board")
+  assert.deepEqual([geodude.positionX, geodude.positionY], [3, 1])
+  assert.equal(geodude.maxHP, maxHP + 50, "bronze ticket bonus")
+})
+
+test("Dusknoir claims the Emera of the 2 stages after it is met in town (d6aeee986)", () => {
+  const { room, state } = createTestRoom()
+  // 2 players alive, so that the game goes on after each fight
+  const [player] = ["player", "opponent"].map((id) =>
+    createTestPlayer(state, id)
+  )
+  const command = phaseCommand(room)
+  state.townEncounter = TownEncounters.DUSKNOIR // met in town at stage 22
+
+  const emeraFromFight = (stage: number) => {
+    state.stageLevel = stage
+    const emera = player.atlasManager.emera
+    command.stopFightingPhase()
+    return player.atlasManager.emera - emera
+  }
+
+  // stage 24 is a PvE stage: no Emera anyway
+  assert.deepEqual([22, 23, 25].map(emeraFromFight), [0, 0, 1])
+})
+
+test("a Synergy Gem picked from a choice gives its bonus synergy (0fd7c3cbc)", () => {
+  const { room, state } = createTestRoom()
+  const player = createTestPlayer(state, "player")
+
+  // the Sableye Atlas node offers a choice of 3 Synergy Gems
+  const connection = AtlasTree.connections.find(
+    (c) => c.from === "sableye" || c.to === "sableye"
+  )!
+  player.atlasManager.unlockedNodes.add(
+    connection.from === "sableye" ? connection.to : connection.from
+  )
+  player.atlasManager.emera++
+  player.atlasManager.unlockNode("sableye", player, room)
+  const choice = player.choices.at(-1)!
+  const gem = choice.items.at(0)!
+  assert.ok(isIn(SynergyGems, gem))
+
+  GameRoom.prototype.pickChoice.call(room, player.id, choice.id, 0)
+
+  assert.deepEqual([...player.items], [gem])
+  assert.equal(player.synergies.get(SynergyGivenByGem[gem]), 1)
 })

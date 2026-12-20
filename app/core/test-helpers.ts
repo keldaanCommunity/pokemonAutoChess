@@ -282,7 +282,14 @@ export function createTestRoom(state: GameState = createTestGameState()) {
     },
     checkEvolutionsAfterItemAcquired() {
       return null
-    }
+    },
+    checkEvolutionsAfterPokemonAcquired() {
+      return false
+    },
+    // used by OnUpdatePhaseCommand.stopFightingPhase
+    metadata: {},
+    setMetadata() {},
+    rankPlayers() {}
   } as unknown as GameRoom
 
   /** Advances the room clock, running the timeouts and intervals due. */
