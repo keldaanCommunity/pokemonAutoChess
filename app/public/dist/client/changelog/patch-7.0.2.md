@@ -11,3 +11,4 @@
 - Fix some Double Up gifts sometimes giving the wrong rarity of Pokémon (thanks to brobinett)
 - Fix shedinja sprite disappearing on mouseover
 - Prevent Zygarde with Z-Ring to lose Z-Move when transforming into 100% form
+- Buff Gizmos and Gadgets: Distributes ~~4~~ 5 random dubious gadgets to allies with free item slots. Each item given gives ~~50~~ 100 SHIELD to the ally receiving it. If not enough free item slots, ~~random other items are dropped.~~ throws them to the nearest enemy, causing them to explode and deal 100 SPECIAL.
