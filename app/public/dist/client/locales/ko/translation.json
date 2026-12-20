@@ -2434,7 +2434,7 @@
 		"FLING": "BALL을 던져\n자신과 받을 대상 사이에 있는 상대가\nSPEED의 [30,30,30,100,SP]%만큼 SPECIAL를 입는다.\nBALL을 들고 있지 않다면\n보드의 구석으로 가서 새 BALL을 가져온다.",
 		"REVELATION_DANCE": "춤을 춰 ADJACENT 칸에 깃털을 흩날린다.\n상대는 [15,30,50,80,SP]의 SPECIAL를 입고\n같은 편은 춤추새의 스타일에 따라\n이로운 효과를 얻는다.\n이글이글 스타일: SPEED가 [3,6,10,15,SP] 오른다.\n파칙파칙 스타일: ATK이 [2,4,6,10,SP] 오른다.\n훌라훌라 스타일: SPE_DEF가 [2,4,6,10,SP] 오른다.\n하늘하늘 스타일: [10,20,40,80,SP]의 SHIELD를 얻는다.",
 		"THUNDERCLAP_PRESS": "전격으로 둘러싸인 채로\n몸통을 들이받아 밀쳐낸다.\n밀려난 상대와 부딪힌 상대는\n4초 동안 PARALYSIS 상태가 되며\n[20,40,80,160,SP]의 SPECIAL를 입는다.",
-		"DRAGON_RAGE": "자신이 [15,30,45,60,SP]의 SHIELD를 얻는다.\n기술이 발동한 다음 6초에 걸쳐\n매 초마다 SHIELD를 [5,10,15,20]만큼 더 얻으면서\nADJACENT 상대에게 [5,10,15,20,SP]의 SPECIAL를 입힌다.\n기술이 끝나고 남은 SHIELD는 사라지고\n40%만큼 HP를 회복한다.",
+		"DRAGON_RAGE": "자신이 [8,15,30,60,SP]의 SHIELD를 얻는다.\n기술이 발동한 다음 5초에 걸쳐\n매 초마다 SHIELD를 [5,10,15,20]만큼 더 얻으면서\nADJACENT 상대에게 [5,10,15,20,SP]의 SPECIAL를 입힌다.\n기술이 끝나고 남은 SHIELD는 사라지고\n40%만큼 HP를 회복한다.",
 		"DEFAULT": " ",
 		"PURSUIT": "상대에게 [35,70,140,280,SP]의 SPECIAL를 입히고 마킹한다.\n마킹한 상대가 도약, 순간이동, FLY_AWAY을 했다면\n바로 옆으로 도약해 기술을 다시 사용한다.",
 		"HIDDEN_POWER_D": "STRONGEST 같은 편 포켓몬으로\n도구나 영구적인 능력치 상승 없이 변신한다.",
