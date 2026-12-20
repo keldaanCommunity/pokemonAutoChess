@@ -133,6 +133,98 @@ test("taking the Chef Hat off takes back one held Nanab Berry per berry cooked, 
   )
 })
 
+test("losing a Gourmet tier takes back the Nanab Berries the chef cooked, not the other ones", () => {
+  // 5 Gourmet units: Gourmet tier 3, so 2 Chef Hats
+  const kitchen = setupKitchen([
+    ...GOURMET_TEAM,
+    { name: Pkm.SLURPUFF, x: 4, y: 1 },
+    { name: Pkm.TROPIUS, x: 0, y: 1 } // the last hat holder loses its hat
+  ])
+  const [munchlax, , , slurpuff, tropius] = kitchen.units
+  // a Nanab Berry the player got another way
+  kitchen.player.items.push(Item.NANAB_BERRY)
+
+  kitchen.drop(Item.CHEF_HAT, munchlax)
+  kitchen.drop(Item.CHEF_HAT, tropius)
+  kitchen.advance(COOKING_DONE)
+  assert.equal(kitchen.count(NANAB), 3, "Tropius cooks 2 Nanab Berries")
+
+  kitchen.bench(slurpuff, 0) // Gourmet tier 2: 1 Chef Hat
+
+  assert.ok(!tropius.items.has(Item.CHEF_HAT), "Tropius lost its hat")
+  assert.ok(munchlax.items.has(Item.CHEF_HAT))
+  assert.equal(
+    kitchen.count(NANAB),
+    1,
+    "only the berries cooked are taken back"
+  )
+})
+
+test("a chef losing its hat takes its dishes back from the units it fed, not from those another chef fed", () => {
+  // Lickilicky and Lickitung both cook Rage Candy Bars. 5 Gourmet families:
+  // Gourmet tier 3, so 2 Chef Hats and 2 dishes per chef
+  const kitchen = setupKitchen([
+    { name: Pkm.LICKILICKY, x: 2, y: 2 },
+    { name: Pkm.MUNCHLAX, x: 7, y: 3 },
+    { name: Pkm.APPLIN, x: 6, y: 3 },
+    { name: Pkm.TROPIUS, x: 7, y: 1 },
+    { name: Pkm.SLURPUFF, x: 5, y: 3 },
+    // their neighbours
+    { name: Pkm.BULBASAUR, x: 1, y: 2 },
+    { name: Pkm.SQUIRTLE, x: 2, y: 1 },
+    { name: Pkm.CHARMANDER, x: 3, y: 2 },
+    { name: Pkm.PIKACHU, x: 4, y: 1 },
+    { name: Pkm.LICKITUNG, x: 3, y: 1 } // the last hat holder loses its hat
+  ])
+  const { player, units } = kitchen
+  const [lickilicky, , , , slurpuff] = units
+  const lickitung = units.at(-1)!
+  kitchen.drop(Item.CHEF_HAT, lickilicky)
+  kitchen.drop(Item.CHEF_HAT, lickitung)
+  kitchen.advance(COOKING_DONE)
+
+  const fedBy = (chef: Pokemon) =>
+    chef.cook!.fedPokemonsId.map((id) => player.board.get(id)!)
+  const eats = (pokemon: Pokemon) => pokemon.dishes.has(Item.RAGE_CANDY_BAR)
+  const fedByLickitung = fedBy(lickitung)
+  const fedByLickilicky = fedBy(lickilicky)
+  assert.deepEqual(fedByLickitung.map(eats), [true, true])
+  assert.deepEqual(fedByLickilicky.map(eats), [true, true])
+
+  kitchen.bench(slurpuff, 7) // Gourmet tier 2: 1 Chef Hat
+
+  assert.ok(!lickitung.items.has(Item.CHEF_HAT), "Lickitung lost its hat")
+  assert.deepEqual(fedByLickitung.map(eats), [false, false])
+  assert.deepEqual(
+    fedByLickilicky.map(eats),
+    [true, true],
+    "Lickilicky still has its hat"
+  )
+})
+
+test("a chef losing its hat takes its dish back from a unit it fed that evolved since", () => {
+  // 3 Gourmet units: Gourmet tier 1, 1 dish
+  const kitchen = setupKitchen([
+    { name: Pkm.MUNCHLAX, x: 0, y: 3 },
+    { name: Pkm.APPLIN, x: 7, y: 3 },
+    { name: Pkm.LICKITUNG, x: 4, y: 1 },
+    { name: Pkm.BULBASAUR, x: 4, y: 2 } // its only neighbour
+  ])
+  const [, , lickitung, bulbasaur] = kitchen.units
+  kitchen.drop(Item.CHEF_HAT, lickitung)
+  kitchen.advance(COOKING_DONE)
+  assert.ok(bulbasaur.dishes.has(Item.RAGE_CANDY_BAR))
+
+  // an evolution gives the dishes to a new unit, with a new id
+  const ivysaur = kitchen.player.transformPokemon(bulbasaur, Pkm.IVYSAUR)
+  assert.ok(ivysaur.dishes.has(Item.RAGE_CANDY_BAR))
+
+  kitchen.bench(lickitung, 0)
+
+  assert.ok(!lickitung.items.has(Item.CHEF_HAT))
+  assert.ok(!ivysaur.dishes.has(Item.RAGE_CANDY_BAR))
+})
+
 test("a Chef Hat taken off in the 2 seconds after the stage starts does not cook (d09a40cfe)", () => {
   const kitchen = setupKitchen([
     { name: Pkm.TROPIUS, x: 0, y: 1 },

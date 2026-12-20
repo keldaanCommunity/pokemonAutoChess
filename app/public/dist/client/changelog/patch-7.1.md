@@ -85,5 +85,6 @@
 - Spirit Break (Impidimp line) now lowers AP by 40 at 4 stars, as its description says
 - Stealth Rocks (Regirock) now keeps a 3 tile cone at 4 stars, as its description says
 - Fixed the descriptions of Zap Cannon, Psyshock and Burn Up not showing their 4 stars values
+- Fixed taking a Chef Hat off taking back more dishes than the chef cooked (such as Nanab Berries obtained another way), or taking them from Pokemon fed by another chef
 
 # Misc

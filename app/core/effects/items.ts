@@ -812,30 +812,34 @@ const cookWhenGivenHatEffect = new OnItemDroppedEffect(
 
 const cancelCookWhenHatUnequippedEffect = new OnItemUnequippedEffect(
   ({ pokemon, player }) => {
-    if (pokemon.cook) {
-      pokemon.cook.cookingProcess.clear()
+    const { cook } = pokemon
+    if (cook) {
+      cook.cookingProcess.clear()
       if (pokemon.action === PokemonActionState.COOK) {
         pokemon.action =
           pokemon.dishes.size > 0
             ? PokemonActionState.EAT
             : PokemonActionState.IDLE
       }
-      pokemon.cook.dishesMade.forEach((dish) => {
+      cook.dishesMade.forEach((dish, i) => {
         if (isIn(DishesGoingToInventory, dish) && player.items.includes(dish)) {
           removeFromArray(player.items, dish)
-        } else {
-          const pokemonsEating = schemaValues(player.board).filter(
-            (pkm) => pkm.dishes.has(dish) || pkm.items.has(dish)
-          )
-          if (pokemonsEating.length > 0) {
-            const pkm = pokemonsEating[0]
-            pkm.dishes.delete(dish)
-            pkm.items.delete(dish)
-            pkm.action =
-              pkm.dishes.size > 0
-                ? PokemonActionState.EAT
-                : PokemonActionState.IDLE
-          }
+          return
+        }
+        const has = (p: Pokemon) => p.dishes.has(dish) || p.items.has(dish)
+        // the unit this chef fed, not another chef's: if it left the board (an
+        // evolution gives its dishes to a new unit), the first one with the dish
+        const fedId = cook.fedPokemonsId[i]
+        const pkm =
+          (fedId ? player.board.get(fedId) : undefined) ??
+          schemaValues(player.board).find(has)
+        if (pkm && has(pkm)) {
+          pkm.dishes.delete(dish)
+          pkm.items.delete(dish)
+          pkm.action =
+            pkm.dishes.size > 0
+              ? PokemonActionState.EAT
+              : PokemonActionState.IDLE
         }
       })
     }

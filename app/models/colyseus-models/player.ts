@@ -717,28 +717,8 @@ export default class Player extends Schema implements IPlayer {
           currentNbHats--
         } else {
           const chef = hatHolders.at(-1)!
+          // the Chef Hat's unequip effect takes back the dishes the chef made
           unequipItem(chef, Item.CHEF_HAT, this)
-
-          if (chef.cook && chef.cook.dishesMade.length > 0) {
-            // chef lost its hat, remove all dishes made
-            chef.cook.dishesMade.forEach((dishToRemove, i) => {
-              if (
-                isIn(DishesGoingToInventory, dishToRemove) &&
-                this.items.includes(dishToRemove)
-              ) {
-                removeFromArray(this.items, dishToRemove)
-              } else if (chef.cook!.fedPokemonsId[i]) {
-                const pokemonEating = this.board.get(
-                  chef.cook!.fedPokemonsId[1]
-                )
-                if (pokemonEating) {
-                  pokemonEating.dishes.delete(dishToRemove)
-                  pokemonEating.action = PokemonActionState.IDLE
-                }
-              }
-            })
-          }
-
           hatHolders.pop()
           currentNbHats--
         }
