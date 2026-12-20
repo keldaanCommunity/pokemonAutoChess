@@ -1,7 +1,7 @@
-import assert from "node:assert/strict"
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { test } from "node:test"
+import { assertNoProblems } from "../../test-report"
 
 /**
  * The English description of an ability gives the value of each star tier in
@@ -146,5 +146,9 @@ test("the tier values of the English ability descriptions are those of the code"
         .map(({ text }) => `${ability} ${text}`)
     }
   )
-  assert.deepEqual(undescribed, [])
+  assertNoProblems(undescribed, {
+    what: "values of the English ability descriptions that no table of the code holds",
+    why: "Players then read values that the ability does not use.",
+    fix: "give the same values in the description (app/public/dist/client/locales/en/translation.json) and in the code. If a value is not a table in the code, say why in NOT_A_TABLE, in this test."
+  })
 })

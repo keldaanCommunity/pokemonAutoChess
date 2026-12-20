@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { describe, test } from "node:test"
+import { assertNoProblems } from "../test-report"
 import { Item } from "../types/enum/Item"
 import { Pkm } from "../types/enum/Pokemon"
 import { SpecialGameRule } from "../types/enum/SpecialGameRule"
@@ -60,7 +61,11 @@ describe("getSellPrice", () => {
       .filter((name) => name !== Pkm.DEFAULT)
       .map((name) => [name, sellPrice(name)] as const)
       .filter(([, price]) => !Number.isInteger(price) || price < 0)
-    assert.deepEqual(invalid, [])
+      .map(([name, price]) => `${name}: sells for ${price}`)
+    assertNoProblems(invalid, {
+      what: "pokemons whose sell price is not a whole number of gold, 0 or more",
+      fix: "check the sell price rules in getSellPrice, in app/models/shop.ts."
+    })
   })
 })
 
@@ -92,6 +97,11 @@ describe("getBuyPrice", () => {
     const mismatches = [...shopPokemons]
       .map((name) => [name, getBuyPrice(name), sellPrice(name)] as const)
       .filter(([, buy, sell]) => buy !== sell)
-    assert.deepEqual(mismatches, [])
+      .map(([name, buy, sell]) => `${name}: costs ${buy}, sells for ${sell}`)
+    assertNoProblems(mismatches, {
+      what: "shop pokemons that do not sell for the price they cost",
+      why: "A player who sells a pokemon just bought, by mistake for example, must get all the gold back.",
+      fix: "make getBuyPrice and getSellPrice, in app/models/shop.ts, give the same price."
+    })
   })
 })

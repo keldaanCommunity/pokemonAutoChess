@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import { assertNoProblems } from "../../test-report"
 import { DishEffects } from "./dishes"
 import { Effect, OnSpawnEffect } from "./effect"
 import { ItemEffects } from "./items"
@@ -28,11 +29,16 @@ test("the effects shared between units keep no state (76435cda7)", () => {
   )
   assert.ok(shared.length > 300)
 
-  const withState = shared
-    .filter(({ effect }) =>
-      Object.keys(effect).some((field) => !ownFields.has(field))
-    )
-    .map(({ name, effect }) => `${name} (${effect.constructor.name})`)
+  const withState = shared.flatMap(({ name, effect }) => {
+    const fields = Object.keys(effect).filter((field) => !ownFields.has(field))
+    return fields.length > 0
+      ? [`${name} (${effect.constructor.name}): ${fields.join(", ")}`]
+      : []
+  })
 
-  assert.deepEqual(withState, [])
+  assertNoProblems(withState, {
+    what: "effects shared between units that keep a state",
+    why: "Every unit that gets the effect then shares its timer or counter: the timers of Sudowoodo and Galarian Darmanitan Zen were shared (76435cda7).",
+    fix: "list the effect as a function that creates one per unit, `() => new MyEffect()`, instead of an instance."
+  })
 })

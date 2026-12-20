@@ -33,6 +33,7 @@ All the helpers are in `app/core/test-helpers.ts`.
 | `createTestRoom()`, `createTestPlayer(state, id)`, `addToBoard(player, setup)` | Building blocks, for the cases that the two helpers above don't cover. |
 | `statsOf(unit)` | A snapshot of a unit's stats, to compare before and after something that should not change them. |
 | `seededRandom(seed)`, `noDamage`, `abilityBroadcasts(broadcasts)` | A fixed `Math.random`, a damage handler that records without dealing damage, and the ability animations that were broadcast. |
+| `assertNoProblems(problems, { what, why, fix })` | In `app/test-report.ts`, with no game code, so every test can use it. Fails with a readable message when a check that covers a whole family finds problems. |
 
 ## How to write a test
 
@@ -49,6 +50,16 @@ All the helpers are in `app/core/test-helpers.ts`.
   ```
 
 - **Prefer a check that covers a whole family when a bug can happen in all of it.** Examples: every ability cast with no enemy left (`all-abilities.test.ts`), every effect shared between units (`effect.test.ts`), patterns in the source code (`code-patterns.test.ts`). New abilities and items are then covered without writing anything. Assert a minimum count, so that the check fails if its loop finds nothing.
+- **When a check lists problems, report them with `assertNoProblems`.** Someone who did not write the test must understand the failure from the CI log alone. Say what the problems are, why they matter (cite the bug that the check prevents), and how to fix them. Give one entry per problem, with its file and line when there is one:
+
+  ```
+  Abilities cast without a target that crash, or break a unit's stats, when no enemy is left on the board: 1
+  A unit casts them as soon as its PP are full, even right after the last enemy is knocked out: Petal Dance crashed this way (ff0868c68).
+  To fix: make the ability work with an empty list of enemies.
+
+    ASTRAL_BARRAGE crit=false: Cannot read properties of undefined (reading 'positionX')
+      thrown at app/core/abilities/astral-barrage.ts:41
+  ```
 
 ## Check that the test catches the bug
 

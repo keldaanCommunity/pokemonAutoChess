@@ -17,7 +17,7 @@ import {
 import { initBuriedItems } from "../../core/buried-items"
 import { CollectionUtils } from "../../core/collection"
 import { OnSpotlightChangeEffect } from "../../core/effects/effect"
-import { equipItem, unequipItem } from "../../core/effects/items"
+import { equipItems, unequipItem } from "../../core/effects/items"
 import { PassiveEffects } from "../../core/effects/passives"
 import {
   carryOverChangedAbilities,
@@ -381,12 +381,10 @@ export default class Player extends Schema implements IPlayer {
     this.board.delete(pokemon.id)
     this.board.set(newPokemon.id, newPokemon)
     // items must be given after replacing the pokemon on board so that synergy items use the new pokemon reference for updateSynergies
-    pokemon.items.forEach((item) => {
-      equipItem(newPokemon, item, this)
-      if (item === Item.SHINY_CHARM) {
-        newPokemon.shiny = true
-      }
-    })
+    equipItems(newPokemon, schemaValues(pokemon.items), this) // one call, so synergies are never updated while the pokemon is missing some of its items
+    if (pokemon.items.has(Item.SHINY_CHARM)) {
+      newPokemon.shiny = true
+    }
     newPokemon.onAcquired(this)
     this.updateSynergies()
     this.pokemonsPlayed.add(newPokemon.name)

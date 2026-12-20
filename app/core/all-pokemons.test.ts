@@ -1,6 +1,6 @@
-import assert from "node:assert/strict"
 import { describe, test } from "node:test"
 import PokemonFactory from "../models/pokemon-factory"
+import { assertNoProblems } from "../test-report"
 import { EvolutionType } from "../types/EvolutionRules"
 import { Rarity } from "../types/enum/Game"
 import { Passive } from "../types/enum/Passive"
@@ -57,5 +57,9 @@ test("a HATCH unit that evolves has the HATCH passive and evolution rule, and on
             `${pkm}: rarity ${pokemon.rarity}, passive ${pokemon.passive}, evolution rule ${pokemon.evolutionRule.type}`
           ]
     })
-  assert.deepEqual(mismatches, [])
+  assertNoProblems(mismatches, {
+    what: "units whose HATCH rarity, HATCH passive and HATCH evolution rule do not go together",
+    why: "A HATCH unit without the passive or the rule does not hatch (Turtwig line), and a unit with only the passive or the rule hatches when it should not (Snivy line, 582e18b85).",
+    fix: "give the unit all three or none of them, in its class in app/models/colyseus-models/pokemon.ts. Units that hatch into a random pokemon are listed in RANDOM_HATCHES, in this test."
+  })
 })

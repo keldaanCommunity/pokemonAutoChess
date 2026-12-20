@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, test } from "node:test"
 import { PRECOMPUTED_POKEMONS_PER_ABILITY } from "../../models/precomputed/precomputed-ability"
+import { assertNoProblems } from "../../test-report"
 import { Ability } from "../../types/enum/Ability"
 import { Team } from "../../types/enum/Game"
 import { Item } from "../../types/enum/Item"
@@ -61,7 +62,11 @@ describe("every ability can be cast", () => {
 
   test("every ability has a strategy", () => {
     const missing = abilities.filter((a) => !AbilityStrategies[a])
-    assert.deepEqual(missing, [])
+    assertNoProblems(missing, {
+      what: "abilities without a strategy",
+      why: "A unit that casts one of them crashes the fight.",
+      fix: "add its strategy to AbilityStrategies, in app/core/abilities/abilities.ts."
+    })
   })
 
   for (const ability of abilities) {
@@ -83,6 +88,16 @@ describe("every ability can be cast", () => {
  */
 describe("every ability can be cast in edge cases", () => {
   const abilities = Object.values(Ability).filter((a) => a !== Ability.DEFAULT)
+
+  /** Where an error was thrown in the game code: `app/core/abilities/x.ts:12`. */
+  function thrownAt(error: Error) {
+    return (error.stack ?? "")
+      .split("\n")
+      .map((frame) => frame.match(/[\\/](app[\\/][^:()]+?\.ts):(\d+)/))
+      .filter((match) => match !== null)
+      .map(([, file, line]) => `${file.replaceAll("\\", "/")}:${line}`)
+      .find((file) => !/\.test\.ts|test-helpers\.ts/.test(file))
+  }
 
   /** The abilities that crash or leave a unit with broken stats. */
   function failingCasts(
@@ -115,7 +130,10 @@ describe("every ability can be cast in edge cases", () => {
           return []
         } catch (error) {
           const message = (error as Error).message.split("\n")[0]
-          return [`${ability} crit=${crit}: ${message}`]
+          const at = thrownAt(error as Error)
+          return [
+            `${ability} crit=${crit}: ${message}${at ? `\n  thrown at ${at}` : ""}`
+          ]
         }
       })
     )
@@ -132,7 +150,11 @@ describe("every ability can be cast in edge cases", () => {
       )
       return target
     })
-    assert.deepEqual(failing, [])
+    assertNoProblems(failing, {
+      what: "abilities that crash, or break a unit's stats, when no unit of the caster's team is on the board",
+      why: "It happens in real games: Wish crashed this way (05ba72488).",
+      fix: "make the ability work with an empty list of allies."
+    })
   })
 
   test("no enemy is on the board", (t) => {
@@ -145,7 +167,11 @@ describe("every ability can be cast in edge cases", () => {
       battle.spawn(Pkm.BULBASAUR, 2, 1, Team.BLUE_TEAM)
       return null
     })
-    assert.deepEqual(failing, [])
+    assertNoProblems(failing, {
+      what: "abilities cast without a target that crash, or break a unit's stats, when no enemy is left on the board",
+      why: "A unit casts them as soon as its PP are full, even right after the last enemy is knocked out: Petal Dance crashed this way (ff0868c68).",
+      fix: "make the ability work with an empty list of enemies."
+    })
   })
 
   test("the caster is its own target", (t) => {
@@ -161,6 +187,10 @@ describe("every ability can be cast in edge cases", () => {
       },
       [Item.TWISTED_SPOON, Item.MYSTIC_WATER]
     )
-    assert.deepEqual(failing, [])
+    assertNoProblems(failing, {
+      what: "abilities that crash, or break a unit's stats, when the caster is its own target",
+      why: "Some abilities can end up targeting their caster: Thief stole its own items forever (3a86dc399).",
+      fix: "make the ability work when its target is the caster."
+    })
   })
 })
