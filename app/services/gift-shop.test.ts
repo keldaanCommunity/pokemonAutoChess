@@ -1,15 +1,17 @@
 import assert from "node:assert/strict"
 import { type TestContext, test } from "node:test"
-import { createTestGameState, createTestPlayer } from "../core/test-helpers"
+import {
+  createTestGameState,
+  createTestPickPhase,
+  createTestPlayer
+} from "../core/test-helpers"
 import type { Pokemon } from "../models/colyseus-models/pokemon"
 import { getPokemonData } from "../models/precomputed/precomputed-pokemon-data"
 import type GameRoom from "../rooms/game-room"
 import { Rarity } from "../types/enum/Game"
-import { AtlasItems, Item } from "../types/enum/Item"
+import { AtlasItems, Gifts, Item } from "../types/enum/Item"
 import { Pkm } from "../types/enum/Pokemon"
 import { GiftEffects } from "./gift-shop"
-
-/** Gift bugs fixed since 7.0. */
 
 const SWEEP = 400 // more steps than any pool has entries
 
@@ -78,4 +80,19 @@ test("the Deluxe Box never gives Awakening Emera (4ff005c71)", (t) => {
 
   assert.equal(given.includes(Item.AWAKENING_EMERA), false)
   assert.equal(given.length, AtlasItems.length - 1, "every other Atlas item")
+})
+
+test("a gift cannot be given to a Pokemon (e4fd099c7)", () => {
+  const { player, units, drop } = createTestPickPhase([
+    { name: Pkm.MAGIKARP, x: 0, y: 1 }
+  ])
+  const [magikarp] = units
+
+  for (const gift of Gifts) {
+    player.items.push(gift)
+    drop(gift, magikarp)
+
+    assert.equal(magikarp.items.has(gift), false, gift)
+    assert.ok(player.items.includes(gift), gift)
+  }
 })

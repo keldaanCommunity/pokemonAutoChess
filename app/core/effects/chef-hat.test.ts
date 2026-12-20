@@ -14,11 +14,10 @@ import { equipItems, ItemEffects } from "./items"
 import { PassiveEffects } from "./passives"
 
 /**
- * Chef Hat exploits fixed since 7.0. Items are dropped through the real
- * OnDragDropItemCommand and units are benched through the real
- * onPokemonChangePosition, so the item effects run in the same order as in a
- * game: the Chef Hat effects run before the command checks whether the unit
- * can actually hold the hat.
+ * Items are dropped through the real OnDragDropItemCommand and units are
+ * benched through the real onPokemonChangePosition, so the item effects run in
+ * the same order as in a game: the Chef Hat effects run before the command
+ * checks whether the unit can actually hold the hat.
  */
 
 // cooking runs on a 500ms interval and lasts the default duration at stage 0

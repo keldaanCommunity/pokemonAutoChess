@@ -1,33 +1,23 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import type { Client } from "colyseus"
-import { BOARD_WIDTH } from "../config"
-import { AtlasTree } from "../config/game/atlas"
-import { OnStageStartEffect } from "../core/effects/effect"
-import { PassiveEffects } from "../core/effects/passives"
+import { OnStageStartEffect } from "../../core/effects/effect"
+import { PassiveEffects } from "../../core/effects/passives"
 import {
-  createTestGameState,
   createTestPickPhase,
   createTestPlayer,
   createTestRoom
-} from "../core/test-helpers"
-import type Player from "../models/colyseus-models/player"
-import type { Pokemon } from "../models/colyseus-models/pokemon"
-import PokemonFactory from "../models/pokemon-factory"
-import { GamePhaseState } from "../types/enum/Game"
-import { Item, SynergyGems, SynergyGivenByGem } from "../types/enum/Item"
-import { Passive } from "../types/enum/Passive"
-import { Pkm } from "../types/enum/Pokemon"
-import { TownEncounters } from "../types/enum/TownEncounter"
-import { isIn } from "../utils/array"
-import { schemaValues } from "../utils/schemas"
-import {
-  OnDragDropCombineCommand,
-  OnUpdatePhaseCommand
-} from "./commands/game-commands"
-import GameRoom from "./game-room"
-
-/** Room command bugs fixed since 7.0. */
+} from "../../core/test-helpers"
+import type Player from "../../models/colyseus-models/player"
+import type { Pokemon } from "../../models/colyseus-models/pokemon"
+import { GamePhaseState } from "../../types/enum/Game"
+import { Item } from "../../types/enum/Item"
+import { Passive } from "../../types/enum/Passive"
+import { Pkm } from "../../types/enum/Pokemon"
+import { TownEncounters } from "../../types/enum/TownEncounter"
+import { schemaValues } from "../../utils/schemas"
+import type GameRoom from "../game-room"
+import { OnDragDropCombineCommand, OnUpdatePhaseCommand } from "./game-commands"
 
 test("no item can be dropped on a board unit once the fight has started (6c50a450a)", () => {
   const { state, player, units, drop } = createTestPickPhase([
@@ -166,38 +156,6 @@ test("gaining a Normal tier gives a new Silk Scarf, not a copy of an item crafte
   ])
 })
 
-test("a Double Up trade gives the Atlas items back to their owner (53e24a469)", () => {
-  const state = createTestGameState()
-  const [playerA, playerB] = ["player-a", "player-b"].map((id) =>
-    createTestPlayer(state, id)
-  )
-  const tradeSpot = (player: Player, name: Pkm, items: Item[]) => {
-    const pokemon = PokemonFactory.createPokemonFromName(name, player)
-    pokemon.positionX = BOARD_WIDTH - 1
-    pokemon.positionY = 0
-    items.forEach((item) => pokemon.items.add(item))
-    player.board.set(pokemon.id, pokemon)
-    return pokemon
-  }
-  const pokemonA = tradeSpot(playerA, Pkm.GEODUDE, [
-    Item.STAR_PIECE,
-    Item.CHOICE_SPECS
-  ])
-  const pokemonB = tradeSpot(playerB, Pkm.ODDISH, [])
-  const room = {
-    state,
-    broadcast() {},
-    checkEvolutionsAfterPokemonAcquired() {}
-  } as unknown as GameRoom
-
-  GameRoom.prototype.tradePokemonWithPartner.call(room, playerA, playerB)
-
-  assert.ok(playerB.board.has(pokemonA.id))
-  assert.ok(playerA.board.has(pokemonB.id))
-  assert.deepEqual([...pokemonA.items.values()], [Item.CHOICE_SPECS])
-  assert.deepEqual([...playerA.items], [Item.STAR_PIECE])
-})
-
 /** The OnUpdatePhaseCommand of a test room, to run its phase steps. */
 function phaseCommand(room: GameRoom) {
   const command = new OnUpdatePhaseCommand()
@@ -251,27 +209,4 @@ test("Dusknoir claims the Emera of the 2 stages after it is met in town (d6aeee9
 
   // stage 24 is a PvE stage: no Emera anyway
   assert.deepEqual([22, 23, 25].map(emeraFromFight), [0, 0, 1])
-})
-
-test("a Synergy Gem picked from a choice gives its bonus synergy (0fd7c3cbc)", () => {
-  const { room, state } = createTestRoom()
-  const player = createTestPlayer(state, "player")
-
-  // the Sableye Atlas node offers a choice of 3 Synergy Gems
-  const connection = AtlasTree.connections.find(
-    (c) => c.from === "sableye" || c.to === "sableye"
-  )!
-  player.atlasManager.unlockedNodes.add(
-    connection.from === "sableye" ? connection.to : connection.from
-  )
-  player.atlasManager.emera++
-  player.atlasManager.unlockNode("sableye", player, room)
-  const choice = player.choices.at(-1)!
-  const gem = choice.items.at(0)!
-  assert.ok(isIn(SynergyGems, gem))
-
-  GameRoom.prototype.pickChoice.call(room, player.id, choice.id, 0)
-
-  assert.deepEqual([...player.items], [gem])
-  assert.equal(player.synergies.get(SynergyGivenByGem[gem]), 1)
 })

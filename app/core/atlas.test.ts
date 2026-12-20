@@ -10,8 +10,8 @@ import { schemaValues } from "../utils/schemas"
 import { createTestPlayer, createTestRoom, seededRandom } from "./test-helpers"
 
 /**
- * Atlas node bugs fixed since 7.0. Nodes are unlocked through the real
- * AtlasManager.unlockNode, as when the player spends an Emera.
+ * Atlas nodes are unlocked through the real AtlasManager.unlockNode, as when
+ * the player spends an Emera.
  */
 
 function setupAtlas(gameMode = GameMode.CUSTOM_LOBBY) {

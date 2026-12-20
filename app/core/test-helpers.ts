@@ -23,7 +23,8 @@ import {
 } from "../rooms/commands/game-commands"
 import type GameRoom from "../rooms/game-room"
 import GameState from "../rooms/states/game-state"
-import { Role } from "../types"
+import { Role, Transfer } from "../types"
+import type { Ability } from "../types/enum/Ability"
 import { GameMode, Team } from "../types/enum/Game"
 import type { Item } from "../types/enum/Item"
 import { Pkm } from "../types/enum/Pokemon"
@@ -387,6 +388,20 @@ export function seededRandom(seed: number): () => number {
     return ((r ^ (r >>> 14)) >>> 0) / 4294967296
   }
 }
+
+/**
+ * A damage handler that deals nothing, to record the damage a unit would take:
+ * `t.mock.method(target, "handleSpecialDamage", noDamage)`
+ */
+export const noDamage = () => ({ death: false, takenDamage: 0 })
+
+/** The ability animations among the recorded broadcasts. */
+export const abilityBroadcasts = (broadcasts: RecordedBroadcast[]) =>
+  broadcasts
+    .filter((b) => b.type === Transfer.ABILITY)
+    .map(
+      (b) => b.data as { skill: Ability; positionX: number; positionY: number }
+    )
 
 /** Throws if a numeric stat became NaN / Infinity / out of bounds. */
 export function assertEntitySane(

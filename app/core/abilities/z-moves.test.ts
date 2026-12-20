@@ -22,8 +22,6 @@ import {
 } from "../test-helpers"
 import { AbilityStrategies } from "./abilities"
 
-/** Z-Move bugs fixed since 7.0. */
-
 test("a Z-Move kept through evolution keeps the Z-Move max PP (b17c52c4d)", () => {
   const state = createTestGameState()
   const player = createTestPlayer(state, "player")
