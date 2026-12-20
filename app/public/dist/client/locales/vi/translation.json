@@ -1737,5 +1737,19 @@
 	"title_description": {
 		"ASCENDANT": "Hoàn thành sự kiện Đỉnh Cầu Vồng",
 		"RADIANT": "Hoàn thành sự kiện Đỉnh Cầu Vồng đầu tiên"
+	},
+	"weather": {
+		"NEUTRAL": "Thời tiết êm dịu",
+		"ZENITH": "Nắng đỉnh",
+		"DROUGHT": "Hạn hán",
+		"WINDY": "Lộng gió",
+		"RAIN": "Mưa"
+	},
+	"weather_description": {
+		"NEUTRAL": "Thời tiết bình thường. Không có hiệu ứng.",
+		"ZENITH": "+{{healingBonusPercent}}% hồi máu từ mọi nguồn\n-{{sleepDurationReductionPercent}}% thời gian SLEEP",
+		"DROUGHT": "+{{burnDamageBonusPercent}}% sát thương BURN\n-{{freezeDurationReductionPercent}}% thời gian FREEZE\n-{{ppPerSecond}} PP mỗi giây",
+		"WINDY": "+{{speedBonus}} SPEED (+{{flyingSpeedBonus}} nếu FLYING)",
+		"RAIN": "+{{ppPerSecond}} PP mỗi giây\n-{{damageReductionPercent}}% sát thương BURN và POISONED"
 	}
 }
