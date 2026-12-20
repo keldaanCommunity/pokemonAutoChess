@@ -1,15 +1,15 @@
 - In Double Up Mode, Atlas Items can no longer be traded.
 - In Double Up Mode, Regirock and Celebi atlas nodes now give half their HP
+- Azurill stage 0 encounter now gives 2 STAR starters instead of a 2 STAR copy of your selected starter
 - Nerf Kaiju Attack: now deals half the damage to adjacent enemies ; remove AP scaling on the HP gain
 - Buff Looplet: base stats: 50 → 100 SHIELD, Pink Buff 20 → 30 LUCK, Red Buff 20 → 30% base ATK, Yellow Buff 20 → 30 SPEED, Green buff 20 → 30% base max HP, heals for 20 → 30% of all damage dealt, Blue buff 20 → 30 PP
 - Revert Flying 8 buff: 200 → 150% ATK skydive damage ; Nerf Flying 4: 2 → 1 second dodge
 - Add a ceiling to the damage that can be dodged by Flying, so that Curse and OHKO moves can no longer be dodged.
-- Azurill stage 0 encounter now gives 2 STAR starters instead of a 2 STAR copy of your selected starter
-- Nerf Explosion Y (Mega Charizard Y): 40/60/80/120/240 → 20/40/60/80/150 SPECIAL
-- New Jirachi theme. Thanks to BugsnaxHero and merry christmas to Zach's family
+- Nerf Explosion Y (Meg a Charizard Y): 40/60/80/120/240 → 20/40/60/80/150 SPECIAL
+- Buff Gizmos and Gadgets: Distributes ~~4~~ 5 random dubious gadgets to allies with free item slots. Each item given gives ~~50~~ 100 SHIELD to the ally receiving it. If not enough free item slots, ~~random other items are dropped.~~ throws them to the nearest enemy, causing them to explode and deal 100 SPECIAL.
+- Nerf Dragon Rage (Gyarados): initial SHIELD 15/30/45/60 → 8/15/30/60 ; duration: 6 → 5 seconds
 - Fix player HP not updating when a bug nest or pillar is KO on screen (thanks to brobinett)
 - Fix some Double Up gifts sometimes giving the wrong rarity of Pokémon (thanks to brobinett)
 - Fix shedinja sprite disappearing on mouseover
 - Prevent Zygarde with Z-Ring to lose Z-Move when transforming into 100% form
-- Buff Gizmos and Gadgets: Distributes ~~4~~ 5 random dubious gadgets to allies with free item slots. Each item given gives ~~50~~ 100 SHIELD to the ally receiving it. If not enough free item slots, ~~random other items are dropped.~~ throws them to the nearest enemy, causing them to explode and deal 100 SPECIAL.
-- Nerf Dragon Rage (Gyarados): initial SHIELD 15/30/45/60 → 8/15/30/60 ; duration: 6 → 5 seconds
+- New Jirachi theme. Thanks to BugsnaxHero and merry christmas to Zach's family
