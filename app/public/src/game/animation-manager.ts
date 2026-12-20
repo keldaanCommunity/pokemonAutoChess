@@ -1,6 +1,11 @@
-/* eslint-disable @typescript-eslint/no-extra-semi */
-/* eslint-disable max-len */
-import { AnimationComplete, AnimationType } from "../../../types/Animation"
+import {
+  getAttackAnimDuration,
+  getAttackAnimTicks,
+  getAttackDuration,
+  POKEMON_ANIM_FPS
+} from "../../../core/attack-timings"
+import { getPokemonData } from "../../../models/precomputed/precomputed-pokemon-data"
+import { AnimationType } from "../../../types/Animation"
 import {
   Orientation,
   OrientationFlip,
@@ -8,105 +13,41 @@ import {
   PokemonTint,
   SpriteType
 } from "../../../types/enum/Game"
-import { Berries } from "../../../types/enum/Item"
-import { AnimationConfig, Pkm, PkmIndex } from "../../../types/enum/Pokemon"
+import { Berries, Item } from "../../../types/enum/Item"
+import { Passive } from "../../../types/enum/Passive"
+import { PkmByIndex, PkmIndex } from "../../../types/enum/Pokemon"
 import { logger } from "../../../utils/logger"
 import { fpsToDuration } from "../../../utils/number"
-import durations from "../../dist/client/assets/pokemons/durations.json"
-import indexList from "../../dist/client/assets/pokemons/indexList.json"
+import { OrientationArray } from "../../../utils/orientation"
 import atlas from "../assets/atlas.json"
-import PokemonSprite from "./components/pokemon"
+import durations from "../assets/pokemons/durations.json"
+import {
+  DEFAULT_POKEMON_ANIMATION_CONFIG,
+  isAnimationOriented,
+  PokemonAnimations
+} from "./components/pokemon-animations"
+import type PokemonSprite from "./components/pokemon-sprite"
+import type { DebugScene } from "./scenes/debug-scene"
+import type GameScene from "./scenes/game-scene"
 
 const FPS_EFFECTS = 20
-const FPS_POKEMON_ANIMS = 36
+
+export function getPokemonSpriteTint(
+  index: string,
+  shiny: boolean
+): PokemonTint {
+  return shiny && !PokemonAnimations[PkmByIndex[index]]?.shinyUnavailable
+    ? PokemonTint.SHINY
+    : PokemonTint.NORMAL
+}
+
+export { isAnimationOriented } from "./components/pokemon-animations"
 
 export default class AnimationManager {
-  game: Phaser.Scene
+  game: GameScene | DebugScene
 
-  constructor(game: Phaser.Scene) {
+  constructor(game: GameScene | DebugScene) {
     this.game = game
-
-    indexList.forEach((index) => {
-      const tints = Object.values(PokemonTint) as PokemonTint[]
-      tints.forEach((shiny) => {
-        const actions: AnimationType[] = [
-          AnimationType.Idle,
-          AnimationType.Walk,
-          AnimationType.Sleep,
-          AnimationType.Hop,
-          AnimationType.Hurt
-        ]
-
-        const conf = (Object.keys(PkmIndex) as Pkm[]).find(
-          (p) => index === PkmIndex[p]
-        )
-
-        if (conf && AnimationConfig[conf]) {
-          if (
-            AnimationConfig[conf].shinyUnavailable &&
-            shiny === PokemonTint.SHINY
-          )
-            return
-          if (!actions.includes(AnimationConfig[conf as Pkm].attack)) {
-            actions.push(AnimationConfig[conf as Pkm].attack)
-          }
-          if (!actions.includes(AnimationConfig[conf as Pkm].ability)) {
-            actions.push(AnimationConfig[conf as Pkm].ability)
-          }
-          if (!actions.includes(AnimationConfig[conf as Pkm].emote)) {
-            actions.push(AnimationConfig[conf as Pkm].emote)
-          }
-        } else {
-          actions.push(AnimationType.Attack)
-        }
-
-        //logger.debug(`Init animations: ${index} => ${actions.join(",")}`)
-
-        actions.forEach((action) => {
-          const modes = Object.values(SpriteType) as SpriteType[]
-          modes.forEach((mode) => {
-            const directionArray =
-              AnimationComplete[action] === false
-                ? [Orientation.DOWN]
-                : Object.values(Orientation)
-            directionArray.forEach((direction) => {
-              const durationArray: number[] =
-                durations[`${index}/${shiny}/${action}/${mode}`]
-              if (durationArray) {
-                const frameArray = this.game.anims.generateFrameNames(index, {
-                  start: 0,
-                  end: durationArray.length - 1,
-                  zeroPad: 4,
-                  prefix: `${shiny}/${action}/${mode}/${direction}/`
-                })
-                for (let i = 0; i < durationArray.length; i++) {
-                  if (frameArray[i]) {
-                    frameArray[i]["duration"] =
-                      durationArray[i] * (1000 / FPS_POKEMON_ANIMS)
-                  }
-                }
-                const shouldLoop = [
-                  AnimationType.Idle,
-                  AnimationType.Sleep,
-                  AnimationType.Hop
-                ].includes(action)
-
-                this.game.anims.create({
-                  key: `${index}/${shiny}/${action}/${mode}/${direction}`,
-                  frames: frameArray,
-                  repeat: shouldLoop ? -1 : 0
-                })
-              } else {
-                logger.warn(
-                  "duration array missing for",
-                  `${index}/${shiny}/${action}/${mode}`
-                )
-              }
-            })
-          })
-        })
-      })
-    })
 
     for (const pack in atlas.packs) {
       if (atlas.packs[pack].anims) {
@@ -126,6 +67,133 @@ export default class AnimationManager {
 
     this.createMinigameAnimations()
     this.createEnvironmentAnimations()
+  }
+
+  createPokemonAnimations(index: string, shiny: PokemonTint) {
+    const pkm = PkmByIndex[index]
+
+    if (!pkm && !PokemonAnimations[pkm]) {
+      logger.warn(`No animation config declared for ${pkm}`)
+      return
+    }
+    const pokemonData = getPokemonData(pkm)
+    const config = {
+      ...DEFAULT_POKEMON_ANIMATION_CONFIG,
+      ...(PokemonAnimations[pkm] ?? {})
+    }
+
+    if (config.shinyUnavailable && shiny === PokemonTint.SHINY) return
+
+    const actions: Set<AnimationType> = new Set([AnimationType.Idle])
+    actions.add(config.hurt ?? AnimationType.Hurt)
+
+    if (pokemonData.passive !== Passive.INANIMATE) {
+      actions.add(config.walk)
+      actions.add(config.sleep)
+      actions.add(config.eat)
+      actions.add(config.hop)
+      actions.add(config.attack)
+      actions.add(config.ability)
+      actions.add(config.emote)
+    }
+
+    //logger.debug(`Init animations: ${index} => ${actions.join(",")}`)
+
+    actions.forEach((action) => {
+      const spriteTypes = config.noShadow
+        ? [SpriteType.ANIM]
+        : [SpriteType.ANIM, SpriteType.SHADOW]
+      spriteTypes.forEach((mode) => {
+        const directionArray = isAnimationOriented(action, index)
+          ? OrientationArray
+          : [Orientation.DOWN]
+        directionArray.forEach((direction) => {
+          const durationArray: number[] =
+            durations[`${index}/${shiny}/${action}/${mode}`]
+          if (!durationArray && action === AnimationType.Eat) {
+            // Very few pokemons have eat animations, so we use sleep animations instead as a fallback
+            config.eat = AnimationType.Sleep
+            return
+          }
+          if (durationArray) {
+            const frameArray = this.game.anims.generateFrameNames(index, {
+              start: 0,
+              end: durationArray.length - 1,
+              zeroPad: 4,
+              prefix: `${shiny}/${action}/${mode}/${direction}/`
+            })
+            for (let i = 0; i < durationArray.length; i++) {
+              if (frameArray[i]) {
+                frameArray[i]["duration"] =
+                  durationArray[i] * (1000 / POKEMON_ANIM_FPS)
+              }
+            }
+            const shouldLoop = [
+              AnimationType.Idle,
+              AnimationType.Sleep,
+              AnimationType.Eat,
+              AnimationType.Hop
+            ].includes(action)
+
+            const key = `${index}/${shiny}/${action}/${mode}/${direction}`
+            if (!this.game.anims.exists(key)) {
+              this.game.anims.create({
+                key: `${index}/${shiny}/${action}/${mode}/${direction}`,
+                frames: frameArray,
+                repeat: shouldLoop ? -1 : 0
+              })
+            }
+          } else {
+            logger.warn(
+              "duration array missing for",
+              `${index}/${shiny}/${action}/${mode}`
+            )
+          }
+        })
+      })
+    })
+  }
+
+  unloadPokemonAnimations(index: string, shiny: PokemonTint) {
+    const pkm = PkmByIndex[index]
+    const pokemonData = getPokemonData(pkm)
+    const config = {
+      ...DEFAULT_POKEMON_ANIMATION_CONFIG,
+      ...(PokemonAnimations[pkm] ?? {})
+    }
+
+    if (config.shinyUnavailable && shiny === PokemonTint.SHINY) return
+
+    const actions: Set<AnimationType> = new Set([AnimationType.Idle])
+    actions.add(config.hurt)
+
+    if (pokemonData.passive !== Passive.INANIMATE) {
+      actions.add(AnimationType.Walk)
+      actions.add(config.sleep)
+      actions.add(config.eat)
+      actions.add(config.hop)
+      actions.add(config.attack)
+      actions.add(config.ability)
+      actions.add(config.emote)
+    }
+
+    //logger.debug(`Remove animations: ${index} => ${actions.join(",")}`)
+
+    actions.forEach((action) => {
+      const spriteTypes = config.noShadow
+        ? [SpriteType.ANIM]
+        : [SpriteType.ANIM, SpriteType.SHADOW]
+      spriteTypes.forEach((mode) => {
+        const directionArray = isAnimationOriented(action, index)
+          ? OrientationArray
+          : [Orientation.DOWN]
+        directionArray.forEach((direction) => {
+          this.game.anims.remove(
+            `${index}/${shiny}/${action}/${mode}/${direction}`
+          )
+        })
+      })
+    })
   }
 
   createAnimation({
@@ -175,8 +243,9 @@ export default class AnimationManager {
     this.game.anims.create({
       key: "open_chest",
       frames: this.game.anims.generateFrameNames("chest", {
-        start: 1,
-        end: 4,
+        start: 0,
+        end: 8,
+        zeroPad: 3,
         suffix: ".png"
       }),
       duration: 600,
@@ -196,14 +265,15 @@ export default class AnimationManager {
   }
 
   createEnvironmentAnimations() {
-    Berries.forEach((berryName) => {
+    Berries.filter((b) => b !== Item.NANAB_BERRY).forEach((berryName) => {
       for (let step = 1; step <= 3; step++) {
         this.game.anims.create({
           key: `${berryName}_TREE_STEP_${step}`,
           frames: this.game.anims.generateFrameNames("berry_trees", {
             start: step * 2 - 1,
             end: step * 2,
-            prefix: berryName + "_"
+            prefix: berryName + "_",
+            suffix: ".png"
           }),
           duration: 600,
           repeat: -1
@@ -216,45 +286,70 @@ export default class AnimationManager {
       frames: this.game.anims.generateFrameNames("berry_trees", {
         start: 1,
         end: 2,
-        prefix: "CROP_"
+        prefix: "CROP_",
+        suffix: ".png"
       }),
       duration: 600,
+      repeat: -1
+    })
+
+    this.game.anims.create({
+      key: "loading_pokeball",
+      frames: this.game.anims.generateFrameNames("loading_pokeball", {
+        frames: [2, 1, 0, 1, 2, 3, 4, 3],
+        suffix: ".png"
+      }),
+      frameRate: 8,
       repeat: -1
     })
   }
 
   convertPokemonActionStateToAnimationType(
     state: PokemonActionState,
-    entity: PokemonSprite
+    pkmSprite: PokemonSprite
   ): AnimationType {
+    const config = {
+      ...DEFAULT_POKEMON_ANIMATION_CONFIG,
+      ...(PokemonAnimations[PkmByIndex[pkmSprite.pokemon.index]] ?? {})
+    }
     switch (state) {
       case PokemonActionState.HOP:
       case PokemonActionState.FISH:
-        return AnimationType.Hop
+      case PokemonActionState.BLOSSOM:
+      case PokemonActionState.NEST:
+        return config.hop
       case PokemonActionState.HURT:
-        return AnimationType.Hurt
+        return config.hurt
       case PokemonActionState.SLEEP:
-        return AnimationType.Sleep
+        return config.sleep
+      case PokemonActionState.EAT:
+        return config.eat
       case PokemonActionState.WALK:
-        return AnimationType.Walk
+      case PokemonActionState.COOK:
+        return config.walk
       case PokemonActionState.ATTACK:
-        return AnimationConfig[entity.name as Pkm].attack
+      case PokemonActionState.TRAINING:
+        return config.attack
       case PokemonActionState.EMOTE:
-        return AnimationConfig[entity.name as Pkm].emote
+        return config.emote
+      case PokemonActionState.ABILITY:
+        return config.ability
       case PokemonActionState.IDLE:
       default:
-        return AnimationType.Idle
+        return config.idle
     }
   }
 
   animatePokemon(
-    entity: PokemonSprite,
+    pokemonSprite: PokemonSprite,
     action: PokemonActionState,
-    flip: boolean
+    flip: boolean,
+    loop: boolean = true,
+    animConfig: Partial<Phaser.Types.Animations.PlayAnimationConfig> = {}
   ) {
-    const animation = this.convertPokemonActionStateToAnimationType(
+    let animation = this.convertPokemonActionStateToAnimationType(
       action,
-      entity
+      pokemonSprite
     )
 
     const shouldLock =
@@ -262,51 +357,231 @@ export default class AnimationManager {
       action === PokemonActionState.HURT ||
       action === PokemonActionState.EMOTE
 
-    const shouldLoop =
-      action === PokemonActionState.HOP ||
-      action === PokemonActionState.HURT ||
+    let timeScale = 1
+    let repeat = loop ? -1 : 0
+    if (action === PokemonActionState.ATTACK) {
+      const anims = pokemonSprite.sprite?.anims
+      if (pokemonSprite.isPlayingAttackAnimation() && anims?.currentAnim) {
+        // The orientation changed during an attack: continue it in the new direction.
+        timeScale = getAttackAnimTimeScaleForDuration(
+          pokemonSprite.pokemon.index,
+          pokemonSprite.attackAnimationDuration
+        )
+        repeat = 0
+        const frame = anims.currentFrame
+        animConfig = {
+          startFrame: frame ? anims.currentAnim.frames.indexOf(frame) : 0,
+          ...animConfig
+        }
+      } else {
+        // Between two attacks (see playAttackAnimation), the Pokémon waits in its idle animation.
+        animation = this.convertPokemonActionStateToAnimationType(
+          PokemonActionState.IDLE,
+          pokemonSprite
+        )
+      }
+    }
+
+    if (
+      pokemonSprite.pokemon.passive === Passive.DRUMMER &&
+      pokemonSprite.targetY == null &&
       action === PokemonActionState.WALK
+    ) {
+      animation =
+        PokemonAnimations[PkmByIndex[pokemonSprite.pokemon.index]].emote ??
+        DEFAULT_POKEMON_ANIMATION_CONFIG.emote // use drumming animation instead of attack
+      pokemonSprite.orientation = Orientation.DOWN
+    }
+
+    const { index, shiny } = pokemonSprite.pokemon
+    if (
+      action === PokemonActionState.EAT &&
+      this.game.anims.exists(
+        `${index}/${getPokemonSpriteTint(index, shiny)}/${animation}/${SpriteType.ANIM}/${Orientation.DOWN}`
+      ) === false
+    ) {
+      // fallback to sleep animation if eat animation doesn't exist
+      animation = this.convertPokemonActionStateToAnimationType(
+        PokemonActionState.SLEEP,
+        pokemonSprite
+      )
+    }
 
     try {
-      this.play(entity, animation, {
+      this.play(pokemonSprite, animation, {
         flip,
         lock: shouldLock,
-        repeat: shouldLoop ? -1 : 0
+        repeat,
+        timeScale,
+        animConfig
       })
     } catch (err) {
-      logger.warn(`Can't play animation ${animation} for ${entity.name}`, err)
+      logger.warn(
+        `Can't play animation ${animation} for ${pokemonSprite?.name}`,
+        err
+      )
     }
+
+    if (pokemonSprite.troopers) {
+      pokemonSprite.troopers.forEach((trooper) => {
+        trooper.orientation = pokemonSprite.orientation
+        this.animatePokemon(trooper, action, flip, loop, animConfig)
+      })
+    }
+
+    if (pokemonSprite.pokemon.passive === Passive.ILLUSION) {
+      pokemonSprite.sprite.setAlpha(
+        pokemonSprite.pokemon.index !== PkmIndex[pokemonSprite.pokemon.name] &&
+          pokemonSprite.playerId === this.game.uid
+          ? 0.5
+          : 1
+      )
+    }
+  }
+
+  /**
+   * Plays the attack animation once, for one basic attack. When it ends before the next attack,
+   * the Pokémon goes back to its idle animation.
+   * @param duration how long the animation plays, in ms: animDuration from getAttackTimings, which
+   * accounts for paralysis. Defaults to the duration at the sprite's current speed.
+   */
+  playAttackAnimation(
+    pokemonSprite: PokemonSprite,
+    flip: boolean,
+    duration = getAttackAnimDuration(
+      pokemonSprite.pokemon.index,
+      getAttackDuration(pokemonSprite.pokemon.speed)
+    )
+  ) {
+    const { index } = pokemonSprite.pokemon
+    const attackId = pokemonSprite.startAttackAnimation(duration)
+    try {
+      this.play(
+        pokemonSprite,
+        this.convertPokemonActionStateToAnimationType(
+          PokemonActionState.ATTACK,
+          pokemonSprite
+        ),
+        {
+          flip,
+          repeat: 0,
+          timeScale: getAttackAnimTimeScaleForDuration(index, duration)
+        }
+      )
+    } catch (err) {
+      logger.warn(`Can't play attack animation for ${pokemonSprite?.name}`, err)
+    }
+    pokemonSprite.troopers?.forEach((trooper) => {
+      trooper.orientation = pokemonSprite.orientation
+      this.playAttackAnimation(trooper, flip, duration)
+    })
+    pokemonSprite.scene?.time.delayedCall(duration, () => {
+      // Ended explicitly: the timer runs on the smoothed frame delta, so scene.time.now may not have
+      // reached the end yet, and animatePokemon would then continue the attack instead of idling.
+      if (
+        pokemonSprite.scene &&
+        pokemonSprite.endAttackAnimation(attackId) &&
+        pokemonSprite.action === PokemonActionState.ATTACK
+      ) {
+        this.animatePokemon(pokemonSprite, PokemonActionState.ATTACK, flip)
+      }
+    })
   }
 
   play(
-    entity: PokemonSprite,
+    pkmSprite: PokemonSprite,
     animation: AnimationType,
-    config: { flip?: boolean; repeat?: number; lock?: boolean } = {}
+    config: {
+      flip?: boolean
+      repeat?: number
+      lock?: boolean
+      /** Fixed scale, or one computed from the animation's natural duration in ms. */
+      timeScale?: number | ((naturalDuration: number) => number)
+      animConfig?: Partial<Phaser.Types.Animations.PlayAnimationConfig>
+    } = {}
   ) {
-    if (entity.animationLocked) return
+    if (pkmSprite.animationLocked || !pkmSprite.sprite?.anims) return
+    if (pkmSprite.sprite.texture.key === "loading_pokeball") {
+      // still loading the actual pokemon textures, wait for it to load before playing the animation
+      pkmSprite.once("loaded", () => this.play(pkmSprite, animation, config))
+      return
+    }
 
-    const orientation = config.flip
-      ? OrientationFlip[entity.orientation]
-      : entity.orientation
+    let orientation = config.flip
+      ? OrientationFlip[pkmSprite.orientation]
+      : pkmSprite.orientation
 
-    const orientationCorrected =
-      AnimationComplete[animation] === true ? orientation : Orientation.DOWN
+    if (isAnimationOriented(animation, pkmSprite.pokemon.index) === false) {
+      orientation = Orientation.DOWN
+    }
 
     const textureIndex =
-      entity.scene && entity.scene.textures.exists(entity.index)
-        ? entity.index
+      pkmSprite.scene &&
+      pkmSprite.scene.textures.exists(pkmSprite.pokemon.index)
+        ? pkmSprite.pokemon.index
         : "0000"
-    const tint =
-      entity.shiny && !AnimationConfig[entity.name].shinyUnavailable
-        ? PokemonTint.SHINY
-        : PokemonTint.NORMAL
-    const animKey = `${textureIndex}/${tint}/${animation}/${SpriteType.ANIM}/${orientationCorrected}`
-    const shadowKey = `${textureIndex}/${tint}/${animation}/${SpriteType.SHADOW}/${orientationCorrected}`
+    const tint = getPokemonSpriteTint(
+      pkmSprite.pokemon.index,
+      pkmSprite.pokemon.shiny
+    )
+    const animKey = `${textureIndex}/${tint}/${animation}/${SpriteType.ANIM}/${orientation}`
+    const shadowKey = `${textureIndex}/${tint}/${animation}/${SpriteType.SHADOW}/${orientation}`
 
-    entity.sprite.anims.play({ key: animKey, repeat: config.repeat })
-    entity.shadow.anims.play({ key: shadowKey, repeat: config.repeat })
+    if (
+      pkmSprite.sprite.anims.isPlaying &&
+      pkmSprite.sprite.anims.currentAnim?.key === animKey &&
+      pkmSprite.sprite.anims.repeat === -1 &&
+      (config.repeat ?? pkmSprite.sprite.anims.currentAnim.repeat) === -1
+    )
+      return
+
+    let timeScale: number | undefined
+    if (typeof config.timeScale === "function") {
+      const anim = this.game.anims.get(animKey)
+      const naturalDuration =
+        anim?.frames.reduce(
+          (total, frame) => total + (frame.duration || anim.msPerFrame),
+          0
+        ) ?? 0
+      timeScale = config.timeScale(naturalDuration)
+    } else {
+      timeScale = config.timeScale
+    }
+
+    pkmSprite.sprite.anims.play({
+      key: animKey,
+      repeat: config.repeat,
+      timeScale,
+      ...config.animConfig
+    })
+    if (pkmSprite.shadow) {
+      pkmSprite.shadow.anims.play({
+        key: shadowKey,
+        repeat: config.repeat,
+        timeScale,
+        ...config.animConfig
+      })
+    }
     if (config.lock) {
-      entity.animationLocked = true
+      pkmSprite.animationLocked = true
     }
   }
+}
+
+/** Playback speed that makes the attack animation last getAttackAnimDuration. */
+export function getAttackAnimTimeScale(pokemonIndex: string, speed: number) {
+  return getAttackAnimTimeScaleForDuration(
+    pokemonIndex,
+    getAttackAnimDuration(pokemonIndex, getAttackDuration(speed))
+  )
+}
+
+/** Playback speed that makes the attack animation last `duration` ms. */
+export function getAttackAnimTimeScaleForDuration(
+  pokemonIndex: string,
+  duration: number
+) {
+  const { t } = getAttackAnimTicks(pokemonIndex)
+  const naturalDuration = (t * 1000) / POKEMON_ANIM_FPS
+  return duration > 0 ? naturalDuration / duration : 1
 }

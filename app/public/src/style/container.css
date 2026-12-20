@@ -1,0 +1,49 @@
+.my-container {
+  border-radius: 12px;
+  background-color: var(--color-bg-primary);
+  border: var(--border-thick);
+  padding: 0.25em 0.5em;
+  color: var(--color-fg-primary);
+}
+
+.my-box {
+  background-color: var(--color-bg-secondary);
+  border-radius: 12px;
+  border: var(--border-thin);
+  padding: 0.25em 0.5em;
+  color: var(--color-fg-primary);
+}
+
+.my-box.clickable,
+.clickable > .my-box {
+  box-shadow: var(--shadow-clickable);
+}
+
+.box-wrapper {
+  padding: 5px;
+  margin: -5px;
+  border-radius: 12px;
+  color: var(--color-fg-primary);
+  background-color: var(--color-bg-primary);
+  overflow: hidden;
+
+  &:not(.in-tooltip) {
+    border: var(--border-thick);
+  }
+}
+
+.box-header {
+  background-color: var(--color-bg-secondary);
+  padding: 0.8em 1em 0.4em 1em;
+  margin: -0.5em -0.5em 0.5em -0.5em;
+  overflow: visible;
+
+  & h2 {
+    font-size: 140%;
+    margin: 0;
+  }
+}
+
+.box-content {
+  margin: 5px;
+}

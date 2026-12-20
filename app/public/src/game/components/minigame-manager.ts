@@ -1,65 +1,98 @@
+import type { MapSchema } from "@colyseus/schema"
 import { t } from "i18next"
+import Phaser from "phaser"
+import { NpcsConfig, TownEncounterSellPrice } from "../../../../config"
+import type { NPC } from "../../../../config/game/town-encounters"
+import type { FloatingItem } from "../../../../models/colyseus-models/floating-item"
+import type { PokemonAvatarModel } from "../../../../models/colyseus-models/pokemon-avatar"
+import type {
+  Portal as PortalSchema,
+  SynergySymbol as SynergySymbolSchema
+} from "../../../../models/colyseus-models/portal"
+import type GameState from "../../../../rooms/states/game-state"
 import {
-  IFloatingItem,
-  IPokemonAvatar,
-  IPortal,
-  ISynergySymbol
+  type IFloatingItem,
+  type IPokemonAvatar,
+  type IPortal,
+  type ISynergySymbol,
+  Transfer
 } from "../../../../types"
+import { Orientation, PokemonActionState } from "../../../../types/enum/Game"
+import type { PlayerDialog } from "../../../../types/enum/PlayerDialog"
 import { Pkm } from "../../../../types/enum/Pokemon"
-import { SpecialLobbyRule } from "../../../../types/enum/SpecialLobbyRule"
+import { SpecialGameRule } from "../../../../types/enum/SpecialGameRule"
+import {
+  type TownEncounter,
+  TownEncounters,
+  TownEncountersList
+} from "../../../../types/enum/TownEncounter"
+import type { ILeaderboardInfo } from "../../../../types/interfaces/LeaderboardInfo"
+import type { NpcDialog } from "../../../../types/strings/NpcDialog"
+import { getRankLabel } from "../../../../types/strings/Strings"
+import { getPokemonCustomFromAvatar } from "../../../../utils/avatar"
 import { logger } from "../../../../utils/logger"
 import { clamp } from "../../../../utils/number"
 import {
   transformMiniGameXCoordinate,
   transformMiniGameYCoordinate
 } from "../../pages/utils/utils"
-import AnimationManager from "../animation-manager"
-import GameScene from "../scenes/game-scene"
-import { FloatingItem } from "./floating-item"
-import PokemonSprite from "./pokemon"
+import type AnimationManager from "../animation-manager"
+import { DEPTH } from "../depths"
+import type GameScene from "../scenes/game-scene"
+import { FloatingItemContainer } from "./floating-item-container"
+import { GameDialog } from "./game-dialog"
 import PokemonAvatar from "./pokemon-avatar"
-import PokemonSpecial from "./pokemon-special"
+import PokemonNPC from "./pokemon-npc"
 import { Portal, SynergySymbol } from "./portal"
 
 export default class MinigameManager {
-  pokemons: Map<string, PokemonSprite>
-  items: Map<string, FloatingItem>
+  pokemons: Map<string, PokemonAvatar>
+  items: Map<string, FloatingItemContainer>
   portals: Map<string, Portal>
   symbols: Map<string, SynergySymbol>
   uid: string
   scene: GameScene
   display: boolean
   animationManager: AnimationManager
-  kecleon: PokemonSpecial | null
+  villagers: PokemonNPC[] = []
+  encounterDescription: GameDialog | null = null
 
   constructor(
     scene: GameScene,
     animationManager: AnimationManager,
     uid: string,
-    avatars: Map<string, IPokemonAvatar>,
-    items: Map<string, IFloatingItem>
+    existingState: GameState
   ) {
-    this.pokemons = new Map<string, PokemonSprite>()
-    this.items = new Map<string, FloatingItem>()
+    this.pokemons = new Map<string, PokemonAvatar>()
+    this.items = new Map<string, FloatingItemContainer>()
     this.portals = new Map<string, Portal>()
     this.symbols = new Map<string, SynergySymbol>()
     this.uid = uid
     this.scene = scene
     this.display = false
     this.animationManager = animationManager
-    this.buildPokemons(avatars)
-    this.buildItems(items)
-  }
+    this.buildPokemons(existingState.avatars)
+    this.buildItems(existingState.floatingItems)
+    this.buildPortals(
+      existingState.portals,
+      existingState.symbols,
+      existingState.avatars
+    )
 
-  initialize() {
-    this.addKecleon()
+    this.scene.room?.onMessage(
+      Transfer.NPC_DIALOG,
+      (message: { npc: Pkm; dialog: NpcDialog }) => this.onNpcDialog(message)
+    )
   }
 
   dispose() {
-    if (this.kecleon) {
-      this.kecleon.destroy()
-      this.kecleon = null
-    }
+    this.villagers.forEach((villager) => {
+      if (villager) {
+        villager.destroy()
+      }
+    })
+    this.villagers = []
+    this.encounterDescription?.destroy()
   }
 
   update() {
@@ -85,21 +118,41 @@ export default class MinigameManager {
     this.symbols.forEach(interpolatePosition(0.02, 0.25, 50))
   }
 
-  buildPokemons(avatars: Map<string, IPokemonAvatar>) {
+  buildPokemons(avatars: MapSchema<PokemonAvatarModel, string>) {
     avatars.forEach((pkm) => {
-      this.addPokemon(pkm)
+      if (pkm.portalId === "") {
+        // we dont show pokemon if it has already taken a portal
+        this.addPokemon(pkm)
+      }
     })
   }
 
-  buildItems(items: Map<string, IFloatingItem>) {
+  buildItems(items: MapSchema<FloatingItem, string>) {
     items.forEach((item) => {
       this.addItem(item)
     })
   }
 
-  buildPortals(portals: Map<string, IPortal>) {
+  buildPortals(
+    portals: MapSchema<PortalSchema, string>,
+    symbols: MapSchema<SynergySymbolSchema, string>,
+    avatars: MapSchema<PokemonAvatarModel, string>
+  ) {
+    const portalsTaken = new Set<string>()
+    avatars.forEach((avatar) => {
+      if (avatar.portalId) {
+        portalsTaken.add(avatar.portalId)
+      }
+    })
     portals.forEach((portal) => {
-      this.addPortal(portal)
+      if (portalsTaken.has(portal.id) === false) {
+        this.addPortal(portal)
+      }
+    })
+    symbols.forEach((symbol) => {
+      if (portalsTaken.has(symbol.portalId) === false) {
+        this.addSymbol(symbol)
+      }
     })
   }
 
@@ -118,8 +171,8 @@ export default class MinigameManager {
   /* Floating Items */
 
   addItem(item: IFloatingItem) {
-    const it = new FloatingItem(
-      this.scene,
+    const it = new FloatingItemContainer(
+      this,
       item.id,
       transformMiniGameXCoordinate(item.x),
       transformMiniGameYCoordinate(item.y),
@@ -152,13 +205,6 @@ export default class MinigameManager {
 
         case "avatarId":
           itemUI.onGrab(value)
-          if (this.kecleon && value) {
-            this.scene.board?.displayText(
-              960,
-              370,
-              t("kecleon_dialog.thank_you")
-            )
-          }
       }
     }
   }
@@ -200,7 +246,7 @@ export default class MinigameManager {
           if (value != "" && typeof value === "string") {
             const avatar = this.pokemons.get(value)
             this.symbols.forEach((symbol) => {
-              if (symbol.getData("portalId") === portal.id) {
+              if (symbol.portalId === portal.id) {
                 this.removeSymbol(symbol)
               }
             })
@@ -224,7 +270,8 @@ export default class MinigameManager {
       symbol.id,
       transformMiniGameXCoordinate(symbol.x),
       transformMiniGameYCoordinate(symbol.y),
-      symbol.synergy
+      symbol.synergy,
+      symbol.portalId
     )
     this.symbols.set(s.id, s)
   }
@@ -254,7 +301,7 @@ export default class MinigameManager {
           break
 
         case "portalId":
-          symbolUI.setData("portalId", value)
+          symbolUI.portalId = value as string
           break
       }
     }
@@ -273,19 +320,15 @@ export default class MinigameManager {
 
     if (pokemonUI.isCurrentPlayerAvatar) {
       const arrowIndicator = this.scene.add
-        .sprite(
-          pokemonUI.x + pokemonUI.width / 2 - 16,
-          pokemonUI.y - 70,
-          "arrowDown"
-        )
-        .setDepth(10)
+        .sprite(pokemonUI.x, pokemonUI.y - 70, "arrowDown")
+        .setDepth(DEPTH.INDICATOR)
         .setScale(2)
       this.scene.tweens.add({
         targets: arrowIndicator,
         y: pokemonUI.y - 50,
         duration: 500,
         ease: Phaser.Math.Easing.Sine.InOut,
-        loop: 3,
+        loop: 5,
         yoyo: true,
         onComplete() {
           arrowIndicator.destroy()
@@ -342,20 +385,150 @@ export default class MinigameManager {
     }
   }
 
-  addKecleon() {
-    if (
-      this.scene.room?.state?.specialLobbyRule ===
-      SpecialLobbyRule.KECLEONS_SHOP
-    ) {
-      this.kecleon = new PokemonSpecial(
-        this.scene,
-        1000,
-        408,
-        Pkm.KECLEON,
-        this.animationManager,
-        t("kecleon_dialog.text"),
-        t("kecleon_dialog.title")
+  addVillagers(encounter: TownEncounter | null, podium: ILeaderboardInfo[]) {
+    const cx = 980,
+      cy = 404
+
+    let npcs: NPC[]
+
+    if (encounter === TownEncounters.AMPHAROS) {
+      npcs = [TownEncounters.AMPHAROS]
+    } else if (encounter === TownEncounters.DUSKNOIR) {
+      npcs = [TownEncounters.DUSKNOIR]
+    } else {
+      npcs = [...TownEncountersList, "mareep"]
+      const podiumPokemons = podium.map((p, rank) => {
+        const { name, shiny } = getPokemonCustomFromAvatar(p.avatar)
+        const champion = new PokemonNPC({
+          scene: this.scene,
+          x: 6.5 * 48 + [0, -64, +64][rank],
+          y: 12.5 * 48,
+          name,
+          shiny,
+          orientation: Orientation.DOWN,
+          animation: PokemonActionState.IDLE,
+          dialog: p.name,
+          dialogTitle: getRankLabel(rank + 1)
+        })
+        champion.sprite.setDepth(DEPTH.POKEMON + (2 - rank)) //ensure top 1 is on top
+        return champion
+      })
+      this.villagers.push(...podiumPokemons)
+    }
+
+    npcs.forEach((npc) => {
+      const isEncounter = encounter === npc
+      const npcsConfig = Array.isArray(NpcsConfig[npc])
+        ? NpcsConfig[npc]
+        : [NpcsConfig[npc]]
+      npcsConfig.forEach((config, i) => {
+        const npc = new PokemonNPC({
+          scene: this.scene,
+          x: isEncounter
+            ? cx + 48 * (i - (npcsConfig.length - 1) / 2)
+            : config.x,
+          y: isEncounter ? cy : config.y,
+          name: config.name,
+          orientation: isEncounter ? Orientation.DOWN : config.orientation,
+          animation:
+            typeof config.animation === "function"
+              ? config.animation(isEncounter)
+              : (config.animation ?? PokemonActionState.IDLE),
+          dialog:
+            typeof config.dialog === "function"
+              ? config.dialog()
+              : config.dialog,
+          dialogTitle: config.dialogTitle
+        })
+        this.villagers.push(npc)
+        if (config.action && !isEncounter) {
+          config.action(npc)
+        }
+      })
+    })
+
+    const specialGameRule = this.scene.room?.state?.specialGameRule
+    if (encounter) {
+      const cost =
+        specialGameRule === SpecialGameRule.TOWN_FESTIVAL
+          ? 0
+          : TownEncounterSellPrice[encounter]
+      this.showEncounterDescription(
+        t(`town_encounter_description.${encounter}`, { cost })
       )
+    } else if (specialGameRule && this.scene.room?.state.stageLevel === 0) {
+      const smeargle = new PokemonNPC({
+        scene: this.scene,
+        x: cx,
+        y: cy,
+        name: Pkm.SMEARGLE
+      })
+      this.villagers.push(smeargle)
+      this.showEncounterDescription(
+        t(`scribble.${specialGameRule}`) +
+          " - " +
+          t(`scribble_description.${specialGameRule}`)
+      )
+    }
+  }
+
+  showEmote(id: string, emote: string) {
+    const pokemonAvatar = this.pokemons.get(id)
+    if (pokemonAvatar) {
+      pokemonAvatar.action = PokemonActionState.EMOTE
+      this.animationManager.animatePokemon(
+        pokemonAvatar,
+        PokemonActionState.EMOTE,
+        false,
+        false
+      )
+      if (emote.startsWith("player_dialog/")) {
+        this.scene.board?.displayText(
+          pokemonAvatar.x,
+          pokemonAvatar.y - 10,
+          t(
+            `player_dialog.${emote.substring("player_dialog/".length) as PlayerDialog}`
+          ),
+          true
+        )
+      } else {
+        pokemonAvatar.drawSpeechBubble(emote, false)
+      }
+    }
+  }
+
+  onNpcDialog({ npc, dialog, ...otherArgs }: { npc: Pkm; dialog: NpcDialog }) {
+    const villager = this.villagers.find((pkm) => pkm.name === npc)
+    if (villager) {
+      if (dialog) {
+        this.scene.board?.displayText(
+          villager.x,
+          villager.y - 10,
+          t(`npc_dialog.${dialog}`, otherArgs),
+          true
+        )
+      } else {
+        villager.emoteAnimation()
+      }
+    }
+  }
+
+  showEncounterDescription(desc: string) {
+    this.encounterDescription = new GameDialog({
+      scene: this.scene,
+      dialog: desc,
+      extraClass: "town-encounter-description"
+    })
+      .setOrigin(0, 0)
+      .setPosition(15 * 48, 15 * 48)
+      .removeInteractive()
+    // add to scene
+    this.scene.add.existing(this.encounterDescription)
+  }
+
+  closeTooltips() {
+    for (const it of this.items.values()) {
+      it.closeDetail()
     }
   }
 }

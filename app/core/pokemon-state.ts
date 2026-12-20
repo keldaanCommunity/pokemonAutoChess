@@ -1,120 +1,455 @@
-/* eslint-disable @typescript-eslint/no-empty-function */
-import Player from "../models/colyseus-models/player"
-import { IPokemonEntity, Transfer } from "../types"
-import { FIGHTING_PHASE_DURATION } from "../types/Config"
-import { Effect } from "../types/enum/Effect"
+import { ARMOR_FACTOR, FIGHTING_PHASE_DURATION } from "../config"
+import { EffectConfigs } from "../config/game/effects"
+import { StatusConfigs } from "../config/game/statuses"
+import { SynergyConfigs } from "../config/game/synergies"
+import { WeatherConfigs } from "../config/game/weathers"
+import type Player from "../models/colyseus-models/player"
+import { type IPokemonEntity, Transfer } from "../types"
 import {
-  AttackType,
-  HealType,
-  PokemonActionState,
-  Team
-} from "../types/enum/Game"
+  EffectEnum,
+  type EnvironmentalEffect,
+  EnvironmentalEffects
+} from "../types/enum/Effect"
+import { AttackType, HealType, Team } from "../types/enum/Game"
 import { Item } from "../types/enum/Item"
 import { Passive } from "../types/enum/Passive"
-import { Synergy, SynergyEffects } from "../types/enum/Synergy"
+import { Synergy } from "../types/enum/Synergy"
 import { Weather } from "../types/enum/Weather"
+import { count, isIn } from "../utils/array"
 import { distanceC, distanceM } from "../utils/distance"
 import { logger } from "../utils/logger"
-import { max, min } from "../utils/number"
-import { pickRandomIn } from "../utils/random"
-import Board from "./board"
-import { PokemonEntity } from "./pokemon-entity"
+import { capUint16, max, min } from "../utils/number"
+import { chance, pickRandomIn } from "../utils/random"
+import type { Board, Cell } from "./board"
+import { canDodge } from "./dodge-logic"
+import {
+  BeforeTakingDamageEffect,
+  OnHealReceivedEffect,
+  OnResurrectingEffect,
+  OnShieldDepletedEffect,
+  OnShieldGainedEffect,
+  PeriodicEffect
+} from "./effects/effect"
+import { transformToCocoon } from "./effects/passives/destruction"
+import { applyWandEffects, humanHealEffect } from "./effects/synergies"
+import type { PokemonEntity } from "./pokemon-entity"
 
-export default class PokemonState {
+export default abstract class PokemonState {
+  name: string = ""
+
+  attack(
+    pokemon: PokemonEntity,
+    board: Board,
+    target: PokemonEntity | null,
+    isTripleAttack = false
+  ) {
+    if (target && target.hp > 0) {
+      let damage = pokemon.atk
+      let physicalDamage = 0
+      let specialDamage = 0
+      let trueDamage = 0
+      let totalTakenDamage = 0
+      let attackType = pokemon.effects.has(EffectEnum.SPECIAL_ATTACKS)
+        ? AttackType.SPECIAL
+        : AttackType.PHYSICAL
+
+      let critChance = pokemon.critChance / 100
+      if (
+        pokemon.player?.items.includes(Item.LONG_WAND) &&
+        pokemon.hasSynergy(Synergy.FAIRY) &&
+        pokemon.range > 1
+      ) {
+        const distance = distanceM(
+          pokemon.positionX,
+          pokemon.positionY,
+          target.positionX,
+          target.positionY
+        )
+        critChance += 0.01 * distance
+      }
+      if (target.effects.has(EffectEnum.IMMUNITY_CRIT_ATTACKS)) {
+        critChance = 0
+      }
+      const crit = chance(critChance, pokemon)
+
+      let critReductionFactor = 1.0
+
+      const nbBlackAugurite = target.player
+        ? count(target.player.items, Item.BLACK_AUGURITE)
+        : 0
+
+      if (crit) {
+        const hasCritNegation = target.items.has(Item.ROCKY_HELMET) === true
+        if (hasCritNegation) {
+          critReductionFactor = 0
+        } else if (target.effects.has(EffectEnum.BATTLE_ARMOR)) {
+          critReductionFactor -=
+            EffectConfigs.BATTLE_ARMOR.critDamageReductionPercent / 100
+        } else if (target.effects.has(EffectEnum.MOUTAIN_RESISTANCE)) {
+          critReductionFactor -=
+            EffectConfigs.MOUTAIN_RESISTANCE.critDamageReductionPercent / 100
+        } else if (target.effects.has(EffectEnum.DIAMOND_STORM)) {
+          critReductionFactor -=
+            EffectConfigs.DIAMOND_STORM.critDamageReductionPercent / 100
+        }
+        critReductionFactor -= 0.1 * nbBlackAugurite
+        critReductionFactor = min(0)(critReductionFactor)
+
+        if (!hasCritNegation) {
+          target.count.crit++
+        }
+      }
+
+      if (target.effects.has(EffectEnum.WONDER_ROOM)) {
+        attackType = AttackType.SPECIAL
+      }
+
+      if (attackType === AttackType.SPECIAL) {
+        damage = Math.ceil(damage * (1 + pokemon.ap / 100))
+      }
+
+      let isAttackSuccessful = true
+      let hasAttackKilled = false
+      let dodgeChance = target.dodge
+      if (pokemon.status.blinded) {
+        dodgeChance += StatusConfigs.BLINDED.accuracyReductionPercent / 100
+      }
+
+      if (
+        canDodge(target, pokemon) &&
+        (target.status.flyawayDodge || chance(dodgeChance, target, 0.9))
+      ) {
+        isAttackSuccessful = false
+        damage = 0
+        target.count.dodgeCount += 1
+      }
+
+      if (target.status.protect || target.status.skydiving) {
+        isAttackSuccessful = false
+        damage = 0
+      }
+
+      if (isAttackSuccessful && pokemon.hasSynergy(Synergy.FAIRY)) {
+        const { takenDamage, death } = applyWandEffects(pokemon, target, crit)
+        totalTakenDamage += takenDamage
+        if (death) hasAttackKilled = true
+      }
+
+      if (pokemon.effects.has(EffectEnum.CHARGE)) {
+        const tierFactor = [1, 1, 1, 2, 3][pokemon.stars - 1] ?? 3
+        const chargeDamage =
+          damage * tierFactor * pokemon.count.ult * (1 + pokemon.ap / 100)
+        specialDamage += Math.ceil(chargeDamage)
+      }
+
+      if (pokemon.passive === Passive.SPOT_PANDA && target.status.confusion) {
+        specialDamage += 1 * damage * (1 + pokemon.ap / 100)
+      }
+
+      let trueDamagePart = 0,
+        additionalTrueDamage = 0
+      if (pokemon.effects.has(EffectEnum.STEEL_SURGE)) {
+        trueDamagePart += EffectConfigs.STEEL_SURGE.trueDamagePercent / 100
+      } else if (pokemon.effects.has(EffectEnum.STEEL_SPIKE)) {
+        trueDamagePart += EffectConfigs.STEEL_SPIKE.trueDamagePercent / 100
+      } else if (pokemon.effects.has(EffectEnum.CORKSCREW_CRASH)) {
+        trueDamagePart += EffectConfigs.CORKSCREW_CRASH.trueDamagePercent / 100
+      } else if (pokemon.effects.has(EffectEnum.MAX_MELTDOWN)) {
+        trueDamagePart += EffectConfigs.MAX_MELTDOWN.trueDamagePercent / 100
+      }
+      if (pokemon.items.has(Item.RED_ORB)) {
+        trueDamagePart += 0.25
+      }
+      if (pokemon.effects.has(EffectEnum.STEELY_SPIRIT_BONUS)) {
+        trueDamagePart += 0.1
+      }
+      if (pokemon.effects.has(EffectEnum.LOCK_ON)) {
+        additionalTrueDamage +=
+          pokemon.atk *
+          ([2, 2, 2, 5][pokemon.stars - 1] ?? 5) *
+          (1 + pokemon.ap / 100)
+      }
+      if (pokemon.effects.has(EffectEnum.RAINBOW_BEAN_STEEL)) {
+        trueDamagePart += 0.1
+      }
+
+      if (trueDamagePart > 0) {
+        // Apply true damage part
+        trueDamage = damage * trueDamagePart * (crit ? pokemon.critPower : 1)
+        damage = min(0)(damage * (1 - trueDamagePart))
+      }
+      trueDamage += additionalTrueDamage * (crit ? pokemon.critPower : 1)
+
+      if (crit) {
+        // apply crit reduction AFTER true damage has been applied
+        damage *= 1 + (pokemon.critPower - 1) * critReductionFactor
+      }
+
+      if (attackType === AttackType.SPECIAL) {
+        specialDamage += damage
+      } else {
+        physicalDamage = damage
+      }
+
+      if (pokemon.effects.has(EffectEnum.STONE_EDGE)) {
+        const stoneEdgeMult = [1, 1, 2, 4][pokemon.stars - 1] ?? 4
+        physicalDamage += pokemon.def * (stoneEdgeMult + pokemon.ap / 100)
+      }
+
+      // Punching Glove is ON_HIT, so it needs the attack to land
+      if (isAttackSuccessful && pokemon.items.has(Item.PUNCHING_GLOVE)) {
+        physicalDamage += 0.08 * target.maxHP
+      }
+
+      // rounding damage after all computations done
+      physicalDamage = Math.round(physicalDamage)
+      specialDamage = Math.round(specialDamage)
+      trueDamage = Math.round(trueDamage)
+      const totalDamage = physicalDamage + specialDamage + trueDamage
+
+      if (isAttackSuccessful && pokemon.items.has(Item.RAZOR_FANG)) {
+        target.status.triggerArmorReduction(2000, target)
+      }
+
+      if (physicalDamage > 0) {
+        // Apply attack physical damage
+        const { takenDamage, death } = target.handleDamage({
+          damage: physicalDamage,
+          board,
+          attackType: AttackType.PHYSICAL,
+          attacker: pokemon,
+          shouldTargetGainMana: true,
+          isAutoAttack: true
+        })
+        totalTakenDamage += takenDamage
+        if (death) hasAttackKilled = true
+      }
+
+      if (specialDamage > 0) {
+        // Apply special damage
+        const { takenDamage, death } = target.handleSpecialDamage(
+          specialDamage,
+          board,
+          AttackType.SPECIAL,
+          pokemon,
+          false,
+          false,
+          true
+        )
+        totalTakenDamage += takenDamage
+        if (death) hasAttackKilled = true
+      }
+
+      if (trueDamage > 0) {
+        // Apply true damage
+        const { takenDamage, death } = target.handleDamage({
+          damage: trueDamage,
+          board,
+          attackType: AttackType.TRUE,
+          attacker: pokemon,
+          shouldTargetGainMana: true,
+          isAutoAttack: true
+        })
+        totalTakenDamage += takenDamage
+        if (death) hasAttackKilled = true
+      }
+
+      // consumed only once the damage is dealt, so that canDodge() still sees it
+      pokemon.effects.delete(EffectEnum.LOCK_ON)
+
+      pokemon.onAttack({
+        target,
+        board,
+        physicalDamage,
+        specialDamage,
+        trueDamage,
+        totalDamage,
+        totalTakenDamage,
+        isAttackSuccessful,
+        isTripleAttack,
+        hasAttackKilled,
+        crit
+      })
+      if (isAttackSuccessful) {
+        pokemon.onHit({
+          target,
+          board,
+          totalTakenDamage,
+          physicalDamage,
+          specialDamage,
+          trueDamage
+        })
+      }
+    }
+  }
+
   handleHeal(
-    pokemon: IPokemonEntity,
+    pokemon: PokemonEntity,
     heal: number,
-    caster: IPokemonEntity,
-    apBoost = 0
-  ): void {
-    if (
-      pokemon.life > 0 &&
-      pokemon.life < pokemon.hp &&
-      !pokemon.status.wound &&
-      !pokemon.status.protect
-    ) {
-      if (apBoost > 0) {
+    origin: PokemonEntity | EnvironmentalEffect,
+    apBoost: number,
+    crit: boolean
+  ): { healReceived: number; overheal: number } {
+    if (pokemon.status.wound) {
+      if (
+        pokemon.simulation.weather === Weather.BLOODMOON &&
+        pokemon.player &&
+        pokemon.player.items.includes(Item.BLOOD_STONE)
+      ) {
+        const nbBloodStones = count(pokemon.player.items, Item.BLOOD_STONE)
+        if (nbBloodStones > 0) {
+          pokemon.addShield(
+            Math.round(0.3 * nbBloodStones * heal),
+            pokemon,
+            apBoost,
+            crit
+          )
+        }
+      }
+      return { healReceived: 0, overheal: 0 }
+    }
+    if (pokemon.hp > 0 && !pokemon.status.protect) {
+      const caster =
+        origin && !isIn(EnvironmentalEffects, origin) ? origin : null
+      if (apBoost > 0 && caster) {
         heal *= 1 + (apBoost * caster.ap) / 100
       }
-      if (pokemon.effects.has(Effect.BUFF_HEAL_RECEIVED)) {
-        heal *= 1.5
+      if (crit && caster) {
+        heal *= caster.critPower
+      }
+      if (pokemon.effects.has(EffectEnum.BUFF_HEAL_RECEIVED)) {
+        heal *= 1.3
       }
       if (pokemon.status.burn) {
-        heal *= 0.5
+        heal *= 1 - StatusConfigs.BURN.reductionPercent / 100
       }
       if (pokemon.status.enraged) {
-        heal *= 0.5
+        heal *= 1 - StatusConfigs.RAGE.reductionPercent / 100
       }
-
-      if (pokemon.passive === Passive.WONDER_GUARD) {
-        heal = 1
+      if (pokemon.simulation.weather === Weather.ZENITH) {
+        heal *= 1 + WeatherConfigs.ZENITH.healingBonusPercent / 100
       }
 
       heal = Math.round(heal)
-      const healTaken = Math.min(pokemon.hp - pokemon.life, heal)
+      const missingHP = pokemon.maxHP - pokemon.hp
+      const healReceived = max(missingHP)(heal)
+      const overheal = min(0)(heal - missingHP)
+      pokemon.hp += healReceived
 
-      pokemon.life = Math.min(pokemon.hp, pokemon.life + heal)
-
-      if (caster && healTaken > 0) {
+      if (
+        origin &&
+        healReceived > 0 &&
+        pokemon.simulation.hasPokemonId(pokemon.id)
+      ) {
         if (pokemon.simulation.room.state.time < FIGHTING_PHASE_DURATION) {
-          pokemon.simulation.room.broadcast(Transfer.POKEMON_HEAL, {
-            index: caster.index,
+          pokemon.simulation.broadcastToSpectators(Transfer.POKEMON_HEAL, {
+            index: caster?.index ?? origin,
             type: HealType.HEAL,
-            amount: healTaken,
+            amount: Math.round(healReceived),
             x: pokemon.positionX,
             y: pokemon.positionY,
             id: pokemon.simulation.id
           })
         }
-        caster.healDone += healTaken
+        if (caster) {
+          caster.healDone += healReceived
+        } else if (isIn(EnvironmentalEffects, origin)) {
+          const dps = pokemon.simulation.getEffectDps(pokemon.team, origin)
+          dps.heal = capUint16(dps.heal + healReceived)
+        }
       }
+
+      if (overheal > 0 && pokemon.hasSynergyEffect(Synergy.GRASS)) {
+        const overhealFactor =
+          SynergyConfigs.GRASS.overhealConversionPercent / 100
+        pokemon.addMaxHP(overhealFactor * overheal, pokemon, 0, false, false)
+      }
+
+      if (healReceived > 0) {
+        pokemon.getEffects(OnHealReceivedEffect).forEach((effect) => {
+          effect.apply({ pokemon, healReceived, origin })
+        })
+      }
+
+      return { healReceived, overheal }
     }
+    return { healReceived: 0, overheal: 0 }
   }
 
   addShield(
-    pokemon: IPokemonEntity,
+    pokemon: PokemonEntity,
     shield: number,
-    caster: IPokemonEntity,
-    apBoost?: boolean
+    caster: PokemonEntity,
+    apBoost: number,
+    crit: boolean
   ) {
-    if (pokemon.life > 0) {
-      if (apBoost) shield = Math.round(shield * (1 + caster.ap / 100))
-      if (pokemon.status.enraged) shield = Math.round(shield / 2)
+    if (pokemon.hp > 0) {
+      if (apBoost > 0) shield *= 1 + (caster.ap * apBoost) / 100
+      if (crit) shield *= caster.critPower
+      const shieldFactor = 1 - StatusConfigs.RAGE.reductionPercent / 100
+      if (pokemon.status.enraged && shield > 0) shield *= shieldFactor
 
-      pokemon.shield += shield
-      if (caster && shield > 0) {
+      shield = Math.round(shield)
+      pokemon.shield = min(0)(pokemon.shield + shield)
+      if (caster && shield > 0 && pokemon.simulation.hasPokemonId(pokemon.id)) {
         if (pokemon.simulation.room.state.time < FIGHTING_PHASE_DURATION) {
-          pokemon.simulation.room.broadcast(Transfer.POKEMON_HEAL, {
+          pokemon.simulation.broadcastToSpectators(Transfer.POKEMON_HEAL, {
             index: caster.index,
             type: HealType.SHIELD,
-            amount: shield,
+            amount: Math.round(shield),
             x: pokemon.positionX,
             y: pokemon.positionY,
             id: pokemon.simulation.id
           })
         }
         caster.shieldDone += shield
+      } else if (shield < 0 && pokemon.shield <= 0) {
+        const entity = pokemon as PokemonEntity
+        entity.getEffects(OnShieldDepletedEffect).forEach((effect) => {
+          effect.apply({
+            pokemon: entity,
+            board: pokemon.simulation.board,
+            attacker: caster as PokemonEntity,
+            damage: -shield
+          })
+        })
+      }
+
+      if (shield > 0) {
+        pokemon
+          .getEffects(OnShieldGainedEffect)
+          .forEach((effect) =>
+            effect.apply({ pokemon, shieldAmountGained: shield })
+          )
       }
     }
   }
 
   handleDamage({
     target: pokemon,
-    damage,
+    damage: incomingDamage,
     board,
     attackType,
     attacker,
-    shouldTargetGainMana
+    effect,
+    shouldTargetGainMana,
+    isRetaliation = false,
+    isAutoAttack = false
   }: {
     target: PokemonEntity
     damage: number
     board: Board
     attackType: AttackType
     attacker: PokemonEntity | null
+    effect?: EffectEnum
     shouldTargetGainMana: boolean
+    isRetaliation?: boolean
+    /** Damage of the auto attack itself, so the client can tie it to the projectile it animates. */
+    isAutoAttack?: boolean
   }): { death: boolean; takenDamage: number } {
     let death = false
     let takenDamage = 0
+    let damage = incomingDamage
 
     if (isNaN(damage)) {
       logger.trace(
@@ -123,37 +458,37 @@ export default class PokemonState {
       return { death: false, takenDamage: 0 }
     }
 
+    if (pokemon.hp <= 0 || pokemon.status.resurrecting) {
+      pokemon.status.possessedCooldown = 0
+      return { death: false, takenDamage: 0 }
+    }
+
     if (attacker && attacker.status.enraged) {
+      damage *= StatusConfigs.RAGE.damageMultiplier
+    }
+
+    if (attacker && attacker.effects.has(EffectEnum.DOUBLE_DAMAGE)) {
       damage *= 2
     }
 
-    if (pokemon.life == 0) {
-      death = true
-    } else if (pokemon.status.protect) {
+    if (pokemon.status.protect || pokemon.status.skydiving) {
       death = false
       takenDamage = 0
     } else {
-      if (pokemon.items.has(Item.POKE_DOLL)) {
-        damage = Math.ceil(damage * 0.7)
-      }
-      if (pokemon.items.has(Item.METAL_COAT)) {
-        damage = Math.ceil(damage * 0.8)
-      }
-
       if (attacker && attacker.status.electricField) {
-        damage = Math.ceil(damage * 1.2)
+        damage *= 1 + StatusConfigs.ELECTRIC_FIELD.damageBonusPercent / 100
       }
 
       if (attacker && attacker.status.psychicField) {
-        damage = Math.ceil(damage * 1.2)
+        damage *= 1 + StatusConfigs.PSYCHIC_FIELD.damageBonusPercent / 100
       }
 
       if (attacker && attacker.status.grassField) {
-        damage = Math.ceil(damage * 1.2)
+        damage *= 1 + StatusConfigs.GRASS_FIELD.damageBonusPercent / 100
       }
 
       if (attacker && attacker.status.fairyField) {
-        damage = Math.ceil(damage * 1.2)
+        damage *= 1 + StatusConfigs.FAIRY_FIELD.damageBonusPercent / 100
       }
 
       if (
@@ -161,23 +496,82 @@ export default class PokemonState {
         attacker.passive === Passive.HISUIAN_TYPHLOSION &&
         (pokemon.status.burn || pokemon.status.silence)
       ) {
-        damage = Math.ceil(damage * 1.2)
+        damage *= 1.2
       }
 
       if (
         pokemon.simulation.weather === Weather.MISTY &&
         attackType === AttackType.SPECIAL
       ) {
-        damage = Math.ceil(damage * 1.2)
+        damage *= 1 + WeatherConfigs.MISTY.specialDamageBonusPercent / 100
       }
 
-      const ARMOR_FACTOR = 0.1
-      const def = pokemon.status.armorReduction
-        ? Math.round(pokemon.def / 2)
+      if (
+        pokemon.simulation.weather === Weather.BLOODMOON &&
+        attackType === AttackType.PHYSICAL
+      ) {
+        damage *= 1 + WeatherConfigs.BLOODMOON.physicalDamageBonusPercent / 100
+      }
+
+      if (
+        pokemon.status.freeze &&
+        attacker &&
+        attacker.effects.has(EffectEnum.SHEER_COLD)
+      ) {
+        damage *= 1 + EffectConfigs.SHEER_COLD.frozenDamageBonusPercent / 100
+      }
+
+      const armorFactor =
+        1 - StatusConfigs.ARMOR_BREAK.effectivenessReductionPercent / 100
+      let def = pokemon.status.armorReduction
+        ? Math.round(pokemon.def * armorFactor)
         : pokemon.def
-      const speDef = pokemon.status.armorReduction
-        ? Math.round(pokemon.speDef / 2)
+      let speDef = pokemon.status.armorReduction
+        ? Math.round(pokemon.speDef * armorFactor)
         : pokemon.speDef
+
+      if (pokemon.effects.has(EffectEnum.WONDER_ROOM)) {
+        const swap = def
+        def = speDef
+        speDef = swap
+      }
+
+      if (pokemon.status.reflect && attackType === AttackType.PHYSICAL) {
+        if (
+          attacker &&
+          attacker.items.has(Item.PROTECTIVE_PADS) === false &&
+          !isRetaliation
+        ) {
+          const reflectCrit =
+            pokemon.effects.has(EffectEnum.ABILITY_CRIT) &&
+            chance(pokemon.critChance / 100, pokemon)
+          const reflectFactor = [0.5, 0.75, 1, 1.5, 2][pokemon.stars - 1] ?? 2
+          const reflectDamage = Math.round(
+            reflectFactor *
+              damage *
+              (1 + pokemon.ap / 100) *
+              (reflectCrit ? pokemon.critPower : 1)
+          )
+          attacker.handleDamage({
+            damage: reflectDamage,
+            board,
+            attackType: AttackType.SPECIAL,
+            attacker: pokemon,
+            shouldTargetGainMana: true,
+            isRetaliation: true // important to avoid infinite loops between two units reflecting
+          })
+
+          // we allow human healing from retaliation abilities, but by default it doesnt apply for retaliation damage so we force it here
+          if (pokemon.hasSynergyEffect(Synergy.HUMAN))
+            humanHealEffect.apply({
+              pokemon,
+              target: attacker,
+              damage: reflectDamage,
+              isRetaliation: false
+            })
+        }
+        return { death: false, takenDamage: 0 }
+      }
 
       let reducedDamage = damage
       if (attackType == AttackType.PHYSICAL) {
@@ -188,21 +582,45 @@ export default class PokemonState {
         reducedDamage = damage
       }
 
-      if (
-        attackType !== AttackType.TRUE &&
-        (pokemon.effects.has(Effect.GUTS) ||
-          pokemon.effects.has(Effect.DEFIANT) ||
-          pokemon.effects.has(Effect.JUSTIFIED))
-      ) {
-        const damageBlocked = pokemon.effects.has(Effect.JUSTIFIED)
-          ? 10
-          : pokemon.effects.has(Effect.DEFIANT)
-          ? 7
-          : 4
-        reducedDamage = reducedDamage - damageBlocked
+      if (attackType !== AttackType.TRUE) {
+        // damage reduction
+        if (pokemon.items.has(Item.POKE_DOLL)) {
+          reducedDamage *= 0.7
+        }
+
+        if (
+          pokemon.effects.has(EffectEnum.GUTS) ||
+          pokemon.effects.has(EffectEnum.STURDY) ||
+          pokemon.effects.has(EffectEnum.DEFIANT) ||
+          pokemon.effects.has(EffectEnum.COACHING)
+        ) {
+          let damageBlocked = pokemon.effects.has(EffectEnum.COACHING)
+            ? EffectConfigs.COACHING.damageBlocked
+            : pokemon.effects.has(EffectEnum.DEFIANT)
+              ? EffectConfigs.DEFIANT.damageBlocked
+              : pokemon.effects.has(EffectEnum.STURDY)
+                ? EffectConfigs.STURDY.damageBlocked
+                : EffectConfigs.GUTS.damageBlocked
+          if (pokemon.effects.has(EffectEnum.RAINBOW_BEAN_FIGHTING)) {
+            damageBlocked += 1
+          }
+          reducedDamage = reducedDamage - damageBlocked
+          pokemon.count.fightingBlockCount++
+        }
+
+        if (pokemon.passive === Passive.WONDER_GUARD) {
+          const damageBlocked = 20
+          reducedDamage = reducedDamage - damageBlocked
+        }
       }
 
-      reducedDamage = min(1)(reducedDamage) // should deal 1 damage at least
+      reducedDamage = min(1)(Math.ceil(reducedDamage)) // should deal 1 damage at least
+
+      if (attackType === AttackType.PHYSICAL) {
+        pokemon.physicalDamageReduced += min(0)(damage - reducedDamage)
+      } else if (attackType === AttackType.SPECIAL) {
+        pokemon.specialDamageReduced += min(0)(damage - reducedDamage)
+      }
 
       if (isNaN(reducedDamage)) {
         reducedDamage = 0
@@ -213,112 +631,194 @@ export default class PokemonState {
             attacker ? attacker.name : "Environment"
           }, attack type: ${attackType}, defense : ${
             pokemon.def
-          }, spedefense: ${pokemon.speDef}, life: ${pokemon.life}`
+          }, spedefense: ${pokemon.speDef}, life: ${pokemon.hp}`
         )
       }
 
       let residualDamage = reducedDamage
 
-      if (pokemon.shield > 0 && !pokemon.status.flinch) {
-        let damageOnShield = reducedDamage
-        if (attacker && attacker.items.has(Item.FIRE_GEM)) {
-          damageOnShield *= 2 // double damage on shield
+      if (pokemon.shield > 0) {
+        let damageOnShield
+        if (pokemon.status.flinch) {
+          const bypassFactor = StatusConfigs.FLINCH.shieldBypassPercent / 100
+          damageOnShield = Math.ceil(reducedDamage * (1 - bypassFactor))
+          residualDamage = Math.ceil(reducedDamage * bypassFactor)
+        } else {
+          damageOnShield = reducedDamage
+          residualDamage = 0
         }
-        if (damageOnShield > pokemon.shield) {
+        if (
+          attacker &&
+          attacker.items.has(Item.PROTECTIVE_PADS) &&
+          pokemon.id !== attacker.id
+        ) {
+          damageOnShield += max(Math.round(pokemon.shield / 2))(damageOnShield) // double damage on shield, bonus damage capped at 50% of the shield value
+        }
+        if (damageOnShield >= pokemon.shield) {
+          residualDamage += damageOnShield - pokemon.shield
           damageOnShield = pokemon.shield
+          pokemon.getEffects(OnShieldDepletedEffect).forEach((effect) => {
+            effect.apply({ pokemon, board, attacker, damage: reducedDamage })
+          })
         }
 
+        pokemon.shieldDamageTaken += damageOnShield
         takenDamage += damageOnShield
-        pokemon.shield = pokemon.shield - damageOnShield
-        residualDamage = min(0)(reducedDamage - damageOnShield)
+        pokemon.shield = min(0)(pokemon.shield - damageOnShield)
       }
 
-      if (pokemon.passive == Passive.WONDER_GUARD) {
-        residualDamage = max(1)(residualDamage)
-      }
+      takenDamage += Math.min(residualDamage, pokemon.hp)
 
-      takenDamage += Math.min(residualDamage, pokemon.life)
+      pokemon.getEffects(BeforeTakingDamageEffect).forEach((effect) => {
+        const { newDeath, newTakenDamage, newResidualDamage } =
+          effect.apply({
+            pokemon,
+            attacker,
+            board,
+            residualDamage,
+            takenDamage,
+            damageBeforeReduction: damage,
+            attackType,
+            isRetaliation
+          }) ?? {}
+        if (newDeath !== undefined) death = newDeath
+        if (newTakenDamage !== undefined) takenDamage = newTakenDamage
+        if (newResidualDamage !== undefined) residualDamage = newResidualDamage
+      })
 
       if (
         pokemon.items.has(Item.SHINY_CHARM) &&
-        pokemon.life - residualDamage < 0.3 * pokemon.hp
+        pokemon.hp - residualDamage < 0.3 * pokemon.maxHP
       ) {
         death = false
         takenDamage = 0
         residualDamage = 0
-        pokemon.status.triggerProtect(2000)
-        pokemon.items.delete(Item.SHINY_CHARM)
+        pokemon.addPP(50, pokemon, 0, false)
+        pokemon.status.triggerProtect(1500)
+        pokemon.removeItem(Item.SHINY_CHARM)
       }
 
-      pokemon.life = Math.max(0, pokemon.life - residualDamage)
-
-      // logger.debug(`${pokemon.name} took ${damage} and has now ${pokemon.life} life shield ${pokemon.shield}`);
-
-      if (shouldTargetGainMana) {
-        pokemon.addPP(Math.ceil(damage / 10))
-      }
-
-      if (takenDamage > 0) {
-        pokemon.onDamageReceived({ attacker, damage: takenDamage, board })
-        if (attacker) {
-          attacker.onDamageDealt({ target: pokemon, damage: takenDamage })
-          if (pokemon !== attacker) {
-            // do not count self damage
-            switch (attackType) {
-              case AttackType.PHYSICAL:
-                attacker.physicalDamage += takenDamage
-                break
-
-              case AttackType.SPECIAL:
-                attacker.specialDamage += takenDamage
-                break
-
-              case AttackType.TRUE:
-                attacker.trueDamage += takenDamage
-                break
-
-              default:
-                break
-            }
-          }
-
-          pokemon.simulation.room.broadcast(Transfer.POKEMON_DAMAGE, {
-            index: attacker.index,
-            type: attackType,
-            amount: takenDamage,
-            x: pokemon.positionX,
-            y: pokemon.positionY,
-            id: pokemon.simulation.id
+      if (
+        pokemon.hp - residualDamage <= 0 &&
+        pokemon.items.has(Item.COVER_BAND) === false
+      ) {
+        // is about to die, check adjacent ally with Cover band
+        const coverAlly = board
+          .getAdjacentCells(pokemon.positionX, pokemon.positionY)
+          .map((cell) => cell.value)
+          .find(
+            (ally) =>
+              ally &&
+              ally.team === pokemon.team &&
+              ally.items.has(Item.COVER_BAND) &&
+              ally.hp > 0
+          )
+        if (coverAlly) {
+          // cover ally takes the hit instead
+          return coverAlly.handleDamage({
+            damage: incomingDamage,
+            board,
+            attackType,
+            attacker,
+            shouldTargetGainMana,
+            isRetaliation,
+            isAutoAttack
           })
         }
       }
 
-      if (!pokemon.life || pokemon.life <= 0) {
-        if (pokemon.hasSynergyEffect(Synergy.FOSSIL)) {
-          const healBonus = pokemon.effects.has(Effect.FORGOTTEN_POWER)
-            ? 1
-            : pokemon.effects.has(Effect.ELDER_POWER)
-            ? 0.8
-            : 0.4
-          const attackBonus = pokemon.effects.has(Effect.FORGOTTEN_POWER)
-            ? 1
-            : pokemon.effects.has(Effect.ELDER_POWER)
-            ? 0.6
-            : 0.3
-          pokemon.life = pokemon.hp * healBonus
-          pokemon.addAttack(pokemon.baseAtk * attackBonus)
-          SynergyEffects[Synergy.FOSSIL].forEach((e) =>
-            pokemon.effects.delete(e)
-          )
-        } else if (pokemon.status.resurection) {
-          pokemon.status.triggerResurection(pokemon)
+      pokemon.hp = Math.max(0, pokemon.hp - residualDamage)
+      if (
+        pokemon.passive === Passive.DESTRUCTION &&
+        residualDamage > 0 &&
+        pokemon.hp > 0 &&
+        pokemon.hp < 0.2 * pokemon.maxHP
+      ) {
+        transformToCocoon(pokemon)
+      }
+
+      // logger.debug(`${pokemon.name} took ${damage} and has now ${pokemon.hp} life shield ${pokemon.shield}`);
+
+      if (shouldTargetGainMana) {
+        pokemon.addPP(Math.ceil(residualDamage / 10), pokemon, 0, false)
+      }
+
+      if (takenDamage > 0) {
+        if (pokemon.hp > 0) {
+          pokemon.onDamageReceived({
+            attacker,
+            damage: takenDamage,
+            damageBeforeReduction: damage,
+            board,
+            attackType,
+            isRetaliation
+          })
+        }
+        if (attacker) {
+          attacker.onDamageDealt({
+            target: pokemon,
+            damage: takenDamage,
+            attackType,
+            isRetaliation
+          })
+          if (pokemon !== attacker) {
+            // do not count self damage
+            if (attackType === AttackType.PHYSICAL) {
+              attacker.physicalDamage = capUint16(
+                attacker.physicalDamage + takenDamage
+              )
+            } else if (attackType === AttackType.SPECIAL) {
+              attacker.specialDamage = capUint16(
+                attacker.specialDamage + takenDamage
+              )
+            } else if (attackType === AttackType.TRUE) {
+              attacker.trueDamage = capUint16(attacker.trueDamage + takenDamage)
+            }
+          }
+        } else if (isIn(EnvironmentalEffects, effect)) {
+          // board effect damage has no attacker, so nothing else records it.
+          // credit it to the team opposing the victim, and update dps directly
+          const team =
+            pokemon.team === Team.BLUE_TEAM ? Team.RED_TEAM : Team.BLUE_TEAM
+          const dps = pokemon.simulation.getEffectDps(team, effect)
+          if (attackType === AttackType.PHYSICAL) {
+            dps.physicalDamage = capUint16(dps.physicalDamage + takenDamage)
+          } else if (attackType === AttackType.SPECIAL) {
+            dps.specialDamage = capUint16(dps.specialDamage + takenDamage)
+          } else if (attackType === AttackType.TRUE) {
+            dps.trueDamage = capUint16(dps.trueDamage + takenDamage)
+          }
+        }
+
+        if (attacker || effect) {
+          pokemon.simulation.broadcastToSpectators(Transfer.POKEMON_DAMAGE, {
+            index: attacker ? attacker.index : effect!,
+            type: attackType,
+            amount: Math.round(takenDamage),
+            x: pokemon.positionX,
+            y: pokemon.positionY,
+            id: pokemon.simulation.id,
+            targetId: pokemon.id,
+            ...(attacker
+              ? {
+                  attackerId: attacker.id,
+                  attackerOrientation: attacker.orientation
+                }
+              : {}),
+            ...(isAutoAttack ? { autoAttack: true } : {})
+          })
+        }
+      }
+
+      if (pokemon.hp <= 0) {
+        if (pokemon.status.resurrection) {
+          pokemon.status.triggerResurrection(pokemon, board)
+          pokemon
+            .getEffects(OnResurrectingEffect)
+            .forEach((effect) => effect.apply({ pokemon, board, attacker }))
           board.forEach((x, y, entity: PokemonEntity | undefined) => {
-            if (
-              entity &&
-              entity.targetX === pokemon.positionX &&
-              entity.targetY === pokemon.positionY
-            ) {
-              // switch aggro immediately to reduce retarget lag after resurection
+            if (entity && entity.targetEntityId === pokemon.id) {
+              // switch aggro immediately to reduce retarget lag after resurrection
               entity.cooldown = 0
               entity.toMovingState()
             }
@@ -329,53 +829,7 @@ export default class PokemonState {
       }
 
       if (death) {
-        pokemon.onDeath({ board })
-        board.setValue(pokemon.positionX, pokemon.positionY, undefined)
-        if (attacker && pokemon !== attacker) {
-          attacker.onKill({ target: pokemon, board })
-        }
-        const effectsRemovedList: Effect[] = []
-
-        // Remove field effects on death
-        if (pokemon.passive === Passive.ELECTRIC_TERRAIN) {
-          board.forEach((x, y, pkm) => {
-            if (pkm && pkm.team == pokemon.team && pkm.status.electricField) {
-              pkm.removeElectricField()
-            }
-          })
-          effectsRemovedList.push(Effect.ELECTRIC_TERRAIN)
-        } else if (pokemon.passive === Passive.PSYCHIC_TERRAIN) {
-          board.forEach((x, y, pkm) => {
-            if (pkm && pkm.team == pokemon.team && pkm.status.psychicField) {
-              pkm.removePsychicField()
-            }
-          })
-          effectsRemovedList.push(Effect.PSYCHIC_TERRAIN)
-        } else if (pokemon.passive === Passive.GRASSY_TERRAIN) {
-          board.forEach((x, y, pkm) => {
-            if (pkm && pkm.team == pokemon.team && pkm.status.grassField) {
-              pkm.status.grassField = false
-            }
-          })
-          effectsRemovedList.push(Effect.GRASSY_TERRAIN)
-        } else if (pokemon.passive === Passive.MISTY_TERRAIN) {
-          board.forEach((x, y, pkm) => {
-            if (pkm && pkm.team == pokemon.team && pkm.status.fairyField) {
-              pkm.status.fairyField = false
-            }
-          })
-          effectsRemovedList.push(Effect.MISTY_TERRAIN)
-        }
-
-        if (pokemon.team == Team.BLUE_TEAM) {
-          effectsRemovedList.forEach((x) =>
-            pokemon.simulation.blueEffects.delete(x)
-          )
-        } else {
-          effectsRemovedList.forEach((x) =>
-            pokemon.simulation.redEffects.delete(x)
-          )
-        }
+        this.triggerDeath(pokemon, attacker, board, attackType)
       }
     }
 
@@ -383,140 +837,156 @@ export default class PokemonState {
     return { death, takenDamage }
   }
 
+  triggerDeath(
+    pokemon: PokemonEntity,
+    attacker: PokemonEntity | null,
+    board: Board,
+    attackType: AttackType
+  ) {
+    pokemon.hp = 0 // prevent in-flight damage from killing the unit a second time
+    pokemon.team = pokemon.baseTeam
+    pokemon.onDeath({ board, attacker })
+    board.setEntityOnCell(pokemon.positionX, pokemon.positionY, undefined)
+    if (attacker && pokemon !== attacker) {
+      attacker.onKill({ target: pokemon, board, attackType })
+    }
+    const effectsRemovedList: EffectEnum[] = []
+
+    // Remove field effects on death
+    if (pokemon.passive === Passive.ELECTRIC_TERRAIN) {
+      board.forEach((x, y, pkm) => {
+        if (pkm && pkm.team == pokemon.team && pkm.status.electricField) {
+          pkm.status.removeElectricField(pkm)
+        }
+      })
+      effectsRemovedList.push(EffectEnum.ELECTRIC_TERRAIN)
+    } else if (pokemon.passive === Passive.PSYCHIC_TERRAIN) {
+      board.forEach((x, y, pkm) => {
+        if (pkm && pkm.team == pokemon.team && pkm.status.psychicField) {
+          pkm.status.removePsychicField(pkm)
+        }
+      })
+      effectsRemovedList.push(EffectEnum.PSYCHIC_TERRAIN)
+    } else if (pokemon.passive === Passive.GRASSY_TERRAIN) {
+      board.forEach((x, y, pkm) => {
+        if (pkm && pkm.team == pokemon.team && pkm.status.grassField) {
+          pkm.status.grassField = false
+        }
+      })
+      effectsRemovedList.push(EffectEnum.GRASSY_TERRAIN)
+    } else if (pokemon.passive === Passive.MISTY_TERRAIN) {
+      board.forEach((x, y, pkm) => {
+        if (pkm && pkm.team == pokemon.team && pkm.status.fairyField) {
+          pkm.status.fairyField = false
+        }
+      })
+      effectsRemovedList.push(EffectEnum.MISTY_TERRAIN)
+    }
+
+    if (pokemon.baseTeam == Team.BLUE_TEAM) {
+      effectsRemovedList.forEach((x) =>
+        pokemon.simulation.blueEffects.delete(x)
+      )
+    } else {
+      effectsRemovedList.forEach((x) => pokemon.simulation.redEffects.delete(x))
+    }
+
+    if (pokemon.simulation.redTeam.has(pokemon.id)) {
+      pokemon.simulation.redTeam.delete(pokemon.id)
+    }
+    if (pokemon.simulation.blueTeam.has(pokemon.id)) {
+      pokemon.simulation.blueTeam.delete(pokemon.id)
+    }
+  }
+
+  updateCommands(pokemon: PokemonEntity, dt: number) {
+    pokemon.commands.forEach((command) => command.update(dt))
+    pokemon.commands = pokemon.commands.filter((command) => !command.executed)
+
+    // Log a warning if the number of pending commands exceeds 100, as this may indicate a performance issue
+    if (pokemon.commands.length > 100) {
+      const commandClasses = [
+        ...new Set(pokemon.commands.map((cmd) => cmd.constructor.name))
+      ]
+      logger.warn(
+        `Pokemon ${pokemon.name} has ${pokemon.commands.length} pending commands: ${commandClasses.join(", ")}`
+      )
+    }
+  }
+
   update(
     pokemon: PokemonEntity,
     dt: number,
     board: Board,
-    weather: Weather,
     player: Player | undefined
   ) {
+    this.updateCommands(pokemon, dt)
     pokemon.status.updateAllStatus(dt, pokemon, board)
 
-    if (
-      pokemon.status.resurecting &&
-      pokemon.action !== PokemonActionState.HURT
-    ) {
-      pokemon.toIdleState()
-    }
-    if (
-      (pokemon.status.freeze || pokemon.status.sleep) &&
-      pokemon.action !== PokemonActionState.SLEEP
-    ) {
-      pokemon.toIdleState()
-    }
-
-    if (
-      pokemon.effects.has(Effect.TILLER) ||
-      pokemon.effects.has(Effect.DIGGER) ||
-      pokemon.effects.has(Effect.DRILLER) ||
-      pokemon.effects.has(Effect.DEEP_MINER)
-    ) {
-      pokemon.growGroundTimer -= dt
-      if (pokemon.growGroundTimer <= 0) {
-        pokemon.growGroundTimer = 3000
-        pokemon.count.growGroundCount += 1
-        if (pokemon.effects.has(Effect.TILLER)) {
-          pokemon.addDefense(1)
-          pokemon.addSpecialDefense(1)
-          pokemon.addAttack(1)
-        } else if (pokemon.effects.has(Effect.DIGGER)) {
-          pokemon.addDefense(2)
-          pokemon.addSpecialDefense(2)
-          pokemon.addAttack(2)
-        } else if (pokemon.effects.has(Effect.DRILLER)) {
-          pokemon.addDefense(3)
-          pokemon.addSpecialDefense(3)
-          pokemon.addAttack(3)
-        } else if (pokemon.effects.has(Effect.DEEP_MINER)) {
-          pokemon.addDefense(4)
-          pokemon.addSpecialDefense(4)
-          pokemon.addAttack(4)
-        }
-
-        if (
-          pokemon.items.has(Item.BIG_NUGGET) &&
-          pokemon.count.growGroundCount === 5 &&
-          player
-        ) {
-          player.money += 3
-          pokemon.count.moneyCount += 3
-        }
+    pokemon.effectsSet.forEach((effect) => {
+      if (effect instanceof PeriodicEffect) {
+        effect.update(dt, pokemon, board)
       }
-    }
+    })
 
     if (
-      pokemon.effects.has(Effect.INGRAIN) ||
-      pokemon.effects.has(Effect.GROWTH) ||
-      pokemon.effects.has(Effect.SPORE)
+      (pokemon.status.resurrecting ||
+        pokemon.status.freeze ||
+        (pokemon.status.sleep && pokemon.passive !== Passive.COMATOSE)) &&
+      pokemon.state.name !== "idle"
     ) {
+      pokemon.toIdleState()
+    }
+
+    if (pokemon.hasSynergyEffect(Synergy.GRASS)) {
       if (pokemon.grassHealCooldown - dt <= 0) {
-        let heal = pokemon.effects.has(Effect.SPORE)
-          ? 30
-          : pokemon.effects.has(Effect.GROWTH)
-          ? 15
-          : 8
-        if (
-          pokemon.effects.has(Effect.HYDRATATION) &&
-          pokemon.simulation.weather === Weather.RAIN
-        ) {
-          heal += 5
-        }
-        pokemon.handleHeal(heal, pokemon, 0)
-        pokemon.grassHealCooldown = 2000
-        pokemon.simulation.room.broadcast(Transfer.ABILITY, {
-          id: pokemon.simulation.id,
-          skill: "GRASS_HEAL",
-          positionX: pokemon.positionX,
-          positionY: pokemon.positionY
-        })
+        const heal =
+          pokemon.effects.has(EffectEnum.SPORE) ||
+          pokemon.effects.has(EffectEnum.OVERGROW)
+            ? EffectConfigs.SPORE.heal
+            : pokemon.effects.has(EffectEnum.GROWTH)
+              ? EffectConfigs.GROWTH.heal
+              : EffectConfigs.INGRAIN.heal
+        pokemon.handleHeal(heal, pokemon, 0, false)
+        pokemon.grassHealCooldown =
+          SynergyConfigs.GRASS.healIntervalSeconds * 1000
+        pokemon.broadcastAbility({ skill: "GRASS_HEAL" })
       } else {
         pokemon.grassHealCooldown = pokemon.grassHealCooldown - dt
       }
     }
 
-    if (
-      pokemon.simulation.weather === Weather.SANDSTORM &&
-      pokemon.types.has(Synergy.GROUND) === false
-    ) {
+    if (pokemon.simulation.weather === Weather.SANDSTORM) {
       pokemon.sandstormDamageTimer -= dt
       if (pokemon.sandstormDamageTimer <= 0 && !pokemon.simulation.finished) {
         pokemon.sandstormDamageTimer = 1000
-        const sandstormDamage = 5
-        pokemon.handleDamage({
-          damage: sandstormDamage,
-          board,
-          attackType: AttackType.SPECIAL,
-          attacker: null,
-          shouldTargetGainMana: false
-        })
+        let sandstormDamage = WeatherConfigs.SANDSTORM.damagePerSecond
+        const nbSmoothRocks = player ? count(player.items, Item.SMOOTH_ROCK) : 0
+        if (nbSmoothRocks > 0) {
+          sandstormDamage = min(0)(sandstormDamage - nbSmoothRocks)
+          pokemon.addSpeed(nbSmoothRocks, pokemon, 0, false)
+        }
+        if (
+          pokemon.hasSynergy(Synergy.GROUND) === false &&
+          pokemon.effects.has(EffectEnum.IMMUNITY_WEATHER) === false
+        ) {
+          pokemon.handleDamage({
+            damage: sandstormDamage,
+            board,
+            attackType: AttackType.SPECIAL,
+            attacker: null,
+            effect: EffectEnum.SANDSTORM,
+            shouldTargetGainMana: false
+          })
+        }
       }
     }
 
-    if (pokemon.manaCooldown <= 0) {
-      pokemon.addPP(10)
-      if (pokemon.simulation.weather === Weather.RAIN) {
-        pokemon.addPP(3)
-      }
-      if (pokemon.passive === Passive.ILLUMISE_VOLBEAT) {
-        board.forEach((x, y, p) => {
-          if (p && p.passive === Passive.ILLUMISE_VOLBEAT && p !== pokemon) {
-            pokemon.addPP(5)
-          }
-        })
-      }
-      if (
-        pokemon.effects.has(Effect.LIGHT_PULSE) ||
-        pokemon.effects.has(Effect.ETERNAL_LIGHT) ||
-        pokemon.effects.has(Effect.MAX_ILLUMINATION)
-      ) {
-        pokemon.addPP(10)
-      }
-      if (pokemon.items.has(Item.METRONOME)) {
-        pokemon.addPP(5)
-      }
-      pokemon.manaCooldown = 1000
+    if (pokemon.oneSecondCooldown <= 0) {
+      this.updateEachSecond(pokemon, board)
+      pokemon.oneSecondCooldown = 1000
     } else {
-      pokemon.manaCooldown = min(0)(pokemon.manaCooldown - dt)
+      pokemon.oneSecondCooldown = min(0)(pokemon.oneSecondCooldown - dt)
     }
 
     if (pokemon.fairySplashCooldown > 0) {
@@ -526,17 +996,158 @@ export default class PokemonState {
     if (
       pokemon.items.has(Item.FLAME_ORB) &&
       !pokemon.status.burn &&
-      pokemon.action !== PokemonActionState.HOP
+      !pokemon.simulation.finished
     ) {
       pokemon.status.triggerBurn(60000, pokemon, pokemon)
     }
+  }
+
+  updateEachSecond(pokemon: PokemonEntity, board: Board) {
+    let passivePPGain = 10
+    if (pokemon.simulation.weather === Weather.RAIN) {
+      passivePPGain += WeatherConfigs.RAIN.ppPerSecond
+    } else if (pokemon.simulation.weather === Weather.DROUGHT) {
+      passivePPGain -= WeatherConfigs.DROUGHT.ppPerSecond
+    }
+
+    pokemon.addPP(passivePPGain, pokemon, 0, false)
+    if (pokemon.effects.has(EffectEnum.RAIN_DANCE)) {
+      pokemon.addPP(EffectConfigs.RAIN_DANCE.ppPerSecond, pokemon, 0, false)
+    }
+    if (pokemon.effects.has(EffectEnum.DRIZZLE)) {
+      pokemon.addPP(EffectConfigs.DRIZZLE.ppPerSecond, pokemon, 0, false)
+    }
+    if (pokemon.effects.has(EffectEnum.PRIMORDIAL_SEA)) {
+      pokemon.addPP(EffectConfigs.PRIMORDIAL_SEA.ppPerSecond, pokemon, 0, false)
+    }
+
+    if (pokemon.simulation.weather === Weather.RAIN) {
+      const nbDampRocks = pokemon.player
+        ? count(pokemon.player.items, Item.DAMP_ROCK)
+        : 0
+      if (nbDampRocks > 0) {
+        pokemon.addPP(2 * nbDampRocks, pokemon, 0, false)
+      }
+    }
 
     if (
-      pokemon.items.has(Item.TOXIC_ORB) &&
-      pokemon.status.poisonStacks === 0 &&
-      pokemon.action !== PokemonActionState.HOP
+      pokemon.simulation.weather === Weather.ZENITH &&
+      Math.floor(pokemon.simulation.room.state.time / 1000) % 2 === 0
     ) {
-      pokemon.status.triggerPoison(60000, pokemon, pokemon)
+      const nbSunStones = pokemon.player
+        ? count(pokemon.player.items, Item.SUN_STONE)
+        : 0
+      if (nbSunStones > 0) {
+        pokemon.handleHeal(5 * nbSunStones, pokemon, 0, false)
+      }
+    }
+
+    if (pokemon.passive === Passive.ILLUMISE_VOLBEAT) {
+      board.forEach((x, y, p) => {
+        if (p && p.passive === Passive.ILLUMISE_VOLBEAT && p !== pokemon) {
+          pokemon.addPP(5, pokemon, 0, false)
+        }
+      })
+    }
+
+    if (
+      pokemon.effects.has(EffectEnum.LIGHT_PULSE) ||
+      pokemon.effects.has(EffectEnum.ETERNAL_LIGHT) ||
+      pokemon.effects.has(EffectEnum.MAX_ILLUMINATION)
+    ) {
+      pokemon.addPP(EffectConfigs.LIGHT_PULSE.ppPerSecond, pokemon, 0, false)
+    }
+
+    if (pokemon.items.has(Item.METRONOME)) {
+      pokemon.addPP(5, pokemon, 0, false)
+    }
+
+    if (
+      pokemon.effects.has(EffectEnum.STEALTH_ROCKS) &&
+      !pokemon.hasSynergy(Synergy.ROCK) &&
+      !pokemon.effects.has(EffectEnum.IMMUNITY_BOARD_EFFECTS)
+    ) {
+      const { damagePerSecond, durationSeconds } = EffectConfigs.STEALTH_ROCKS
+      pokemon.handleDamage({
+        damage: damagePerSecond,
+        board,
+        attackType: AttackType.PHYSICAL,
+        attacker: null,
+        effect: EffectEnum.STEALTH_ROCKS,
+        shouldTargetGainMana: true
+      })
+      pokemon.status.triggerWound(durationSeconds * 1000, pokemon, undefined)
+    }
+
+    if (
+      pokemon.effects.has(EffectEnum.SPIKES) &&
+      !pokemon.hasSynergy(Synergy.FLYING) &&
+      !pokemon.hasSynergy(Synergy.STEEL) &&
+      !pokemon.effects.has(EffectEnum.IMMUNITY_BOARD_EFFECTS)
+    ) {
+      const { damagePerSecond, durationSeconds } = EffectConfigs.SPIKES
+      pokemon.handleDamage({
+        damage: damagePerSecond,
+        board,
+        attackType: AttackType.TRUE,
+        attacker: null,
+        effect: EffectEnum.SPIKES,
+        shouldTargetGainMana: true
+      })
+      pokemon.status.triggerArmorReduction(durationSeconds * 1000, pokemon)
+    }
+
+    if (
+      pokemon.effects.has(EffectEnum.TOXIC_SPIKES) &&
+      !pokemon.hasSynergy(Synergy.POISON) &&
+      !pokemon.effects.has(EffectEnum.IMMUNITY_BOARD_EFFECTS)
+    ) {
+      const duration = EffectConfigs.TOXIC_SPIKES.durationSeconds * 1000
+      pokemon.status.triggerPoison(duration, pokemon, undefined)
+    }
+
+    if (
+      pokemon.effects.has(EffectEnum.HAIL) &&
+      !pokemon.hasSynergy(Synergy.ICE) &&
+      !pokemon.effects.has(EffectEnum.IMMUNITY_BOARD_EFFECTS)
+    ) {
+      const { damage, durationSeconds } = EffectConfigs.HAIL
+      pokemon.handleDamage({
+        damage,
+        board,
+        attackType: AttackType.SPECIAL,
+        attacker: null,
+        effect: EffectEnum.HAIL,
+        shouldTargetGainMana: true
+      })
+      pokemon.status.triggerFreeze(durationSeconds * 1000, pokemon, undefined)
+      pokemon.effects.delete(EffectEnum.HAIL)
+    }
+
+    if (
+      pokemon.effects.has(EffectEnum.EMBER) &&
+      !(
+        pokemon.hasSynergy(Synergy.FIRE) || pokemon.hasSynergy(Synergy.FLYING)
+      ) &&
+      !pokemon.effects.has(EffectEnum.IMMUNITY_BOARD_EFFECTS)
+    ) {
+      const { damagePerSecond, durationSeconds } = EffectConfigs.EMBER
+      pokemon.handleDamage({
+        damage: damagePerSecond,
+        board,
+        attackType: AttackType.SPECIAL,
+        attacker: null,
+        effect: EffectEnum.EMBER,
+        shouldTargetGainMana: true
+      })
+      pokemon.status.triggerBurn(durationSeconds * 1000, pokemon, null)
+    }
+
+    if (
+      pokemon.player &&
+      pokemon.player.atlasManager.unlockedNodes.has("ludicolo")
+    ) {
+      pokemon.addSpeed(1, pokemon, 0, false)
     }
   }
 
@@ -544,15 +1155,8 @@ export default class PokemonState {
 
   onExit(pokemon: PokemonEntity) {}
 
-  /* NOTE: getNearestTargetAtRangeCoordinates require another algorithm that getNearestTargetCoordinate
-  because it used Chebyshev distance instead of Manhattan distance
-  more info here: https://discord.com/channels/737230355039387749/1183398539456413706 */
-  getNearestTargetAtRangeCoordinates(
-    pokemon: PokemonEntity,
-    board: Board
-  ): { x: number; y: number } | undefined {
-    let distance = 999
-    let candidatesCoordinates: { x: number; y: number }[] = []
+  getTargetsAtRange(pokemon: PokemonEntity, board: Board): PokemonEntity[] {
+    const targets: PokemonEntity[] = []
     for (
       let x = min(0)(pokemon.positionX - pokemon.range);
       x <= max(board.columns - 1)(pokemon.positionX + pokemon.range);
@@ -563,50 +1167,64 @@ export default class PokemonState {
         y <= max(board.rows - 1)(pokemon.positionY + pokemon.range);
         y++
       ) {
-        const value = board.getValue(x, y)
-        if (
-          value !== undefined &&
-          value.team !== pokemon.team &&
-          value.isTargettable
-        ) {
-          const candidateDistance = distanceC(
-            pokemon.positionX,
-            pokemon.positionY,
-            x,
-            y
-          )
-          if (candidateDistance < distance) {
-            distance = candidateDistance
-            candidatesCoordinates = [{ x, y }]
-          } else if (candidateDistance == distance) {
-            candidatesCoordinates.push({ x, y })
-          }
+        const value = board.getEntityOnCell(x, y)
+        if (value && value.isTargettableBy(pokemon)) {
+          targets.push(value)
         }
       }
     }
-    if (candidatesCoordinates.length > 0) {
-      return pickRandomIn(candidatesCoordinates)
+    return targets
+  }
+
+  /* NOTE: getNearestTargetAtRange require another algorithm that getNearestTargetCoordinate
+  because it used Chebyshev distance instead of Manhattan distance
+  more info here: https://discord.com/channels/737230355039387749/1183398539456413706 */
+  getNearestTargetAtRange(
+    pokemon: PokemonEntity,
+    board: Board
+  ): PokemonEntity | undefined {
+    const targets = this.getTargetsAtRange(pokemon, board)
+    let distance = pokemon.range + 1
+    let candidates: PokemonEntity[] = []
+    for (const target of targets) {
+      const candidateDistance = distanceC(
+        pokemon.positionX,
+        pokemon.positionY,
+        target.positionX,
+        target.positionY
+      )
+      if (candidateDistance < distance) {
+        distance = candidateDistance
+        candidates = [target]
+      } else if (candidateDistance == distance) {
+        candidates.push(target)
+      }
+    }
+    if (candidates.length > 0) {
+      const pokedollHolders = candidates.filter((p) =>
+        p.items.has(Item.POKE_DOLL)
+      )
+      return pickRandomIn(
+        pokedollHolders.length > 0 ? pokedollHolders : candidates
+      )
     } else {
       return undefined
     }
   }
 
-  getNearestTargetAtSightCoordinates(
+  getNearestTargetAtSight(
     pokemon: PokemonEntity,
     board: Board
-  ): { x: number; y: number } | undefined {
+  ): { x: number; y: number; target: PokemonEntity } | null {
     let distance = 999
-    let candidatesCoordinates: { x: number; y: number }[] = new Array<{
+    let candidatesCoordinates: {
       x: number
       y: number
-    }>()
+      target: PokemonEntity
+    }[] = []
 
     board.forEach((x: number, y: number, value: PokemonEntity | undefined) => {
-      if (
-        value !== undefined &&
-        value.team !== pokemon.team &&
-        value.isTargettable
-      ) {
+      if (value && value.isTargettableBy(pokemon)) {
         const candidateDistance = distanceM(
           pokemon.positionX,
           pokemon.positionY,
@@ -615,28 +1233,30 @@ export default class PokemonState {
         )
         if (candidateDistance < distance) {
           distance = candidateDistance
-          candidatesCoordinates = [{ x, y }]
+          candidatesCoordinates = [{ x, y, target: value }]
         } else if (candidateDistance == distance) {
-          candidatesCoordinates.push({ x, y })
+          candidatesCoordinates.push({ x, y, target: value })
         }
       }
     })
+
     if (candidatesCoordinates.length > 0) {
       return pickRandomIn(candidatesCoordinates)
     } else {
-      return undefined
+      return null
     }
   }
 
   getFarthestTarget(
     pokemon: PokemonEntity,
-    board: Board
+    board: Board,
+    targettableBy: PokemonEntity = pokemon
   ): PokemonEntity | undefined {
-    let farthestTarget: PokemonEntity | undefined = undefined
+    let farthestTarget: PokemonEntity | undefined
     let maxDistance = 0
 
     board.forEach((x: number, y: number, enemy: PokemonEntity | undefined) => {
-      if (enemy && enemy.team !== pokemon.team && enemy.isTargettable) {
+      if (enemy && enemy.isTargettableBy(targettableBy as IPokemonEntity)) {
         const distance = distanceM(pokemon.positionX, pokemon.positionY, x, y)
         if (distance > maxDistance) {
           farthestTarget = enemy
@@ -644,24 +1264,44 @@ export default class PokemonState {
         }
       }
     })
-
     return farthestTarget
   }
 
+  getNearestAllies(pokemon: PokemonEntity, board: Board): PokemonEntity[] {
+    let nearestAllies: PokemonEntity[] = []
+    let minDistance = 999
+    board.forEach((x: number, y: number, value: PokemonEntity | undefined) => {
+      if (value && value.team === pokemon.team && pokemon.id !== value.id) {
+        const distance = distanceC(
+          pokemon.positionX,
+          pokemon.positionY,
+          value.positionX,
+          value.positionY
+        )
+        if (distance < minDistance) {
+          nearestAllies = [value]
+          minDistance = distance
+        } else if (distance === minDistance) {
+          nearestAllies.push(value)
+        }
+      }
+    })
+    return nearestAllies
+  }
+
   getMostSurroundedCoordinateAvailablePlace(
-    pokemon: PokemonEntity,
+    team: Team | undefined,
     board: Board
   ): { x: number; y: number } | undefined {
-    let x: number | undefined = undefined
-    let y: number | undefined = undefined
-    const team = pokemon.team
-    const emptyPlaces = new Array<{ x: number; y: number; neighbour: number }>()
+    let x: number | undefined
+    let y: number | undefined
+    const emptyPlaces: { x: number; y: number; neighbour: number }[] = []
     board.forEach((x: number, y: number, value: PokemonEntity | undefined) => {
       if (value === undefined) {
         const cells = board.getAdjacentCells(x, y)
         let n = 0
         cells.forEach((cell) => {
-          if (cell.value && cell.value.team !== team) {
+          if (cell.value && (team === undefined || cell.value.team === team)) {
             n++
           }
         })
@@ -685,83 +1325,46 @@ export default class PokemonState {
     }
   }
 
-  getFarthestTargetCoordinateAvailablePlace(
+  getNearestAvailablePlaceCoordinates(
     pokemon: PokemonEntity,
-    board: Board
-  ): { x: number; y: number } | undefined {
-    const candidateCells = new Array<{
-      distance: number
-      x: number
-      y: number
-    }>()
-
+    board: Board,
+    maxRange?: number | undefined
+  ): Cell | null {
+    let candidateCells: Cell[] = []
+    let minDistance = 999
     board.forEach((x: number, y: number, value: PokemonEntity | undefined) => {
+      const distance = distanceM(pokemon.positionX, pokemon.positionY, x, y)
       if (
-        value !== undefined &&
-        value.team !== pokemon.team &&
-        value.isTargettable
+        value === undefined &&
+        (maxRange === undefined || distance <= maxRange)
       ) {
-        candidateCells.push(
-          ...board
-            .getAdjacentCells(x, y)
-            .filter((cell) => board.getValue(cell.x, cell.y) === undefined)
-            .map((cell) => ({
-              x: cell.x,
-              y: cell.y,
-              distance: distanceM(
-                pokemon.positionX,
-                pokemon.positionY,
-                cell.x,
-                cell.y
-              )
-            }))
-        )
+        if (distance < minDistance) {
+          candidateCells = [{ x, y, value }]
+          minDistance = distance
+        } else if (distance == minDistance) {
+          candidateCells.push({ x, y, value })
+        }
       }
     })
 
-    candidateCells.sort((a, b) => b.distance - a.distance)
-    return candidateCells[0]
+    return pickRandomIn(candidateCells)
   }
 
-  getNearestTargetCoordinateAvailablePlace(
+  getTargetWhenConfused(
     pokemon: PokemonEntity,
     board: Board
-  ): { x: number; y: number } | undefined {
-    const candidateCells = new Array<{
-      distance: number
-      x: number
-      y: number
-    }>()
+  ): PokemonEntity | undefined {
+    let distance = pokemon.range + 1
+    let candidates: PokemonEntity[] = []
 
-    board.forEach((x: number, y: number, value: PokemonEntity | undefined) => {
-      if (value === undefined) {
-        candidateCells.push({
-          x,
-          y,
-          distance: distanceM(pokemon.positionX, pokemon.positionY, x, y)
-        })
-      }
-    })
-
-    candidateCells.sort((a, b) => a.distance - b.distance)
-    return candidateCells[0]
-  }
-
-  getTargetCoordinateWhenConfused(
-    pokemon: PokemonEntity,
-    board: Board
-  ): { x: number; y: number } | undefined {
-    let distance = 999
-    let candidatesCoordinates: { x: number; y: number }[] = new Array<{
-      x: number
-      y: number
-    }>()
-
-    board.forEach((x: number, y: number, value: PokemonEntity | undefined) => {
+    const { bypassChancePercent } = StatusConfigs.CONFUSION
+    const chanceToBypassConfusion = chance(bypassChancePercent / 100, pokemon)
+    const shouldAlsoTargetAllies = !chanceToBypassConfusion
+    board.forEach((x: number, y: number, pkm: PokemonEntity | undefined) => {
       if (
-        value !== undefined &&
-        value.id !== pokemon.id &&
-        value.isTargettable
+        pkm &&
+        pkm.id !== pokemon.id &&
+        pkm.isTargettableBy(pokemon, true, shouldAlsoTargetAllies)
       ) {
         const candidateDistance = distanceM(
           pokemon.positionX,
@@ -771,17 +1374,19 @@ export default class PokemonState {
         )
         if (candidateDistance < distance) {
           distance = candidateDistance
-          candidatesCoordinates = [{ x, y }]
+          candidates = [pkm]
         } else if (candidateDistance == distance) {
-          candidatesCoordinates.push({ x, y })
+          candidates.push(pkm)
         }
       }
     })
 
-    candidatesCoordinates.push({ x: pokemon.positionX, y: pokemon.positionY }) // sometimes attack itself when confused
+    if (shouldAlsoTargetAllies) {
+      candidates.push(pokemon) // sometimes attack itself when confused
+    }
 
-    if (candidatesCoordinates.length > 0) {
-      return pickRandomIn(candidatesCoordinates)
+    if (candidates.length > 0) {
+      return pickRandomIn(candidates)
     } else {
       return undefined
     }

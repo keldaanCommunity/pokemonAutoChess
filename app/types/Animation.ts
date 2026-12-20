@@ -1,3 +1,10 @@
+import type Phaser from "phaser"
+import type PokemonSprite from "../public/src/game/components/pokemon-sprite"
+import type { DebugScene } from "../public/src/game/scenes/debug-scene"
+import type GameScene from "../public/src/game/scenes/game-scene"
+import type { Ability } from "./enum/Ability"
+import type { Orientation } from "./enum/Game"
+
 export enum AnimationType {
   Idle = "Idle",
   Walk = "Walk",
@@ -114,7 +121,7 @@ export enum AnimationType {
   Special31 = "Special31"
 }
 
-export const AnimationComplete: { [key in AnimationType]: boolean } = {
+export const AnimationOriented: { [key in AnimationType]: boolean } = {
   [AnimationType.Idle]: true,
   [AnimationType.Walk]: true,
   [AnimationType.Sleep]: false,
@@ -229,3 +236,124 @@ export const AnimationComplete: { [key in AnimationType]: boolean } = {
   [AnimationType.Special30]: false,
   [AnimationType.Special31]: false
 }
+
+export type PokemonAnimationConfig = {
+  idle?: AnimationType
+  walk?: AnimationType
+  attack?: AnimationType
+  ability?: AnimationType
+  emote?: AnimationType
+  hop?: AnimationType
+  hurt?: AnimationType
+  sleep?: AnimationType
+  eat?: AnimationType
+  shinyUnavailable?: boolean
+  noShadow?: boolean
+  /** Ranged auto attack projectile; melee when absent. */
+  projectile?: AutoAttackProjectile
+  hitSprite?: HitSprite | HitSprite[]
+  animationsOriented?: { [anim in AnimationType]?: boolean }
+}
+
+/** Pixel art projectile of a ranged auto attack; a Pokemon without one attacks in melee. */
+export enum AutoAttackProjectile {
+  AMORPHOUS = "AMORPHOUS",
+  ARTIFICIAL = "ARTIFICIAL",
+  BUG = "BUG",
+  DARK = "DARK",
+  DRAGON = "DRAGON",
+  DRAGON_GREEN = "DRAGON_GREEN",
+  ELECTRIC = "ELECTRIC",
+  FAIRY = "FAIRY",
+  FIGHTING = "FIGHTING",
+  FIRE = "FIRE",
+  FLORA = "FLORA",
+  FLYING = "FLYING",
+  FOSSIL = "FOSSIL",
+  GHOST = "GHOST",
+  GOURMET = "GOURMET",
+  GRASS = "GRASS",
+  GROUND = "GROUND",
+  ICE = "ICE",
+  LIGHT = "LIGHT",
+  NORMAL = "NORMAL",
+  POISON = "POISON",
+  PSYCHIC = "PSYCHIC",
+  ROCK = "ROCK",
+  SOUND = "SOUND",
+  STEEL = "STEEL",
+  WATER = "WATER"
+}
+
+export enum HitSprite {
+  AMORPHOUS = "AMORPHOUS",
+  ARTIFICIAL = "ARTIFICIAL",
+  BUG = "BUG",
+  DARK = "DARK",
+  DRAGON = "DRAGON",
+  DRAGON_GREEN = "DRAGON_GREEN",
+  ELECTRIC = "ELECTRIC",
+  FAIRY = "FAIRY",
+  FIGHTING = "FIGHTING",
+  FIRE = "FIRE",
+  FLORA = "FLORA",
+  FLYING = "FLYING",
+  FOSSIL = "FOSSIL",
+  GHOST = "GHOST",
+  GOURMET = "GOURMET",
+  GRASS = "GRASS",
+  GROUND = "GROUND",
+  ICE = "ICE",
+  LIGHT = "LIGHT",
+  NORMAL = "NORMAL",
+  POISON = "POISON",
+  PSYCHIC = "PSYCHIC",
+  ROCK = "ROCK",
+  SOUND = "SOUND",
+  STEEL = "STEEL",
+  WATER = "WATER",
+  WILD = "WILD"
+}
+
+export interface AbilityAnimationOptions {
+  textureKey?: string
+  frame?: string
+  ability?: Ability | string
+  position?: number[]
+  positionOffset?: [number, number]
+  scale?: number | [number, number]
+  oriented?: boolean /* apply the angle between position and target as base rotation */
+  rotation?: number
+  angle?: number
+  origin?: [number, number]
+  depth?: number
+  tint?: number
+  tintMode?: Phaser.TintModes
+  alpha?: number
+  destroyOnComplete?: boolean
+  animOptions?: Omit<Phaser.Types.Animations.PlayAnimationConfig, "key">
+  delay?: number
+  flipX?: boolean
+  flipY?: boolean
+  apScaling?: boolean
+}
+
+export type AbilityAnimationArgs = {
+  scene: GameScene | DebugScene
+  pokemonsOnBoard: PokemonSprite[]
+  ability: Ability | string
+  orientation: Orientation
+  positionX: number
+  positionY: number
+  targetX: number
+  targetY: number
+  flip: boolean
+  delay?: number
+  ap: number
+  data: { [key: string]: any }
+}
+
+export type AbilityAnimation = (args: AbilityAnimationArgs) => any
+export type AbilityAnimationMaker<O = AbilityAnimationOptions> = (
+  options: Readonly<AbilityAnimationOptions & O>
+) => AbilityAnimation

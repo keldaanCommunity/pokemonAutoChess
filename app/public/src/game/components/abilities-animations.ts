@@ -1,1903 +1,3731 @@
-import PokemonFactory from "../../../../models/pokemon-factory"
-import { Ability } from "../../../../types/enum/Ability"
-import { Orientation, PokemonActionState } from "../../../../types/enum/Game"
-import { distanceE } from "../../../../utils/distance"
+import Phaser, { GameObjects } from "phaser"
 import {
+  BOARD_HEIGHT,
+  BOARD_WIDTH,
+  CELL_HEIGHT,
+  CELL_WIDTH
+} from "../../../../config"
+import PokemonFactory from "../../../../models/pokemon-factory"
+import { Dishes, type IPokemonEntity, Item } from "../../../../types"
+import {
+  type AbilityAnimation,
+  type AbilityAnimationArgs,
+  AnimationType
+} from "../../../../types/Animation"
+import { Ability } from "../../../../types/enum/Ability"
+import {
+  Orientation,
+  OrientationFlip,
+  PokemonActionState,
+  PokemonTint,
+  SpriteType,
+  Stat
+} from "../../../../types/enum/Game"
+import { Pkm, PkmIndex } from "../../../../types/enum/Pokemon"
+import { range } from "../../../../utils/array"
+import { distanceE, distanceM } from "../../../../utils/distance"
+import { angleBetween, clamp, max, min } from "../../../../utils/number"
+import {
+  getOrientation,
+  OrientationAngle,
   OrientationArray,
   OrientationVector
 } from "../../../../utils/orientation"
-import { randomBetween } from "../../../../utils/random"
-import { transformAttackCoordinate } from "../../pages/utils/utils"
-import { DebugScene } from "../scenes/debug-scene"
-import GameScene from "../scenes/game-scene"
-import PokemonSprite from "./pokemon"
-import { UNOWNS_PER_ABILITY } from "./unown-manager"
+import { pickRandomIn, randomBetween } from "../../../../utils/random"
+import { transformEntityCoordinates } from "../../pages/utils/utils"
+import { preference } from "../../preferences"
+import { DEPTH } from "../depths"
+import type { DebugScene } from "../scenes/debug-scene"
+import type GameScene from "../scenes/game-scene"
 
-export function displayAbility(
-  scene: GameScene | DebugScene,
-  pokemonsOnBoard: PokemonSprite[],
-  skill: Ability | string,
-  orientation: Orientation,
-  positionX: number,
-  positionY: number,
-  targetX: number,
-  targetY: number,
-  flip: boolean
-) {
-  const coordinates = transformAttackCoordinate(positionX, positionY, flip)
-  const coordinatesTarget = transformAttackCoordinate(targetX, targetY, flip)
+import {
+  accelerockAnimation,
+  acidArmorAnimation,
+  aquaJetAnimation,
+  aquaRingAnimation,
+  aquaSwirlAnimation,
+  auraSphereAnimation,
+  auroraBeamAnimation,
+  auroraVeilAnimation,
+  behemothBladeAnimation,
+  blizzardAnimation,
+  blueFlareAnimation,
+  blueFlareHitAnimation,
+  boomburstAnimation,
+  bugBiteAnimation,
+  bugBuzzAnimation,
+  bulldozeAnimation,
+  closeCombatAnimation,
+  crabHammerAnimation,
+  darkAuraAnimation,
+  darkVoidAnimation,
+  decorateAnimation,
+  diamondStormAnimation,
+  dizzyPunchAnimation,
+  doubleIronBashAnimation,
+  dragonClawAnimation,
+  dragonDartsAnimation,
+  dragonEnergyAnimation,
+  drainPunchAnimation,
+  dynamaxCannonAnimation,
+  dynamaxCannonChargeAnimation,
+  dynamicPunchAnimation,
+  electricSurgeAnimation,
+  eruptionAnimation,
+  fairyLockAnimation,
+  fairyWindAnimation,
+  featherAnimation,
+  fellStingerAnimation,
+  fickleBeamAnimation,
+  fieryDanceAnimation,
+  fieryDanceHitAnimation,
+  fishiousRendAnimation,
+  fleurCannonAnimation,
+  flowerTrickAnimation,
+  flowerTrickExplosionAnimation,
+  forecastAnimation,
+  foulPlayAnimation,
+  furySwipesAnimation,
+  fusionBoltAnimation,
+  futureSightCastAnimation,
+  futureSightHitAnimation,
+  futureSightSplashAnimation,
+  gearGrindAnimation,
+  geomancyAnimation,
+  glaciateAnimation,
+  glaciateHitAnimation,
+  grassySurgeAnimation,
+  headSmashAnimation,
+  heartSwapAnimation,
+  heavySlamAnimation,
+  hexAnimation,
+  hiddenPowerAnimation,
+  highJumpKickAnimation,
+  hornDrillAnimation,
+  hornLeechAnimation,
+  hydroPumpAnimation,
+  hyperBeamAnimation,
+  hyperBeamChargeAnimation,
+  iceBallAnimation,
+  icicleCrashAnimation,
+  ironHeadAnimation,
+  judgementAnimation,
+  leechLifeAnimation,
+  lunarBlessingAnimation,
+  lusterPurgeAnimation,
+  lusterPurgeHitAnimation,
+  makeItRainAnimation,
+  megaDrainAnimation,
+  meteorMashAnimation,
+  mistBallAnimation,
+  mistBallHitAnimation,
+  mistySurgeAnimation,
+  moongeistBeamAnimation,
+  mudBubbleAnimation,
+  multiAttackAnimation,
+  mysticalFireAnimation,
+  nightDazeAnimation,
+  nightmareAnimation,
+  nuzzleAnimation,
+  oblivionWingAnimation,
+  originPulseAnimation,
+  overheatAnimation,
+  paydayAnimation,
+  playRoughAnimation,
+  powderAnimation,
+  powerWhipAnimation,
+  precipiceBladesAnimation,
+  prismaticLaserAnimation,
+  psychicSurgeAnimation,
+  psychoCutAnimation,
+  psystrikeAnimation,
+  pummelingPaybackAnimation,
+  pursuitAnimation,
+  razorLeafAnimation,
+  rockHeadAnimation,
+  schoolingAnimation,
+  searingShotAnimation,
+  seedFlareAnimation,
+  sheerColdAnimation,
+  shellSmashAnimation,
+  shoreUpAnimation,
+  snipeShotAnimation,
+  soakAnimation,
+  soulTrapAnimation,
+  spiritBreakAnimation,
+  starShieldAnimation,
+  steamEruptionAnimation,
+  storedPowerAnimation,
+  storedPowerHitAnimation,
+  storedPowerTargetAnimation,
+  sunsteelStrikeAnimation,
+  surgingStrikesAnimation,
+  takeHeartAnimation,
+  tidalWaveAnimation,
+  timeTravelAnimation,
+  triAttackAnimation,
+  twinBeamAnimation,
+  wickedBlowAnimation,
+  wishAnimation
+} from "./animations"
+import {
+  addAbilitySprite,
+  onCaster,
+  onCasterScale1,
+  onCasterScale2,
+  onCasterScale3,
+  onCasterScale4,
+  onSprite,
+  onTarget,
+  onTargetScale1,
+  onTargetScale2,
+  onTargetScale3,
+  onTargetScale4,
+  parabolicProjectile,
+  pathAnimation,
+  poppingIcon,
+  projectile,
+  shakeCamera,
+  skyfall,
+  staticAnimation,
+  tweenAnimation
+} from "./animations/helpers"
+import PokemonSprite, { isEntity } from "./pokemon-sprite"
 
-  function addAbilitySprite(
-    skill: Ability | string,
-    coordinates: number[],
-    destroyOnComplete?: boolean
-  ) {
-    const abilityFx = scene.add.sprite(
-      coordinates[0],
-      coordinates[1],
-      "abilities",
-      skill + `/000.png`
-    )
-    abilityFx.setDepth(7).play(skill)
-    if (destroyOnComplete) {
-      abilityFx.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
-        abilityFx.destroy()
-      })
-    }
-    return abilityFx
-  }
+export { addAbilitySprite, displayHit } from "./animations/helpers"
 
-  switch (skill) {
-    case Ability.FIRE_BLAST:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
+export const AbilitiesAnimations: {
+  [animKey: string]: AbilityAnimation | AbilityAnimation[]
+} = {
+  ["PUFF_RED"]: onTargetScale2,
+  ["PUFF_PINK"]: onTargetScale2,
+  ["PUFF_GREEN"]: onTargetScale2,
+  ["PUFF_BROWN"]: onTargetScale2,
+  [Ability.DARK_AURA]: darkAuraAnimation,
+  [Ability.DIAMOND_STORM]: diamondStormAnimation,
+  [Ability.THRASH]: onCasterScale2,
+  [Ability.HELPING_HAND]: onCasterScale2,
+  [Ability.ENCORE]: onCaster({ ability: Ability.HELPING_HAND }),
+  [Ability.FLORAL_HEALING]: onCasterScale2,
+  [Ability.CAMOUFLAGE]: onCasterScale2,
+  [Ability.ROAR_OF_TIME]: onCasterScale2,
+  [Ability.HAPPY_HOUR]: onCasterScale2,
+  [Ability.TELEPORT]: onCasterScale2,
+  [Ability.PSYCHO_BOOST]: onCasterScale2,
+  [Ability.SHIELDS_UP]: onCasterScale2,
+  [Ability.AQUA_RING]: aquaRingAnimation,
+  [Ability.INGRAIN]: onCasterScale2,
+  [Ability.DEFENSE_CURL]: onCasterScale2,
+  [Ability.RECOVER]: onCasterScale2,
+  [Ability.METRONOME]: onCasterScale2,
+  [Ability.AURORA_VEIL]: auroraVeilAnimation,
+  [Ability.LUNAR_BLESSING]: lunarBlessingAnimation,
+  [Ability.TIME_TRAVEL]: timeTravelAnimation,
+  [Ability.MAGIC_POWDER]: onCasterScale2,
+  [Ability.LANDS_WRATH]: onCasterScale2,
+  [Ability.NIGHT_DAZE]: nightDazeAnimation,
+  [Ability.MEGA_DRAIN]: megaDrainAnimation,
+  [Ability.BITTER_MALICE]: onTarget({ ability: Ability.HEX, scale: 2 }),
+  [Ability.POWER_WHIP]: powerWhipAnimation,
+  [Ability.STORED_POWER]: storedPowerAnimation,
+  ["STORED_POWER_TARGET"]: storedPowerTargetAnimation,
+  ["STORED_POWER_HIT"]: storedPowerHitAnimation,
+  [Ability.YAWN]: onCasterScale2,
+  [Ability.WISE_YAWN]: projectile({
+    scale: 2,
+    ability: Ability.YAWN
+  }),
+  [Ability.MEDITATE]: onCasterScale2,
+  [Ability.MUD_BUBBLE]: mudBubbleAnimation,
+  [Ability.SOFT_BOILED]: onCasterScale2,
+  [Ability.FAKE_TEARS]: onCasterScale2,
+  [Ability.TEA_TIME]: onCasterScale2,
+  [Ability.FUTURE_SIGHT]: futureSightCastAnimation,
+  ["FUTURE_SIGHT_HIT"]: futureSightHitAnimation,
+  ["FUTURE_SIGHT_SPLASH"]: futureSightSplashAnimation,
+  [Ability.DOOM_DESIRE]: onTarget({
+    depth: DEPTH.ABILITY_MAJOR,
+    scale: 1,
+    positionOffset: [0, -20]
+  }),
+  ["DOOM_DESIRE_HIT"]: onTarget({
+    depth: DEPTH.ABILITY_MAJOR,
+    scale: 1,
+    positionOffset: [0, -20]
+  }),
+  [Ability.PETAL_DANCE]: [
+    onCaster({ scale: 2, positionOffset: [0, -40] }),
+    ({ scene, positionX, positionY, flip, ap }) => {
+      const [x, y] = transformEntityCoordinates(positionX, positionY, flip)
+      const petalCount = 5
 
-    case Ability.FIRE_SPIN:
-      addAbilitySprite(Ability.FIRE_BLAST, coordinatesTarget, true).setScale(3)
-      break
-
-    case Ability.CORRUPTED_NATURE:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.CRABHAMMER:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.DIAMOND_STORM:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.DRACO_ENERGY:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.DYNAMAX_CANNON:
-      addAbilitySprite(skill, coordinates, true)
-        .setScale(2)
-        .setOrigin(0.5, 0)
-        .setRotation(
-          Math.atan2(
-            coordinatesTarget[1] - coordinates[1],
-            coordinatesTarget[0] - coordinates[0]
-          ) -
-            Math.PI / 2
-        )
-      break
-
-    case Ability.DYNAMIC_PUNCH:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.ELECTRO_WEB:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.FIRE_TRICK:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.FLAME_CHARGE:
-      addAbilitySprite(skill, coordinates, true)
-        .setScale(2)
-        .setRotation(
-          Math.atan2(
-            coordinatesTarget[1] - coordinates[1],
-            coordinatesTarget[0] - coordinates[0]
-          ) -
-            Math.PI / 2
-        )
-      break
-
-    case Ability.AQUA_JET:
-      addAbilitySprite(skill, coordinates, true)
-        .setScale(2)
-        .setRotation(
-          Math.atan2(
-            coordinatesTarget[1] - coordinates[1],
-            coordinatesTarget[0] - coordinates[0]
-          ) -
-            Math.PI / 2
-        )
-      break
-
-    case Ability.LEECH_SEED:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.LOCK_ON:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.PSYCH_UP:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.MAGIC_POWDER:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.RAZOR_WIND:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.TWISTING_NETHER:
-      addAbilitySprite(skill, coordinatesTarget, true)
-        .setScale(4)
-        .setOrigin(0.5)
-      break
-
-    case Ability.DARK_VOID:
-      addAbilitySprite(
-        Ability.TWISTING_NETHER,
-        coordinatesTarget,
-        true
-      ).setScale(4)
-      break
-
-    case Ability.WHEEL_OF_FIRE: {
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(2)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "Power2",
-        yoyo: true,
-        duration: 500,
-        onComplete: () => {
-          specialProjectile.destroy()
+      for (const r of [64, 96]) {
+        const petalGroup = scene.add.group()
+        const circle = new Phaser.Geom.Circle(x, y, 48)
+        for (let i = 0; i < petalCount; i++) {
+          const petalSprite = scene.add
+            .sprite(0, 0, "abilities", `FLOWER_TRICK/000.png`)
+            ?.setScale(2 * (1 + ap / 200))
+          petalSprite.anims.play({
+            key: "FLOWER_TRICK",
+            frameRate: 8
+          })
+          petalGroup.add(petalSprite)
+          scene.abilitiesVfxGroup?.add(petalSprite)
         }
-      })
-      break
-    }
 
-    case Ability.INFERNAL_PARADE: {
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(2)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "Power2",
-        yoyo: true,
-        duration: 500,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
+        Phaser.Actions.PlaceOnCircle(petalGroup.getChildren(), circle)
 
-    case Ability.BLUE_FLARE: {
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(2)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "linear",
-        yoyo: false,
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.SHADOW_BALL: {
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(2)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "linear",
-        yoyo: false,
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.FUSION_BOLT: {
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(2)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "linear",
-        yoyo: false,
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.ICY_WIND: {
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(1)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "linear",
-        yoyo: false,
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.SOLAR_BEAM: {
-      const specialProjectile = addAbilitySprite(
-        skill,
-        transformAttackCoordinate(targetX, targetY - 3, flip)
-      ).setScale(2)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "linear",
-        yoyo: false,
-        duration: 500,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.ORIGIN_PULSE: {
-      const startCoords = transformAttackCoordinate(0, targetY, flip)
-      const finalCoords = transformAttackCoordinate(8, targetY, flip)
-      const specialProjectile = addAbilitySprite(skill, startCoords).setScale(4)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: finalCoords[0],
-        y: finalCoords[1],
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.SPACIAL_REND: {
-      const coords = transformAttackCoordinate(4, targetY, flip)
-      addAbilitySprite(skill, coords, true).setScale(4)
-      break
-    }
-
-    case Ability.SEED_FLARE:
-      addAbilitySprite(skill, coordinates, true).setScale(3, 3)
-      break
-
-    case Ability.RKS_SYSTEM:
-      addAbilitySprite(skill, coordinates, true).setScale(4)
-      break
-
-    case Ability.SEISMIC_TOSS:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.GUILLOTINE:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(3)
-      break
-
-    case Ability.ROCK_SLIDE:
-      addAbilitySprite(skill, coordinatesTarget, true)
-        .setScale(2)
-        .setOrigin(0.5, 0.9)
-      break
-
-    case Ability.HEAT_WAVE:
-      addAbilitySprite(skill, coordinatesTarget, true)
-        .setScale(2)
-        .setRotation(
-          Math.atan2(
-            coordinatesTarget[1] - coordinates[1],
-            coordinatesTarget[0] - coordinates[0]
-          )
-        )
-      break
-
-    case Ability.PSYBEAM:
-      addAbilitySprite(skill, coordinatesTarget, true)
-        .setScale(2)
-        .setRotation(
-          Math.atan2(
-            coordinatesTarget[1] - coordinates[1],
-            coordinatesTarget[0] - coordinates[0]
-          ) +
-            Math.PI / 2
-        )
-      break
-
-    case Ability.THUNDER:
-      addAbilitySprite(skill, coordinatesTarget, true)
-        .setScale(2)
-        .setOrigin(0.5, 1)
-      break
-
-    case Ability.HYDRO_PUMP:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.DRACO_METEOR:
-      addAbilitySprite(skill, coordinatesTarget, true)
-        .setOrigin(0.5, 0.9)
-        .setScale(2)
-      break
-
-    case Ability.BLAZE_KICK:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.WISH:
-      addAbilitySprite(skill, coordinates, true).setScale(3)
-      break
-
-    case Ability.CALM_MIND:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.COSMIC_POWER:
-      addAbilitySprite(skill, coordinates, true).setOrigin(0.5, 1).setScale(2)
-      break
-
-    case Ability.FORECAST:
-      addAbilitySprite(skill, coordinates, true).setDepth(0).setScale(2)
-      break
-
-    case Ability.CHATTER:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.DEFENSE_CURL:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.METRONOME:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.SOAK:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.IRON_TAIL:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.BLAST_BURN:
-      addAbilitySprite(skill, coordinates, true).setScale(3)
-      break
-
-    case Ability.CHARGE:
-      addAbilitySprite(skill, coordinates, true)
-        .setDepth(0)
-        .setOrigin(0.5, 0.8)
-        .setScale(4)
-      break
-
-    case Ability.DISCHARGE:
-      addAbilitySprite(skill, coordinates, true).setScale(3)
-      break
-
-    case Ability.OVERDRIVE:
-      addAbilitySprite(skill, coordinates, true).setOrigin(0.5).setScale(2)
-      break
-
-    case Ability.SMOG:
-      addAbilitySprite(skill, coordinates, true).setDepth(1).setScale(4)
-      break
-
-    case Ability.SLUDGE:
-      addAbilitySprite(Ability.SMOG, coordinatesTarget, true)
-        .setScale(3, 3)
-        .setTint(0xa0c020)
-      break
-
-    case Ability.BITE:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.DRAGON_TAIL:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.DRAGON_BREATH:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.ICICLE_CRASH:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(3)
-      break
-
-    case Ability.ROOT:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.TORMENT:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.STOMP:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(3)
-      break
-
-    case Ability.PAYBACK:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.NIGHT_SLASH:
-    case Ability.KOWTOW_CLEAVE:
-      addAbilitySprite(Ability.NIGHT_SLASH, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.BUG_BUZZ:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.VENOSHOCK:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.LEECH_LIFE:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.HAPPY_HOUR:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.TELEPORT:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.NASTY_PLOT:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.THIEF:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.STUN_SPORE:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.METEOR_MASH:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(3)
-      break
-
-    case Ability.HURRICANE: {
-      const [dx, dy] = OrientationVector[orientation]
-      const finalCoordinates = transformAttackCoordinate(
-        positionX + dx * 8,
-        positionY + dy * 8,
-        flip
-      )
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(2)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: finalCoordinates[0],
-        y: finalCoordinates[1],
-        ease: "linear",
-        yoyo: false,
-        duration: 2000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.SANDSEAR_STORM:
-    case Ability.WILDBOLT_STORM:
-    case Ability.BLEAKWIND_STORM:
-    case Ability.SPRINGTIDE_STORM: {
-      const [dx, dy] = OrientationVector[orientation]
-      const finalCoordinates = transformAttackCoordinate(
-        positionX + dx * 8,
-        positionY + dy * 8,
-        flip
-      )
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(2)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: finalCoordinates[0],
-        y: finalCoordinates[1],
-        ease: "linear",
-        yoyo: false,
-        duration: 2000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.ROAR_OF_TIME:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.ROCK_TOMB:
-      addAbilitySprite(skill, coordinatesTarget, true)
-        .setOrigin(0.5, 0.9)
-        .setScale(1)
-      break
-
-    case Ability.ILLUSION:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.SLACK_OFF:
-      addAbilitySprite(Ability.ILLUSION, coordinates, true).setScale(1)
-      break
-
-    case Ability.ROCK_SMASH:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.LIQUIDATION:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.FISHIOUS_REND:
-      addAbilitySprite(skill, coordinates, true)
-        .setScale(2)
-        .setRotation(
-          Math.atan2(
-            coordinatesTarget[1] - coordinates[1],
-            coordinatesTarget[0] - coordinates[0]
-          ) -
-            Math.PI / 2
-        )
-      break
-
-    case Ability.GOLD_RUSH:
-    case Ability.MAKE_IT_RAIN: {
-      const specialProjectile = addAbilitySprite(
-        Ability.GOLD_RUSH,
-        coordinates
-      ).setScale(skill === Ability.MAKE_IT_RAIN ? 3 : 2)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "linear",
-        yoyo: false,
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.POLTERGEIST: {
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(3)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "linear",
-        yoyo: false,
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.SPARKLING_ARIA: {
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(3)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "linear",
-        yoyo: false,
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.SKY_ATTACK: {
-      const startCoords = transformAttackCoordinate(targetX, 9, false)
-      const specialProjectile = addAbilitySprite(skill, startCoords).setScale(
-        1.5
-      )
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "linear",
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.ACROBATICS: {
-      const startCoords = transformAttackCoordinate(
-        targetX + 1,
-        targetY + 1,
-        flip
-      )
-      const specialProjectile = addAbilitySprite(skill, startCoords).setScale(2)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "linear",
-        duration: 300,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.ROLLOUT: {
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(2)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "linear",
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.PRESENT: {
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(2)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "linear",
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.WHIRLWIND: {
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(2)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "linear",
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.EMPTY_LIGHT: {
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(2)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "linear",
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.WATER_PULSE: {
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(3)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "linear",
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.EGGSPLOSION: {
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(3)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "linear",
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.PAYDAY:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.AIR_SLASH:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.VINE_WHIP:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(3)
-      break
-
-    case Ability.VOLT_SWITCH:
-      addAbilitySprite(skill, coordinates, true)
-        .setScale(2)
-        .setOrigin(0.5, 0)
-        .setRotation(
-          Math.atan2(
-            coordinatesTarget[1] - coordinates[1],
-            coordinatesTarget[0] - coordinates[0]
-          ) -
-            Math.PI / 2
-        )
-      break
-
-    case Ability.STEAM_ERUPTION:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.SEARING_SHOT:
-      addAbilitySprite(Ability.STEAM_ERUPTION, coordinates, true)
-        .setDepth(0)
-        .setScale(3, 3)
-      break
-
-    case Ability.APPLE_ACID:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.PSYCHIC_FANGS:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.POPULATION_BOMB:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.SCREECH:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.SAND_TOMB:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.MAGICAL_LEAF: {
-      addAbilitySprite("MAGICAL_LEAF_CHARGE", coordinates, true).setScale(2)
-      const leaf = addAbilitySprite(skill, coordinates).setScale(2)
-      scene.tweens.add({
-        targets: leaf,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "linear",
-        duration: 500,
-        onComplete: () => {
-          leaf.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.SHIELDS_DOWN:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.SHIELDS_UP:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.BRAVE_BIRD:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.AQUA_RING:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.NATURAL_GIFT: {
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(2)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.NIGHT_SHADE: {
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(2)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.ASSURANCE:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.CRUSH_GRIP:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.FISSURE: {
-      const specialProjectile = addAbilitySprite(
-        skill,
-        coordinatesTarget
-      ).setScale(1)
-      scene.tweens.add({
-        targets: specialProjectile,
-        scaleX: 3,
-        scaleY: 3,
-        yoyo: true,
-        ease: "linear",
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.CLOSE_COMBAT:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(3)
-      break
-
-    case Ability.SUPER_FANG:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(3)
-      break
-
-    case Ability.PARABOLIC_CHARGE: {
-      const specialProjectile = addAbilitySprite(skill, coordinates)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "linear",
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.PLAY_ROUGH:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.ATTRACT:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.MAGNET_RISE:
-      addAbilitySprite(Ability.ELECTRO_BOOST, coordinates, true).setScale(2)
-      break
-
-    case Ability.ANCHOR_SHOT:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.HYPERSPACE_FURY: {
-      const nbHits = Number(orientation) // orientation field is used to pass the number of hits for hyperspace fury
-      for (let i = 0; i < nbHits; i++) {
-        setTimeout(() => {
-          addAbilitySprite(
-            Ability.HYPERSPACE_FURY,
-            [
-              coordinatesTarget[0] + randomBetween(-30, +30),
-              coordinatesTarget[1] + randomBetween(-30, +30)
-            ],
-            true
-          )
-            .setScale(1)
-            .setRotation(-Math.PI / 2)
-            .setTint(0xc080ff)
-        }, i * 150)
-      }
-      break
-    }
-
-    case Ability.FLORAL_HEALING:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.LEAF_BLADE:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.WATERFALL:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.HELPING_HAND:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.MUD_BUBBLE:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.ERUPTION: {
-      const startCoords = transformAttackCoordinate(
-        targetX + 3,
-        targetY + 3,
-        flip
-      )
-      const specialProjectile = addAbilitySprite(skill, startCoords)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "linear",
-        duration: 500,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.SLASHING_CLAW:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.MAGMA_STORM:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.THRASH:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.ABSORB:
-      addAbilitySprite(skill, coordinates, true).setDepth(0).setScale(2)
-      break
-
-    case Ability.GIGATON_HAMMER:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.COUNTER:
-      addAbilitySprite(skill, coordinates, true).setScale(3)
-      break
-
-    case Ability.HEX:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.SPECTRAL_THIEF:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.PLASMA_FIST:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.SACRED_SWORD:
-      addAbilitySprite(skill, coordinatesTarget, true)
-        .setScale(2)
-        .setOrigin(0.5, 0.2)
-        .setRotation(Math.PI)
-      break
-
-    case Ability.JUDGEMENT:
-      addAbilitySprite(skill, coordinatesTarget, true)
-        .setOrigin(0.5, 1)
-        .setScale(2)
-      break
-
-    case Ability.SHADOW_SNEAK:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.DIVE:
-      addAbilitySprite(skill, coordinates, true).setScale(3)
-      break
-
-    case Ability.SMOKE_SCREEN:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(3)
-      break
-
-    case Ability.BARB_BARRAGE:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.OUTRAGE:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.KNOCK_OFF:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.SLASH:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.HYPER_VOICE: {
-      const startCoords = transformAttackCoordinate(0, targetY, flip)
-      const finalCoords = transformAttackCoordinate(8, targetY, flip)
-      const specialProjectile = addAbilitySprite(skill, startCoords).setScale(2)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: finalCoords[0],
-        y: finalCoords[1],
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.SHADOW_CLONE:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.ECHO:
-      addAbilitySprite(skill, coordinates, true).setOrigin(0.5, 0.7).setScale(2)
-      break
-
-    case Ability.EXPLOSION:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.CLANGOROUS_SOUL:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.GROWL:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.FAIRY_WIND:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.RELIC_SONG:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.HIGH_JUMP_KICK:
-    case Ability.LUNGE:
-      addAbilitySprite(
-        Ability.HIGH_JUMP_KICK,
-        coordinatesTarget,
-        true
-      ).setScale(2)
-      break
-
-    case "SHELL_TRAP_trigger":
-      addAbilitySprite(Ability.SHELL_TRAP, coordinates, true).setScale(2)
-      break
-
-    case Ability.SHELL_SMASH:
-      addAbilitySprite(Ability.SHELL_TRAP, coordinates, true).setScale(2)
-      break
-
-    case Ability.TRI_ATTACK: {
-      const specialProjectile = addAbilitySprite(skill, coordinates)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        duration: 500,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.PSYCHIC: {
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(3)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.PYRO_BALL: {
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(1)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        duration: 500,
-        scale: 2,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.WHIRLPOOL: {
-      for (let i = 0; i < 4; i++) {
-        const whirlpool = addAbilitySprite(skill, coordinates)
         scene.tweens.add({
-          targets: whirlpool,
+          targets: circle,
+          radius: r,
+          ease: Phaser.Math.Easing.Quartic.Out,
+          duration: 1200,
+          onUpdate: (_tween) => {
+            Phaser.Actions.RotateAroundDistance(
+              petalGroup.getChildren(),
+              { x, y },
+              (r === 96 ? 1 : -1) * 0.04,
+              circle.radius
+            )
+          },
+          onComplete: () => {
+            petalGroup.destroy(true, true)
+          }
+        })
+      }
+    }
+  ],
+  ["PETAL_DANCE_PROJECTILE"]: projectile({
+    ability: "FLOWER_TRICK",
+    projectileSpeed: 10,
+    hitAnim: onTarget({ ability: "PUFF_GREEN", scale: 1 })
+  }),
+  [Ability.AROMATHERAPY]: onCasterScale2,
+  [Ability.BOUNCE]: onCasterScale2,
+  [Ability.BRICK_BREAK]: onTargetScale2,
+  [Ability.RETURN]: onTarget({ ability: Ability.BRICK_BREAK, scale: 2 }),
+  [Ability.BULK_UP]: onCasterScale2,
+  [Ability.FLASH]: onCasterScale2,
+  [Ability.METEOR_MASH]: meteorMashAnimation,
+  [Ability.STEEL_WING]: onCasterScale2,
+  [Ability.HYPNOSIS]: projectile({
+    oriented: true,
+    scale: 2,
+    distance: 1
+  }),
+  ["FIELD_DEATH"]: onCasterScale2,
+  ["FAIRY_CRIT"]: onCasterScale2,
+  ["FAIRY_SPLASH"]: onTarget({}),
+  // Replays recorded before the rename broadcast FAIRY_HIT.
+  ["FAIRY_HIT"]: onTarget({ ability: "FAIRY_SPLASH" }),
+  ["FAIRY_TUNNEL"]: projectile({
+    ability: Ability.PSYCHO_CUT,
+    distance: 8,
+    duration: 1000,
+    oriented: true,
+    rotation: +Math.PI / 2
+  }),
+  ["BUG_HIT"]: onTarget({}),
+  ["POWER_LENS"]: onCasterScale2,
+  ["STAR_DUST"]: onCasterScale2,
+  ["HEAL_ORDER"]: onCasterScale2,
+  ["ATTACK_ORDER"]: onCasterScale2,
+  ["DEFEND_ORDER"]: onCasterScale2,
+  ["FOSSIL_RESURRECT"]: onCasterScale2,
+  ["LANDS_WRATH/hit"]: onCasterScale2,
+  [Ability.BUG_BITE]: bugBiteAnimation,
+  [Ability.BUG_BUZZ]: bugBuzzAnimation,
+  [Ability.VENOSHOCK]: onTarget({ scale: 2, origin: [0.5, 1] }),
+  [Ability.LEECH_LIFE]: leechLifeAnimation,
+  [Ability.THIEF]: onTargetScale2,
+  [Ability.STUN_SPORE]: onTargetScale2,
+  [Ability.CRABHAMMER]: crabHammerAnimation,
+  [Ability.JAW_LOCK]: onTarget({
+    ability: Ability.ICE_FANG,
+    scale: 2,
+    tint: 0x798f8d
+  }),
+  [Ability.BARED_FANGS]: onTarget({
+    ability: Ability.ICE_FANG,
+    scale: 2,
+    tint: 0x8b0000
+  }),
+  [Ability.RAZOR_WIND]: onTargetScale2,
+  [Ability.SEISMIC_TOSS]: onTargetScale2,
+  [Ability.ASSURANCE]: onTargetScale2,
+  [Ability.CRUSH_GRIP]: onTargetScale2,
+  [Ability.METAL_BURST]: onTargetScale2,
+  [Ability.SHADOW_SNEAK]: onTargetScale2,
+  [Ability.IVY_CUDGEL]: onTargetScale2,
+  [Ability.FACADE]: onTargetScale2,
+  [Ability.SHIELDS_DOWN]: onTarget({
+    ability: Ability.RAPID_SPIN,
+    scale: 2
+  }),
+  [Ability.BRAVE_BIRD]: onTargetScale2,
+  [Ability.DYNAMIC_PUNCH]: dynamicPunchAnimation,
+  [Ability.ELECTRO_WEB]: onTargetScale2,
+  [Ability.PSYSHIELD_BASH]: onTargetScale2,
+  [Ability.LIQUIDATION]: onTargetScale2,
+  [Ability.ACID_ARMOR]: acidArmorAnimation,
+  [Ability.AIR_SLASH]: onTargetScale2,
+  [Ability.DREAM_EATER]: onTargetScale2,
+  [Ability.BURN_UP]: onTargetScale3,
+  [Ability.ICE_HAMMER]: onTargetScale2,
+  [Ability.MANTIS_BLADES]: onTargetScale2,
+  [Ability.PSYCHIC_FANGS]: onTargetScale2,
+  [Ability.THUNDER_FANG]: onTargetScale2,
+  [Ability.ICE_FANG]: onTargetScale2,
+  [Ability.FIRE_FANG]: onTargetScale2,
+  [Ability.POPULATION_BOMB]: onTargetScale2,
+  [Ability.SCREECH]: onTarget({
+    ability: "PUFF_RED",
+    scale: 2
+  }),
+  [Ability.SAND_TOMB]: onTargetScale2,
+  [Ability.FIRST_IMPRESSION]: onTarget({ ability: "PUFF_BROWN", scale: 3 }),
+  [Ability.PLAY_ROUGH]: playRoughAnimation,
+  [Ability.ANCHOR_SHOT]: onTargetScale1,
+  [Ability.LEAF_BLADE]: onTargetScale2,
+  [Ability.SLASHING_CLAW]: onTargetScale2,
+  [Ability.DIRE_CLAW]: onTarget({ ability: Ability.SLASHING_CLAW, scale: 3 }),
+  [Ability.HEX]: hexAnimation,
+  [Ability.PLASMA_FIST]: onTargetScale2,
+  [Ability.LEECH_SEED]: onTargetScale2,
+  ["LEECH_SEED_PROJECTILE"]: parabolicProjectile({
+    ability: "SMOKE_GREEN",
+    duration: 600,
+    scale: 2,
+    peakHeight: 100
+  }),
+  ["LEECH_SEED_HEAL"]: parabolicProjectile({
+    ability: "LEECH_SEED_HEAL",
+    duration: 1000,
+    scale: 0.3,
+    peakHeight: 100
+  }),
+  [Ability.TRIPLE_DIVE]: onTarget({ ability: Ability.WATERFALL, scale: 2 }),
+  [Ability.LOCK_ON]: onTargetScale2,
+  [Ability.DISABLE]: onTargetScale2,
+  [Ability.ROCK_SMASH]: onTargetScale2,
+  [Ability.BLAZE_KICK]: onTarget({ positionOffset: [0, -35] }),
+  [Ability.BITE]: onTargetScale2,
+  [Ability.DRAGON_TAIL]: onTargetScale2,
+  [Ability.SOAK]: soakAnimation,
+  [Ability.IRON_TAIL]: onTargetScale2,
+  [Ability.ICICLE_CRASH]: icicleCrashAnimation,
+  [Ability.DRAIN_PUNCH]: drainPunchAnimation,
+  [Ability.LICK]: onTargetScale2,
+  [Ability.OCTOLOCK]: onTargetScale2,
+  [Ability.SPITE]: onTarget({ ability: Ability.ACID_SPRAY, scale: 2 }),
+  [Ability.SPIRIT_BREAK]: spiritBreakAnimation,
+  [Ability.PSYSHOCK]: onTargetScale2,
+  [Ability.SHEER_COLD]: sheerColdAnimation,
+  [Ability.COTTON_SPORE]: onTargetScale2,
+  [Ability.CEASELESS_EDGE]: onTargetScale2,
+  [Ability.RETALIATE]: onTargetScale2,
+  [Ability.THUNDER_CAGE]: onTargetScale2,
+  ["FIGHTING_KNOCKBACK"]: onTargetScale2,
+  [Ability.FIRE_BLAST]: onTargetScale3,
+  [Ability.CLOSE_COMBAT]: closeCombatAnimation,
+  [Ability.SUPER_FANG]: onTargetScale3,
+  [Ability.VINE_WHIP]: onTargetScale3,
+  [Ability.STOMP]: onTargetScale3,
+  [Ability.GUILLOTINE]: onTargetScale3,
+  [Ability.CROSS_POISON]: onTargetScale3,
+  [Ability.FIERY_DANCE]: fieryDanceAnimation,
+  ["FIERY_DANCE_HIT"]: fieryDanceHitAnimation,
+  [Ability.FIRE_SPIN]: onTarget({ ability: Ability.MAGMA_STORM, scale: 2 }),
+  [Ability.DRAGON_ENERGY]: dragonEnergyAnimation,
+  [Ability.GRUDGE_DIVE]: projectile({
+    ability: Ability.DRAGON_ENERGY,
+    tint: 0xcbc3e3
+  }),
+  [Ability.ROCK_WRECKER]: onSprite(({ casterSprite, ...args }) =>
+    projectile({
+      duration: 200,
+      ability: "",
+      frame: `ROCK_WRECKER/${(casterSprite?.pokemon?.stars ?? 0) > 1 ? "001" : "000"}.png`,
+      hitAnim: onTarget({ ability: "SMOKE_BALL", scale: 2 })
+    })(args)
+  ),
+  [Ability.DYNAMAX_CANNON]: dynamaxCannonAnimation,
+  ["DYNAMAX_CANNON_CHARGE"]: dynamaxCannonChargeAnimation,
+  [Ability.MOONGEIST_BEAM]: moongeistBeamAnimation,
+  [Ability.FREEZING_GLARE]: onCaster({
+    origin: [0.5, 0.98],
+    positionOffset: [0, -50],
+    oriented: true,
+    rotation: +Math.PI / 2
+  }),
+  [Ability.MYSTICAL_FIRE]: mysticalFireAnimation,
+  [Ability.FLAME_CHARGE]: onCaster({
+    oriented: true,
+    rotation: +Math.PI / 2,
+    origin: [0.5, 1],
+    depth: DEPTH.ABILITY_BELOW_POKEMON
+  }),
+  [Ability.PASTEL_VEIL]: onCaster({
+    oriented: true,
+    rotation: +Math.PI,
+    origin: [1, 1],
+    depth: DEPTH.ABILITY_BELOW_POKEMON
+  }),
+  [Ability.AQUA_JET]: aquaJetAnimation,
+  [Ability.STOCKPILE]: onCaster({
+    oriented: true,
+    rotation: -Math.PI / 2,
+    ability: Ability.SWALLOW
+  }),
+  [Ability.EXTREME_SPEED]: [onCaster({}), onTarget({})],
+  [Ability.SALT_CURE]: onCaster({
+    ability: Ability.MAGIC_POWDER,
+    tint: 0xb0ff80,
+    scale: 2
+  }),
+  [Ability.SPICY_EXTRACT]: onCaster({
+    ability: Ability.MAGIC_POWDER,
+    tint: 0xff9000,
+    scale: 3
+  }),
+  [Ability.SWEET_SCENT]: onCaster({
+    ability: Ability.MAGIC_POWDER,
+    tint: 0xffc0c0,
+    scale: 3
+  }),
+  [Ability.DARK_VOID]: darkVoidAnimation,
+  [Ability.SEED_FLARE]: seedFlareAnimation,
+  [Ability.MULTI_ATTACK]: multiAttackAnimation,
+  [Ability.ROCK_SLIDE]: onTarget({ scale: 2, origin: [0.5, 0.9] }),
+  [Ability.FLAMETHROWER]: onCaster({
+    oriented: true,
+    rotation: +Math.PI / 2,
+    origin: [0.5, 1]
+  }),
+  [Ability.SUPER_HEAT]: [
+    onCaster({
+      oriented: true,
+      origin: [0, 0.5],
+      depth: DEPTH.ABILITY_BELOW_POKEMON
+    }),
+    onCaster({
+      oriented: true,
+      origin: [0, 0.5],
+      rotation: Math.PI / 4,
+      depth: DEPTH.ABILITY_BELOW_POKEMON
+    }),
+    onCaster({
+      oriented: true,
+      origin: [0, 0.5],
+      rotation: -Math.PI / 4,
+      depth: DEPTH.ABILITY_BELOW_POKEMON
+    })
+  ],
+  [Ability.BLOOD_MOON]: [
+    onCaster({ ability: "COSMIC_POWER", tint: 0xff5060, origin: [0.5, 1] }),
+    (args) => {
+      const coordinates = transformEntityCoordinates(
+        args.positionX,
+        args.positionY,
+        args.flip
+      )
+      const [dx, dy] = OrientationVector[args.orientation]
+      return staticAnimation({
+        ability: Ability.DYNAMAX_CANNON,
+        x: coordinates[0] + dx * 16,
+        y: coordinates[1] - dy * 16 - 24,
+        tint: 0xff5060,
+        origin: [0.5, 0],
+        oriented: true,
+        rotation: -Math.PI / 2
+      })(args)
+    }
+  ],
+  [Ability.PSYBEAM]: onCaster({
+    oriented: true,
+    rotation: -Math.PI / 2,
+    origin: [0.5, 0],
+    scale: [1, 2]
+  }),
+  [Ability.TWIN_BEAM]: twinBeamAnimation,
+  [Ability.HYPER_BEAM]: hyperBeamAnimation,
+  ["HYPER_BEAM_CHARGE"]: hyperBeamChargeAnimation,
+  [Ability.POWER_GEM]: (args) => {
+    const nbGems = args.data.nbGems
+    for (let i = 0; i < nbGems; i++) {
+      const angle = (Math.PI * 2) / nbGems
+      const dx = Math.cos(angle * i) * 50
+      const dy = Math.sin(angle * i) * 30 - 20
+      onCaster({
+        ability: Ability.POWER_GEM,
+        positionOffset: [dx, dy],
+        animOptions: { repeat: 3 },
+        scale: 2
+      })(args)
+      onCaster({
+        ability: Ability.PSYBEAM,
+        oriented: true,
+        rotation: -Math.PI / 2,
+        origin: [0.5, 0],
+        delay: 300 + i * 50,
+        positionOffset: [dx, dy],
+        scale: [0.25, 1],
+        tint: 0xffa0ff
+      })(args)
+    }
+  },
+  [Ability.THUNDER_SHOCK]: onTarget({
+    ability: Ability.THUNDER,
+    scale: 2,
+    origin: [0.5, 1]
+  }),
+  [Ability.HYDRO_PUMP]: hydroPumpAnimation,
+  [Ability.SWALLOW]: onCaster({
+    oriented: true,
+    rotation: +Math.PI / 2,
+    origin: [0.5, 1],
+    tint: 0x60ff60
+  }),
+  [Ability.DRACO_METEOR]: onTarget({ origin: [0.5, 0.9] }),
+  [Ability.WISH]: wishAnimation,
+  [Ability.WICKED_BLOW]: wickedBlowAnimation,
+  [Ability.SURGING_STRIKES]: surgingStrikesAnimation,
+  [Ability.GRAVITY]: onCaster({
+    ability: Ability.MEDITATE,
+    scale: 3,
+    tint: 0xccff33,
+    depth: DEPTH.ABILITY_BELOW_POKEMON
+  }),
+  [Ability.COSMIC_POWER_MOON]: onCaster({
+    ability: "COSMIC_POWER",
+    tint: 0xccb0ff,
+    origin: [0.5, 1]
+  }),
+  [Ability.COSMIC_POWER_SUN]: onCaster({
+    ability: "COSMIC_POWER",
+    tint: 0xffffd0,
+    origin: [0.5, 1]
+  }),
+  [Ability.FORECAST]: forecastAnimation,
+  [Ability.CHATTER]: onCasterScale2,
+  [Ability.BOOMBURST]: boomburstAnimation,
+  [Ability.BLAST_BURN]: onCasterScale3,
+  [Ability.INFERNO_X]: onCaster({
+    scale: 3,
+    ability: Ability.BLAST_BURN,
+    tint: 0x4060ff,
+    tintMode: Phaser.TintModes.HARD_LIGHT
+  }),
+  [Ability.CHARGE]: onCaster({
+    scale: 4,
+    depth: DEPTH.ABILITY_BELOW_POKEMON,
+    origin: [0.5, 0.8]
+  }),
+  [Ability.DISCHARGE]: onCasterScale3,
+  [Ability.SHOCKWAVE]: onCasterScale3,
+  [Ability.OVERDRIVE]: onCasterScale2,
+  [Ability.SMOG]: onCaster({ scale: 4, depth: DEPTH.ABILITY_MINOR }),
+  [Ability.POISON_GAS]: onCaster({
+    ability: Ability.SMOG,
+    scale: 3,
+    tint: 0xa0f0f0,
+    depth: DEPTH.ABILITY_BELOW_POKEMON
+  }),
+  [Ability.SLUDGE]: onTarget({
+    ability: Ability.SMOG,
+    scale: 3,
+    tint: 0xa0c020
+  }),
+  [Ability.CRUNCH]: onTarget({ ability: Ability.BITE, scale: 3 }),
+  [Ability.PUMMELING_PAYBACK]: pummelingPaybackAnimation,
+  [Ability.PURSUIT]: pursuitAnimation,
+  [Ability.CAVERNOUS_CHOMP]: onTarget({
+    ability: Ability.BITE,
+    scale: 2,
+    tint: 0x804000
+  }),
+  [Ability.FROST_BREATH]: onCaster({
+    oriented: true,
+    positionOffset: [0, -30],
+    origin: [-0.1, 0.5],
+    scale: 4
+  }),
+  [Ability.TORMENT]: onCaster({ positionOffset: [0, -50] }),
+  [Ability.RAGING_BULL]: onCaster({
+    positionOffset: [0, -50],
+    ability: Ability.TORMENT
+  }),
+  [Ability.RAGE]: onCaster({
+    ability: Ability.TORMENT,
+    positionOffset: [0, -50],
+    tint: 0xff0000
+  }),
+  [Ability.NIGHT_SLASH]: onTargetScale2,
+  [Ability.KOWTOW_CLEAVE]: onTarget({ ability: Ability.NIGHT_SLASH, scale: 3 }),
+  [Ability.FELL_STINGER]: fellStingerAnimation,
+  [Ability.NASTY_PLOT]: onCaster({ positionOffset: [0, -50] }),
+  [Ability.ROCK_TOMB]: onTarget({ origin: [0.5, 0.9], scale: 1 }),
+  [Ability.SLACK_OFF]: onCaster({ ability: Ability.CAMOUFLAGE, scale: 1 }),
+  [Ability.ACCELEROCK]: accelerockAnimation,
+  [Ability.FISHIOUS_REND]: fishiousRendAnimation,
+  [Ability.HORN_ATTACK]: onTarget({ ability: Ability.CUT, scale: 3 }),
+  [Ability.HORN_DRILL]: hornDrillAnimation,
+  [Ability.CUT]: [
+    onTargetScale3,
+    onCaster({
+      ability: Ability.FISHIOUS_REND,
+      oriented: true,
+      rotation: -Math.PI / 2
+    })
+  ],
+  [Ability.PAYDAY]: paydayAnimation,
+  [Ability.VOLT_SWITCH]: onTarget({
+    origin: [0.5, 0],
+    oriented: true,
+    rotation: -Math.PI / 2,
+    scale: 2
+  }),
+  [Ability.BEHEMOTH_BLADE]: behemothBladeAnimation,
+  [Ability.MUDDY_WATER]: onTarget({ origin: [0.5, 1] }),
+  [Ability.FAIRY_LOCK]: fairyLockAnimation,
+  [Ability.STEAM_ERUPTION]: steamEruptionAnimation,
+  [Ability.SEARING_SHOT]: searingShotAnimation,
+  [Ability.VOLT_SURGE]: onCaster({
+    ability: Ability.PARABOLIC_CHARGE,
+    depth: DEPTH.ABILITY_BELOW_POKEMON,
+    scale: 3
+  }),
+  [Ability.POWER_HUG]: onTarget({ ability: Ability.ANCHOR_SHOT }),
+  [Ability.HEAVY_SLAM]: heavySlamAnimation,
+  [Ability.MORTAL_SPIN]: onCaster({
+    ability: Ability.HEAVY_SLAM,
+    scale: 1.5,
+    tint: 0xa0ff90
+  }),
+  [Ability.BODY_SLAM]: shakeCamera({}),
+  [Ability.BULLDOZE]: bulldozeAnimation,
+  [Ability.EAR_DIG]: [
+    onTarget({ ability: Ability.HEAVY_SLAM, scale: 1 }),
+    (args) => {
+      const [x, y] = transformEntityCoordinates(
+        args.targetX,
+        args.targetY,
+        args.flip
+      )
+      const hole = args.delay ?? 0
+      if (hole > 0) {
+        const groundHole = args.scene.add
+          .sprite(x, y + 10, "ground_holes", `hole${hole}.png`)
+          .setScale(2)
+          .setDepth(DEPTH.BOARD_EFFECT_GROUND_LEVEL)
+        args.scene.abilitiesVfxGroup?.add(groundHole)
+        args.scene.tweens.add({
+          alpha: 0,
+          delay: 15000,
+          duration: 2000,
+          targets: groundHole,
+          onComplete() {
+            groundHole.destroy()
+          }
+        })
+        args.scene.abilitiesVfxGroup?.add(groundHole)
+      }
+    }
+  ],
+  [Ability.FAKE_OUT]: onCaster({ ability: Ability.FACADE }),
+  [Ability.FILLET_AWAY]: onCaster({ ability: Ability.SHIELDS_UP }),
+  [Ability.BITTER_BLADE]: onCasterScale3,
+  [Ability.MIND_BEND]: onTarget({
+    ability: Ability.ASSURANCE,
+    positionOffset: [0, -20]
+  }),
+  [Ability.ATTRACT]: onCaster({ positionOffset: [0, -70] }),
+  [Ability.MAGNET_RISE]: onCasterScale2,
+  [Ability.FORCE_PALM]: onTarget({ ability: Ability.ANCHOR_SHOT }),
+  [Ability.WATERFALL]: onCaster({
+    depth: DEPTH.ABILITY_BELOW_POKEMON,
+    positionOffset: [0, -50]
+  }),
+  [Ability.MAGMA_STORM]: onTargetScale1,
+  [Ability.ABSORB]: onCaster({ depth: DEPTH.ABILITY_GROUND_LEVEL }),
+  [Ability.GIGATON_HAMMER]: [
+    onTarget({ depth: DEPTH.ABILITY_BELOW_POKEMON }),
+    shakeCamera({})
+  ],
+  [Ability.COUNTER]: onCasterScale2,
+  [Ability.HIGH_HORSEPOWER]: onCaster({
+    ability: Ability.COUNTER,
+    scale: 2,
+    tint: 0xc4a484
+  }),
+  [Ability.CITY_SHUTTLE]: onCaster({
+    ability: "SMOKE_BROWN",
+    scale: 2,
+    tint: 0xc19a6b
+  }),
+  [Ability.SPECTRAL_THIEF]: [onTargetScale2, onCasterScale2],
+  [Ability.SACRED_SWORD_IRON]: onTarget({
+    ability: "SACRED_SWORD",
+    origin: [0.5, 0.2],
+    rotation: Math.PI
+  }),
+  [Ability.SACRED_SWORD_GRASS]: onTarget({
+    ability: "SACRED_SWORD",
+    origin: [0.5, 0.2],
+    rotation: Math.PI,
+    tint: 0xb0ffa0
+  }),
+  [Ability.SACRED_SWORD_CAVERN]: onTarget({
+    ability: "SACRED_SWORD",
+    origin: [0.5, 0.2],
+    rotation: Math.PI,
+    tint: 0xe0c0a0
+  }),
+  [Ability.SECRET_SWORD]: projectile({
+    ability: "SACRED_SWORD",
+    startCoords: "target",
+    startPositionOffset: [0, -30],
+    tint: 0xfff0b0,
+    tweenProps: {
+      angle: 540,
+      duration: 400
+    }
+  }),
+  [Ability.JUDGEMENT]: judgementAnimation,
+  [Ability.DIVE]: onCaster({ scale: 3, depth: DEPTH.ABILITY_BELOW_POKEMON }),
+  [Ability.SMOKE_SCREEN]: onTargetScale3,
+  [Ability.BARB_BARRAGE]: onTargetScale2,
+  [Ability.OUTRAGE]: onTargetScale2,
+  [Ability.KNOCK_OFF]: onTargetScale2,
+  [Ability.SLASH]: onTargetScale2,
+  [Ability.SHADOW_CLONE]: onCasterScale2,
+  [Ability.ECHO]: onCaster({ origin: [0.5, 0.7] }),
+  [Ability.UPROAR]: onCaster({
+    ability: Ability.ECHO,
+    origin: [0.5, 0.7],
+    scale: 2
+  }),
+  [Ability.EXPLOSION]: [
+    onCasterScale2,
+    shakeCamera({ duration: 400, intensity: 0.01 })
+  ],
+  [Ability.CHLOROBLAST]: [
+    onCaster({ ability: Ability.EXPLOSION, tint: 0x90ffd0 }),
+    shakeCamera({ duration: 300, intensity: 0.015 })
+  ],
+  [Ability.CLANGOROUS_SOUL]: onCasterScale2,
+  [Ability.GROWL]: onCaster({ oriented: true, rotation: -Math.PI / 2 }),
+  [Ability.FAIRY_WIND]: fairyWindAnimation,
+  [Ability.TAKE_HEART]: takeHeartAnimation,
+  [Ability.HEART_SWAP]: heartSwapAnimation,
+  [Ability.GRASSY_SURGE]: grassySurgeAnimation,
+  [Ability.ELECTRIC_SURGE]: electricSurgeAnimation,
+  [Ability.PSYCHIC_SURGE]: psychicSurgeAnimation,
+  [Ability.MISTY_SURGE]: mistySurgeAnimation,
+  [Ability.RELIC_SONG]: onCasterScale2,
+  [Ability.SING]: poppingIcon({ ability: Ability.RELIC_SONG, maxScale: 2 }),
+  [Ability.DISARMING_VOICE]: onCaster({ ability: Ability.RELIC_SONG }),
+  [Ability.LOVELY_KISS]: poppingIcon({
+    maxScale: 2,
+    startPositionOffset: [0, -50]
+  }),
+  [Ability.CHARM]: poppingIcon({
+    ability: Ability.LOVELY_KISS,
+    maxScale: 3,
+    startPositionOffset: [0, -50]
+  }),
+  [Ability.HIGH_JUMP_KICK]: highJumpKickAnimation,
+  [Ability.LUNGE]: onTarget({ ability: Ability.CEASELESS_EDGE }),
+  [Ability.TROP_KICK]: onTargetScale2,
+  [Ability.SHELL_TRAP]: onCaster({ ability: Ability.COUNTER }),
+  [Ability.SHELL_SMASH]: shellSmashAnimation,
+  [Ability.SONG_OF_DESIRE]: onTarget({
+    positionOffset: [0, -60],
+    ability: Ability.ATTRACT
+  }),
+  [Ability.CONFUSING_MIND]: [
+    onTarget({ scale: 2, ability: Ability.METRONOME }),
+    onCaster({ scale: 2, ability: Ability.METRONOME })
+  ],
+  [Ability.DOUBLE_SHOCK]: [onTargetScale1, onCasterScale1],
+  [Ability.FIRE_LASH]: onCaster({
+    ability: Ability.FISHIOUS_REND,
+    tint: 0xff6000,
+    oriented: true,
+    rotation: -Math.PI / 2,
+    scale: 3
+  }),
+  [Ability.WONDER_GUARD]: onCaster({ depth: DEPTH.ABILITY_BELOW_POKEMON }),
+  [Ability.THUNDERCLAP_PRESS]: onTarget({
+    ability: Ability.WONDER_GUARD,
+    scale: 2
+  }),
+  [Ability.X_SCISSOR]: onTargetScale2,
+  [Ability.OBLIVION_WING]: oblivionWingAnimation,
+  [Ability.GEOMANCY]: geomancyAnimation,
+  [Ability.BLIZZARD]: blizzardAnimation,
+  [Ability.OVERHEAT]: overheatAnimation,
+  [Ability.FIERY_WRATH]: onCaster({
+    ability: Ability.FIRE_BLAST,
+    scale: 4,
+    depth: DEPTH.ABILITY_BELOW_POKEMON,
+    tint: 0xb000ff
+  }),
+  ["LINK_CABLE_link"]: (args) => {
+    const distance = distanceE(
+      args.positionX,
+      args.positionY,
+      args.targetX,
+      args.targetY
+    )
+    return onCaster({
+      ability: Ability.LINK_CABLE,
+      origin: [0.5, 0],
+      oriented: true,
+      rotation: -Math.PI / 2,
+      scale: [2, distance * 0.36]
+    })(args)
+  },
+  ["LINK_CABLE_discharge"]: onCaster({ ability: Ability.DISCHARGE }),
+  ["GRASS_HEAL"]: onCaster({ depth: DEPTH.BOOST_BACK }),
+  ["FLAME_HIT"]: onCaster({ depth: DEPTH.HIT_FX_BELOW_POKEMON }),
+  [Ability.TEETER_DANCE]: (args) => {
+    args.pokemonsOnBoard.forEach((pkmUI) => {
+      const coordinates = transformEntityCoordinates(
+        pkmUI.positionX,
+        pkmUI.positionY,
+        args.flip
+      )
+      addAbilitySprite(args.scene, Ability.TEETER_DANCE, args.ap, coordinates, {
+        depth: DEPTH.ABILITY_BELOW_POKEMON
+      })
+    })
+  },
+  [Ability.STRUGGLE_BUG]: onCaster({ ability: Ability.PSYCHIC }),
+  [Ability.SPIN_OUT]: projectile({
+    distance: 1,
+    duration: 400,
+    oriented: true,
+    rotation: 0,
+    scale: 4,
+    destroyOnComplete: true
+  }),
+  [Ability.SPACIAL_REND]: (args) =>
+    addAbilitySprite(
+      args.scene,
+      args.ability,
+      args.ap,
+      transformEntityCoordinates(4, args.targetY, args.flip),
+      {
+        scale: 4
+      }
+    ),
+  [Ability.PETAL_BLIZZARD]: onCaster({
+    scale: 3,
+    ability: Ability.AROMATHERAPY
+  }),
+  [Ability.NIGHTMARE]: nightmareAnimation,
+  [Ability.NUZZLE]: nuzzleAnimation,
+  [Ability.AQUA_TAIL]: projectile({
+    ability: Ability.SPIN_OUT,
+    tint: 0x80eeff,
+    distance: 1,
+    duration: 400,
+    oriented: true,
+    rotation: 0,
+    scale: 3,
+    destroyOnComplete: true
+  }),
+  [Ability.WAVE_SPLASH]: projectile({
+    distance: 2,
+    duration: 600,
+    oriented: true,
+    rotation: -Math.PI / 2,
+    scale: 3,
+    destroyOnComplete: true
+  }),
+  [Ability.RAPID_SPIN]: onTarget({ scale: 1.5 }),
+  [Ability.COTTON_GUARD]: onCaster({ ability: Ability.COTTON_SPORE, scale: 3 }),
+  ["FLOWER_TRICK_EXPLOSION"]: flowerTrickExplosionAnimation,
+  [Ability.FLOWER_TRICK]: flowerTrickAnimation,
+  [Ability.ENTRAINMENT]: onSprite(({ targetSprite }) =>
+    targetSprite?.emoteAnimation()
+  ),
+  [Ability.SCHOOLING]: schoolingAnimation,
+  [Ability.STONE_AXE]: onTargetScale2,
+  [Ability.CRUSH_CLAW]: onTargetScale2,
+  [Ability.ICE_SPINNER]: onTarget({ scale: 1 }),
+  [Ability.METAL_CLAW]: onTarget({ ability: Ability.CRUSH_CLAW, scale: 2 }),
+  [Ability.DRAGON_CLAW]: dragonClawAnimation,
+  [Ability.PRECIPICE_BLADES]: precipiceBladesAnimation,
+  [Ability.OCTAZOOKA]: projectile({
+    ability: Ability.ARMOR_CANNON,
+    scale: 1,
+    tint: 0x303030,
+    hitAnim: onTarget({
+      ability: Ability.SMOKE_SCREEN,
+      tint: 0x303030,
+      scale: 3
+    })
+  }),
+  [Ability.WOOD_HAMMER]: onTarget({ scale: 1, origin: [0.5, 1] }),
+  [Ability.TRICK_OR_TREAT]: onTarget({ origin: [0.5, 1] }),
+  [Ability.HEADBUTT]: onTarget({ ability: "FIGHTING_KNOCKBACK" }),
+  [Ability.DIZZY_PUNCH]: dizzyPunchAnimation,
+  [Ability.HEAD_SMASH]: headSmashAnimation,
+  [Ability.ROCK_HEAD]: rockHeadAnimation,
+  [Ability.IRON_HEAD]: ironHeadAnimation,
+  [Ability.DOUBLE_EDGE]: onTarget({
+    ability: "FIGHTING_KNOCKBACK",
+    scale: 2,
+    tint: 0x606060
+  }),
+  ["GROUND_GROW"]: onCaster({ scale: 1.5 }),
+  ["FISHING"]: onCaster({
+    ability: Ability.DIVE,
+    scale: 1,
+    origin: [0.5, -1],
+    depth: DEPTH.ABILITY_GROUND_LEVEL
+  }),
+  ["SPAWN"]: onCaster({ origin: [0.5, -0.5], depth: DEPTH.BOOST_BACK }),
+  ["EVOLUTION"]: onCaster({ origin: [0.5, 0.4], depth: DEPTH.BOOST_BACK }),
+  ["HATCH"]: onCaster({
+    ability: "SOFT_BOILED",
+    origin: [0.5, 0.4],
+    depth: DEPTH.BOOST_BACK
+  }),
+  ["FLYING_TAKEOFF"]: onCaster({ depth: DEPTH.ABILITY_BELOW_POKEMON }),
+  ["DIG"]: [
+    onCaster({
+      ability: "DIG",
+      origin: [0, 1],
+      scale: [1, 2],
+      depth: DEPTH.ABILITY_BELOW_POKEMON
+    }),
+    onCaster({
+      ability: "DIG",
+      origin: [1, 1],
+      flipX: true,
+      delay: 250,
+      scale: [1, 2],
+      depth: DEPTH.ABILITY_BELOW_POKEMON
+    })
+  ],
+  [Ability.SAND_SPIT]: [
+    onCaster({ ability: "DIG", oriented: true, origin: [0, 1], scale: [3, 3] }),
+    onCaster({ ability: "DIG", oriented: true, origin: [0, 1], scale: [3, -3] })
+  ],
+  [Ability.PLASMA_FISSION]: [
+    (args) => {
+      const distance = distanceM(
+        args.positionX,
+        args.positionY,
+        args.targetX,
+        args.targetY
+      )
+      const speed = 0.01
+      const duration = distance / speed
+
+      return projectile({
+        scale: 2,
+        duration: duration
+      })(args)
+    }
+  ],
+  [Ability.PLASMA_TEMPEST]: projectile({
+    ability: Ability.PLASMA_FISSION,
+    scale: 3,
+    duration: 500
+  }),
+  [Ability.DEEP_FREEZE]: projectile({
+    ability: Ability.PLASMA_FISSION,
+    scale: 2,
+    duration: 300
+  }),
+  [Ability.PLASMA_FLASH]: projectile({
+    ability: Ability.PLASMA_FISSION,
+    scale: 2,
+    duration: 300,
+    tint: 0xffea00
+  }),
+  [Ability.HYPER_DRILL]: [
+    projectile({
+      startCoords: "target",
+      startPositionOffset: [0, -40],
+      duration: 1000,
+      scale: 2,
+      rotation: Math.PI / 2,
+      depth: DEPTH.ABILITY_BELOW_POKEMON
+    }),
+    onTarget({
+      ability: "DIG",
+      origin: [0, 1],
+      scale: [1, 2],
+      depth: DEPTH.ABILITY_BELOW_POKEMON
+    }),
+    onTarget({
+      ability: "DIG",
+      origin: [1, 1],
+      flipX: true,
+      scale: [1, 2],
+      depth: DEPTH.ABILITY_BELOW_POKEMON
+    }),
+    (args) => {
+      const [x, y] = transformEntityCoordinates(
+        args.targetX,
+        args.targetY,
+        args.flip
+      )
+      const hole = args.delay ?? 0
+      if (hole > 0) {
+        const groundHole = args.scene.add
+          .sprite(x, y + 10, "ground_holes", `hole${hole}.png`)
+          .setScale(2)
+          .setDepth(DEPTH.BOARD_EFFECT_GROUND_LEVEL)
+        args.scene.abilitiesVfxGroup?.add(groundHole)
+        args.scene.tweens.add({
+          alpha: 0,
+          delay: 15000,
+          duration: 2000,
+          targets: groundHole,
+          onComplete() {
+            groundHole.destroy()
+          }
+        })
+        args.scene.abilitiesVfxGroup?.add(groundHole)
+      }
+    }
+  ],
+  [Ability.PURIFY]: [
+    onTarget({ ability: Ability.SMOG, scale: 1 }),
+    onCaster({ ability: Ability.MUD_BUBBLE, scale: 1 })
+  ],
+  [Ability.FOUL_PLAY]: foulPlayAnimation,
+  [Ability.WONDER_ROOM]: onTargetScale4,
+  [Ability.DOUBLE_IRON_BASH]: doubleIronBashAnimation,
+  [Ability.FOCUS_PUNCH]: onTargetScale2,
+  ["FOCUS_PUNCH_CHARGE"]: onCaster({
+    ability: "HYPER_BEAM_CHARGE",
+    scale: 1,
+    tint: 0xffc0c0
+  }),
+  ["BOARD_EJECT_ORIENTED"]: onSprite(
+    ({ targetSprite, orientation, positionX, positionY, scene, flip }) => {
+      if (!targetSprite) return
+      const [dx, dy] = OrientationVector[orientation]
+      const [x, y] = transformEntityCoordinates(
+        positionX + dx * 8,
+        positionY + dy * 8,
+        flip
+      )
+      targetSprite.moveManager.setEnable(false)
+      scene.tweens.add({
+        targets: targetSprite,
+        duration: 1000,
+        delay: 100,
+        x,
+        y
+      })
+    }
+  ),
+  ["BOARD_EJECT"]: onSprite(({ targetSprite, casterSprite, scene }) => {
+    if (!targetSprite || !casterSprite) return
+    targetSprite.moveManager.setEnable(false)
+    const angle = Math.atan2(
+      targetSprite.y - casterSprite.y,
+      targetSprite.x - casterSprite.x
+    )
+    const dx = Math.cos(angle)
+    const dy = Math.sin(angle)
+    scene.tweens.add({
+      targets: targetSprite,
+      duration: 1000,
+      x: casterSprite.x + dx * 1000,
+      y: casterSprite.y + dy * 1000
+    })
+  }),
+  [Ability.STONE_EDGE]: onCaster({ ability: Ability.TORMENT }),
+  [Ability.MAGNET_PULL]: onCaster({
+    ability: Ability.THUNDER_CAGE,
+    depth: DEPTH.ABILITY_BELOW_POKEMON
+  }),
+  [Ability.BIDE]: onCaster({ ability: Ability.COUNTER, scale: 3 }),
+  [Ability.SHORE_UP]: shoreUpAnimation,
+  [Ability.DRUM_BEATING]: onCaster({ positionOffset: [-20, -40], angle: -45 }),
+  [Ability.TAUNT]: onCaster({ positionOffset: [0, -30] }),
+  ["TAUNT_HIT"]: onTarget({ positionOffset: [0, -30] }),
+  ["SMOKE_BALL"]: onCasterScale3,
+  [Ability.EXPANDING_FORCE]: onCaster({
+    ability: Ability.PSYCHIC,
+    tint: 0xff90d0,
+    scale: 3,
+    depth: DEPTH.ABILITY_BELOW_POKEMON
+  }),
+  [Ability.TAILWIND]: onCaster({
+    oriented: true,
+    rotation: -Math.PI / 2,
+    scale: 4,
+    alpha: 0.5
+  }),
+  [Ability.SILVER_WIND]: projectile({ ability: Ability.EXTREME_SPEED }),
+  [Ability.INFERNAL_PARADE]: projectile({
+    ease: "Power2",
+    tweenProps: { yoyo: true }
+  }),
+  [Ability.BLUE_FLARE]: blueFlareAnimation,
+  ["BLUE_FLARE_HIT"]: blueFlareHitAnimation,
+  [Ability.GLACIATE]: glaciateAnimation,
+  ["GLACIATE_HIT"]: glaciateHitAnimation,
+  [Ability.WHEEL_OF_FIRE]: projectile({
+    ease: "Power2",
+    tweenProps: { yoyo: true }
+  }),
+  [Ability.SHADOW_BALL]: projectile({
+    duration: 1000,
+    scale: 2
+  }),
+  [Ability.GRUDGE]: projectile({
+    duration: 750,
+    scale: 2,
+    ability: Ability.DARK_HARVEST
+  }),
+  [Ability.DRAGON_RAGE]: projectile({
+    duration: 300,
+    scale: 2,
+    depth: DEPTH.ABILITY_BELOW_POKEMON
+  }),
+  [Ability.FUSION_BOLT]: fusionBoltAnimation,
+  [Ability.FURY_SWIPES]: furySwipesAnimation,
+  [Ability.SOLAR_BEAM]: projectile({
+    oriented: true,
+    rotation: Math.PI / 2,
+    origin: [0.5, 1]
+  }),
+  [Ability.HYDRO_STEAM]: onCaster({
+    ability: Ability.SOLAR_BEAM,
+    oriented: true,
+    rotation: Math.PI / 2,
+    origin: [0.5, 1],
+    alpha: 0.8,
+    tint: 0xa0c0ff,
+    positionOffset: [0, -36],
+    scale: [4, 2]
+  }),
+  [Ability.POWDER]: powderAnimation,
+  [Ability.ORIGIN_PULSE]: originPulseAnimation,
+  ["SCALE_SHOT_CHARGE"]: (args) =>
+    projectile({
+      ability: Ability.SCALE_SHOT,
+      duration: args.delay,
+      delay: 0,
+      animOptions: { repeat: -1, duration: 300 }
+    })(args),
+  [Ability.SCALE_SHOT]: projectile({ duration: 400 }),
+  [Ability.LAST_RESPECTS]: projectile({
+    duration: 800,
+    ability: "SMOKE_PURPLE",
+    scale: 3
+  }),
+  ["SOLAR_BLADE_CHARGE"]: projectile({
+    ability: Ability.RECOVER,
+    animOptions: { repeat: -1, duration: 500 },
+    duration: 2000,
+    scale: 3
+  }),
+  [Ability.GOLD_RUSH]: makeItRainAnimation,
+  [Ability.MAKE_IT_RAIN]: makeItRainAnimation,
+  [Ability.MUD_SHOT]: projectile({ scale: 4, duration: 350 }),
+  [Ability.MOONBLAST]: (args) =>
+    projectile({
+      scale: 1,
+      duration: 200,
+      delay: args.delay,
+      tweenProps: { scale: 2 },
+      hitAnim: onTarget({ ability: "PUFF_PINK" })
+    })(args),
+  [Ability.POLTERGEIST]: projectile({
+    scale: 3,
+    duration: 750,
+    animOptions: { repeat: -1 },
+    startPositionOffset: [0, -50]
+  }),
+  [Ability.ZAP_CANNON]: projectile({ scale: 3, duration: 500 }),
+  [Ability.ELECTRO_BALL]: (args) =>
+    projectile({
+      ability: Ability.ZAP_CANNON,
+      duration: args.delay ?? 300,
+      hitAnim: onTarget({ ability: Ability.DISCHARGE, scale: 1 })
+    })(args),
+  [Ability.SPARKLING_ARIA]: projectile({ scale: 3, duration: 1000 }),
+  ["FLYING_SKYDIVE"]: skyfall({}),
+  [Ability.SKY_ATTACK]: skyfall({ scale: 1.5, duration: 500 }),
+  [Ability.SKY_ATTACK_SHADOW]: skyfall({ scale: 1.5, duration: 500 }),
+  [Ability.FLYING_PRESS]: skyfall({
+    hitAnim: onTarget({ ability: Ability.HEAVY_SLAM })
+  }),
+  [Ability.ORDER_UP]: [
+    skyfall({
+      scale: 1,
+      ease: Phaser.Math.Easing.Bounce.Out,
+      duration: 1000
+    }),
+    onTarget({ ability: Ability.HEAVY_SLAM, scale: 1, delay: 300 })
+  ],
+  [Ability.SUNSTEEL_STRIKE]: sunsteelStrikeAnimation,
+  [Ability.EXPLOSION_Y]: skyfall({
+    ability: Ability.SUNSTEEL_STRIKE,
+    scale: 0.75,
+    hitAnim: [
+      onCaster({ ability: Ability.SEARING_SHOT, scale: 2 }),
+      shakeCamera({})
+    ]
+  }),
+  [Ability.SUPERSONIC_SKYSTRIKE]: skyfall({
+    ability: "FLYING_SKYDIVE",
+    scale: 3,
+    hitAnim: [
+      shakeCamera({ duration: 500, intensity: 0.02 }),
+      onTarget({
+        ability: "SUPERSONIC_SKYSTRIKE",
+        apScaling: false,
+        scale: 8
+      }),
+      onTarget({
+        ability: "SUPERSONIC_SKYSTRIKE_LANDING",
+        apScaling: false,
+        scale: 8
+      })
+    ]
+  }),
+  [Ability.ACROBATICS]: (args) =>
+    projectile({
+      startCoords: [args.targetX + 1, args.targetY + 1],
+      duration: 300
+    })(args),
+  [Ability.ROLLOUT]: projectile({ duration: 1000 }),
+  [Ability.ICE_BALL]: iceBallAnimation,
+  [Ability.PRESENT]: projectile({ duration: 1000 }),
+  [Ability.TOPSY_TURVY]: projectile({}),
+  [Ability.WHIRLWIND]: projectile({ duration: 1000 }),
+  [Ability.ACID_SPRAY]: projectile({ duration: 1000 }),
+  [Ability.WATER_PULSE]: projectile({ duration: 1000, scale: 3 }),
+  [Ability.POWER_WASH]: skyfall({
+    ability: Ability.PLASMA_FISSION,
+    scale: 2,
+    duration: 400,
+    hitAnim: onTarget({ ability: "SMOKE_BLACK" })
+  }),
+  [Ability.GRAV_APPLE]: skyfall({
+    ability: Ability.NUTRIENTS,
+    scale: 3,
+    duration: 400,
+    hitAnim: onTarget({ ability: "PUFF_RED" })
+  }),
+  [Ability.NUTRIENTS]: projectile({
+    scale: 2,
+    duration: 400,
+    hitAnim: onTarget({ ability: "PUFF_GREEN" })
+  }),
+  [Ability.SYRUP_BOMB]: projectile({
+    ability: Ability.NUTRIENTS,
+    scale: 2,
+    duration: 400,
+    hitAnim: onTarget({ ability: "PUFF_RED" })
+  }),
+  [Ability.APPLE_ACID]: projectile({
+    ability: Ability.NUTRIENTS,
+    scale: 2,
+    duration: 400,
+    hitAnim: onTarget({ ability: "PUFF_RED" })
+  }),
+  [Ability.FICKLE_BEAM]: fickleBeamAnimation,
+  [Ability.POLLEN_PUFF]: projectile({
+    ability: Ability.HEAL_ORDER,
+    duration: 1000
+  }),
+  [Ability.PSYSTRIKE]: psystrikeAnimation,
+  [Ability.PSYSTRIKE_X]: psystrikeAnimation,
+  [Ability.EGG_BOMB]: parabolicProjectile({
+    duration: 800,
+    animOptions: { repeat: -1 },
+    scale: 2,
+    peakHeight: 150,
+    tweenProps: { rotation: Math.PI * 7 },
+    hitAnim: onTarget({
+      ability: "EGG_BOMB_HIT",
+      scale: 2
+    })
+  }),
+  [Ability.SPARK]: projectile({ duration: 250 }),
+  [Ability.SUCTION_HEAL]: projectile({
+    scale: 3,
+    startCoords: "target",
+    endCoords: "caster"
+  }),
+  [Ability.HORN_LEECH]: hornLeechAnimation,
+  [Ability.ANCIENT_POWER]: projectile({ duration: 1000 }),
+  [Ability.MOON_DREAM]: projectile({
+    startPositionOffset: [0, -100],
+    endCoords: "caster",
+    scale: 1.5,
+    duration: 500,
+    tweenProps: { scale: 0.5 }
+  }),
+  [Ability.MAGICAL_LEAF]: [
+    projectile({}),
+    onCaster({ ability: "MAGICAL_LEAF_CHARGE" })
+  ],
+  [Ability.NATURAL_GIFT]: projectile({ duration: 1000 }),
+  [Ability.NIGHT_SHADE]: projectile({ duration: 1000 }),
+  [Ability.PARABOLIC_CHARGE]: projectile({ duration: 750 }),
+  [Ability.ARMOR_CANNON]: (args) =>
+    projectile({ duration: 400, scale: 2 - (args.delay ?? 0) * 0.5 })(args),
+  ["FISSURE_HIT"]: onTarget({
+    ability: "SMOKE_BROWN",
+    scale: 3
+  }),
+  [Ability.FISSURE]: (args) => {
+    const [x, y] = transformEntityCoordinates(
+      args.targetX,
+      args.targetY,
+      args.flip
+    )
+    const sprite = addAbilitySprite(
+      args.scene,
+      Ability.FISSURE,
+      args.ap,
+      [x, y],
+      { scale: 3, destroyOnComplete: false }
+    )
+    sprite?.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+      args.scene.time.delayedCall(1000, () => sprite.destroy())
+    })
+  },
+  ["FISSURE_PROJECTILE"]: projectile({
+    ability: "UNDERGROUND",
+    duration: 800,
+    scale: 1
+  }),
+  [Ability.ERUPTION]: eruptionAnimation,
+
+  [Ability.THOUSAND_ARROWS]: (args) =>
+    projectile({
+      startCoords: [args.targetX, args.targetY + BOARD_HEIGHT - 1, false],
+      endCoords: [args.targetX, args.targetY, false],
+      scale: 4,
+      duration: 300
+    })(args),
+  [Ability.TERA_STARSTORM]: (args) => {
+    projectile({
+      startCoords: [args.targetX + 4, args.targetY + 4, false],
+      endCoords: [args.targetX, args.targetY, false],
+      scale: 0.5,
+      ability: undefined,
+      textureKey: "item",
+      frame: `${args.data.shard ?? Item.NORMAL_SHARD}.png`,
+      duration: 400,
+      hitAnim: onTarget({ ability: Ability.SHIELDS_DOWN, scale: 1 })
+    })({ ...args, ability: "" })
+  },
+  [Ability.TRI_ATTACK]: triAttackAnimation,
+  [Ability.AURA_WHEEL]: projectile({ scale: 1 }),
+  [Ability.PSYCHIC]: projectile({ duration: 1000, scale: 2 }),
+  [Ability.PYRO_BALL]: projectile({
+    scale: 1,
+    tweenProps: { scale: 2 },
+    duration: 500
+  }),
+  [Ability.SLUDGE_WAVE]: projectile({
+    scale: 1,
+    duration: 800,
+    tweenProps: { scale: 2 },
+    hitAnim: onTarget({
+      ability: Ability.DIVE,
+      scale: 3,
+      tint: 0xf060a0,
+      depth: DEPTH.ABILITY_GROUND_LEVEL
+    })
+  }),
+  [Ability.LAVA_PLUME]: projectile({
+    ability: Ability.SLUDGE_WAVE,
+    scale: 1,
+    duration: 800,
+    tint: 0xffc020,
+    tweenProps: { scale: 2 },
+    hitAnim: onTarget({ ability: "FLAME_HIT", scale: 2 })
+  }),
+  [Ability.TAR_SHOT]: projectile({
+    ability: Ability.SLUDGE_WAVE,
+    scale: 1,
+    duration: 300,
+    tint: 0x404040,
+    hitAnim: [
+      onTarget({ ability: "PUFF_BROWN", tint: 0x303030, scale: 2 }),
+      onSprite(({ targetSprite }) => {
+        targetSprite?.addTarShotEffect()
+      })
+    ]
+  }),
+  [Ability.PRISMATIC_LASER]: prismaticLaserAnimation,
+  ["GULP_MISSILE/pikachu"]: (args) =>
+    projectile({
+      duration:
+        distanceM(args.positionX, args.positionY, args.targetX, args.targetY) *
+        150,
+      oriented: true,
+      rotation: -Math.PI / 2
+    })(args),
+  ["GULP_MISSILE/arrokuda"]: (args) =>
+    projectile({
+      duration:
+        distanceM(args.positionX, args.positionY, args.targetX, args.targetY) *
+        150,
+      oriented: true,
+      rotation: -Math.PI / 2
+    })(args),
+  [Ability.DRAGON_DARTS]: dragonDartsAnimation,
+  [Ability.ASTRAL_BARRAGE]: (args) => {
+    const pokemonSprite = args.pokemonsOnBoard.find(
+      (p) => p.positionX === args.positionX && p.positionY === args.positionY
+    )
+    projectile({
+      scale: 1,
+      oriented: true,
+      startPosition: pokemonSprite
+        ? [pokemonSprite.x, pokemonSprite.y]
+        : undefined,
+      rotation: -Math.PI
+    })(args)
+  },
+  [Ability.MACH_PUNCH]: poppingIcon({
+    ability: "FIGHTING/FIST",
+    maxScale: 2,
+    startCoords: "target"
+  }),
+  [Ability.MEGA_PUNCH]: poppingIcon({
+    ability: "FIGHTING/FIST",
+    maxScale: 3,
+    startCoords: "target"
+  }),
+  [Ability.MAWASHI_GERI]: poppingIcon({
+    ability: "FIGHTING/FOOT",
+    maxScale: 2,
+    startCoords: "target"
+  }),
+  [Ability.THUNDEROUS_KICK]: poppingIcon({
+    ability: "FIGHTING/FOOT",
+    maxScale: 3,
+    startPositionOffset: [0, -20],
+    startCoords: "target"
+  }),
+  [Ability.TRIPLE_KICK]: [
+    poppingIcon({
+      ability: "FIGHTING/PAW",
+      scale: 1.5,
+      maxScale: 2,
+      duration: 250,
+      startPositionOffset: [50, 0],
+      startCoords: "target"
+    }),
+    poppingIcon({
+      ability: "FIGHTING/PAW",
+      scale: 1.5,
+      maxScale: 2,
+      duration: 250,
+      delay: 200,
+      startPositionOffset: [-25, 43],
+      startCoords: "target"
+    }),
+    poppingIcon({
+      ability: "FIGHTING/PAW",
+      scale: 1.5,
+      maxScale: 2,
+      duration: 250,
+      delay: 400,
+      startPositionOffset: [-25, -43],
+      startCoords: "target"
+    })
+  ],
+  [Ability.STRING_SHOT]: projectile({
+    duration: 1000,
+    ease: Phaser.Math.Easing.Cubic.Out,
+    alpha: 0.5,
+    scale: 0.25,
+    tweenProps: { scale: 2, alpha: 0.9 }
+  }),
+  [Ability.STICKY_WEB]: projectile({
+    duration: 1000,
+    ease: Phaser.Math.Easing.Cubic.Out,
+    alpha: 0.5,
+    scale: 0.25,
+    tint: 0xccffcc,
+    tweenProps: { scale: 2, alpha: 1 }
+  }),
+  [Ability.ENTANGLING_THREAD]: projectile({
+    ability: Ability.STICKY_WEB,
+    duration: 1200,
+    ease: Phaser.Math.Easing.Cubic.Out,
+    alpha: 0.5,
+    scale: 0.25,
+    tweenProps: { scale: 3, alpha: 0.9 }
+  }),
+  [Ability.AERIAL_ACE]: (args) =>
+    projectile({ startCoords: [args.targetX, 8, false] })(args),
+  [Ability.SPIKES]: projectile({
+    scale: 1,
+    oriented: true,
+    rotation: -Math.PI / 2
+  }),
+  ["TOXIC_SPIKES"]: projectile({
+    scale: 2,
+    oriented: true,
+    rotation: -Math.PI / 2
+  }),
+  [Ability.STINGING_TOXINS]: projectile({
+    duration: 700,
+    scale: 0.1,
+    tweenProps: { scale: 0.5 }
+  }),
+  [Ability.TOXIC_SPORE]: [
+    parabolicProjectile({
+      duration: 400,
+      peakHeight: 48,
+      startPositionOffset: [0, -18],
+      scale: 2,
+      depth: DEPTH.ABILITY,
+      destroyOnTweenComplete: false,
+      onProjectileLand: (spore, { scene, ability, ap }) => {
+        spore.anims.stop()
+        spore.setFrame(`${ability}/000.png`)
+        spore.setDepth(DEPTH.ABILITY_GROUND_LEVEL)
+
+        let frame = 0
+        scene.time.addEvent({
+          delay: 300,
+          repeat: 4,
+          callback: () => {
+            if (!spore.active) return
+            frame = 1 - frame
+            spore.setFrame(`${ability}/${String(frame).padStart(3, "0")}.png`)
+          }
+        })
+
+        scene.time.delayedCall(1600, () => {
+          if (!spore.active) return
+          const { x, y } = spore
+          spore.destroy()
+
+          for (let i = 0; i < 8; i++) {
+            const angle = randomBetween(0, Math.PI * 2)
+            const delay = randomBetween(0, 120)
+
+            scene.time.delayedCall(delay, () => {
+              const smoke = addAbilitySprite(
+                scene,
+                "SMOKE_PURPLE",
+                ap,
+                [x, y],
+                {
+                  scale: 2,
+                  alpha: 1,
+                  depth: DEPTH.ABILITY_GROUND_LEVEL,
+                  destroyOnComplete: false
+                }
+              )
+              if (!smoke) return
+
+              scene.tweens.add({
+                targets: smoke,
+                x: x + Math.cos(angle) * 60,
+                y: y + Math.sin(angle) * 60,
+                alpha: 0.7,
+                duration: 450,
+                ease: Phaser.Math.Easing.Quadratic.Out,
+                onComplete: () => smoke.destroy()
+              })
+            })
+          }
+        })
+      }
+    })
+  ],
+  [Ability.ROCKY_PAYLOAD]: [
+    projectile({
+      startCoords: "target",
+      startPositionOffset: [0, -48],
+      scale: 1,
+      duration: 300,
+      tweenProps: { angle: 270 },
+      hitAnim: onTarget({ ability: "PUFF_BROWN", scale: 2 })
+    })
+  ],
+  [Ability.AQUA_SWIRL]: aquaSwirlAnimation,
+  [Ability.TORCH_SONG]: projectile({ oriented: true, rotation: -Math.PI / 2 }),
+  ["CURSE_EFFECT"]: tweenAnimation({
+    textureKey: "status",
+    duration: 1500,
+    endCoords: "caster",
+    endPositionOffset: [0, -80]
+  }),
+  [Ability.MAGNET_BOMB]: projectile({ duration: 400 }),
+  [Ability.MAGNETIC_ABSORPTION]: onCaster({
+    ability: Ability.MAGNET_BOMB,
+    depth: DEPTH.ABILITY_BELOW_POKEMON,
+    animOptions: { repeat: 2 }
+  }),
+  ["ELECTRO_SHOT_CHARGE"]: onCaster({
+    ability: Ability.MAGNET_BOMB,
+    depth: DEPTH.ABILITY_BELOW_POKEMON,
+    animOptions: { repeat: 5 }
+  }),
+  [Ability.ELECTRO_SHOT]: onCaster({
+    scale: 4,
+    origin: [0, 0.5],
+    oriented: true,
+    animOptions: { repeat: 3 },
+    ability: Ability.FUSION_BOLT
+  }),
+  [Ability.STAR_SHIELD]: (args) =>
+    projectile({
+      startCoords: [args.targetX - 12, 12, false],
+      endCoords: [args.targetX, args.targetY, args.flip],
+      scale: 3,
+      hitAnim: starShieldAnimation,
+      duration: 1500
+    })(args),
+  [Ability.GUNK_SHOT]: projectile({
+    duration: 700,
+    ease: "Power2",
+    hitAnim: onTarget({
+      ability: Ability.DIVE,
+      scale: 2,
+      tint: 0xf060a0,
+      depth: DEPTH.ABILITY_GROUND_LEVEL
+    })
+  }),
+  [Ability.TOXIC]: projectile({
+    ability: Ability.GUNK_SHOT,
+    scale: 1.5,
+    duration: 500,
+    tint: 0xc0ffa0,
+    hitAnim: onTarget({
+      ability: Ability.DIVE,
+      scale: 1.5,
+      tint: 0xc06080,
+      depth: DEPTH.ABILITY_GROUND_LEVEL
+    })
+  }),
+  [Ability.CHAIN_CRAZED]: onCaster({
+    ability: Ability.STUN_SPORE,
+    tint: 0xff60ff,
+    scale: 2
+  }),
+  [Ability.MALIGNANT_CHAIN]: (args) => {
+    const distance = distanceE(
+      args.positionX,
+      args.positionY,
+      args.targetX,
+      args.targetY
+    )
+    return tweenAnimation({
+      scale: [1, 0],
+      origin: [0.5, 0],
+      oriented: true,
+      rotation: -Math.PI / 2,
+      duration: 600,
+      tweenProps: {
+        scaleY: distance * 1.2
+      }
+    })(args)
+  },
+  [Ability.SURF]: projectile({
+    duration: 600,
+    oriented: true,
+    rotation: -(3 / 4) * Math.PI
+  }),
+  [Ability.JET_PUNCH]: [
+    projectile({
+      ability: Ability.SURF,
+      duration: 300,
+      oriented: true,
+      rotation: -(3 / 4) * Math.PI,
+      ease: Phaser.Math.Easing.Quadratic.Out
+    }),
+    projectile({
+      ability: "FIGHTING/FIST",
+      duration: 200,
+      oriented: false,
+      scale: 2,
+      tweenProps: { scale: 3 },
+      tint: 0xa0c0ff,
+      ease: Phaser.Math.Easing.Quadratic.Out
+    })
+  ],
+  [Ability.BURNING_JEALOUSY]: projectile({
+    duration: 400
+  }),
+  [Ability.STRENGTH]: projectile({
+    duration: 450,
+    startCoords: "target",
+    startPositionOffset: [0, -150],
+    ease: Phaser.Math.Easing.Quadratic.In
+  }),
+  [Ability.DRAGON_PULSE]: projectile({
+    depth: DEPTH.ABILITY_BELOW_POKEMON,
+    tweenProps: { scale: 4 }
+  }),
+  [Ability.FREEZE_DRY]: projectile({
+    duration: 250,
+    depth: DEPTH.ABILITY_BELOW_POKEMON,
+    destroyOnComplete: true,
+    destroyOnTweenComplete: false
+  }),
+  [Ability.BOLT_BEAK]: projectile({
+    duration: 250,
+    depth: DEPTH.ABILITY_BELOW_POKEMON
+  }),
+  [Ability.DARKEST_LARIAT]: projectile({ depth: DEPTH.ABILITY_BELOW_POKEMON }),
+  [Ability.FIRESTARTER]: projectile({
+    duration: 800,
+    startCoords: "target",
+    startPositionOffset: [0, -25],
+    endPositionOffset: [0, +25]
+  }),
+  [Ability.GLAIVE_RUSH]: projectile({
+    scale: 3,
+    depth: DEPTH.ABILITY_BELOW_POKEMON,
+    oriented: true,
+    rotation: -Math.PI / 2
+  }),
+  [Ability.PSYCHO_SHIFT]: [
+    projectile({
+      ability: Ability.PRESENT,
+      duration: 300,
+      tweenProps: { yoyo: true, repeat: 1 }
+    }),
+    projectile({
+      ability: Ability.PRESENT,
+      duration: 300,
+      tweenProps: { yoyo: true, repeat: 1 },
+      startCoords: "target",
+      endCoords: "caster"
+    })
+  ],
+  [Ability.HYPER_VOICE]: (args) =>
+    projectile({
+      startCoords: [0, args.targetY, args.flip],
+      endCoords: [BOARD_WIDTH, args.targetY, args.flip],
+      duration: 1000
+    })(args),
+  [Ability.WHIRLPOOL]: range(1, 3).map((i) =>
+    projectile({
+      duration: 1000,
+      delay: i * 100,
+      scale: 0.5,
+      ease: "Power1",
+      tweenProps: { scale: 2 }
+    })
+  ),
+  [Ability.HEAT_CRASH]: projectile({
+    ability: Ability.SUNSTEEL_STRIKE,
+    oriented: true,
+    rotation: -Math.PI / 2,
+    scale: 0.5,
+    duration: 300,
+    depth: DEPTH.ABILITY_BELOW_POKEMON
+  }),
+  [Ability.HIDDEN_POWER_A]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_B]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_C]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_D]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_E]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_F]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_G]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_H]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_I]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_J]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_K]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_L]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_M]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_N]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_O]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_P]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_Q]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_R]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_S]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_T]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_U]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_V]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_W]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_X]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_Y]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_Z]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_QM]: hiddenPowerAnimation,
+  [Ability.HIDDEN_POWER_EM]: hiddenPowerAnimation,
+  [Ability.ICY_WIND]: projectile({ duration: 2000, distance: 12 }),
+  [Ability.POWDER_SNOW]: projectile({
+    ability: Ability.SHEER_COLD,
+    duration: 1600,
+    distance: 12
+  }),
+  [Ability.EERIE_SPELL]: projectile({
+    duration: 400,
+    tint: 0xff00bf
+  }),
+  [Ability.HURRICANE]: projectile({ duration: 1000, distance: 5 }),
+  [Ability.DRILL_RUN]: projectile({
+    ability: Ability.HURRICANE,
+    duration: 500,
+    distance: 1,
+    oriented: true,
+    rotation: -Math.PI / 2
+  }),
+  [Ability.DRILL_PECK]: projectile({
+    ability: Ability.HURRICANE,
+    duration: 500,
+    distance: 1,
+    oriented: true,
+    rotation: -Math.PI / 2
+  }),
+  [Ability.ROAR]: projectile({
+    ability: Ability.WHIRLWIND,
+    oriented: true,
+    rotation: Math.PI / 2,
+    duration: 400,
+    distance: 2
+  }),
+  [Ability.FLEUR_CANNON]: fleurCannonAnimation,
+  [Ability.SANDSEAR_STORM]: projectile({ duration: 2000, distance: 12 }),
+  [Ability.WILDBOLT_STORM]: projectile({ duration: 2000, distance: 12 }),
+  [Ability.BLEAKWIND_STORM]: projectile({ duration: 2000, distance: 12 }),
+  [Ability.SPRINGTIDE_STORM]: projectile({ duration: 2000, distance: 12 }),
+  [Ability.SOLAR_BLADE]: projectile({
+    distance: 1,
+    scale: 2,
+    oriented: true,
+    rotation: -Math.PI / 2,
+    duration: 400
+  }),
+  [Ability.DRAGON_BREATH]: onCaster({
+    oriented: true,
+    origin: [0.5, 1],
+    rotation: Math.PI / 2
+  }),
+  [Ability.BONEMERANG]: projectile({
+    distance: 5,
+    duration: 1000,
+    ease: "Power2",
+    tweenProps: { yoyo: true }
+  }),
+  [Ability.SHADOW_BONE]: projectile({
+    ability: Ability.BONEMERANG,
+    distance: 5,
+    duration: 1000,
+    tint: 0x301030
+  }),
+  [Ability.AURORA_BEAM]: auroraBeamAnimation,
+  [Ability.SPIRIT_SHACKLE]: projectile({
+    distance: 8,
+    scale: 1,
+    duration: 2000,
+    oriented: true
+  }),
+  [Ability.RAZOR_LEAF]: razorLeafAnimation,
+  [Ability.PSYCHO_CUT]: psychoCutAnimation,
+  [Ability.MIST_BALL]: mistBallAnimation,
+  ["MIST_BALL_HIT"]: mistBallHitAnimation,
+  [Ability.LUSTER_PURGE]: lusterPurgeAnimation,
+  ["LUSTER_PURGE_HIT"]: lusterPurgeHitAnimation,
+  [Ability.STEALTH_ROCKS]: projectile({
+    distance: 1,
+    scale: 2,
+    depth: DEPTH.ABILITY_GROUND_LEVEL
+  }),
+  [Ability.SPIKY_SHIELD]: OrientationArray.map((orientation) =>
+    projectile({
+      orientation,
+      distance: 8,
+      ability: "SPIKE",
+      oriented: true,
+      rotation: -Math.PI / 2,
+      duration: 1000
+    })
+  ),
+  [Ability.SHELTER]: onCaster({
+    ability: Ability.REFLECT,
+    tint: 0xa080ff,
+    positionOffset: [0, -15],
+    scale: 2.5,
+    animOptions: { repeat: 1 }
+  }),
+  [Ability.AURASPHERE]: auraSphereAnimation,
+  [Ability.ULTRA_THRUSTERS]: [
+    onCaster({ ability: Ability.LANDS_WRATH }),
+    (args) => {
+      const [dx, dy] = OrientationVector[args.orientation]
+      // target is used to pass the new destination coordinates
+      const coordinatesTarget = transformEntityCoordinates(
+        args.targetX,
+        args.targetY,
+        args.flip
+      )
+      return tweenAnimation({
+        ability: Ability.MYSTICAL_FIRE,
+        startCoords: [args.positionX, args.positionY, args.flip],
+        startPositionOffset: [dx * 32, dy * 32],
+        tweenProps: { x: coordinatesTarget[0], y: coordinatesTarget[1] },
+        scale: 2,
+        origin: [0.5, 1],
+        duration: 750,
+        oriented: true,
+        rotation: -Math.PI / 2
+      })(args)
+    }
+  ],
+  [Ability.BONE_ARMOR]: OrientationArray.map((orientation) =>
+    projectile({
+      orientation,
+      distance: 0.5,
+      ability: Ability.BONEMERANG,
+      startCoords: "target",
+      endCoords: "caster",
+      duration: 1000
+    })
+  ),
+  [Ability.CORE_ENFORCER]: [
+    onTarget({ positionOffset: [-96, -96], origin: [0, 0.5] }),
+    onTarget({
+      positionOffset: [+100, -90],
+      origin: [0, 0.5],
+      rotation: (Math.PI * 3) / 4,
+      delay: 100
+    }),
+    onTarget({ positionOffset: [-96, +96], origin: [0, 0.5], delay: 200 })
+  ],
+  [Ability.FOLLOW_ME]: poppingIcon({ maxScale: 1, tweenProps: { yoyo: true } }),
+  [Ability.AFTER_YOU]: poppingIcon({ maxScale: 1, tweenProps: { yoyo: true } }),
+
+  [Ability.HYPERSPACE_FURY]: (args) => {
+    let nbHits = args.data.nbHits
+    if (Number.isNaN(nbHits) || nbHits < 1 || nbHits > 12) {
+      nbHits = 4 // default to 4 hits if not a valid number
+    }
+    for (let i = 0; i < nbHits; i++) {
+      onTarget({
+        scale: 1,
+        positionOffset: [randomBetween(-30, +30), randomBetween(-30, +30)],
+        rotation: -Math.PI / 2,
+        tint: 0xc080ff,
+        delay: i * 150
+      })(args)
+    }
+  },
+
+  [Ability.WATER_SHURIKEN]: (args) => {
+    const orientations = [
+      args.orientation,
+      OrientationArray[(OrientationArray.indexOf(args.orientation) + 1) % 8],
+      OrientationArray[(OrientationArray.indexOf(args.orientation) + 7) % 8]
+    ]
+    orientations.forEach((orientation) => {
+      projectile({ orientation, distance: 8, duration: 1000 })(args)
+    })
+  },
+
+  [Ability.SHADOW_FORCE]: (args) => {
+    OrientationArray.forEach((orientation) => {
+      projectile({
+        orientation,
+        distance: 1,
+        ability: "SMOKE_BLACK",
+        duration: 1000
+      })(args)
+    })
+  },
+
+  [Ability.SNIPE_SHOT]: snipeShotAnimation,
+
+  [Ability.GLACIAL_LANCE]: (args) => {
+    const targetAngle = angleBetween(
+      [args.positionX, args.positionY],
+      [args.targetX, args.targetY]
+    )
+    const orientationAngle = OrientationAngle[args.orientation] ?? 0
+    const coordinates = transformEntityCoordinates(
+      args.positionX,
+      args.positionY,
+      args.flip
+    )
+    projectile({
+      ability: Ability.GLACIAL_LANCE,
+      scale: 1.5,
+      duration: 500,
+      rotation: -targetAngle - Math.PI / 2,
+      hitAnim: onTarget({ ability: Ability.SHEER_COLD, scale: 2 })
+    })(args)
+    staticAnimation({
+      ability: "SNIPE_SHOT/shoot",
+      x: coordinates[0] + Math.round(Math.cos(orientationAngle) * 30),
+      y: coordinates[1] - Math.round(Math.sin(orientationAngle) * 50) - 10,
+      scale: 1,
+      oriented: true,
+      rotation: Math.PI / 2,
+      origin: [0.5, 0.6]
+    })(args)
+  },
+
+  [Ability.DARK_HARVEST]: ({ scene, positionX, positionY, flip, ap }) => {
+    const darkHarvestGroup = scene.add.group()
+    const [x, y] = transformEntityCoordinates(positionX, positionY, flip)
+
+    for (let i = 0; i < 5; i++) {
+      const darkHarvestSprite = scene.add
+        .sprite(0, 0, "abilities", `${Ability.DARK_HARVEST}/000.png`)
+        ?.setScale(2 * (1 + ap / 200))
+      darkHarvestSprite.anims.play({
+        key: Ability.DARK_HARVEST,
+        frameRate: 8
+      })
+      darkHarvestGroup.add(darkHarvestSprite)
+      scene.abilitiesVfxGroup?.add(darkHarvestSprite)
+    }
+
+    const circle = new Phaser.Geom.Circle(x, y, 48)
+    Phaser.Actions.PlaceOnCircle(darkHarvestGroup.getChildren(), circle)
+
+    scene.tweens.add({
+      targets: circle,
+      radius: 96,
+      ease: Phaser.Math.Easing.Quartic.Out,
+      duration: 1000,
+      onUpdate: (_tween) => {
+        Phaser.Actions.RotateAroundDistance(
+          darkHarvestGroup.getChildren(),
+          { x, y },
+          0.08,
+          circle.radius
+        )
+      },
+      onComplete: () => {
+        darkHarvestGroup.destroy(true, true)
+      }
+    })
+  },
+
+  [Ability.TWISTER]: ({ scene, positionX, positionY, flip, ap, data }) => {
+    let [x, y] = transformEntityCoordinates(positionX, positionY, flip)
+    y -= 30 // adjust y to make the tornado appear more centered on the target
+
+    const nbTornadoes = data.radius ?? 1
+    for (let i = 0; i < nbTornadoes; i++) {
+      const tornadoSprite = scene.add
+        .sprite(0, 0, "abilities", `${Ability.TWISTER}/000.png`)
+        ?.setScale(2 * (1 + ap / 200))
+        ?.setTint(0xc0fff0)
+      tornadoSprite.anims.play({
+        key: Ability.TWISTER,
+        frameRate: 15
+      })
+      scene.abilitiesVfxGroup?.add(tornadoSprite)
+
+      const circle = new Phaser.Geom.Circle(x, y, 48 * (i + 1))
+      Phaser.Actions.PlaceOnCircle(
+        [tornadoSprite],
+        circle,
+        Math.PI + (i * Math.PI) / 2
+      )
+
+      scene.tweens.add({
+        targets: circle,
+        radius: 48 * (i + 2),
+        ease: Phaser.Math.Easing.Quartic.Out,
+        duration: 1000,
+        onUpdate: (_tween) => {
+          Phaser.Actions.RotateAroundDistance(
+            [tornadoSprite],
+            { x, y },
+            0.05 * (i % 2 ? -1 : 1),
+            circle.radius
+          )
+        },
+        onComplete: () => {
+          tornadoSprite.destroy(true)
+        }
+      })
+    }
+  },
+
+  [Ability.TRIMMING_MOWER]: ({ scene, positionX, positionY, flip, ap }) => {
+    const group = scene.add.group()
+    const [x, y] = transformEntityCoordinates(positionX, positionY, flip)
+
+    for (let i = 0; i < 5; i++) {
+      const sprite = scene.add
+        .sprite(0, 0, "abilities", `${Ability.DARK_HARVEST}/000.png`)
+        ?.setScale(2 * (1 + ap / 200))
+      sprite.setTint(0x90ee90)
+      sprite.anims.play({
+        key: Ability.PLASMA_FISSION,
+        frameRate: 8
+      })
+      group.add(sprite)
+      scene.abilitiesVfxGroup?.add(sprite)
+    }
+
+    const circle = new Phaser.Geom.Circle(x, y, 48)
+    Phaser.Actions.PlaceOnCircle(group.getChildren(), circle)
+
+    scene.tweens.add({
+      targets: circle,
+      radius: 96,
+      ease: Phaser.Math.Easing.Quartic.Out,
+      duration: 1000,
+      onUpdate: (_tween) => {
+        Phaser.Actions.RotateAroundDistance(
+          group.getChildren(),
+          { x, y },
+          0.08,
+          circle.radius
+        )
+      },
+      onComplete: () => {
+        group.destroy(true, true)
+      }
+    })
+  },
+
+  [Ability.SHADOW_CLAW]: (args) => {
+    const orientations = [
+      args.orientation,
+      OrientationArray[(OrientationArray.indexOf(args.orientation) + 1) % 8],
+      OrientationArray[(OrientationArray.indexOf(args.orientation) + 7) % 8]
+    ]
+    orientations.forEach((orientation) => {
+      projectile({
+        scale: 2,
+        orientation,
+        distance: 1,
+        duration: 500,
+        ability: "DARK_HARVEST"
+      })(args)
+    })
+  },
+
+  [Ability.DECORATE]: decorateAnimation,
+
+  ["HAIL_PROJECTILE"]: projectile({
+    startCoords: "target",
+    startPositionOffset: [+60, -240],
+    scale: 1,
+    duration: 800,
+    delay: randomBetween(0, 300),
+    hitAnim: onTarget({ ability: Ability.SHEER_COLD, scale: 1 })
+  }),
+
+  [Ability.INFESTATION]: (args) => {
+    const { positionX, positionY, targetX, targetY } = args
+    if (positionY === 8 || positionY === 0) {
+      const duration = distanceM(positionX, positionY, targetX, targetY) * 150
+      projectile({ ability: "HEAL_ORDER", scale: 3, duration })(args)
+    } else {
+      onTarget({ ability: "ATTACK_ORDER" })(args)
+    }
+  },
+
+  ["TIDAL_WAVE"]: tidalWaveAnimation,
+
+  ["BOARD_BURN"]: (args) => {
+    for (let x = 0; x < BOARD_WIDTH; x++) {
+      for (let y = 0; y <= BOARD_HEIGHT; y++) {
+        if (y === 0 || x === 0 || x === BOARD_WIDTH - 1 || y === BOARD_HEIGHT) {
+          const [px, py] = transformEntityCoordinates(x, y, false)
+          staticAnimation({
+            x: px,
+            y: py,
+            ability: Ability.MAGMA_STORM,
+            scale: 1
+          })(args)
+          staticAnimation({
+            x: px,
+            y: py,
+            delay: 100,
+            ability: "BOARD_BURN",
+            animOptions: { repeat: -1 }
+          })(args)
+        }
+      }
+    }
+  },
+
+  [Ability.COLUMN_CRUSH]: (args) => {
+    const distance = min(1)(
+      distanceE(args.positionX, args.positionY, args.targetX, args.targetY)
+    )
+    const pillarType = args.data.pillarType ?? Pkm.PILLAR_WOOD
+    const animKey = `${PkmIndex[pillarType]}/${PokemonTint.NORMAL}/${AnimationType.Idle}/${SpriteType.ANIM}/${Orientation.DOWN}`
+    const frame = `${PokemonTint.NORMAL}/${AnimationType.Idle}/${SpriteType.ANIM}/${Orientation.DOWN}/0000`
+    return projectile({
+      textureKey: PkmIndex[pillarType],
+      frame,
+      ability: animKey,
+      duration: distance * 200,
+      tweenProps: { angle: 270 }
+    })(args)
+  },
+
+  [Ability.SHELL_SIDE_ARM]: projectile({
+    duration: 400,
+    ability: Ability.EERIE_SPELL,
+    tint: 0xff00bf
+  }),
+
+  ["ZYGARDE_CELL"]: (args) => {
+    let orientation = getOrientation(
+      args.targetX,
+      args.targetY,
+      args.positionX,
+      args.positionY
+    )
+    if (!args.flip) orientation = OrientationFlip[orientation]
+    const distance = min(1)(
+      distanceE(args.positionX, args.positionY, args.targetX, args.targetY)
+    )
+    const animName = `ZYGARDE_CELL/${orientation}`
+    const duration = max(2000)(Math.round(distance * 400))
+    return projectile({
+      frame: `${animName}/000.png`,
+      ability: animName,
+      duration,
+      delay: randomBetween(0, max(500)(2000 - duration)),
+      depth: DEPTH.ABILITY_BELOW_POKEMON,
+      startCoords: "target",
+      endCoords: "caster",
+      scale: 1
+    })(args)
+  },
+
+  [Ability.ICICLE_MISSILE]: (args) => {
+    const {
+      scene,
+      ability,
+      ap,
+      delay,
+      positionX,
+      positionY,
+      targetX,
+      targetY,
+      flip
+    } = args
+    const coordinates = transformEntityCoordinates(positionX, positionY, flip)
+    const coordinatesTarget = transformEntityCoordinates(targetX, targetY, flip)
+    const dx = delay === 1 ? -3 : delay === 2 ? +3 : 0 // delay is used to determine the index of the projectile
+    const topCoords = transformEntityCoordinates(
+      targetX + dx,
+      positionY + 5,
+      false
+    )
+    const angle1 = angleBetween(coordinates, topCoords) - Math.PI / 2
+    const angle2 = angleBetween(topCoords, coordinatesTarget) - Math.PI / 2
+
+    const missile = addAbilitySprite(scene, ability, ap, coordinates, {
+      rotation: angle1
+    })
+
+    scene.tweens.chain({
+      targets: missile,
+      tweens: [
+        {
+          x: topCoords[0],
+          y: topCoords[1],
+          rotation: angle2,
+          duration: 500,
+          ease: Phaser.Math.Easing.Quadratic.Out
+        },
+        {
           x: coordinatesTarget[0],
           y: coordinatesTarget[1],
-          duration: 1000,
-          scale: 2,
-          delay: i * 100,
-          ease: "Power1",
-          onComplete: () => {
-            whirlpool.destroy()
-          }
-        })
+          duration: 500,
+          ease: Phaser.Math.Easing.Quadratic.In
+        }
+      ],
+      onComplete: () => {
+        missile?.destroy()
       }
-      break
-    }
+    })
+  },
 
-    case Ability.BONEMERANG: {
-      const startCoords = transformAttackCoordinate(targetX, 0, flip)
-      const finalCoords = transformAttackCoordinate(targetX, 6, flip)
-      const specialProjectile = addAbilitySprite(skill, startCoords).setScale(2)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: finalCoords[0],
-        y: finalCoords[1],
-        ease: "Power2",
-        yoyo: true,
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
+  [Ability.MIND_BLOWN]: (args) => {
+    const { scene, ability, ap, positionX, positionY, targetX, targetY, flip } =
+      args
+    const coordinates = transformEntityCoordinates(positionX, positionY, flip)
+    const topCoords = transformEntityCoordinates(targetX, targetY + 1, false)
+    const head = addAbilitySprite(scene, ability, ap, [
+      coordinates[0],
+      coordinates[1] - 32 * (flip ? -1 : 1)
+    ])
 
-    case Ability.PRISMATIC_LASER: {
-      const startCoords = transformAttackCoordinate(positionX, 0, flip)
-      const finalCoords = transformAttackCoordinate(positionX, 6, flip)
-      const specialProjectile = addAbilitySprite(skill, startCoords).setScale(5)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: finalCoords[0],
-        y: finalCoords[1],
-        duration: 500,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.AURORA_BEAM: {
-      const [dx, dy] = OrientationVector[orientation]
-      const finalCoords = transformAttackCoordinate(
-        positionX + dx * 8,
-        positionY + dy * 8,
-        flip
-      )
-      const specialProjectile = addAbilitySprite(skill, coordinates)
-        .setScale(2)
-        .setRotation(
-          Math.atan2(
-            coordinatesTarget[1] - coordinates[1],
-            coordinatesTarget[0] - coordinates[0]
-          ) -
-            Math.PI / 2
-        )
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: finalCoords[0],
-        y: finalCoords[1],
-        ease: "linear",
-        yoyo: false,
-        duration: 1500,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.SONG_OF_DESIRE:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.CONFUSING_MIND:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.MIND_BLOWN:
-      addAbilitySprite(skill, coordinates, true).setOrigin(0.5, 0.8).setScale(2)
-      break
-
-    case "MIND_BLOWN/hit":
-      addAbilitySprite("MIND_BLOWN/hit", coordinates, true).setScale(3)
-      break
-
-    case Ability.SOFT_BOILED:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.FAKE_TEARS:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
-
-    case Ability.DRAGON_DARTS: {
-      const specialProjectile = addAbilitySprite(skill, coordinates)
-        .setScale(1)
-        .setRotation(
-          Math.atan2(
-            coordinatesTarget[1] - coordinates[1],
-            coordinatesTarget[0] - coordinates[0]
-          ) -
-            Math.PI / 2
-        )
-
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "linear",
-        yoyo: false,
-        duration: 500,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.SPIRIT_SHACKLE: {
-      const specialProjectile = addAbilitySprite(skill, coordinates)
-        .setScale(1)
-        .setRotation(
-          Math.atan2(
-            coordinatesTarget[1] - coordinates[1],
-            coordinatesTarget[0] - coordinates[0]
-          )
-        )
-
-      const [dx, dy] = OrientationVector[orientation]
-      const finalCoordinates = transformAttackCoordinate(
-        positionX + dx * 8,
-        positionY + dy * 8,
-        flip
-      )
-
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: finalCoordinates[0],
-        y: finalCoordinates[1],
-        ease: "linear",
-        yoyo: false,
-        duration: 2000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-
-      break
-    }
-
-    case Ability.ASTRAL_BARRAGE: {
-      const specialProjectile = addAbilitySprite(skill, coordinates)
-        .setScale(1)
-        .setRotation(
-          Math.atan2(
-            coordinatesTarget[1] - coordinates[1],
-            coordinatesTarget[0] - coordinates[0]
-          ) - Math.PI
-        )
-
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        ease: "linear",
-        duration: 500,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-
-      break
-    }
-
-    case Ability.WATER_SHURIKEN: {
-      const orientations = [
-        orientation,
-        OrientationArray[(OrientationArray.indexOf(orientation) + 1) % 8],
-        OrientationArray[(OrientationArray.indexOf(orientation) + 7) % 8]
-      ]
-      orientations.forEach((orientation) => {
-        const [dx, dy] = OrientationVector[orientation]
-        const finalCoordinates = transformAttackCoordinate(
-          positionX + dx * 8,
-          positionY + dy * 8,
-          flip
-        )
-        const projectile = addAbilitySprite(skill, coordinates).setScale(2)
-        scene.tweens.add({
-          targets: projectile,
-          x: finalCoordinates[0],
-          y: finalCoordinates[1],
-          ease: "linear",
-          yoyo: false,
-          duration: 2000,
-          onComplete: () => {
-            projectile.destroy()
-          }
-        })
-      })
-      break
-    }
-
-    case Ability.MACH_PUNCH:
-    case Ability.UPPERCUT: {
-      const specialProjectile = addAbilitySprite(
-        "FIGHTING/FIST",
-        coordinatesTarget
-      ).setScale(0.25)
-      scene.tweens.add({
-        targets: specialProjectile,
-        scale: 3,
-        ease: Phaser.Math.Easing.Cubic.Out,
-        yoyo: false,
-        duration: 500,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.MAWASHI_GERI: {
-      const specialProjectile = addAbilitySprite(
-        "FIGHTING/FOOT",
-        coordinatesTarget
-      ).setScale(0.25)
-      scene.tweens.add({
-        targets: specialProjectile,
-        scale: 3,
-        ease: Phaser.Math.Easing.Cubic.Out,
-        yoyo: false,
-        duration: 500,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.TRIPLE_KICK:
-      for (let i = 0; i < 3; i++) {
-        setTimeout(() => {
-          const projectile = addAbilitySprite("FIGHTING/PAW", [
-            coordinates[0] + Math.round(50 * Math.cos((Math.PI * 2 * i) / 3)),
-            coordinates[1] + Math.round(50 * Math.sin((Math.PI * 2 * i) / 3))
-          ]).setScale(1.5)
-          setTimeout(() => projectile.destroy(), 500)
-        }, i * 250)
+    scene.add.tween({
+      targets: head,
+      x: { value: topCoords[0], ease: Phaser.Math.Easing.Linear },
+      y: {
+        value: topCoords[1],
+        ease:
+          Math.sign(targetY - positionY) === Math.sign(flip ? +1 : -1)
+            ? Phaser.Math.Easing.Back.In
+            : Phaser.Math.Easing.Back.Out
+      },
+      duration: 1000,
+      onComplete: () => {
+        head?.destroy()
       }
-      break
+    })
+  },
 
-    case Ability.STRING_SHOT: {
-      const specialProjectile = addAbilitySprite(
-        skill,
-        coordinatesTarget
-      ).setScale(0.25)
-      scene.tweens.add({
-        targets: specialProjectile,
-        scale: 2,
-        alpha: 0.9,
-        ease: Phaser.Math.Easing.Cubic.Out,
-        yoyo: false,
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
+  ["MIND_BLOWN_FIREWORK"]: (args) =>
+    onTarget({
+      ability: Ability.MAGIC_POWDER,
+      scale: 3,
+      tint: [0xd369c3, 0x41acf0, 0xe9ef4d, 0xfefff9][args.delay ?? 0],
+      tintMode: Phaser.TintModes.FILL,
+      positionOffset: [randomBetween(-50, 50), randomBetween(-50, 50)],
+      delay: randomBetween(0, 200)
+    })(args),
+
+  [Ability.ARM_THRUST]: (args) => {
+    // delay is used to pass the info of the number of hits
+    for (let i = 0; i < (args.delay ?? 2); i++) {
+      tweenAnimation({
+        ability: Ability.BRICK_BREAK,
+        startCoords: "target",
+        startPositionOffset: [randomBetween(-30, 30), randomBetween(-30, 30)],
+        tweenProps: { alpha: 0, delay: i * 250 }
+      })(args)
     }
+  },
 
-    case Ability.STICKY_WEB: {
-      const specialProjectile = addAbilitySprite("STRING_SHOT", coordinates)
-        .setScale(0.25)
-        .setTint(0x80a080)
-      scene.tweens.add({
-        targets: specialProjectile,
-        scale: 3,
-        alpha: 0.9,
-        ease: Phaser.Math.Easing.Cubic.Out,
-        yoyo: false,
-        duration: 1200,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.WONDER_GUARD:
-      addAbilitySprite(skill, coordinates, true).setDepth(2).setScale(2)
-      break
-
-    case Ability.X_SCISSOR:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.DEATH_WING:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
-
-    case Ability.GEOMANCY:
-      addAbilitySprite(skill, [coordinates[0], coordinates[1] - 50], true)
-        .setDepth(1)
-        .setScale(2)
-      break
-
-    case Ability.BLIZZARD:
-      addAbilitySprite(Ability.BLIZZARD, coordinates, true)
-        .setDepth(0)
-        .setScale(2)
-      break
-
-    case Ability.OVERHEAT:
-      addAbilitySprite(Ability.FIRE_BLAST, coordinates, true)
-        .setDepth(0)
-        .setScale(3)
-      break
-
-    case Ability.MIST_BALL: {
-      const [dx, dy] = OrientationVector[orientation]
-      const finalCoords = transformAttackCoordinate(
-        positionX + dx * 4,
-        positionY + dy * 4,
-        flip
-      )
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(1)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: finalCoords[0],
-        y: finalCoords[1],
-        ease: "Power2",
-        yoyo: true,
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.LUSTER_PURGE: {
-      const [dx, dy] = OrientationVector[orientation]
-      const finalCoords = transformAttackCoordinate(
-        positionX + dx * 5,
-        positionY + dy * 5,
-        flip
-      )
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(1)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: finalCoords[0],
-        y: finalCoords[1],
-        ease: "Power2",
-        yoyo: true,
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.AERIAL_ACE: {
-      const startCoords = transformAttackCoordinate(targetX, 8, false)
-      const specialProjectile = addAbilitySprite(skill, startCoords).setScale(2)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        duration: 500,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-      break
-    }
-
-    case Ability.STEALTH_ROCKS:
-      addAbilitySprite(skill, coordinates, true).setDepth(1).setScale(2)
-      break
-
-    case "LINK_CABLE_link": {
-      const distance = distanceE(positionX, positionY, targetX, targetY)
-      addAbilitySprite(Ability.LINK_CABLE, coordinates, true)
-        .setScale(2, distance * 0.36)
-        .setOrigin(0.5, 0)
-        .setRotation(
-          Math.atan2(
-            coordinatesTarget[1] - coordinates[1],
-            coordinatesTarget[0] - coordinates[0]
-          ) -
-            Math.PI / 2
-        )
-      break
-    }
-
-    case "LINK_CABLE_discharge":
-      addAbilitySprite(Ability.DISCHARGE, coordinates, true).setScale(2)
-      break
-
-    case "GRASS_HEAL":
-      addAbilitySprite("GRASS_HEAL", coordinates, true).setDepth(1).setScale(2)
-      break
-
-    case "FLAME_HIT":
-      addAbilitySprite("FLAME_HIT", coordinates, true).setDepth(1).setScale(2)
-      break
-
-    case Ability.HIDDEN_POWER_A:
-    case Ability.HIDDEN_POWER_B:
-    case Ability.HIDDEN_POWER_C:
-    case Ability.HIDDEN_POWER_D:
-    case Ability.HIDDEN_POWER_E:
-    case Ability.HIDDEN_POWER_F:
-    case Ability.HIDDEN_POWER_G:
-    case Ability.HIDDEN_POWER_H:
-    case Ability.HIDDEN_POWER_I:
-    case Ability.HIDDEN_POWER_J:
-    case Ability.HIDDEN_POWER_K:
-    case Ability.HIDDEN_POWER_L:
-    case Ability.HIDDEN_POWER_M:
-    case Ability.HIDDEN_POWER_N:
-    case Ability.HIDDEN_POWER_O:
-    case Ability.HIDDEN_POWER_P:
-    case Ability.HIDDEN_POWER_Q:
-    case Ability.HIDDEN_POWER_R:
-    case Ability.HIDDEN_POWER_S:
-    case Ability.HIDDEN_POWER_T:
-    case Ability.HIDDEN_POWER_U:
-    case Ability.HIDDEN_POWER_V:
-    case Ability.HIDDEN_POWER_W:
-    case Ability.HIDDEN_POWER_X:
-    case Ability.HIDDEN_POWER_Y:
-    case Ability.HIDDEN_POWER_Z:
-    case Ability.HIDDEN_POWER_QM:
-    case Ability.HIDDEN_POWER_EM:
-      hiddenPowerAnimation(scene, skill, positionX, positionY, flip)
-      break
-
-    case Ability.TEETER_DANCE:
-      pokemonsOnBoard.forEach((pkmUI) => {
-        const coordinates = transformAttackCoordinate(
-          pkmUI.positionX,
-          pkmUI.positionY,
-          flip
-        )
-        addAbilitySprite(skill, coordinates, true).setDepth(1).setScale(2)
-      })
-      break
-
-    case Ability.STRUGGLE_BUG:
-      addAbilitySprite(Ability.PSYCHIC, coordinates, true).setScale(2)
-      break
-
-    case Ability.SNIPE_SHOT: {
-      const targetAngle = Math.atan2(
-        coordinatesTarget[1] - coordinates[1],
-        coordinatesTarget[0] - coordinates[0]
-      )
-
-      const specialProjectile = addAbilitySprite(
-        "SNIPE_SHOT/projectile",
-        coordinates
-      )
-        .setScale(3)
-        .setRotation(targetAngle - Math.PI / 2)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinates[0] + Math.round(Math.cos(targetAngle) * 1000),
-        y: coordinates[1] + Math.round(Math.sin(targetAngle) * 1000),
-        ease: "linear",
-        duration: 1000,
-        onComplete: () => {
-          specialProjectile.destroy()
-        }
-      })
-
-      addAbilitySprite(
-        "SNIPE_SHOT/shoot",
-        [
-          coordinates[0] + Math.round(Math.cos(targetAngle) * 50),
-          coordinates[1] + Math.round(Math.sin(targetAngle) * 50)
+  ["PARTING_SHOT"]: ({ scene, ability, ap, positionX, positionY, flip }) => {
+    setTimeout(() => {
+      const coordinates = transformEntityCoordinates(positionX, positionY, flip)
+      const anim = addAbilitySprite(scene, ability, ap, coordinates)
+      //add tween chain to make it bouncy (scale 120% with quad easing before scaling back to 100M) before fading out
+      scene.tweens.chain({
+        targets: anim,
+        tweens: [
+          {
+            scaleX: 1.2,
+            scaleY: 1.2,
+            ease: Phaser.Math.Easing.Quadratic.Out,
+            duration: 100
+          },
+          {
+            scaleX: 1,
+            scaleY: 1,
+            ease: Phaser.Math.Easing.Quadratic.In,
+            duration: 200
+          },
+          {
+            alpha: 0,
+            duration: 200
+          }
         ],
-        true
-      )
-        .setScale(1, 1)
-        .setRotation(targetAngle + Math.PI / 2)
-      break
-    }
-
-    case "CURSE_EFFECT": {
-      const effect = scene.add.sprite(
-        coordinates[0],
-        coordinates[1],
-        "CURSE_EFFECT",
-        "0"
-      )
-      effect.anims.play("CURSE_EFFECT")
-      scene.tweens.add({
-        targets: effect,
-        y: coordinates[1] - 80,
-        ease: "linear",
-        duration: 1500,
         onComplete: () => {
-          effect.destroy()
+          anim?.destroy()
         }
       })
-      break
-    }
+    }, 750)
+  },
+  [Ability.ROCK_ARTILLERY]: skyfall({
+    frame: "ROCK_ARTILLERY/001.png",
+    duration: 200,
+    scale: 0.75,
+    hitAnim: onTarget({ ability: "ROCK_ARTILLERY", scale: 0.75 })
+  }),
+  [Ability.MOUNTAIN_GALE]: onSprite(({ casterSprite, ...args }) => {
+    const {
+      scene,
+      ability,
+      ap,
+      delay,
+      positionX,
+      positionY,
+      targetX,
+      targetY,
+      flip
+    } = args
+    const coordinates = transformEntityCoordinates(positionX, positionY, flip)
+    const coordinatesTarget = transformEntityCoordinates(targetX, targetY, flip)
+    const isBergmite = delay !== undefined && delay >= 0
+    const topCoords = transformEntityCoordinates(
+      (positionX + targetX) / 2,
+      targetY + 2,
+      false
+    )
+    const angle1 = angleBetween(coordinates, topCoords) - Math.PI / 2
+    const angle2 = angleBetween(topCoords, coordinatesTarget) - Math.PI / 2
+    const midAngle = angleBetween(coordinates, coordinatesTarget) - Math.PI / 2
 
-    case Ability.AURASPHERE: {
-      const [dx, dy] = OrientationVector[orientation]
-      const finalCoordinates = transformAttackCoordinate(
-        positionX + dx * 8,
-        positionY + dy * 8,
-        flip
+    const tint = casterSprite?.pokemon?.shiny
+      ? PokemonTint.SHINY
+      : PokemonTint.NORMAL
+    const orientation = casterSprite?.orientation ?? Orientation.DOWN
+    const animKey = isBergmite
+      ? `${PkmIndex.BERGMITE}/${tint}/${AnimationType.Idle}/${SpriteType.ANIM}/${orientation}`
+      : ability
+    const frame = isBergmite
+      ? `${tint}/${AnimationType.Idle}/${SpriteType.ANIM}/${orientation}/0000`
+      : undefined
+
+    const missile = addAbilitySprite(scene, animKey, ap, coordinates, {
+      scale: isBergmite ? 2 : 1.5,
+      flipY: isBergmite,
+      textureKey: isBergmite ? PkmIndex.BERGMITE : undefined,
+      frame,
+      rotation: angle1
+    })
+
+    scene.tweens.chain({
+      targets: missile,
+      tweens: [
+        {
+          x: topCoords[0],
+          y: topCoords[1],
+          rotation: midAngle,
+          duration: isBergmite ? 250 : 150,
+          ease: Phaser.Math.Easing.Quadratic.Out
+        },
+        {
+          x: coordinatesTarget[0],
+          y: coordinatesTarget[1],
+          rotation: angle2,
+          duration: isBergmite ? 150 : 250,
+          ease: Phaser.Math.Easing.Quadratic.In
+        }
+      ],
+      onComplete: () => {
+        missile?.destroy()
+        onTarget({ ability: Ability.ICE_BALL, scale: 2 })({
+          ...args,
+          positionX: targetX,
+          positionY: targetY
+        })
+      }
+    })
+
+    if (!casterSprite) return
+    casterSprite.troopers?.forEach((trooper, i) => {
+      setTimeout(() => trooper.destroy(), (i + 3) * 200)
+    })
+    casterSprite.troopers = []
+  }),
+
+  [Ability.ZING_ZAP]: onCaster({
+    depth: DEPTH.ABILITY_BELOW_POKEMON,
+    ability: Ability.DISCHARGE
+  }),
+  [Ability.AQUA_STEP]: onCaster({
+    ability: Ability.AQUA_STEP,
+    scale: 1,
+    positionOffset: [+5, -15]
+  }),
+  [Ability.STATIC_SHOCK]: onCaster({
+    depth: DEPTH.ABILITY_BELOW_POKEMON,
+    ability: Ability.DISCHARGE
+  }),
+  [Ability.SOUL_TRAP]: soulTrapAnimation,
+  [Ability.REVELATION_DANCE]: onSprite(({ casterSprite, ...args }) => {
+    let color = 0xffffff
+    switch (casterSprite?.pokemon?.name) {
+      case Pkm.ORICORIO_BAILE:
+        color = 0xe8535e
+        break
+      case Pkm.ORICORIO_POMPOM:
+        color = 0xebe13f
+        break
+      case Pkm.ORICORIO_PA_U:
+        color = 0xec8099
+        break
+      case Pkm.ORICORIO_SENSU:
+        color = 0x9898cb
+        break
+    }
+    return onCaster({
+      scale: 2,
+      tint: color
+    })(args)
+  }),
+  ["WISP"]: projectile({
+    duration: 1000,
+    rotation: Math.PI / 2,
+    ability: "WISP",
+    oriented: true,
+    scale: 1,
+    startCoords: "target",
+    endCoords: "caster",
+    hitAnim: onCaster({
+      ability: "BARB_BARRAGE",
+      scale: 2,
+      depth: DEPTH.ABILITY_BELOW_POKEMON
+    })
+  }),
+  [Ability.GEAR_GRIND]: gearGrindAnimation,
+
+  ALL_OUT_PUMMELING_PUNCH: [
+    projectile({
+      scale: 2,
+      oriented: false,
+      startCoords: "target",
+      startPositionOffset: [100, -100],
+      depth: DEPTH.HIT_FX_ABOVE_POKEMON
+    })
+  ],
+
+  ALL_OUT_PUMMELING_PUNCH2: [
+    projectile({
+      scale: 2,
+      oriented: false,
+      startCoords: "target",
+      startPositionOffset: [-100, 100],
+      depth: DEPTH.HIT_FX_ABOVE_POKEMON
+    })
+  ],
+
+  ALL_OUT_PUMMELING_KICK: [
+    projectile({
+      scale: 2,
+      oriented: false,
+      startCoords: "target",
+      startPositionOffset: [100, 100],
+      depth: DEPTH.HIT_FX_ABOVE_POKEMON
+    })
+  ],
+
+  ALL_OUT_PUMMELING_KICK2: [
+    projectile({
+      scale: 2,
+      oriented: false,
+      startCoords: "target",
+      startPositionOffset: [-100, -100],
+      depth: DEPTH.HIT_FX_ABOVE_POKEMON
+    })
+  ],
+
+  [Ability.ALL_OUT_PUMMELING]: (args) => {
+    const orientation =
+      args.positionY < args.targetY
+        ? Orientation.UP
+        : args.positionY > args.targetY
+          ? Orientation.DOWN
+          : Orientation.UP
+
+    return [
+      projectile({
+        ability: Ability.HYPERSPACE_FURY,
+        distance: 5,
+        scale: 3,
+        orientation,
+        depth: DEPTH.ABILITY_MAJOR,
+        rotation:
+          orientation === (args.flip ? Orientation.UP : Orientation.DOWN)
+            ? (-3 / 4) * Math.PI
+            : (1 / 4) * Math.PI
+      })(args),
+
+      projectile({
+        ability: Ability.SUNSTEEL_STRIKE,
+        distance: 4,
+        scale: 1,
+        tint: 0xddffff,
+        orientation,
+        rotation:
+          orientation === (args.flip ? Orientation.UP : Orientation.DOWN)
+            ? 0
+            : Math.PI,
+        depth: DEPTH.ABILITY_BELOW_POKEMON
+      })(args)
+    ]
+  },
+
+  [Ability.DEVASTATING_DRAKE]: [
+    onSprite(({ casterSprite, ...args }) => {
+      const MAX_NB_ENEMIES_HIT = 6
+      let orientation = args.orientation
+      let lastX = args.positionX,
+        lastY = args.positionY
+
+      if (!casterSprite) return
+
+      const points: [number, number][] = []
+      points.push([casterSprite.x, casterSprite.y])
+
+      const enemies = args.pokemonsOnBoard.filter(
+        (p) =>
+          p.pokemon &&
+          isEntity(p.pokemon) &&
+          p.pokemon.team !== (casterSprite.pokemon as IPokemonEntity).team
       )
-      const specialProjectile = addAbilitySprite(skill, coordinates)
-        .setScale(2)
-        .setRotation(
-          Math.atan2(
-            finalCoordinates[1] - coordinates[1],
-            finalCoordinates[0] - coordinates[0]
-          )
+      const remainingTargets = new Set(enemies)
+
+      while (remainingTargets.size > 0 && points.length < MAX_NB_ENEMIES_HIT) {
+        const distances = [...remainingTargets].map((e) =>
+          distanceM(lastX, lastY, e.pokemon.positionX, e.pokemon.positionY)
         )
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: finalCoordinates[0],
-        y: finalCoordinates[1],
-        ease: "linear",
-        yoyo: false,
-        duration: 2000,
-        onComplete: () => {
-          specialProjectile.destroy()
+        const minDistance = Math.min(...distances)
+        const enemiesAtMinDistance = [...remainingTargets].filter(
+          (_, i) => distances[i] === minDistance
+        )
+        let nextEnemy: PokemonSprite
+
+        if (enemiesAtMinDistance.length > 0) {
+          // search again the closest while taking the current orientation into account
+          const movementVector = OrientationVector[orientation]
+          const x2 = lastX + movementVector[0]
+          const y2 = lastY + movementVector[1]
+          const distances = [...remainingTargets].map((e) =>
+            distanceM(x2, y2, e.pokemon.positionX, e.pokemon.positionY)
+          )
+          const minDistance = Math.min(...distances)
+          const enemiesAtMinDistance = [...remainingTargets].filter(
+            (_, i) => distances[i] === minDistance
+          )
+          nextEnemy = enemiesAtMinDistance[0]
+        } else {
+          nextEnemy = enemiesAtMinDistance[0]
         }
-      })
-      break
-    }
 
-    case Ability.FUTURE_SIGHT:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
+        remainingTargets.delete(nextEnemy)
+        orientation = getOrientation(
+          lastX,
+          lastY,
+          nextEnemy.positionX,
+          nextEnemy.positionY
+        )
+        points.push([nextEnemy.x, nextEnemy.y])
+        lastX = nextEnemy.positionX
+        lastY = nextEnemy.positionY
+      }
 
-    case Ability.LICK:
-      addAbilitySprite(skill, coordinatesTarget, true).setScale(2)
-      break
+      const path = new Phaser.Curves.Spline(points)
+      const [explosionX, explosionY] = transformEntityCoordinates(
+        lastX,
+        lastY,
+        args.flip
+      )
+      return pathAnimation({
+        path,
+        scale: 3,
+        oriented: true,
+        rotation: -Math.PI / 2,
+        duration: enemies.length * 300,
+        initSprite(sprite) {
+          sprite.enableFilters()
+          sprite.filters?.internal.addGlow(0xff00ff, 6, 1, 0.5)
+        },
+        finishAnim: [
+          shakeCamera({ duration: 400, intensity: 0.01 }),
+          staticAnimation({
+            ability: "DEVASTATING_DRAKE_HIT",
+            x: explosionX,
+            y: explosionY,
+            scale: 4
+          })
+        ]
+      })(args)
+    })
+  ],
 
-    case Ability.AURA_WHEEL: {
-      const specialProjectile = addAbilitySprite(skill, coordinates).setScale(1)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        duration: 500,
-        onComplete: () => {
-          specialProjectile.destroy()
+  [Ability.CORKSCREW_CRASH]: [
+    onSprite(({ casterSprite, ...args }) => {
+      const MAX_NB_ENEMIES_HIT = 6
+      let orientation = args.orientation
+      let lastX = args.positionX,
+        lastY = args.positionY
+
+      if (!casterSprite) return
+
+      casterSprite.setVisible(false)
+
+      const points: [number, number][] = []
+      points.push([casterSprite.x, casterSprite.y])
+
+      const enemies = args.pokemonsOnBoard.filter(
+        (p) =>
+          p.pokemon &&
+          isEntity(p.pokemon) &&
+          p.pokemon.team !== (casterSprite.pokemon as IPokemonEntity).team
+      )
+      const remainingTargets = new Set(enemies)
+
+      while (remainingTargets.size > 0 && points.length < MAX_NB_ENEMIES_HIT) {
+        const distances = [...remainingTargets].map((e) =>
+          distanceM(lastX, lastY, e.pokemon.positionX, e.pokemon.positionY)
+        )
+        const minDistance = Math.min(...distances)
+        const enemiesAtMinDistance = [...remainingTargets].filter(
+          (_, i) => distances[i] === minDistance
+        )
+        let nextEnemy: PokemonSprite
+
+        if (enemiesAtMinDistance.length > 0) {
+          // search again the closest while taking the current orientation into account
+          const movementVector = OrientationVector[orientation]
+          const x2 = lastX + movementVector[0]
+          const y2 = lastY + movementVector[1]
+          const distances = [...remainingTargets].map((e) =>
+            distanceM(x2, y2, e.pokemon.positionX, e.pokemon.positionY)
+          )
+          const minDistance = Math.min(...distances)
+          const enemiesAtMinDistance = [...remainingTargets].filter(
+            (_, i) => distances[i] === minDistance
+          )
+          nextEnemy = enemiesAtMinDistance[0]
+        } else {
+          nextEnemy = enemiesAtMinDistance[0]
         }
-      })
-      break
-    }
 
-    case Ability.AURA_WHEEL_HANGRY: {
-      const specialProjectile = addAbilitySprite(
-        Ability.AURA_WHEEL,
-        coordinates
-      ).setScale(1)
-      scene.tweens.add({
-        targets: specialProjectile,
-        x: coordinatesTarget[0],
-        y: coordinatesTarget[1],
-        duration: 500,
-        onComplete: () => {
-          specialProjectile.destroy()
+        remainingTargets.delete(nextEnemy)
+        orientation = getOrientation(
+          lastX,
+          lastY,
+          nextEnemy.positionX,
+          nextEnemy.positionY
+        )
+        points.push([nextEnemy.x, nextEnemy.y])
+        lastX = nextEnemy.positionX
+        lastY = nextEnemy.positionY
+      }
+
+      const [lastPX] = transformEntityCoordinates(lastX, lastY, args.flip)
+      points.push([lastPX, -50])
+
+      const path = new Phaser.Curves.Spline(points)
+
+      return pathAnimation({
+        ability: Ability.HYPER_DRILL,
+        path,
+        scale: 3,
+        oriented: true,
+        duration: enemies.length * 300 + 300
+      })(args)
+    })
+  ],
+
+  ["CORKSCREW_CRASH_FINAL"]: [
+    skyfall({
+      ability: Ability.HYPER_DRILL,
+      rotation: Math.PI / 2,
+      scale: 3,
+      duration: 500,
+      hitAnim: onTarget({ ability: Ability.SUPERSONIC_SKYSTRIKE, scale: 3 })
+    }),
+    onSprite(({ casterSprite, ...args }) => {
+      const [x, y] = transformEntityCoordinates(
+        args.targetX,
+        args.targetY,
+        args.flip
+      )
+      casterSprite?.moveManager.setEnable(false)
+      casterSprite?.setPosition(x, y)
+      setTimeout(() => {
+        if (!casterSprite) return
+        casterSprite.setVisible(true)
+        casterSprite?.moveManager.setEnable(true)
+      }, 500)
+    })
+  ],
+
+  [Ability.PALAEO_COLLAPSE]: [
+    projectile({
+      ability: Ability.SUNSTEEL_STRIKE,
+      startCoords: [7, 9, false],
+      rotation: Math.PI / 5,
+      duration: 500,
+      scale: 1,
+      hitAnim: [
+        shakeCamera({ duration: 300, intensity: 0.02 }),
+        onTarget({
+          ability: Ability.PALAEO_COLLAPSE,
+          scale: 3,
+          positionOffset: [0, -150]
+        }),
+        onTarget({
+          ability: Ability.COUNTER,
+          scale: 3
+        })
+      ]
+    })
+  ],
+
+  [Ability.TECTONIC_RAGE]: [
+    (args) => {
+      const cx = args.targetX
+      const cy = args.targetY
+      const minRadiusSquared = 2 * 2
+      const maxRadiusSquared = 3 * 3
+      for (let y = cy - 4; y <= cy + 4; y++) {
+        for (let x = cx - 4; x < cx + 4; x++) {
+          const dy = cy - y
+          const dx = cx - x
+          const distanceSquared = dy * dy + dx * dx
+          if (
+            distanceSquared >= minRadiusSquared &&
+            distanceSquared <= maxRadiusSquared
+          ) {
+            const distanceToAttacker = distanceE(
+              args.positionX,
+              args.positionY,
+              x,
+              y
+            )
+            const distanceToEpicenter = distanceE(cx, cy, x, y)
+            const delay = 100 * distanceToAttacker + 40 * distanceToEpicenter
+            const [px, py] = transformEntityCoordinates(x, y, args.flip)
+
+            staticAnimation({
+              x: px,
+              y: py,
+              delay
+            })(args)
+          }
         }
-      })
-      break
+      }
     }
+  ],
 
-    case Ability.PETAL_DANCE:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
+  ["TECTONIC_RAGE_FINAL"]: [
+    onTargetScale2,
+    onTarget({ ability: "ERUPTION", scale: 3, delay: 150 }),
+    shakeCamera({ duration: 300, intensity: 0.015 })
+  ],
 
-    case Ability.NIGHTMARE:
-      addAbilitySprite(skill, coordinates, true).setOrigin(0.5, 1).setScale(2)
-      break
+  ["TERASTALIZE"]: onCasterScale2,
 
-    case Ability.AROMATHERAPY:
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
+  [Ability.TERA_BLAST]: [
+    onCaster({ ability: "TERASTALIZE", scale: 2 }),
+    (args) => {
+      const shards = args.data.shards as Item[]
+      OrientationArray.map((orientation, i) =>
+        projectile({
+          orientation,
+          distance: 8,
+          ability: undefined,
+          scale: 0.5,
+          textureKey: "item",
+          frame: `${shards[i]}.png`,
+          oriented: true,
+          rotation: (-7 * Math.PI) / 4,
+          duration: 1000
+        })({ ...args, ability: "" })
+      )
+    }
+  ],
 
-    case "FIELD_DEATH":
-      addAbilitySprite("FIELD_DEATH", coordinates, true).setScale(2)
-      break
+  [Ability.GIGAVOLT_HAVOC]: [
+    onTarget({ scale: 5, positionOffset: [-32, -32], apScaling: false }),
+    tweenAnimation({
+      ability: "GIGAVOLT_HAVOC_ZONE",
+      apScaling: false,
+      scale: 5,
+      startCoords: "target",
+      startPositionOffset: [-32, -32],
+      duration: 1900,
+      delay: 100,
+      alpha: 0,
+      tweenProps: {
+        alpha: [0, 1, 1, 1, 1, 1, 0],
+        interpolation: "bezier"
+      }
+    })
+  ],
 
-    case Ability.EARTHQUAKE:
-      addAbilitySprite(skill, coordinates, true).setScale(3)
-      break
+  [Ability.BLACK_HOLE_ECLIPSE]: [
+    tweenAnimation({
+      startCoords: "target",
+      endCoords: "target",
+      ability: "portal",
+      scale: 0.1,
+      tweenProps: { scale: 3 },
+      duration: 1500,
+      textureKey: "portal",
+      animOptions: { repeat: 3 },
+      frame: "000"
+    }),
+    onTarget({ scale: 3, animOptions: { frameRate: 30 } })
+  ],
 
-    case "GROUND_GROW":
-      addAbilitySprite(skill, coordinates, true).setScale(1.5)
-      break
+  ["BLACK_HOLE_ECLIPSE_SUCK"]: [
+    onSprite((args) => {
+      args.casterSprite?.moveManager.setEnable(false)
+      const [x, y] = transformEntityCoordinates(
+        args.targetX,
+        args.targetY,
+        args.flip
+      )
+      const tweenConfig: Phaser.Types.Tweens.TweenBuilderConfig = {
+        targets: args.casterSprite,
+        x,
+        y,
+        duration: 1000,
+        ease: Phaser.Math.Easing.Bounce.Out,
+        onComplete: () => {
+          args.casterSprite?.moveManager.setEnable(true)
+        }
+      }
 
-    case "FAIRY_CRIT":
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
+      args.scene.tweens.add(tweenConfig)
+    })
+  ],
 
-    case "POWER_LENS":
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
+  [Ability.HYDRO_VORTEX]: [
+    tweenAnimation({
+      startCoords: "target",
+      endCoords: "target",
+      scale: 0.1,
+      tweenProps: {
+        scale: [0.1, 2, 2.1, 2, 2.1, 0.1],
+        interpolation: "bezier"
+      },
+      duration: 3000,
+      animOptions: { repeat: 10 },
+      depth: DEPTH.ABILITY_BELOW_POKEMON
+    })
+  ],
 
-    case "STAR_DUST":
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
+  ["LIGHT_THAT_BURNS_THE_SKY_CHARGE"]: onCaster({
+    scale: 3,
+    animOptions: { repeat: 1 }
+  }),
+  [Ability.LIGHT_THAT_BURNS_THE_SKY]: [
+    onCasterScale4,
+    shakeCamera({ duration: 500, intensity: 0.02 }),
+    (args) => {
+      if (!preference("disableCameraShake")) args.scene.cameras.main.flash(250)
+    }
+  ],
 
-    case "STATIC":
-      addAbilitySprite(skill, coordinates, true).setScale(3)
-      break
+  [Ability.ACID_DOWNPOUR]: [
+    projectile({
+      ability: "ACID_DOWNPOUR_DROP",
+      startCoords: "target",
+      startPositionOffset: [0, -512],
+      scale: 1
+    }),
+    (args) =>
+      onTarget({
+        scale: 1,
+        delay: 500 + (args.delay ?? 0),
+        depth: DEPTH.ABILITY_BELOW_POKEMON
+      })(args)
+  ],
 
-    case "HEAL_ORDER":
-    case "ATTACK_ORDER":
-      addAbilitySprite(skill, coordinates, true).setScale(2)
-      break
+  [Ability.BLOOM_DOOM]: [
+    onTarget({
+      ability: "DRAGON_ENERGY",
+      tint: 0xa0ffc0,
+      scale: 4,
+      depth: DEPTH.ABILITY_BELOW_POKEMON
+    }),
+    (args) => {
+      for (let i = 0; i < 10; i++) {
+        setTimeout(
+          () => {
+            const r = 128 + randomBetween(-32, 32)
+            onTarget({
+              ability: "MAGICAL_LEAF_CHARGE",
+              positionOffset: [
+                Math.round(Math.cos((i / 10) * Math.PI * 2) * r),
+                Math.round(Math.sin((i / 10) * Math.PI * 2) * r)
+              ]
+            })(args)
+          },
+          100 + i * 50
+        )
+      }
+    }
+  ],
 
-    case "FISHING":
-      addAbilitySprite(Ability.DIVE, coordinates, true).setDepth(0).setScale(1)
-      break
+  [Ability.GIANT_RAFFLESIA]: [
+    onCaster({
+      scale: 3,
+      depth: DEPTH.ABILITY_GROUND_LEVEL
+    }),
+    onCaster({
+      scale: 3,
+      ability: "GIANT_RAFFLESIA_DIG",
+      positionOffset: [-4, 20],
+      depth: DEPTH.ABILITY_GROUND_LEVEL
+    })
+  ],
 
-    case "EVOLUTION":
-      addAbilitySprite("EVOLUTION", coordinates, true)
-        .setOrigin(0.5, -0.4)
-        .setDepth(0)
-        .setScale(2)
-      break
+  ["GIANT_RAFFLESIA_PROJECTILE"]: [
+    parabolicProjectile({
+      startPositionOffset: [0, -20],
+      animOptions: { repeat: -1 },
+      scale: 1,
+      peakHeight: 150,
+      hitAnim: onTarget({
+        ability: "GIANT_RAFFLESIA_PROJECTILE_HIT",
+        scale: 1.5,
+        depth: DEPTH.ABILITY_GROUND_LEVEL
+      })
+    })
+  ],
 
-    case "HATCH":
-      addAbilitySprite("SOFT_BOILED", coordinates, true)
-        .setOrigin(0.5, -0.4)
-        .setDepth(0)
-        .setScale(2)
-      break
+  [Ability.FOOD_FIGHT]: (args) => {
+    const dish = Dishes[args.delay ?? 0]
+    projectile({
+      ability: undefined,
+      textureKey: "item",
+      frame: `${dish}.png`,
+      scale: 0.35,
+      tweenProps: { angle: 480 },
+      duration: 500,
+      hitAnim: onTarget({
+        ability: "FOOD_FIGHT_HIT",
+        scale: 3,
+        tint: 0xffff80
+      })
+    })({ ...args, ability: "" })
+  },
 
-    default:
-      break
+  [Ability.TWINKLE_TACKLE]: onCasterScale4,
+  ["TWINKLE_STAR"]: (args) =>
+    skyfall({
+      startCoords: [args.positionX, 9, false],
+      endCoords: "caster",
+      rotation: Math.PI,
+      oriented: false,
+      scale: 2,
+      duration: 800,
+      hitAnim: [
+        onCaster({
+          ability: "TWINKLE_EXPLOSION",
+          tint: 0xffc0c0,
+          scale: 4
+        }),
+        shakeCamera({ duration: 500, intensity: 0.02 })
+      ]
+    })(args),
+
+  [Ability.SAVAGE_SPIN_OUT]: [
+    (args) =>
+      onSprite(async ({ targetSprite, casterSprite }) => {
+        const nbRotations = 3
+        const duration = 1000
+        const scale =
+          distanceE(
+            args.positionX,
+            args.positionY,
+            args.targetX,
+            args.targetY
+          ) * 1.9
+        const cocoon: GameObjects.Sprite = await onCaster({
+          oriented: true,
+          origin: [0.5, 0],
+          rotation: -Math.PI / 2,
+          alpha: 0,
+          scale: [scale, 0],
+          destroyOnComplete: false
+        })(args)
+
+        args.scene.tweens.add({
+          targets: cocoon,
+          ease: Phaser.Math.Easing.Quadratic.Out,
+          alpha: 1,
+          scaleY: scale,
+          duration: 300,
+          onComplete: () => {
+            args.scene.tweens.add({
+              targets: cocoon,
+              ease: Phaser.Math.Easing.Quadratic.In,
+              rotation: Math.PI * 2 * nbRotations,
+              duration,
+              onComplete() {
+                cocoon.destroy()
+              }
+            })
+
+            if (casterSprite && targetSprite) {
+              const startAngle =
+                angleBetween(
+                  [casterSprite.x, casterSprite.y],
+                  [targetSprite.x, targetSprite.y]
+                ) * Phaser.Math.RAD_TO_DEG
+              const circularPath = new Phaser.Curves.Ellipse(
+                casterSprite.x,
+                casterSprite.y,
+                scale * 54,
+                scale * 54,
+                startAngle,
+                startAngle + 360,
+                false
+              )
+              const pathFollower = { t: 0 }
+              const startPoint = circularPath.getPoint(0)
+              targetSprite.moveManager.setEnable(false)
+              targetSprite.setPosition(startPoint.x, startPoint.y)
+
+              args.scene.tweens.add({
+                targets: pathFollower,
+                t: nbRotations,
+                ease: Phaser.Math.Easing.Quadratic.In,
+                duration: duration * 1.02,
+                onUpdate: () => {
+                  // Get point along the path at progress 't' and apply to orbiting sprite
+                  const point = circularPath.getPoint(pathFollower.t)
+                  targetSprite.setPosition(point.x, point.y)
+                },
+                onComplete() {
+                  targetSprite.moveManager.setEnable(true)
+                }
+              })
+            }
+          }
+        })
+      })(args)
+  ],
+
+  [Ability.STOKED_SPARKSURFER]: [
+    onSprite(({ casterSprite, ...args }) => {
+      if (!casterSprite || !args.data?.rows) return
+      const [startX, startY] = transformEntityCoordinates(-1, 0, args.flip)
+      //casterSprite.moveManager.moveTo(startX, startY)
+
+      const points: [number, number][] = []
+      const rows = args.data.rows
+      points.push([startX, startY])
+
+      rows.forEach((row, i) => {
+        const leftPos = transformEntityCoordinates(0, row, args.flip)
+        const rightPos = transformEntityCoordinates(7, row, args.flip)
+        if (i % 2) {
+          points.push(leftPos)
+          points.push(rightPos)
+        } else {
+          points.push(rightPos)
+          points.push(leftPos)
+        }
+
+        /*setTimeout(() => {
+          const enemiesInRow = args.pokemonsOnBoard.filter(
+            (p) =>
+              p.pokemon &&
+              isEntity(p.pokemon) &&
+              p.pokemon.team !==
+                (casterSprite.pokemon as IPokemonEntity).team &&
+              p.positionY === row
+          )
+          for(const enemy of enemiesInRow){
+            onTarget(enemy
+          }
+        }, i * 500)*/
+      })
+
+      args.scene.animationManager?.animatePokemon(
+        casterSprite,
+        PokemonActionState.IDLE,
+        args.flip
+      )
+
+      const path = new Phaser.Curves.Spline(points)
+      return pathAnimation({
+        path,
+        scale: 2,
+        oriented: true,
+        rotation: 0,
+        duration: 2000
+      })(args)
+    })
+  ],
+
+  [Ability.OCEANIC_OPERETTA]: [
+    onCaster({
+      ability: "WATER_PULSE",
+      scale: 3,
+      depth: DEPTH.ABILITY_BELOW_POKEMON
+    }),
+    onCaster({ ability: "CHATTER", scale: 2, depth: DEPTH.ABILITY_MAJOR })
+  ],
+
+  [Ability.BABY_BOOM]: (args) =>
+    parabolicProjectile({
+      duration: 1000,
+      delay: args.delay ?? 0,
+      animOptions: { repeat: -1 },
+      tweenProps: { rotation: Math.PI * 7 },
+      ability: args.data?.golden ? "EGG_BOMB_GOLDEN" : "EGG_BOMB",
+      scale: 2,
+      peakHeight: 150,
+      hitAnim: onTarget({
+        ability: "EGG_BOMB_HIT",
+        scale: 2
+      })
+    })(args),
+
+  [Ability.KAIJU_ATTACK]: [
+    onSprite(({ casterSprite }) => casterSprite?.emoteAnimation()),
+    onCaster({ rotation: Math.PI, scale: 4 })
+  ],
+
+  KAIJU_ATTACK_PROJECTILE: [
+    parabolicProjectile({
+      peakHeight: 150,
+      scale: 2,
+      animOptions: { repeat: -1 },
+      tweenProps: { rotation: Math.PI * 2 },
+      duration: 400,
+      delay: 100,
+      hitAnim: [
+        onTarget({
+          ability: "KAIJU_ATTACK_EXPLOSION",
+          scale: 2,
+          positionOffset: [0, -100]
+        }),
+        shakeCamera({ duration: 300, intensity: 0.01 })
+      ]
+    })
+  ],
+
+  [Ability.BREAKNECK_BLITZ]: [
+    onCaster({
+      ability: "HYPER_BEAM_CHARGE",
+      scale: 2,
+      tint: 0xf0f0ff
+    })
+  ],
+
+  ["BREAKNECK_BLITZ_HIT"]: [
+    onTargetScale4,
+    shakeCamera({ duration: 500, intensity: 0.02 })
+  ],
+
+  [Ability.INFERNO_OVERDRIVE]: [
+    projectile({
+      ability: Ability.ARMOR_CANNON,
+      animOptions: { repeat: -1 },
+      scale: 3,
+      duration: 500,
+      hitAnim: [
+        onTarget({
+          ability: "INFERNO",
+          scale: 3,
+          animOptions: { frameRate: 30 }
+        }),
+        onTarget({
+          ability: "KAIJU_ATTACK_EXPLOSION",
+          scale: 2,
+          positionOffset: [0, -100]
+        })
+      ]
+    })
+  ],
+
+  [Ability.FURIOUS_STAMPEDE]: [
+    (args) => {
+      const taurosForm = pickRandomIn([
+        Pkm.TAUROS,
+        Pkm.TAUROS_AQUA_BREED,
+        Pkm.TAUROS_BLAZE_BREED,
+        Pkm.TAUROS_COMBAT_BREED
+      ])
+
+      const spawnTauros = (row: number, delay: number) => {
+        const [_, y] = transformEntityCoordinates(0, row, args.flip)
+        const tauros = new PokemonSprite(
+          args.scene,
+          -50,
+          y,
+          PokemonFactory.createPokemonFromName(taurosForm),
+          "furious_stampede",
+          false,
+          args.flip
+        )
+        tauros.action = PokemonActionState.WALK
+        tauros.orientation = Orientation.RIGHT
+        args.scene.animationManager?.animatePokemon(
+          tauros,
+          PokemonActionState.WALK,
+          args.flip,
+          true,
+          { frameRate: 50 }
+        )
+
+        args.scene.add.tween({
+          targets: tauros,
+          x: args.scene.scale.width + 50,
+          ease: Phaser.Math.Easing.Linear,
+          duration: 2500,
+          delay,
+          onComplete: () => {
+            tauros.destroy()
+          }
+        })
+
+        for (let t = 0; t < 3000; t += 100) {
+          setTimeout(() => {
+            addAbilitySprite(
+              args.scene,
+              "FURIOUS_STAMPEDE_SMOKE",
+              0,
+              [tauros.x - 25, tauros.y],
+              { alpha: 0.5, scale: 2, depth: DEPTH.ABILITY_BELOW_POKEMON }
+            )
+          }, t)
+        }
+      }
+
+      const rows = args.data?.rows ?? []
+      rows.forEach((row, i) => {
+        spawnTauros(row, i * 100)
+      })
+    }
+  ],
+
+  [Ability.NEVER_ENDING_NIGHTMARE]: Array.from({ length: 4 }).map((_, i) =>
+    tweenAnimation({
+      startCoords: "caster",
+      scale: 2,
+      depth: DEPTH.ABILITY_BELOW_POKEMON,
+      delay: i * 250,
+      animOptions: { repeat: -1 },
+      tweenProps: {
+        scale: [2, 10, 12, 10, 8],
+        alpha: [0.5, 0.5, 0.5, 0.5, 0],
+        duration: 5000,
+        interpolation: "bezier"
+      }
+    })
+  ),
+
+  ["NEVER_ENDING_NIGHTMARE_ARM"]: [
+    onTarget({
+      scale: 2,
+      positionOffset: [0, -50],
+      depth: DEPTH.ABILITY_BELOW_POKEMON
+    })
+  ],
+
+  [Ability.SHATTERED_PSYCHE]: (args) => {
+    const mirrors: [{ x: number; y: number; reflectedPokemonId: string }] =
+      args.data?.mirrors ?? []
+    mirrors.forEach((mirror, i) => {
+      const [px, py] = transformEntityCoordinates(mirror.x, mirror.y, args.flip)
+      const mirrorContainer = args.scene.add.container(px, py)
+      const mirrorSprite = addAbilitySprite(
+        args.scene,
+        Ability.SHATTERED_PSYCHE,
+        args.ap,
+        [0, 0],
+        { scale: 1, animOptions: { repeat: -1 } }
+      )
+      const reflectedPokemon = args.pokemonsOnBoard.find(
+        (p) => p.pokemon?.id === mirror.reflectedPokemonId
+      )
+      if (mirrorSprite) mirrorContainer.add(mirrorSprite)
+
+      if (reflectedPokemon) {
+        const { index, shiny } = reflectedPokemon.pokemon
+        const frame = `${shiny ? PokemonTint.SHINY : PokemonTint.NORMAL}/${AnimationType.Idle}/${SpriteType.ANIM}/${Orientation.DOWN}/0000`
+        const reflectImage = args.scene.add.rexShatterImage(0, 0, index, frame)
+
+        mirrorContainer.add(reflectImage as any)
+        mirrorContainer.setScale(2).setAlpha(0.5).setDepth(DEPTH.ABILITY_MAJOR)
+        reflectImage.shatter()
+        args.scene.add.tween({
+          targets: (reflectImage as any).faces,
+          alpha: 0,
+          localOffsetY: () => -30 + Math.random() * 60,
+          localOffsetX: () => -30 + Math.random() * 60,
+          ease: "Cubic",
+          duration: 1000,
+          delay: 500 + i * 500,
+          onStart: () => {
+            mirrorSprite?.destroy()
+          },
+          onComplete: () => {
+            mirrorContainer?.destroy()
+          }
+        })
+      }
+
+      setTimeout(
+        () =>
+          projectile({
+            ability: Ability.AURASPHERE,
+            scale: 2,
+            startCoords:
+              i === 0
+                ? "caster"
+                : [mirrors[i - 1].x, mirrors[i - 1].y, args.flip],
+            endCoords: [mirror.x, mirror.y, args.flip],
+            duration: 500
+          })(args),
+        i * 500
+      )
+    })
+  },
+
+  [Ability.GIZMOS_AND_GADGETS]: [
+    (args) => {
+      const item: Item = args.data?.item
+      parabolicProjectile({
+        duration: 800,
+        ability: undefined,
+        textureKey: "item",
+        frame: `${item}.png`,
+        scale: 0.35,
+        tweenProps: { angle: 480 },
+        peakHeight: 150,
+        hitAnim: args.data.explode
+          ? onTarget({ ability: "PUFF_RED", scale: 2 })
+          : []
+      })({ ...args, ability: "" })
+    }
+  ],
+
+  [Ability.SUBZERO_SLAMMER]: [
+    async (args) => {
+      const pillarSprite = (await onCaster({
+        scale: 2,
+        positionOffset: [0, -20],
+        depth: DEPTH.ABILITY_BELOW_POKEMON,
+        destroyOnComplete: false,
+        animOptions: {
+          repeat: 0,
+          hideOnComplete: false
+        }
+      })(args)) as GameObjects.Sprite
+
+      // stay on its last frame here for 4 secon,ds
+      args.scene.time.delayedCall(4800, () => {
+        pillarSprite.destroy()
+      })
+    },
+    onSprite(({ casterSprite, ...args }) => {
+      if (!casterSprite) return
+      const originalY = casterSprite.y
+      args.scene.tweens.chain({
+        targets: casterSprite,
+        tweens: [
+          {
+            y: originalY - 50,
+            duration: 500,
+            ease: Phaser.Math.Easing.Sine.InOut
+          },
+          {
+            y: originalY,
+            delay: 4400,
+            duration: 500,
+            ease: Phaser.Math.Easing.Sine.InOut,
+            onComplete: () => {
+              casterSprite.moveManager.setEnable(true)
+            }
+          }
+        ]
+      })
+    })
+  ],
+
+  ["SUBZERO_SLAMMER_LASER"]: [
+    onSprite(({ casterSprite, targetSprite, ...args }) => {
+      if (!casterSprite || !targetSprite) {
+        return onCaster({
+          scale: 2,
+          origin: [0, 0.5],
+          oriented: true
+        })(args)
+      }
+      const distance = distanceE(
+        casterSprite.x,
+        casterSprite.y,
+        targetSprite.x,
+        targetSprite.y
+      )
+      const scale = clamp(distance * 0.01, 1.5, 5)
+      const rotation = angleBetween(
+        [casterSprite.x, casterSprite.y],
+        [targetSprite.x, targetSprite.y]
+      )
+      staticAnimation({
+        ability: "SUBZERO_SLAMMER_LASER",
+        x: casterSprite.x,
+        y: casterSprite.y,
+        scale: [scale, 2],
+        origin: [0, 0.5],
+        animOptions: { repeat: 1 },
+        rotation
+      })(args)
+    }),
+    onTarget({
+      ability: "SHEER_COLD",
+      scale: 1.5,
+      depth: DEPTH.ABILITY_BELOW_POKEMON
+    })
+  ],
+
+  ["SUBZERO_SLAMMER_EXPLOSION"]: onTarget({
+    scale: 3,
+    positionOffset: [0, -20]
+  }),
+
+  [Ability.CONTINENTAL_CRUSH]: (args) => {
+    const {
+      targetX,
+      targetY,
+      flip,
+      data: { delay }
+    } = args
+
+    // draw shadow ellipsis at position then tween scale up and fade out
+    const [x, y] = transformEntityCoordinates(targetX, targetY, flip)
+    const shadow = args.scene.add
+      .ellipse(x, y, 100, 50, 0x000000, 0.5)
+      .setScale(0.5)
+      .setOrigin(0.5, 0.5)
+      .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
+    args.scene.tweens.add({
+      targets: shadow,
+      scale: 3,
+      alpha: 1,
+      duration: delay,
+      onComplete: () => {
+        shadow.destroy()
+      }
+    })
+
+    projectile({
+      ability: "CONTINENTAL_CRUSH",
+      scale: 4,
+      startCoords: [args.targetX, 50, false],
+      endCoords: "target",
+      duration: delay,
+      hitAnim: Array.from({ length: 9 }, (_, i) =>
+        onTarget({
+          ability: "CONTINENTAL_CRUSH_EXPLOSION",
+          scale: 2,
+          positionOffset: [(Math.floor(i / 3) - 1) * 64, ((i % 3) - 1) * 64],
+          delay: randomBetween(0, 100),
+          depth: DEPTH.ABILITY_MAJOR
+        })
+      ).concat(
+        onTarget({
+          ability: "HEAVY_SLAM",
+          scale: 4,
+          depth: DEPTH.ABILITY_MAJOR
+        }),
+        shakeCamera({ duration: 500, intensity: 0.02 })
+      )
+    })(args)
+  },
+
+  ["SUPERCHARGE"]: ({ scene, pokemonsOnBoard, positionX, positionY }) => {
+    const pokemon = pokemonsOnBoard.find(
+      (p) => p.positionX === positionX && p.positionY === positionY
+    )
+    if (pokemon) {
+      pokemon.superchargeAnimation(scene, false, true)
+    }
+  },
+  ["HEALTH_FEATHER"]: featherAnimation,
+  ["MUSCLE_FEATHER"]: featherAnimation,
+  ["RESIST_FEATHER"]: featherAnimation,
+  ["GENIUS_FEATHER"]: featherAnimation,
+  ["CLEVER_FEATHER"]: featherAnimation,
+  ["SWIFT_FEATHER"]: featherAnimation,
+  ["PRETTY_FEATHER"]: featherAnimation,
+  ["LOADED_DICE"]: projectile({
+    tweenProps: {
+      angle: 480,
+      easeY: Phaser.Math.Easing.Back.In
+    },
+    hitAnim: onTarget({ ability: "PUFF_GREEN", scale: 1 }),
+    scale: 0.25
+  }),
+  ["GREEN_ORB"]: onCaster({
+    ability: "GREEN_ORB",
+    oriented: false,
+    scale: 3,
+    depth: DEPTH.ABILITY_BELOW_POKEMON
+  }),
+  ["GALARIAN_DARMANITAN_ZEN_BURN"]: onCaster({
+    ability: "INFERNO",
+    depth: DEPTH.ABILITY_BELOW_POKEMON,
+    scale: 2
+  }),
+  ["WARP_WAND"]: onSprite(({ targetSprite, ...args }) => {
+    onTarget({ ability: "WARP", scale: 1.5 })(args)
+    if (targetSprite) {
+      targetSprite.isTeleporting = true
+      setTimeout(() => {
+        targetSprite.isTeleporting = false
+      }, 1000)
+    }
+  }),
+  ["WHIRLWIND_WAND"]: projectile({
+    ability: Ability.WHIRLWIND,
+    duration: 1500,
+    distance: 8
+  }),
+  ["BALL"]: (args) =>
+    projectile({
+      delay: 0,
+      scale: 1,
+      duration: args.delay,
+      oriented: true
+    })(args)
+}
+
+export function displayAbility(args: AbilityAnimationArgs) {
+  const anims = AbilitiesAnimations[args.ability]
+  if (Array.isArray(anims)) {
+    anims.forEach((anim) => {
+      anim(args)
+    })
+  } else if (anims) {
+    anims(args)
   }
 }
 
-export function hiddenPowerAnimation(
-  scene: GameScene | DebugScene,
-  skill: Ability,
-  originX: number,
-  originY: number,
-  flip: boolean
+export function clearAbilityAnimations(scene: GameScene | DebugScene) {
+  scene.abilitiesVfxGroup?.clear(true, true)
+}
+
+export function displayBoost(
+  pokemonSprite: PokemonSprite,
+  stat: Stat,
+  dX: number = 0,
+  dY: number = 0,
+  debug?: boolean
 ) {
-  const [x, y] = transformAttackCoordinate(originX, originY, flip)
-  const unownsGroup = scene.add.group()
-  const letters = UNOWNS_PER_ABILITY.get(skill)
-  for (let n = 0; n < 8; n++) {
-    letters?.forEach((letter, i) => {
-      const unown = new PokemonSprite(
-        scene,
-        x,
-        y,
-        PokemonFactory.createPokemonFromName(letter),
-        "unown",
-        false,
-        flip
-      )
-      unown.draggable = false
-      unownsGroup.add(unown)
-      scene.animationManager?.animatePokemon(
-        unown,
-        PokemonActionState.IDLE,
-        flip
-      )
-    })
-  }
+  const tint =
+    {
+      [Stat.AP]: 0xff00aa,
+      [Stat.PP]: 0x8080ff,
+      [Stat.SPEED]: 0xffaa44,
+      [Stat.ATK]: 0xff6633,
+      [Stat.DEF]: 0xffaa66,
+      [Stat.SPE_DEF]: 0xff99cc,
+      [Stat.SHIELD]: 0xffcc99
+    }[stat] ?? 0xffffff
 
-  const circle = new Phaser.Geom.Circle(x, y, 10)
-  Phaser.Actions.PlaceOnCircle(unownsGroup.getChildren(), circle)
+  const boost = new GameObjects.Sprite(
+    pokemonSprite.scene,
+    0 + dX * CELL_WIDTH,
+    dY * CELL_HEIGHT - 20,
+    "abilities",
+    `BOOST/000.png`
+  )
+    .setDepth(DEPTH.BOOST_BACK)
+    .setScale(2)
+    .setTint(tint)
 
-  scene.tweens.add({
-    targets: circle,
-    radius: 500,
-    ease: Phaser.Math.Easing.Quartic.Out,
-    duration: 2500,
-    onUpdate: function (tween) {
-      Phaser.Actions.RotateAroundDistance(
-        unownsGroup.getChildren(),
-        { x, y },
-        -0.02 * (1 - tween.progress),
-        circle.radius
-      )
-      if (tween.progress > 0.8) {
-        unownsGroup.setAlpha((1 - tween.progress) * 5)
-      }
-    },
-    onComplete() {
-      unownsGroup.destroy(true, true)
-    }
+  pokemonSprite.add(boost)
+
+  boost.anims.play({
+    key: "BOOST",
+    repeat: debug ? 5 : 0
+  })
+  boost.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+    boost.destroy()
   })
 }

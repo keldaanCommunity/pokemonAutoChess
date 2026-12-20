@@ -1,0 +1,40 @@
+# Verification
+
+What to check after implementing. How to drive the viewer is in [viewer.md](viewer.md).
+
+## Code checks
+
+- Run `./node_modules/.bin/biome check --write <changed files>` and `./node_modules/.bin/tsc --noEmit`, not `npx` (it can stall on a registry check). The "configuration schema version does not match" notice is noise. `--write` reformats: run `git diff --stat` to confirm only your lines changed and re-read a file before editing it again.
+- If typecheck fails, separate diagnostics in changed code from baseline errors and report the latter's location.
+- No new automated tests for animation reworks unless asked. When broadcasts or shared timing change, a focused in-memory strategy check can confirm phase counts, payloads and unchanged damage or resource gains: moving targets and current occupants for delayed area attacks; transfer, blocked loss or gain and caps for resource steals; no early damage and copied ability keys for approved delays; endpoints and ordered cells against the original for geometry refactors.
+- If the index has staged changes or a rebase is involved, preserve it and report anything left unstaged or untracked.
+
+## Tooling on this machine
+
+- `python` has no PIL: inspect images with `ffmpeg`/`ffprobe`; count opaque colors with `ffmpeg -i f.png -f rawvideo -pix_fmt rgba - | od -An -tx1 -v -w4 | awk '$4!="00"{print $1$2$3}' | sort | uniq -c | sort -rn`. Scripted multi-replacement edits work with `open(..., newline='')` to keep LF; assert each old text occurs once.
+- A long ffmpeg filter graph goes in a file read with `-/filter_complex <file>`; this ffmpeg rejects `-filter_complex_script`.
+- Keep `app/public/dist` out of searches (Grep tool with a `!**/dist/**` glob); its bundles turn a recursive grep into minutes of output.
+- Put generated files in a new scratchpad subfolder per run and delete it by absolute path; a relative glob such as `rm -rf cap/*` is blocked by the safety check.
+
+## Preview procedure
+
+1. Use the running client. If none answers, ask the user to start it: `npm run dev` boots the lobby, cron jobs and the Mongo connection from `MONGO_URI`, and `esbuild.js` rewrites the built index. Never kill an existing process to free a port; an isolated preview must only touch temporary files.
+2. Confirm the served bundle contains the change, then select a Pokemon that has the ability, **Ability** mode, a textured map (`BarrenValley`) and, when colors matter, the plain background too. Make sure caster and targets are inside the canvas.
+3. Make `DebugScene.previewDuration` cover the whole sequence (export a `*_DURATION` past the 2000 ms default) and reproduce delayed follow-up events with the server's timing and data.
+4. Seek and capture each phase: start, mid-progress, contact or recovery, fade, and one frame after completion with nothing left. For sprite-backed layers, also check emergence, full silhouette and frame transitions.
+5. Judge at 100% zoom. Name each layer that does not read at that size and fix it before showing the user (see the minimum sizes in [visual-basics.md](visual-basics.md#readability)).
+6. Test the representative, dense and empty payloads, an absent field and the default preset's payload (what the user sees first); center and edge casts; both flipped views; and a horizontal and a diagonal aim for directional effects. For team cues, include the caster cell when the server does.
+7. Clear the ability group mid-cast without seeking or replaying (both start a new cast) and confirm nothing reappears; report it as not done if the scene is unreachable.
+8. After extracting or changing a shared helper, preview every consumer.
+9. Leave the viewer playing on the reworked Pokemon and delete temporary frames.
+
+## Iterating against the reference
+
+- Compare motion and phase order with video samples and appearance with full-size key frames, at equivalent phase progress rather than equal timestamps. Check silhouette, material, proportions and layer order before adding detail.
+- Inspect projectiles in flight as well as at contact: a strong caster effect or bright impact must not mask an unrecognizable traveling object. When feedback reveals a missed feature, revisit the source frames before inventing a layer.
+- For randomized impacts, inspect several casts and compare the impact center with the target once the effect has cleared, in both flips.
+- If timing changed from the previous version, compare equal absolute time and equal normalized progress.
+
+## Reporting
+
+- Report code checks, viewer checks and real battle checks separately. The viewer does not exercise server events, authoritative targets, server movement or battle layering; say which of these, mid-cast clearing and simultaneous casts were not verified, and whether a server-side change was picked up.

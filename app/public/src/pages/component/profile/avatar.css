@@ -1,4 +1,4 @@
-.avatar.player-box {
+.avatar.player.my-box {
   display: flex;
   align-items: center;
   padding: 0;
@@ -17,12 +17,17 @@
   width: 60px;
   height: 60px;
   border-radius: 10px 0 0 10px;
+  flex: 0 0 60px;
 }
 
 .player-name {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.player-author {
+  color: var(--color-fg-secondary);
 }
 
 .player-title-role {
@@ -36,6 +41,10 @@
 .player-title-role .player-title {
   margin: 0;
   font-size: 1rem;
+}
+
+.player-title {
+  color: var(--color-fg-gold);
 }
 
 .avatar .elo {

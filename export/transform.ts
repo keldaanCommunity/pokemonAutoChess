@@ -1,25 +1,34 @@
-import { mkdir, writeFile } from "fs-extra"
+import { existsSync, statSync } from "fs"
 import { readdir } from "fs/promises"
-import Jimp from "jimp"
+import { mkdir, writeFile } from "fs-extra"
+import { intToRGBA, Jimp, type JimpInstance } from "jimp"
+import { resolve } from "path"
+import { createInterface } from "readline"
 import {
-  AnimatedFrame,
+  type AnimatedFrame,
   DTEF_HEIGHT,
   DTEF_TILESET_HEIGHT,
   DTEF_TILESET_TILE_WIDTH,
   DTEF_TILESET_WIDTH,
   DTEF_WIDTH,
-  DtefTileset,
-  DungeonPMDO,
+  type DtefTileset,
   Mask,
   MaskCoordinate,
-  MaskDefinition,
+  type MaskDefinition,
   TerrainType,
-  TilesetExchangeFile
-} from "../app/types/Config"
-import { AnimationTiled, FrameTiled, TilesetTiled } from "../app/core/tileset"
+  type TilesetExchangeFile
+} from "../app/config"
+import type {
+  AnimationTiled,
+  FrameTiled,
+  TilesetTiled
+} from "../app/core/tileset"
+import { DungeonPMDO } from "../app/types/enum/Dungeon"
 
-const PMDO_EXPORT_DIRECTORY = "C:/Users/arnau/Desktop/RawAsset/TileDtef"
 let gid = 1
+
+/* jimp has some issus with the type definition as of 1.6.0 */
+type _JimpInstance = JimpInstance | Awaited<ReturnType<typeof Jimp.read>>
 
 async function getDirectories(source: string) {
   return (await readdir(source, { withFileTypes: true }))
@@ -32,14 +41,33 @@ async function getTilesets(source: string, filter?: string) {
     .filter((file) => file.isFile() && file.name.includes("frame"))
     .filter((file) => (filter ? file.name.includes(filter) : true))
     .map((dirent) => dirent.name)
+    .sort((a, b) => getFrameIndex(a) - getFrameIndex(b))
+}
+
+function getFrameIndex(filename: string) {
+  const match = filename.match(/_(\d+)\.\d+\.png$/)
+  if (!match) {
+    throw new Error(`Invalid tileset frame filename: ${filename}`)
+  }
+  return Number(match[1])
+}
+
+function prompt(question: string): Promise<string> {
+  const rl = createInterface({ input: process.stdin, output: process.stdout })
+  return new Promise((resolvePrompt) =>
+    rl.question(question, (answer) => {
+      rl.close()
+      resolvePrompt(answer)
+    })
+  )
 }
 
 /**
  * Used to create dungeon enum
  */
-async function createDungeonsEnum() {
-  const directories = await getDirectories(PMDO_EXPORT_DIRECTORY)
-  const dungeons = {}
+async function createDungeonsEnum(pmdoExportDirectory: string) {
+  const directories = await getDirectories(pmdoExportDirectory)
+  const dungeons: Record<string, string> = {}
   directories.forEach((v) => {
     if (
       !v.includes("Secondary") &&
@@ -53,18 +81,32 @@ async function createDungeonsEnum() {
 }
 
 async function main() {
-  await createDungeonsEnum()
+  const input = (await prompt("PMDO export directory: "))
+    .trim()
+    .replace(/^["']|["']$/g, "")
+  if (!input) {
+    throw new Error("PMDO export directory is required")
+  }
+  const pmdoExportDirectory = resolve(input)
+  if (
+    !existsSync(pmdoExportDirectory) ||
+    !statSync(pmdoExportDirectory).isDirectory()
+  ) {
+    throw new Error(`Invalid PMDO export directory: ${pmdoExportDirectory}`)
+  }
+
+  await createDungeonsEnum(pmdoExportDirectory)
   for (let i = 0; i < Object.values(DungeonPMDO).length; i++) {
     gid = 1
     const dungeon = Object.values(DungeonPMDO)[i]
-    await createTilesheets(dungeon)
+    await createTilesheets(dungeon, pmdoExportDirectory)
   }
   // await createTilesheets("AmpPlains")
 }
 
-async function createTilesheets(dungeon: string) {
+async function createTilesheets(dungeon: string, pmdoExportDirectory: string) {
   console.log(`Creating mega tileset ${dungeon} ...`)
-  const src = `${PMDO_EXPORT_DIRECTORY}/${dungeon}`
+  const src = resolve(pmdoExportDirectory, dungeon)
   const newSrc = `tilesets/${dungeon}`
 
   await mkdir(newSrc, { recursive: true })
@@ -76,11 +118,12 @@ async function createTilesheets(dungeon: string) {
   }
 
   // for each tileset, detect the number of frames
-  for (let i = 0; i < 3; i++) {
+  const tilesetNames = ["tileset_0", "tileset_1", "tileset_2"] as const
+  for (const [i, tilesetName] of tilesetNames.entries()) {
     const staticTileset = await Jimp.read(`${src}/tileset_${i}.png`)
-    await staticTileset.writeAsync(`${newSrc}/tileset_${i}.png`)
+    await staticTileset.write(`${newSrc}/tileset_${i}.png`)
 
-    tilesetExchangeFile[`tileset_${i}`] = {
+    tilesetExchangeFile[tilesetName] = {
       static: {
         name: `tileset_${i}`,
         maskDefinition: getMaskDefinition(staticTileset),
@@ -123,24 +166,24 @@ async function createTilesetsTiled(src: string, dtefTileset: DtefTileset) {
 async function createTilesetTiled(
   src: string,
   name: string,
-  picture: Jimp,
+  picture: _JimpInstance,
   maskDefinition: MaskDefinition,
   firstgid: number,
   frameDuration?: number,
   numberOfFrames?: number
 ) {
   const tilesetTiled: TilesetTiled = {
-    columns: picture.getWidth() / DTEF_TILESET_TILE_WIDTH,
+    columns: picture.width / DTEF_TILESET_TILE_WIDTH,
     firstgid: firstgid,
     image: `${name}.png`,
-    imageheight: picture.getHeight(),
-    imagewidth: picture.getWidth(),
+    imageheight: picture.height,
+    imagewidth: picture.width,
     margin: 0,
     name: name,
     spacing: 0,
     tilecount:
-      (picture.getWidth() / DTEF_TILESET_TILE_WIDTH) *
-      (picture.getHeight() / DTEF_TILESET_TILE_WIDTH),
+      (picture.width / DTEF_TILESET_TILE_WIDTH) *
+      (picture.height / DTEF_TILESET_TILE_WIDTH),
     tileheight: DTEF_TILESET_TILE_WIDTH,
     tilewidth: DTEF_TILESET_TILE_WIDTH
   }
@@ -204,7 +247,7 @@ export function getTileId(
   return pixelY * DTEF_TILESET_WIDTH * 3 + pixelX
 }
 
-function getMaskDefinition(picture: Jimp) {
+function getMaskDefinition(picture: _JimpInstance) {
   const definition = {
     [TerrainType.WALL]: new Array<Mask>(),
     [TerrainType.WATER]: new Array<Mask>(),
@@ -235,13 +278,16 @@ async function getAnimatedFrames(
     while ((await getTilesets(src, `${tilesetName}_frame${j}`)).length > 0) {
       const frames = await getTilesets(src, `${tilesetName}_frame${j}`)
 
-      const megaTileset = new Jimp(DTEF_WIDTH * 3, DTEF_HEIGHT * frames.length)
+      const megaTileset = new Jimp({
+        width: DTEF_WIDTH * 3,
+        height: DTEF_HEIGHT * frames.length
+      })
       const frameDuration = frames[0].split(".")[1]
       for (let k = 0; k < frames.length; k++) {
         const picture = await Jimp.read(`${src}/${frames[k]}`)
-        megaTileset.blit(picture, 0, DTEF_HEIGHT * k)
+        megaTileset.blit({ src: picture, x: 0, y: DTEF_HEIGHT * k })
       }
-      await megaTileset.writeAsync(
+      await megaTileset.write(
         `tilesets/${dungeon}/${tilesetName}_frame${j}.png`
       )
       animatedFrames.push({
@@ -257,7 +303,11 @@ async function getAnimatedFrames(
   return animatedFrames
 }
 
-function isPixelValue(picutre: Jimp, maskId: Mask, terrain: TerrainType) {
+function isPixelValue(
+  picutre: _JimpInstance,
+  maskId: Mask,
+  terrain: TerrainType
+) {
   const maskCoordinate = MaskCoordinate[maskId]
   const pixelX = maskCoordinate.x + terrain * DTEF_TILESET_WIDTH
   const pixelY = maskCoordinate.y
@@ -266,7 +316,7 @@ function isPixelValue(picutre: Jimp, maskId: Mask, terrain: TerrainType) {
   for (let i = 0; i < DTEF_TILESET_TILE_WIDTH; i++) {
     for (let j = 0; j < DTEF_TILESET_TILE_WIDTH; j++) {
       if (
-        Jimp.intToRGBA(
+        intToRGBA(
           picutre.getPixelColor(
             pixelX * DTEF_TILESET_TILE_WIDTH + i,
             pixelY * DTEF_TILESET_TILE_WIDTH + j
@@ -281,11 +331,11 @@ function isPixelValue(picutre: Jimp, maskId: Mask, terrain: TerrainType) {
   return exist
 }
 
-function computeGid(picture: Jimp) {
+function computeGid(picture: _JimpInstance) {
   const firstGid = gid
   gid +=
-    (picture.getWidth() / DTEF_TILESET_TILE_WIDTH) *
-    (picture.getHeight() / DTEF_TILESET_TILE_WIDTH)
+    (picture.width / DTEF_TILESET_TILE_WIDTH) *
+    (picture.height / DTEF_TILESET_TILE_WIDTH)
   return firstGid
 }
 
