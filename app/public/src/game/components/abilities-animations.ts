@@ -3475,7 +3475,10 @@ export const AbilitiesAnimations: {
         frame: `${item}.png`,
         scale: 0.35,
         tweenProps: { angle: 480 },
-        peakHeight: 150
+        peakHeight: 150,
+        hitAnim: args.data.explode
+          ? onTarget({ ability: "PUFF_RED", scale: 2 })
+          : []
       })({ ...args, ability: "" })
     }
   ],
