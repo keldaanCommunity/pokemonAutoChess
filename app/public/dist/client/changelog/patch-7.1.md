@@ -88,3 +88,5 @@
 - Fixed taking a Chef Hat off taking back more dishes than the chef cooked (such as Nanab Berries obtained another way), or taking them from Pokemon fed by another chef
 
 # Misc
+
+- Updated the values shown in translated ability, passive and item descriptions, which were outdated in many languages
