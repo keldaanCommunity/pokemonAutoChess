@@ -94,14 +94,6 @@ export default function AfterMenu() {
                       />{" "}
                       {player.gameStats.totalMoneyEarned}
                     </p>
-                    <p title={t("game_stats.total_interests_earned")}>
-                      <img
-                        src="assets/icons/money.svg"
-                        alt="$"
-                        style={{ width: "24px", height: "24px" }}
-                      />{" "}
-                      {player.gameStats.totalInterestsEarned}
-                    </p>
                     <p title={t("game_stats.total_player_damage_dealt")}>
                       <img
                         src="assets/icons/ATK.png"
