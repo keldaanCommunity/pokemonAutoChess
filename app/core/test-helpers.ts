@@ -17,7 +17,10 @@ import { BOARD_WIDTH } from "../config"
 import Player from "../models/colyseus-models/player"
 import type { Pokemon } from "../models/colyseus-models/pokemon"
 import PokemonFactory from "../models/pokemon-factory"
-import { OnDragDropItemCommand } from "../rooms/commands/game-commands"
+import {
+  OnDragDropItemCommand,
+  onPokemonChangePosition
+} from "../rooms/commands/game-commands"
 import type GameRoom from "../rooms/game-room"
 import GameState from "../rooms/states/game-state"
 import { Role } from "../types"
@@ -319,6 +322,49 @@ export function dropItem(
       id: item
     }
   })
+}
+
+/**
+ * A player with these units on their board (y = 0 is the bench), in a pick
+ * phase room. Items are dropped and units are moved through the real room
+ * code, then the synergies are updated as in a game.
+ */
+export function createTestPickPhase(team: BoardPokemonSetup[]) {
+  const { room, state, broadcasts, advance } = createTestRoom()
+  const player = createTestPlayer(state, "player")
+  const units = team.map(({ name, x, y, stars }) => {
+    const pokemon = PokemonFactory.createPokemonFromName(name, player)
+    if (stars) pokemon.stars = stars
+    pokemon.positionX = x
+    pokemon.positionY = y
+    player.board.set(pokemon.id, pokemon)
+    return pokemon
+  })
+  player.updateSynergies()
+
+  /** The player drags an item from their inventory onto a unit. */
+  const drop = (item: Item, pokemon: Pokemon) =>
+    dropItem(room, player, item, pokemon)
+
+  /** The player moves a unit, then the synergies are updated. */
+  function move(pokemon: Pokemon, x: number, y: number) {
+    const [oldX, oldY] = [pokemon.positionX, pokemon.positionY]
+    pokemon.positionX = x
+    pokemon.positionY = y
+    onPokemonChangePosition({
+      pokemon,
+      newX: x,
+      newY: y,
+      oldX,
+      oldY,
+      player,
+      state,
+      room
+    })
+    player.updateSynergies()
+  }
+
+  return { room, state, player, units, broadcasts, advance, drop, move }
 }
 
 /**

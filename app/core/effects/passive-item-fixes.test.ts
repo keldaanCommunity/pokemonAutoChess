@@ -2,10 +2,8 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { GOURMET_COOK_DEFAULT_DURATION } from "../../config"
 import Player from "../../models/colyseus-models/player"
-import type { Pokemon } from "../../models/colyseus-models/pokemon"
 import { computeSynergies } from "../../models/colyseus-models/synergies"
 import PokemonFactory from "../../models/pokemon-factory"
-import { onPokemonChangePosition } from "../../rooms/commands/game-commands"
 import { EffectEnum } from "../../types/enum/Effect"
 import { Team } from "../../types/enum/Game"
 import { Item } from "../../types/enum/Item"
@@ -13,51 +11,9 @@ import { Pkm } from "../../types/enum/Pokemon"
 import { Synergy } from "../../types/enum/Synergy"
 import { removeFromArray } from "../../utils/array"
 import { schemaValues } from "../../utils/schemas"
-import {
-  createTestBattle,
-  createTestPlayer,
-  createTestRoom,
-  dropItem
-} from "../test-helpers"
+import { createTestBattle, createTestPickPhase } from "../test-helpers"
 
 /** Passive and item bugs fixed since 7.0. */
-
-/** A player with these units on their board, in a pick phase room. */
-function setupBoard(team: { name: Pkm; x: number; y: number }[]) {
-  const { room, state, advance } = createTestRoom()
-  const player = createTestPlayer(state, "player")
-  const units = team.map(({ name, x, y }) => {
-    const pokemon = PokemonFactory.createPokemonFromName(name, player)
-    pokemon.positionX = x
-    pokemon.positionY = y
-    player.board.set(pokemon.id, pokemon)
-    return pokemon
-  })
-  player.updateSynergies()
-
-  const drop = (item: Item, pokemon: Pokemon) =>
-    dropItem(room, player, item, pokemon)
-
-  /** The player moves a unit, then the synergies are updated. */
-  function move(pokemon: Pokemon, x: number, y: number) {
-    const [oldX, oldY] = [pokemon.positionX, pokemon.positionY]
-    pokemon.positionX = x
-    pokemon.positionY = y
-    onPokemonChangePosition({
-      pokemon,
-      newX: x,
-      newY: y,
-      oldX,
-      oldY,
-      player,
-      state,
-      room
-    })
-    player.updateSynergies()
-  }
-
-  return { room, state, player, units, advance, drop, move }
-}
 
 for (const [name, nbTypes] of [
   [Pkm.KECLEON, 2],
@@ -161,7 +117,7 @@ const KITCHEN = [
 ]
 
 test("Trubbish eats an apple like a dish: one at a time, without giving Trash (8153a2cab)", () => {
-  const { player, units, advance, drop } = setupBoard([
+  const { player, units, advance, drop } = createTestPickPhase([
     { name: Pkm.APPLIN, x: 3, y: 1 },
     ...KITCHEN
   ])
@@ -186,7 +142,7 @@ for (const [chef, dishes] of [
   [Pkm.TROPIUS, "Nanab Berries"]
 ] as const) {
   test(`Trubbish cannot gain max HP endlessly from the ${dishes} a chef gives back (8153a2cab)`, () => {
-    const { player, units, advance, drop, move } = setupBoard([
+    const { player, units, advance, drop, move } = createTestPickPhase([
       { name: chef, x: 3, y: 1 },
       ...KITCHEN
     ])
@@ -217,7 +173,7 @@ for (const [chef, dishes] of [
 }
 
 test("a Nanab Berry recycled by Trubbish still counts when the Gourmet tier drops (8153a2cab)", () => {
-  const { player, units, advance, drop, move } = setupBoard([
+  const { player, units, advance, drop, move } = createTestPickPhase([
     { name: Pkm.TROPIUS, x: 3, y: 1 },
     ...KITCHEN
   ])
@@ -248,7 +204,7 @@ for (const [item, name, form] of [
   [Item.ROTOM_CATALOG, Pkm.ROTOM, Pkm.ROTOM_HEAT]
 ] as const) {
   test(`${item}: only one form change at a time (fa125f9d2)`, () => {
-    const { player, units, drop } = setupBoard([
+    const { player, units, drop } = createTestPickPhase([
       { name, x: 0, y: 1 },
       { name, x: 1, y: 1 }
     ])
@@ -262,7 +218,7 @@ for (const [item, name, form] of [
   })
 
   test(`${item}: no form change for a unit that left the board (fa125f9d2)`, () => {
-    const { player, units, drop } = setupBoard([{ name, x: 0, y: 1 }])
+    const { player, units, drop } = createTestPickPhase([{ name, x: 0, y: 1 }])
     player.items.push(item)
     drop(item, units[0])
     const [choice] = player.choices
@@ -279,7 +235,7 @@ for (const [item, name, form] of [
 }
 
 test("Recycle Ticket gives back a Helix Fossil, not the generic Fossil Stone (1c983dbc0)", () => {
-  const { player, units, drop } = setupBoard([
+  const { player, units, drop } = createTestPickPhase([
     { name: Pkm.GEODUDE, x: 0, y: 1 }
   ])
   const [geodude] = units
@@ -312,7 +268,7 @@ test("a unit made 3 stars by a Star Piece counts for the pink Mission Order (f12
       removeFromArray(this.items, missionOrder)
     }
   ).mock
-  const { player, units, drop } = setupBoard([
+  const { player, units, drop } = createTestPickPhase([
     { name: Pkm.CHARIZARD, x: 0, y: 1 },
     { name: Pkm.BLASTOISE, x: 1, y: 1 },
     { name: Pkm.VENUSAUR, x: 2, y: 1 },

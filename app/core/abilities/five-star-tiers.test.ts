@@ -1,4 +1,6 @@
 import assert from "node:assert/strict"
+import { readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
 import { test } from "node:test"
 import PokemonFactory from "../../models/pokemon-factory"
 import { Ability } from "../../types/enum/Ability"
@@ -52,4 +54,33 @@ test("TMs and mega abilities have a 5th tier in every star table (b8a7b240c)", (
       .map(({ table }) => `${ability} ${table}`)
   )
   assert.deepEqual(missing, [])
+})
+
+// [values][whatever.stars - 1] ?? fallback, in the TypeScript source
+const FALLBACK =
+  /\[([^\][]*)\]\[\s*[\w.]+\.stars\s*-\s*1\s*\]\s*\?\?\s*([\w.-]+)/g
+
+/**
+ * Read in every source file of the simulation, not only in ability
+ * `process` methods: Blue Flare, Hypnosis and Fell Stinger gave a 5 star
+ * caster less than a 4 star one.
+ */
+test("the ?? fallback of a star table is its last value", () => {
+  const core = join(__dirname, "..")
+  const sources = (readdirSync(core, { recursive: true }) as string[]).filter(
+    (file) => file.endsWith(".ts") && !file.endsWith(".test.ts")
+  )
+  const wrong = sources.flatMap((file) =>
+    [...readFileSync(join(core, file), "utf8").matchAll(FALLBACK)]
+      .filter(([, values, fallback]) => {
+        const last = values
+          .split(",")
+          .map((value) => value.trim())
+          .filter(Boolean)
+          .at(-1)
+        return last !== fallback
+      })
+      .map(([table]) => `${file} ${table.replace(/\s+/g, " ")}`)
+  )
+  assert.deepEqual(wrong, [])
 })
