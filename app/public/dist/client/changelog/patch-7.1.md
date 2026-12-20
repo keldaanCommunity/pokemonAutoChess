@@ -86,6 +86,8 @@
 - Stealth Rocks (Regirock) now keeps a 3 tile cone at 4 stars, as its description says
 - Fixed the descriptions of Zap Cannon, Psyshock and Burn Up not showing their 4 stars values
 - Fixed taking a Chef Hat off taking back more dishes than the chef cooked (such as Nanab Berries obtained another way), or taking them from Pokemon fed by another chef
+- Fixed Do It All Yourself treating 1 and 2 star HATCH avatars as one star higher, giving them less HP, attack and AP than intended
+- Fixed Astral Barrage, Corkscrew Crash and Gizmos and Gadgets crashing when cast with no enemy, or no ally, left on the board
 
 # Misc
 

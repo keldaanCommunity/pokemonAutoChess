@@ -3,11 +3,15 @@ import { describe, test } from "node:test"
 import { PRECOMPUTED_POKEMONS_PER_ABILITY } from "../../models/precomputed/precomputed-ability"
 import { Ability } from "../../types/enum/Ability"
 import { Team } from "../../types/enum/Game"
+import { Item } from "../../types/enum/Item"
 import { Pkm } from "../../types/enum/Pokemon"
+import { logger } from "../../utils/logger"
+import type { PokemonEntity } from "../pokemon-entity"
 import {
   assertEntitySane,
   createTestBattle,
-  seededRandom
+  seededRandom,
+  type TestBattle
 } from "../test-helpers"
 import { AbilityStrategies } from "./abilities"
 
@@ -67,4 +71,101 @@ describe("every ability can be cast", () => {
       castInBattle(ability, true)
     })
   }
+})
+
+/**
+ * Casts in situations the fight above does not create. Each of them made an
+ * ability crash, or loop forever, during whole-game simulations:
+ * - Wish (05ba72488), when no unit of the caster's team was on the board;
+ * - Petal Dance (ff0868c68, ed36854f5), when no enemy was left on the board;
+ * - Thief (ff0868c68, 3a86dc399), when the caster was its own target: it
+ *   stole its own items forever.
+ */
+describe("every ability can be cast in edge cases", () => {
+  const abilities = Object.values(Ability).filter((a) => a !== Ability.DEFAULT)
+
+  /** The abilities that crash or leave a unit with broken stats. */
+  function failingCasts(
+    abilitiesToCast: Ability[],
+    setUp: (battle: TestBattle, caster: PokemonEntity) => PokemonEntity | null,
+    casterItems: Item[] = []
+  ) {
+    return abilitiesToCast.flatMap((ability) =>
+      [false, true].flatMap((crit) => {
+        try {
+          const battle = createTestBattle()
+          const caster = battle.spawn(
+            casterFor(ability),
+            3,
+            1,
+            Team.BLUE_TEAM,
+            { items: casterItems }
+          )
+          caster.hp = Math.ceil(caster.maxHP / 2)
+          caster.skill = ability
+          caster.pp = caster.maxPP
+          const target = setUp(battle, caster)
+          if (target) {
+            caster.targetX = target.positionX
+            caster.targetY = target.positionY
+          }
+          AbilityStrategies[ability].process(caster, battle.board, target, crit)
+          battle.advance(8000)
+          for (const team of [
+            battle.simulation.blueTeam,
+            battle.simulation.redTeam
+          ]) {
+            team.forEach((entity) => assertEntitySane(entity))
+          }
+          return []
+        } catch (error) {
+          const message = (error as Error).message.split("\n")[0]
+          return [`${ability} crit=${crit}: ${message}`]
+        }
+      })
+    )
+  }
+
+  test("no unit of the caster's team is on the board", (t) => {
+    t.mock.method(Math, "random", seededRandom(42))
+    const failing = failingCasts(abilities, (battle, caster) => {
+      const target = battle.spawn(Pkm.SQUIRTLE, 3, 2, Team.RED_TEAM)
+      battle.board.setEntityOnCell(
+        caster.positionX,
+        caster.positionY,
+        undefined
+      )
+      return target
+    })
+    assert.deepEqual(failing, [])
+  })
+
+  test("no enemy is on the board", (t) => {
+    t.mock.method(Math, "random", seededRandom(42))
+    // only the abilities cast without a target, as the moving state does
+    const castWithoutTarget = abilities.filter(
+      (ability) => AbilityStrategies[ability].requiresTarget === false
+    )
+    const failing = failingCasts(castWithoutTarget, (battle) => {
+      battle.spawn(Pkm.BULBASAUR, 2, 1, Team.BLUE_TEAM)
+      return null
+    })
+    assert.deepEqual(failing, [])
+  })
+
+  test("the caster is its own target", (t) => {
+    t.mock.method(Math, "random", seededRandom(42))
+    // a unit facing itself has no orientation: the board logs an error
+    t.mock.method(logger, "error", () => {})
+    const failing = failingCasts(
+      abilities,
+      (battle, caster) => {
+        battle.spawn(Pkm.BULBASAUR, 2, 1, Team.BLUE_TEAM)
+        battle.spawn(Pkm.SQUIRTLE, 3, 3, Team.RED_TEAM)
+        return caster
+      },
+      [Item.TWISTED_SPOON, Item.MYSTIC_WATER]
+    )
+    assert.deepEqual(failing, [])
+  })
 })
