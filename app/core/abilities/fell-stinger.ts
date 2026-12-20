@@ -15,7 +15,7 @@ export class FellStingerStrategy extends AbilityStrategy {
     const { positionX: targetX, positionY: targetY } = target
     const ap = Math.round(pokemon.ap * (crit ? pokemon.critPower : 1))
     const atk = pokemon.baseAtk
-    const damageMultiplier = [4, 4, 4, 8][pokemon.stars - 1] ?? 9
+    const damageMultiplier = [4, 4, 4, 8][pokemon.stars - 1] ?? 8
     const damage = damageMultiplier * pokemon.baseAtk
     const { death } = target.handleSpecialDamage(
       damage,

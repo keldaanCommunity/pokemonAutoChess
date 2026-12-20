@@ -12,9 +12,15 @@
  *   beforeSimulationStart and OnSimulationStart hooks all apply);
  * - `spawn()`: adds a pokemon directly to a running simulation.
  */
+import type { Client } from "colyseus"
+import { BOARD_WIDTH } from "../config"
 import Player from "../models/colyseus-models/player"
 import type { Pokemon } from "../models/colyseus-models/pokemon"
 import PokemonFactory from "../models/pokemon-factory"
+import {
+  OnDragDropItemCommand,
+  onPokemonChangePosition
+} from "../rooms/commands/game-commands"
 import type GameRoom from "../rooms/game-room"
 import GameState from "../rooms/states/game-state"
 import { Role } from "../types"
@@ -53,6 +59,8 @@ export interface TestBattleOptions {
   stageLevel?: number
   blue?: BoardPokemonSetup[]
   red?: BoardPokemonSetup[]
+  /** runs once the boards are set, before the fight: like the pick phase */
+  beforeFight?: (bluePlayer: Player, redPlayer: Player) => void
 }
 
 export interface SpawnOptions {
@@ -114,6 +122,7 @@ export function createTestBattle(options: TestBattleOptions = {}) {
   }
   placeOnBoard(bluePlayer, options.blue)
   placeOnBoard(redPlayer, options.red)
+  options.beforeFight?.(bluePlayer, redPlayer)
 
   const broadcasts: RecordedBroadcast[] = []
   const timers: PendingTimer[] = []
@@ -235,6 +244,128 @@ export function createTestBattle(options: TestBattleOptions = {}) {
 }
 
 export type TestBattle = ReturnType<typeof createTestBattle>
+
+/**
+ * A fake GameRoom for code that runs outside of a fight (pick phase:
+ * items, cooking, atlas...), around a real GameState. Broadcasts are
+ * recorded and the clock (timeouts and intervals) is driven by `advance()`.
+ */
+export function createTestRoom(state: GameState = createTestGameState()) {
+  const broadcasts: RecordedBroadcast[] = []
+  const timers: Array<PendingTimer & { every?: number }> = []
+  let now = 0
+
+  const schedule = (callback: () => void, delay: number, every?: number) => {
+    const timer = { at: now + delay, callback, cleared: false, every }
+    timers.push(timer)
+    return {
+      clear() {
+        timer.cleared = true
+      }
+    }
+  }
+
+  const room = {
+    state,
+    clients: [],
+    clock: {
+      get currentTime() {
+        return now
+      },
+      setTimeout: (callback: () => void, delay: number) =>
+        schedule(callback, delay),
+      setInterval: (callback: () => void, delay: number) =>
+        schedule(callback, delay, delay)
+    },
+    broadcast(type: string, data: unknown) {
+      broadcasts.push({ type, data })
+    },
+    checkEvolutionsAfterItemAcquired() {
+      return null
+    }
+  } as unknown as GameRoom
+
+  /** Advances the room clock, running the timeouts and intervals due. */
+  function advance(ms: number, step = 50) {
+    for (let elapsed = 0; elapsed < ms; elapsed += step) {
+      now += step
+      for (const timer of timers.filter((t) => !t.cleared && t.at <= now)) {
+        if (timer.every) timer.at += timer.every
+        else timer.cleared = true
+        timer.callback()
+      }
+    }
+  }
+
+  return { room, state, broadcasts, advance }
+}
+
+/**
+ * The player drags an item from their inventory onto one of their units,
+ * through the real OnDragDropItemCommand: the item and passive
+ * OnItemDroppedEffects run in the same order as in a game.
+ */
+export function dropItem(
+  room: GameRoom,
+  player: Player,
+  item: Item,
+  pokemon: Pokemon
+) {
+  const command = new OnDragDropItemCommand()
+  command.room = room
+  command.state = room.state
+  command.execute({
+    client: { auth: { uid: player.id }, send() {} } as unknown as Client,
+    detail: {
+      zone: "board-zone",
+      index: pokemon.positionY * BOARD_WIDTH + pokemon.positionX,
+      id: item
+    }
+  })
+}
+
+/**
+ * A player with these units on their board (y = 0 is the bench), in a pick
+ * phase room. Items are dropped and units are moved through the real room
+ * code, then the synergies are updated as in a game.
+ */
+export function createTestPickPhase(team: BoardPokemonSetup[]) {
+  const { room, state, broadcasts, advance } = createTestRoom()
+  const player = createTestPlayer(state, "player")
+  const units = team.map(({ name, x, y, stars }) => {
+    const pokemon = PokemonFactory.createPokemonFromName(name, player)
+    if (stars) pokemon.stars = stars
+    pokemon.positionX = x
+    pokemon.positionY = y
+    player.board.set(pokemon.id, pokemon)
+    return pokemon
+  })
+  player.updateSynergies()
+
+  /** The player drags an item from their inventory onto a unit. */
+  const drop = (item: Item, pokemon: Pokemon) =>
+    dropItem(room, player, item, pokemon)
+
+  /** The player moves a unit, then the synergies are updated. */
+  function move(pokemon: Pokemon, x: number, y: number) {
+    const [oldX, oldY] = [pokemon.positionX, pokemon.positionY]
+    pokemon.positionX = x
+    pokemon.positionY = y
+    onPokemonChangePosition({
+      pokemon,
+      newX: x,
+      newY: y,
+      oldX,
+      oldY,
+      player,
+      state,
+      room
+    })
+    player.updateSynergies()
+  }
+
+  return { room, state, player, units, broadcasts, advance, drop, move }
+}
 
 /**
  * Small deterministic PRNG (mulberry32), to replace Math.random in tests:

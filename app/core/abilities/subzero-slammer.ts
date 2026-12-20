@@ -18,9 +18,9 @@ export class SubzeroSlammerStrategy extends AbilityStrategy {
     After 5 seconds, the laser triggers an ice explosion that deals [15,30,60,100,200,SP] damage to the current target and ADJACENT enemies.
     */
 
-    const shield = [25, 50, 100, 150, 250][pokemon.stars - 1] ?? 0
-    const laserDamage = [10, 20, 30, 50, 100][pokemon.stars - 1] ?? 0
-    const explosionDamage = [15, 30, 60, 100, 200][pokemon.stars - 1] ?? 0
+    const shield = [25, 50, 100, 150, 250][pokemon.stars - 1] ?? 250
+    const laserDamage = [10, 20, 30, 50, 100][pokemon.stars - 1] ?? 100
+    const explosionDamage = [15, 30, 60, 100, 200][pokemon.stars - 1] ?? 200
     const laserMaxHits = 4 * 4
     const laserInterval = 250
     const riseDelay = 800

@@ -25,6 +25,7 @@ export class LusterPurgeStrategy extends AbilityStrategy {
     const ap = Math.round(pokemon.ap * (crit ? pokemon.critPower : 1))
     const targets: { x: number; y: number }[] = []
     const damage = [10, 20, 30, 60, 120][pokemon.stars - 1] ?? 120
+    const speDefReduction = [5, 5, 5, 10, 15][pokemon.stars - 1] ?? 15
 
     effectInLine(board, pokemon, target, (cell) => {
       if (
@@ -44,12 +45,7 @@ export class LusterPurgeStrategy extends AbilityStrategy {
           pokemon,
           crit
         )
-        cell.value.addSpecialDefense(
-          -([5, 5, 5, 10, 15][pokemon.stars - 1] ?? 15),
-          pokemon,
-          0,
-          false
-        )
+        cell.value.addSpecialDefense(-speDefReduction, pokemon, 0, false)
         targets.push({ x: cell.x, y: cell.y })
       }
     })
@@ -86,12 +82,7 @@ export class LusterPurgeStrategy extends AbilityStrategy {
               pokemon,
               crit
             )
-            cell.value.addSpecialDefense(
-              -([5, 5, 5, 10][pokemon.stars - 1] ?? 10),
-              pokemon,
-              0,
-              false
-            )
+            cell.value.addSpecialDefense(-speDefReduction, pokemon, 0, false)
             returnTargets.push({ x: cell.x, y: cell.y })
           }
         })

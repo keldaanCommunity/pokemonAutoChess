@@ -741,6 +741,7 @@ const cookDish = ({
     chef.cook = {
       dishesMade: [],
       fedPokemonsId: [],
+      nbDishesRecycled: 0,
       cookingProcess: cookInterval
     }
   }
@@ -770,17 +771,19 @@ const cookWhenGivenHatEffect = new OnItemDroppedEffect(
       !pokemon.items.has(Item.CHEF_HAT) &&
       pokemon.items.size < 3
     if (!canEquip) return false // prevent item effect if not equipped
-    if (pokemon.cook && pokemon.cook.dishesMade.length > 0) {
+    const { cook } = pokemon
+    if (cook && cook.dishesMade.length + cook.nbDishesRecycled > 0) {
       const nbDishes =
         NB_DISHES_PER_GOURMET_SYNERGY[
           getSynergyTier(player.synergies, Synergy.GOURMET)
         ] ?? 0
-      pokemon.cook.dishesMade.forEach((dishToAddBack, i) => {
-        if (i >= nbDishes) return // gourmet tier decreased, don't give more dishes than allowed
+      cook.dishesMade.forEach((dishToAddBack, i) => {
+        // gourmet tier decreased, don't give more dishes than allowed
+        if (i + cook.nbDishesRecycled >= nbDishes) return
         if (isIn(DishesGoingToInventory, dishToAddBack)) {
           player.items.push(dishToAddBack)
-        } else if (pokemon.cook!.fedPokemonsId[i]) {
-          let pokemonEating = player.board.get(pokemon.cook!.fedPokemonsId[i])
+        } else if (cook.fedPokemonsId[i]) {
+          let pokemonEating = player.board.get(cook.fedPokemonsId[i])
           if (!pokemonEating || !pokemonEating.canEat) {
             // find another pokemon to give the dish to
             const candidates = schemaValues(player.board).filter(
@@ -809,30 +812,34 @@ const cookWhenGivenHatEffect = new OnItemDroppedEffect(
 
 const cancelCookWhenHatUnequippedEffect = new OnItemUnequippedEffect(
   ({ pokemon, player }) => {
-    if (pokemon.cook) {
-      pokemon.cook.cookingProcess.clear()
+    const { cook } = pokemon
+    if (cook) {
+      cook.cookingProcess.clear()
       if (pokemon.action === PokemonActionState.COOK) {
         pokemon.action =
           pokemon.dishes.size > 0
             ? PokemonActionState.EAT
             : PokemonActionState.IDLE
       }
-      pokemon.cook.dishesMade.forEach((dish) => {
+      cook.dishesMade.forEach((dish, i) => {
         if (isIn(DishesGoingToInventory, dish) && player.items.includes(dish)) {
           removeFromArray(player.items, dish)
-        } else {
-          const pokemonsEating = schemaValues(player.board).filter(
-            (pkm) => pkm.dishes.has(dish) || pkm.items.has(dish)
-          )
-          if (pokemonsEating.length > 0) {
-            const pkm = pokemonsEating[0]
-            pkm.dishes.delete(dish)
-            pkm.items.delete(dish)
-            pkm.action =
-              pkm.dishes.size > 0
-                ? PokemonActionState.EAT
-                : PokemonActionState.IDLE
-          }
+          return
+        }
+        const has = (p: Pokemon) => p.dishes.has(dish) || p.items.has(dish)
+        // the unit this chef fed, not another chef's: if it left the board (an
+        // evolution gives its dishes to a new unit), the first one with the dish
+        const fedId = cook.fedPokemonsId[i]
+        const pkm =
+          (fedId ? player.board.get(fedId) : undefined) ??
+          schemaValues(player.board).find(has)
+        if (pkm && has(pkm)) {
+          pkm.dishes.delete(dish)
+          pkm.items.delete(dish)
+          pkm.action =
+            pkm.dishes.size > 0
+              ? PokemonActionState.EAT
+              : PokemonActionState.IDLE
         }
       })
     }
@@ -1791,14 +1798,7 @@ export const ItemEffects: {
       if (pokemon.stars === 5 && pokemon.player) {
         pokemon.player.titles.add(Title.FIVE_STARS)
       }
-      if (
-        pokemon.player &&
-        pokemon.player.items.includes(Item.MISSION_ORDER_PINK) &&
-        schemaValues(pokemon.player.board).filter((p) => p.stars >= 3).length >=
-          4
-      ) {
-        pokemon.player.completeMissionOrder(Item.MISSION_ORDER_PINK)
-      }
+      // the pink Mission Order counts the Star Piece when it is equipped (Player.updateSynergies)
     }),
     new OnItemLostInCombatEffect(({ pokemon }) => {
       pokemon.stars = min(1)(pokemon.stars - 1)

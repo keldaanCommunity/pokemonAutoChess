@@ -22,7 +22,7 @@ export class AuraSphereStrategy extends AbilityStrategy {
     let end = { x: targetX, y: targetY }
 
     super.process(pokemon, board, target, crit, true)
-    const damage = [25, 50, 100, 200][pokemon.stars - 1] ?? 200
+    const damage = [25, 50, 100, 200, 400][pokemon.stars - 1] ?? 400
     effectInLine(board, pokemon, target, (cell) => {
       end = { x: cell.x, y: cell.y }
       if (cell.value != null && cell.value.team !== pokemon.team) {
