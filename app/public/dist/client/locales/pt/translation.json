@@ -3178,7 +3178,7 @@
 		"LEAF_STONE": "O portador recebe o tipo GRASS",
 		"ICE_STONE": "O portador recebe o tipo ICE",
 		"CHOICE_SPECS": "O portador recebe +100 AP bônus",
-		"SOUL_DEW": "Durante o combate, o portador recebe 5 AP e 5 PP a cada segundo",
+		"SOUL_DEW": "Durante o combate, o portador recebe 5 AP e 4 PP a cada segundo",
 		"UPGRADE": "Ataque concedem +5 SPEED (Acumulável)",
 		"REAPER_CLOTH": "A habilidade do portador pode causar dano crítico baseada na CRIT_CHANCE. Se a habilidade já puder causar dano crítico por padrão, aumenta o CRIT_POWER em 50%.",
 		"POKEMONOMICON": "Quando o portador causa SPECIAL, ele aplica BURN no alvo por 3 segundos",

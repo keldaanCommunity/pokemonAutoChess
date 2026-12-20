@@ -371,7 +371,7 @@ export class SoulDewEffect extends PeriodicEffect {
     super(
       ({ pokemon }) => {
         pokemon.addAbilityPower(5, pokemon, 0, false)
-        pokemon.addPP(5, pokemon, 0, false)
+        pokemon.addPP(4, pokemon, 0, false)
         pokemon.count.soulDewCount++
       },
       Item.SOUL_DEW,

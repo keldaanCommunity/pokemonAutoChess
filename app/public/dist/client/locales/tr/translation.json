@@ -2990,7 +2990,7 @@
 		"LEAF_STONE": "Taşıyan Pokémon GRASS tipini kazanır",
 		"ICE_STONE": "Taşıyan Pokémon ICE tipini kazanır",
 		"CHOICE_SPECS": "Taşıyan Pokémon 100 bonus AP kazanır",
-		"SOUL_DEW": "Savaş boyunca taşıyan Pokémon her saniye 5 AP ve 5 PP kazanır",
+		"SOUL_DEW": "Savaş boyunca taşıyan Pokémon her saniye 5 AP ve 4 PP kazanır",
 		"UPGRADE": "Taşıyan Pokémon ON_ATTACK +5 SPEED kazanır (birikir)",
 		"REAPER_CLOTH": "Taşıyanın yeteneği artık CRIT_CHANCE oranına göre kritik vurabilir. Yetenek zaten kritik vurabiliyorsa bunun yerine CRIT_POWER %50 artar.",
 		"POKEMONOMICON": "Taşıyan SPECIAL verdiğinde hedefe 3 saniyelik BURN uygular ve hedefin SPE_DEF değerini 1 azaltır.",

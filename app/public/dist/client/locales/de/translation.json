@@ -2803,7 +2803,7 @@
 		"LEAF_STONE": "Der Träger wird zu einem GRASS-Pokémon.",
 		"ICE_STONE": "Der Träger wird zu einem ICE-Pokémon.",
 		"CHOICE_SPECS": "Der Träger erhält 100 AP.",
-		"SOUL_DEW": "Während des Kampfes erhält der Träger jede Sekunde 5 AP & 5 PP.",
+		"SOUL_DEW": "Während des Kampfes erhält der Träger jede Sekunde 5 AP & 4 PP.",
 		"UPGRADE": "Angriffe gewähren dem Träger +5 SPEED.",
 		"REAPER_CLOTH": "Die Fähigkeit des Trägers kann nun kritisch treffen (skaliert mit CRIT_CHANCE). Falls die Fähigkeit bereits kritisch treffen kann, wird stattdessen CRIT_POWER um 50% erhöht.",
 		"POKEMONOMICON": "Wenn das Pokémon SPECIAL verursacht, fügt es dem Ziel 3 Sekunden lang BURN zu.",

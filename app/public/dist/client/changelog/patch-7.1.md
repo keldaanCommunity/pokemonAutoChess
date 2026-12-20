@@ -52,6 +52,8 @@
 
 # Changes to Items
 
+- Nerf Soul Dew: 5 → 4 PP per second
+
 # Gameplay
 
 - Ability animations of Pokemon now speed up with attack speed so they never last longer than one attack
