@@ -48,11 +48,11 @@ function castInBattle(ability: Ability, crit: boolean) {
   AbilityStrategies[ability].process(caster, battle.board, target, crit)
   battle.advance(8000)
 
-  for (const team of [battle.simulation.blueTeam, battle.simulation.redTeam]) {
-    team.forEach((entity) =>
+  battle
+    .units()
+    .forEach((entity) =>
       assertEntitySane(entity, [ability, `crit=${crit}`, entity.name].join(" "))
     )
-  }
   assert.ok(caster.pp >= 0, "caster pp should not be negative")
 }
 
@@ -111,12 +111,7 @@ describe("every ability can be cast in edge cases", () => {
           }
           AbilityStrategies[ability].process(caster, battle.board, target, crit)
           battle.advance(8000)
-          for (const team of [
-            battle.simulation.blueTeam,
-            battle.simulation.redTeam
-          ]) {
-            team.forEach((entity) => assertEntitySane(entity))
-          }
+          battle.units().forEach((entity) => assertEntitySane(entity))
           return []
         } catch (error) {
           const message = (error as Error).message.split("\n")[0]

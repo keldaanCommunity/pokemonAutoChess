@@ -3,7 +3,6 @@ import { test } from "node:test"
 import { createTestBattle } from "../../core/test-helpers"
 import { Ability } from "../../types/enum/Ability"
 import { Pkm } from "../../types/enum/Pokemon"
-import { schemaValues } from "../../utils/schemas"
 
 test("Smeargle does not sketch an inimitable ability of the ally on its left (43c985448)", () => {
   for (const [allySkill, sketched] of [
@@ -21,9 +20,9 @@ test("Smeargle does not sketch an inimitable ability of the ally on its left (43
         })
       }
     })
-    const smeargle = schemaValues(battle.simulation.blueTeam).find(
-      (unit) => unit.name === Pkm.SMEARGLE
-    )
+    const smeargle = battle
+      .blueUnits()
+      .find((unit) => unit.name === Pkm.SMEARGLE)
 
     assert.equal(smeargle?.skill, sketched, allySkill)
   }

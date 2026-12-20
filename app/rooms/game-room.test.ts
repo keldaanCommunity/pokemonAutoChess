@@ -3,12 +3,12 @@ import { test } from "node:test"
 import { BOARD_WIDTH } from "../config"
 import { AtlasTree } from "../config/game/atlas"
 import {
+  addToBoard,
   createTestGameState,
   createTestPlayer,
   createTestRoom
 } from "../core/test-helpers"
 import type Player from "../models/colyseus-models/player"
-import PokemonFactory from "../models/pokemon-factory"
 import { Item, SynergyGems, SynergyGivenByGem } from "../types/enum/Item"
 import { Pkm } from "../types/enum/Pokemon"
 import { isIn } from "../utils/array"
@@ -19,14 +19,8 @@ test("a Double Up trade gives the Atlas items back to their owner (53e24a469)", 
   const [playerA, playerB] = ["player-a", "player-b"].map((id) =>
     createTestPlayer(state, id)
   )
-  const tradeSpot = (player: Player, name: Pkm, items: Item[]) => {
-    const pokemon = PokemonFactory.createPokemonFromName(name, player)
-    pokemon.positionX = BOARD_WIDTH - 1
-    pokemon.positionY = 0
-    items.forEach((item) => pokemon.items.add(item))
-    player.board.set(pokemon.id, pokemon)
-    return pokemon
-  }
+  const tradeSpot = (player: Player, name: Pkm, items: Item[]) =>
+    addToBoard(player, { name, x: BOARD_WIDTH - 1, y: 0, items })
   const pokemonA = tradeSpot(playerA, Pkm.GEODUDE, [
     Item.STAR_PIECE,
     Item.CHOICE_SPECS

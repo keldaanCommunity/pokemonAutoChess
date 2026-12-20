@@ -26,6 +26,6 @@ test("Sunsteel Strike lands without the skydiving protection, so it takes retali
   assert.equal(caster.status.skydiving, false)
 
   const hp = caster.hp
-  caster.handleSpecialDamage(10, battle.board, AttackType.SPECIAL, null, false)
+  battle.damage(caster, 10, AttackType.SPECIAL)
   assert.ok(caster.hp < hp, "the caster can be damaged after landing")
 })

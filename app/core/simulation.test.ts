@@ -5,7 +5,6 @@ import { EffectConfigs } from "../config/game/effects"
 import { Item } from "../types/enum/Item"
 import { Pkm } from "../types/enum/Pokemon"
 import { Synergy } from "../types/enum/Synergy"
-import { schemaValues } from "../utils/schemas"
 import { createTestBattle } from "./test-helpers"
 
 /** Blue wins a fight against a red player holding the Leader's Crest. */
@@ -54,7 +53,7 @@ test("Light adds a part of the base ATK, whatever the ATK buffs before it (7a6f1
       bluePlayer.lightY = 2
     }
   })
-  const [unit] = schemaValues(battle.simulation.blueTeam)
+  const [unit] = battle.blueUnits()
   assert.ok(unit.inSpotlight)
   const { baseAttackBonusPercent } = EffectConfigs.SHINING_RAY
   const bonus = Math.ceil((unit.baseAtk * baseAttackBonusPercent) / 100)

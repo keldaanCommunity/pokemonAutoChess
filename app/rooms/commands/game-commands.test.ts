@@ -221,7 +221,7 @@ test("a Sudowoodo sent as a Double Up reinforcement stays out of its tree if it 
     blue: [{ name: Pkm.SUDOWOODO, x: 3, y: 1 }]
   })
   const partner = createTestBattle()
-  const [sudowoodo] = schemaValues(source.simulation.blueTeam)
+  const [sudowoodo] = source.blueUnits()
   assert.equal(sudowoodo.status.tree, true)
   sudowoodo.status.tree = false // it left its tree during the fight
   source.simulation.winnerId = source.bluePlayer.id
@@ -231,7 +231,7 @@ test("a Sudowoodo sent as a Double Up reinforcement stays out of its tree if it 
 
   command.sendReinforcements(source.simulation, partner.simulation)
 
-  const [reinforcement] = schemaValues(partner.simulation.blueTeam)
+  const [reinforcement] = partner.blueUnits()
   assert.equal(reinforcement?.name, Pkm.SUDOWOODO)
   assert.equal(reinforcement.status.tree, false)
 })

@@ -19,7 +19,7 @@ test("Hidden Power O never gives the generic BERRIES dish (8672bad79)", (t) => {
         { name: Pkm.ODDISH, x: 2, y: 1 }
       ]
     })
-    const caster = schemaValues(battle.simulation.blueTeam)[0]
+    const caster = battle.blueUnits()[0]
 
     AbilityStrategies[Ability.HIDDEN_POWER_O].process(
       caster,

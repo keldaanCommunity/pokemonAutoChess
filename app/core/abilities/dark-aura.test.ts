@@ -433,6 +433,11 @@ test("Both Yveltal forms resist Entrainment, including redirected targets", () =
 
 test("Dark Aura cannot be copied by Skill Swap", () => {
   const { yveltal, damage, board, create } = setup()
+  const copyable = create(Pkm.MAGIKARP, 0, 0, Team.BLUE_TEAM)
+  const swapper = create(Pkm.SMEARGLE, 1, 0, Team.RED_TEAM)
+  new SkillSwapStrategy().process(swapper, board, copyable, false)
+  assert.equal(swapper.skill, copyable.skill, "another ability is copied")
+
   damage(260)
   const caster = create(Pkm.SMEARGLE, 4, 3, Team.RED_TEAM)
   const previousSkill = caster.skill
@@ -461,6 +466,17 @@ test("Existing silence persists on entering the cocoon; tree prevents new silenc
 })
 
 test("Transform and Camouflage cannot copy either Yveltal form", () => {
+  const { board, create } = setup()
+  const copyable = create(Pkm.SNORLAX, 0, 0, Team.BLUE_TEAM)
+  for (const [strategy, x] of [
+    [new TransformStrategy(), 1],
+    [new CamouflageStrategy(), 2]
+  ] as const) {
+    const ditto = create(Pkm.DITTO, x, 0, Team.RED_TEAM)
+    strategy.process(ditto, board, copyable, false)
+    assert.equal(ditto.index, PkmIndex[Pkm.SNORLAX], "another unit is copied")
+  }
+
   for (const cocoon of [false, true]) {
     const { yveltal, damage, board, create } = setup()
     if (cocoon) damage(260)

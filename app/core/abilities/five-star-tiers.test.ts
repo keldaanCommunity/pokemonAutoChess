@@ -30,6 +30,9 @@ function starTables(ability: Ability) {
 }
 
 test("a star table without a ?? fallback has a 5th value, or a 5 star caster gets undefined (b8a7b240c)", () => {
+  const tables = Object.values(Ability).flatMap(starTables)
+  assert.ok(tables.length > 500, `${tables.length} star tables found`)
+
   const broken = Object.values(Ability).flatMap((ability) =>
     starTables(ability)
       .filter(({ size, hasFallback }) => size < 5 && !hasFallback)

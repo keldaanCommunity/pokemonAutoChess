@@ -1,7 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { SynergyConfigs, ZMOVE_MAX_PP } from "../../config"
-import PokemonFactory from "../../models/pokemon-factory"
 import { onPokemonChangePosition } from "../../rooms/commands/game-commands"
 import { EvolutionType } from "../../types/EvolutionRules"
 import { Ability } from "../../types/enum/Ability"
@@ -16,6 +15,7 @@ import { PeriodicEffect } from "../effects/effect"
 import { EvolutionManager } from "../evolution-logic/evolution-manager"
 import { PokemonEntity } from "../pokemon-entity"
 import {
+  addToBoard,
   createTestBattle,
   createTestGameState,
   createTestPlayer
@@ -25,13 +25,9 @@ import { AbilityStrategies } from "./abilities"
 test("a Z-Move kept through evolution keeps the Z-Move max PP (b17c52c4d)", () => {
   const state = createTestGameState()
   const player = createTestPlayer(state, "player")
-  const charmanders = [0, 1, 2].map((x) => {
-    const pokemon = PokemonFactory.createPokemonFromName(Pkm.CHARMANDER, player)
-    pokemon.positionX = x
-    pokemon.positionY = 0
-    player.board.set(pokemon.id, pokemon)
-    return pokemon
-  })
+  const charmanders = [0, 1, 2].map((x) =>
+    addToBoard(player, { name: Pkm.CHARMANDER, x, y: 0 })
+  )
   charmanders[0].items.add(Item.Z_RING)
   player.pickZMove(Item.ALUMINIUM_Z)
   assert.equal(charmanders[0].maxPP, ZMOVE_MAX_PP)
@@ -113,7 +109,7 @@ test("Knowledge Is Power comes back on the bench after the fight cast a random Z
   const { bluePlayer, state, room } = battle
   const charmander = schemaValues(bluePlayer.board)[0]
   battle.simulation.start()
-  const entity = [...battle.simulation.blueTeam.values()][0]
+  const entity = battle.blueUnits()[0]
   assert.equal(entity.skill, Ability.KNOWLEDGE_IS_POWER)
   AbilityStrategies[Ability.KNOWLEDGE_IS_POWER].process(
     entity,
@@ -152,7 +148,7 @@ test("Zygarde keeps its Z-Move when it reaches its 100% form (61787ed98)", () =>
     }
   })
   battle.simulation.start()
-  const zygarde = [...battle.simulation.blueTeam.values()][0]
+  const zygarde = battle.blueUnits()[0]
   assert.equal(zygarde.skill, Ability.GIZMOS_AND_GADGETS)
   const cells = [...zygarde.effectsSet].find(
     (effect) =>
