@@ -75,5 +75,11 @@
 - Fixed a Pokemon changing form during a fight sometimes keeping the auto attack visual of its previous form
 - Fixed the attack animation of a paralyzed Pokemon not matching its reduced attack speed
 - Prevent Zygarde with Z-Ring to lose Z-Move when transforming into 100% form
+- Fixed Porygon not getting the Light synergy bonus when Conversion copies Light
+- Fixed an exploit where Trubbish could gain unlimited max HP by recycling the apples or Nanab Berries of a chef whose Chef Hat was taken off and put back
+- A Pokemon reaching 3 stars with a Star Piece now counts for the "Evolve!" Mission Order
+- Fixed Luster Purge (Latios) lowering SPE_DEF by 10 instead of 15 on its way back at 5 stars
+- Drill Run (Drilbur line) now deals 100 damage at 4 stars instead of 120, as its description says
+- Fixed the description of Mist Ball (Latias): at 4 stars, it lowers AP by 60, not 30
 
 # Misc
