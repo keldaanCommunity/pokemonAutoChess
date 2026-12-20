@@ -11,5 +11,6 @@
 - Fix player HP not updating when a bug nest or pillar is KO on screen (thanks to brobinett)
 - Fix some Double Up gifts sometimes giving the wrong rarity of Pokémon (thanks to brobinett)
 - Fix shedinja sprite disappearing on mouseover
+- Fix some cases where items were lost or duplicated when a Pokémon transforms (thanks to brobinett)
 - Prevent Zygarde with Z-Ring to lose Z-Move when transforming into 100% form
 - New Jirachi theme. Thanks to BugsnaxHero and merry christmas to Zach's family
