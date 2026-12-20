@@ -3337,7 +3337,7 @@
 		"RED_SCALE": "You can still sense the power of the creature it came from",
 		"DAMP_ROCK": "Counts for 3 towards RAIN. Under RAIN, your team gains +2 PP per second.",
 		"ICY_ROCK": "Counts for 3 towards SNOW. Under SNOW, your team recovers from FREEZE 20% faster and have [5,LK]% additional chance to FREEZE their opponents with their attacks.",
-		"SUN_STONE": "Counts for 3 towards ZENITH. Under ZENITH, your Pokémon heal for 5 HP every 2 seconds and have 5% additional chance to BURN with their attacks.",
+		"SUN_STONE": "Counts for 3 towards ZENITH. Under ZENITH, your Pokémon heal for 5 HP every 2 seconds and have [5,LK]% additional chance to BURN with their attacks.",
 		"HEAT_ROCK": "Counts for 3 towards DROUGHT. Under DROUGHT, your team gains 3 ATK and takes 20% less damage from BURN.",
 		"SMOOTH_ROCK": "Counts for 3 towards SANDSTORM. Under SANDSTORM, your team takes 1 less sandstorm damage and gain 1 SPEED every second.",
 		"BLACK_AUGURITE": "Counts for 3 towards NIGHT. Under NIGHT, your team gains 5% CRIT_CHANCE and take 10% less critical damage.",
