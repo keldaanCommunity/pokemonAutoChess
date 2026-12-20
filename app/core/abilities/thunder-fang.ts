@@ -11,7 +11,7 @@ export class ThunderFangStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit)
-    const damage = [30, 60, 120, 240][pokemon.stars - 1] ?? 240
+    const damage = [30, 60, 120, 240, 480][pokemon.stars - 1] ?? 480
     target.status.triggerParalysis(3000, target, pokemon)
     target.handleSpecialDamage(
       damage,

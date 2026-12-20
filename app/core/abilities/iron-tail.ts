@@ -12,7 +12,7 @@ export class IronTailStrategy extends AbilityStrategy {
   ) {
     super.process(pokemon, board, target, crit)
     const damage = Math.round(
-      ([1, 1, 2, 4][pokemon.stars - 1] ?? 4) * pokemon.def
+      ([1, 1, 2, 4, 8][pokemon.stars - 1] ?? 8) * pokemon.def
     )
     const cellsHit = board.getCellsInFront(pokemon, target, 1)
 
