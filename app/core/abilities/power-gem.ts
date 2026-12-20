@@ -14,7 +14,7 @@ export class PowerGemStrategy extends AbilityStrategy {
     super.process(pokemon, board, target, crit, true)
     const atkPercentage = 100
     const nbGems = Math.round(
-      ([4, 4, 4, 8][pokemon.stars - 1] ?? 8) *
+      ([4, 4, 4, 8, 16][pokemon.stars - 1] ?? 16) *
         (1 + pokemon.ap / 100) *
         (crit ? pokemon.critPower : 1)
     )

@@ -53,6 +53,8 @@ export interface TestBattleOptions {
   stageLevel?: number
   blue?: BoardPokemonSetup[]
   red?: BoardPokemonSetup[]
+  /** runs once the boards are set, before the fight: like the pick phase */
+  beforeFight?: (bluePlayer: Player, redPlayer: Player) => void
 }
 
 export interface SpawnOptions {
@@ -114,6 +116,7 @@ export function createTestBattle(options: TestBattleOptions = {}) {
   }
   placeOnBoard(bluePlayer, options.blue)
   placeOnBoard(redPlayer, options.red)
+  options.beforeFight?.(bluePlayer, redPlayer)
 
   const broadcasts: RecordedBroadcast[] = []
   const timers: PendingTimer[] = []
@@ -235,6 +238,61 @@ export function createTestBattle(options: TestBattleOptions = {}) {
 }
 
 export type TestBattle = ReturnType<typeof createTestBattle>
+
+/**
+ * A fake GameRoom for code that runs outside of a fight (pick phase:
+ * items, cooking, atlas...), around a real GameState. Broadcasts are
+ * recorded and the clock (timeouts and intervals) is driven by `advance()`.
+ */
+export function createTestRoom(state: GameState = createTestGameState()) {
+  const broadcasts: RecordedBroadcast[] = []
+  const timers: Array<PendingTimer & { every?: number }> = []
+  let now = 0
+
+  const schedule = (callback: () => void, delay: number, every?: number) => {
+    const timer = { at: now + delay, callback, cleared: false, every }
+    timers.push(timer)
+    return {
+      clear() {
+        timer.cleared = true
+      }
+    }
+  }
+
+  const room = {
+    state,
+    clients: [],
+    clock: {
+      get currentTime() {
+        return now
+      },
+      setTimeout: (callback: () => void, delay: number) =>
+        schedule(callback, delay),
+      setInterval: (callback: () => void, delay: number) =>
+        schedule(callback, delay, delay)
+    },
+    broadcast(type: string, data: unknown) {
+      broadcasts.push({ type, data })
+    },
+    checkEvolutionsAfterItemAcquired() {
+      return null
+    }
+  } as unknown as GameRoom
+
+  /** Advances the room clock, running the timeouts and intervals due. */
+  function advance(ms: number, step = 50) {
+    for (let elapsed = 0; elapsed < ms; elapsed += step) {
+      now += step
+      for (const timer of timers.filter((t) => !t.cleared && t.at <= now)) {
+        if (timer.every) timer.at += timer.every
+        else timer.cleared = true
+        timer.callback()
+      }
+    }
+  }
+
+  return { room, state, broadcasts, advance }
+}
 
 /**
  * Small deterministic PRNG (mulberry32), to replace Math.random in tests:

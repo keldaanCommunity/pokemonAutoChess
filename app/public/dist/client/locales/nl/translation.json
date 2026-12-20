@@ -937,8 +937,8 @@
 		"TRI_ATTACK": "Richt [60,120,250,500,SP] SPECIAL aan. Kan het doelwit BURN, FREEZE of PARALYSIS",
 		"ECHO": "Breng [3,6,9,12,SP] SPECIAL toe aan alle vijandelijke Pokémon. Elke keer als de gebruiker deze vaardigheid gebruikt gaat de schade omhoog met [3,6,9,12,SP]",
 		"PETAL_DANCE": "Deel [20,30,50,100,SP] SPECIAL uit aan de [3,4,5,6] dichtstbijzijnde vijanden",
-		"HYPER_VOICE": "Breng [25,50,100,200,SP] SPECIAL uit aan alle vijandelijke Pokémon in de rij van het doelwit en zorg ervoor dat ze [1,2,3,6] seconden CONFUSION [30,LK@]%",
-		"SHADOW_CLONE": "Spawnt een kloon met [50,50,90,120,SP]% van de maximale HP. De kloon steelt een willekeurig item van je huidige doelwit.",
+		"HYPER_VOICE": "Breng [25,50,100,200,400,SP] SPECIAL uit aan alle vijandelijke Pokémon in de rij van het doelwit en zorg ervoor dat ze [1,2,3,6,6] seconden CONFUSION [30,LK@]%",
+		"SHADOW_CLONE": "Spawnt een kloon met [50,50,90,120,240,SP]% van de maximale HP. De kloon steelt een willekeurig item van je huidige doelwit.",
 		"VOLT_SWITCH": "Ren naar de achterkant van het vijandelijke team en breng [25,50,100,200,SP] SPECIAL toe aan alle geraakte vijandelijke Pokémon",
 		"LIQUIDATION": "Breng [20,40,80,160,SP] SPECIAL toe en verlaag de DEF van het doelwit met [4,8,16,32,SP]",
 		"TOXIC": "Pas de POISONED status toe op de [1,2,3,4] dichtstbijzijnde vijandelijke Pokémon voor [1.5,3,4.5,9,ND=1] + [1.5,3,4.5,9,SP,ND=1] seconden",
@@ -1054,9 +1054,7 @@
 		"THRASH": "Verbeter ATK met [100,100,120,150,SP]% en word CONFUSION voor 3s",
 		"SOLAR_BEAM": "Deel [25,50,100,200,SP] SPECIAL uit aan alle vijandelijke Pokémon in een rij achter het doelwit en geef ze 3 seconden lang een BURN. Als de Pokémon in de schijnwerpers staat of als het weer ZENITH is, +30% de schade en herstel je 20 PP.",
 		"SLASHING_CLAW": "Deelt [15,30,60,120,SP] uit aan het doelwit en VERWOND het gedurende 5 seconden. Als het doelwit al WOUND is, wordt er 30% bonus SPECIAL uitgedeeld",
-		"ERUPTION": "Vuurt [20,30,45,60] projectielen af in de lucht. Elk projectiel behandelt [30,50,70,90,SP] SPECIAL en BURN gedurende 5 seconden",
-		"LUSTER_PURGE": "Lanceert een lichtbal in een rechte lijn die tweemaal [10,20,30,60,120,SP] SPECIAL uitdeelt en tweemaal de SPE_DEF verlaagt van alle vijanden die met [5,5,5,10,15] worden geraakt",
-		"MIST_BALL": "Lanceert een mistbel in een rechte lijn die twee keer [10,20,30,60,120,SP] SPECIAL uitdeelt en het AP van alle geraakte vijanden tweemaal met 30 verlaagt",
+		"ERUPTION": "Vuurt [20,30,45,60,60] projectielen af in de lucht. Elk projectiel behandelt [30,50,70,90,180,SP] SPECIAL en BURN gedurende 5 seconden",
 		"MUD_BUBBLE": "Geneest de caster voor [10,20,40,80,SP] HP",
 		"LINK_CABLE": "Storm naar een nieuwe plek en veroorzaakt een elektrische boog tussen Plusle en Minun die [40,40,40,80,SP] SPECIAL uitdeelt. Als Plusle of Minun alleen zijn, brengt hij deze schade in plaats daarvan toe aan aangrenzende vijanden.",
 		"MAGIC_BOUNCE": "Gedurende 4 seconden, telkens wanneer deze Pokémon wordt geraakt door een vaardigheid, blokkeert hij de schade en reflecteert hij [50,100,200,400,SP]% SPECIAL voor de caster",
@@ -1093,7 +1091,7 @@
 		"PYRO_BALL": "De gebruiker valt aan door een kleine steen aan te steken en deze als een vurige bal naar het verste doelwit te lanceren, waarbij hij [10,20,40,80,SP] SPECIAL uitdeelt en 2 seconden lang alles onderweg verbrandt",
 		"WHIRLPOOL": "Richt je op de verste vijand en laat een hagel van 4 draaikolken op hen los. Elk deelt [100,100,100,200,SP]% ATK SPECIAL uit aan de eerste vijandelijke treffer",
 		"PRESENT": "Deelt [20,40,80,160,SP], [50,100,150,300,SP], [100,200,300,600,SP] SPECIAL uit, of geneest 50 HP van het doelwit",
-		"AURASPHERE": "Straalt een aura uit en projecteert energie in een lijn die [25,50,100,200,SP] SPECIAL en SILENCE uitdeelt aan elke getroffen tegenstander gedurende 3 seconden."
+		"AURASPHERE": "Straalt een aura uit en projecteert energie in een lijn die [25,50,100,200,400,SP] SPECIAL en SILENCE uitdeelt aan elke getroffen tegenstander gedurende 3 seconden."
 	},
 	"effect": {
 		"STAMINA": "Weerstand",

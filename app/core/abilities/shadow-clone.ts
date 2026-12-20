@@ -43,7 +43,7 @@ export class ShadowCloneStrategy extends AbilityStrategy {
         pokemon.team,
         true
       )
-      const hpPct = [0.5, 0.5, 0.9, 1.2][pokemon.stars - 1] ?? 1.2
+      const hpPct = [0.5, 0.5, 0.9, 1.2, 2.4][pokemon.stars - 1] ?? 2.4
       clone.maxHP = min(1)(
         Math.ceil(
           hpPct *
