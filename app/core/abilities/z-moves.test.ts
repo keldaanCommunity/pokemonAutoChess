@@ -1,11 +1,17 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import type { Client } from "colyseus"
 import { SynergyConfigs, ZMOVE_MAX_PP } from "../../config"
-import { onPokemonChangePosition } from "../../rooms/commands/game-commands"
+import type Player from "../../models/colyseus-models/player"
+import {
+  OnSellPokemonCommand,
+  onPokemonChangePosition
+} from "../../rooms/commands/game-commands"
+import GameRoom from "../../rooms/game-room"
 import { EvolutionType } from "../../types/EvolutionRules"
 import { Ability } from "../../types/enum/Ability"
-import { Team } from "../../types/enum/Game"
-import { Item } from "../../types/enum/Item"
+import { GamePhaseState, Team } from "../../types/enum/Game"
+import { Item, type ZCrystal } from "../../types/enum/Item"
 import { Passive } from "../../types/enum/Passive"
 import { Pkm } from "../../types/enum/Pokemon"
 import { ZMoves } from "../../types/enum/ZMoves"
@@ -18,6 +24,7 @@ import {
   addToBoard,
   createTestBattle,
   createTestGameState,
+  createTestPickPhase,
   createTestPlayer
 } from "../test-helpers"
 import { AbilityStrategies } from "./abilities"
@@ -29,7 +36,7 @@ test("a Z-Move kept through evolution keeps the Z-Move max PP (b17c52c4d)", () =
     addToBoard(player, { name: Pkm.CHARMANDER, x, y: 0 })
   )
   charmanders[0].items.add(Item.Z_RING)
-  player.pickZMove(Item.ALUMINIUM_Z)
+  player.pickZMove(Item.ALUMINIUM_Z, charmanders[0].id)
   assert.equal(charmanders[0].maxPP, ZMOVE_MAX_PP)
 
   const charmeleon = EvolutionManager.tryEvolve(charmanders[0], player, {
@@ -40,6 +47,82 @@ test("a Z-Move kept through evolution keeps the Z-Move max PP (b17c52c4d)", () =
   assert.equal(charmeleon?.name, Pkm.CHARMELEON)
   assert.equal(charmeleon.skill, Ability.GIZMOS_AND_GADGETS)
   assert.equal(charmeleon.maxPP, ZMOVE_MAX_PP)
+})
+
+/** The player picks this crystal in the Z-Ring choice that offers it. */
+function pickCrystal(room: GameRoom, player: Player, crystal: ZCrystal) {
+  const choice = player.choices.find((c) => c.items.includes(crystal))
+  assert.ok(choice, `a choice offers ${crystal}`)
+  GameRoom.prototype.pickChoice.call(
+    room,
+    player.id,
+    choice.id,
+    choice.items.indexOf(crystal)
+  )
+}
+
+test("a Z-Ring choice gives its Z-Move to the unit it was offered for, not to another Z-Ring holder", () => {
+  const { room, player, units, drop } = createTestPickPhase([
+    { name: Pkm.CHARMANDER, x: 0, y: 1 },
+    { name: Pkm.SQUIRTLE, x: 1, y: 1 }
+  ])
+  const [charmander, squirtle] = units
+  player.items.push(Item.Z_RING, Item.Z_RING)
+  drop(Item.Z_RING, squirtle) // offers Waterium Z and Fieldium Z
+  drop(Item.Z_RING, charmander) // offers Dragonium Z and Firium Z
+
+  pickCrystal(room, player, Item.WATERIUM_Z)
+  assert.equal(squirtle.skill, Ability.HYDRO_VORTEX)
+  assert.equal(charmander.skill, Ability.BLAST_BURN, "no Z-Move yet")
+
+  pickCrystal(room, player, Item.FIRIUM_Z)
+  assert.equal(charmander.skill, Ability.INFERNO_OVERDRIVE)
+})
+
+test("selling a Z-Ring holder withdraws its Z-Move choice, so its crystals can't go to the next holder", () => {
+  const { room, state, player, units, drop } = createTestPickPhase([
+    { name: Pkm.CHARMANDER, x: 0, y: 1 },
+    { name: Pkm.SQUIRTLE, x: 1, y: 1 }
+  ])
+  state.phase = GamePhaseState.PICK
+  // the room steps that follow a sale
+  room.getTeamSize = GameRoom.prototype.getTeamSize
+  room.givePendingPokemons = () => {}
+  const [charmander, squirtle] = units
+  player.items.push(Item.Z_RING)
+  drop(Item.Z_RING, charmander)
+
+  const sell = new OnSellPokemonCommand()
+  sell.room = room
+  sell.state = state
+  sell.execute({
+    client: { auth: { uid: player.id }, send() {} } as unknown as Client,
+    pokemonId: charmander.id
+  })
+  assert.deepEqual([...player.items], [Item.Z_RING])
+  drop(Item.Z_RING, squirtle)
+
+  assert.deepEqual(
+    player.choices.map((choice) => [...choice.items]),
+    [[Item.WATERIUM_Z, Item.FIELDIUM_Z]]
+  )
+})
+
+test("a Z-Ring holder that evolves before its Z-Move is picked still gets it", () => {
+  const { room, player, units, drop } = createTestPickPhase(
+    [0, 1, 2].map((x) => ({ name: Pkm.CHARMANDER, x, y: 1 }))
+  )
+  player.items.push(Item.Z_RING)
+  drop(Item.Z_RING, units[0])
+  const charmeleon = EvolutionManager.tryEvolve(units[0], player, {
+    type: EvolutionType.COUNT,
+    stageLevel: 5
+  })
+  assert.equal(charmeleon?.name, Pkm.CHARMELEON)
+
+  pickCrystal(room, player, Item.FIRIUM_Z)
+
+  assert.equal(charmeleon.skill, Ability.INFERNO_OVERDRIVE)
 })
 
 /**
@@ -104,7 +187,10 @@ for (const ability of [
 test("Knowledge Is Power comes back on the bench after the fight cast a random Z-Move (017067ce4)", () => {
   const battle = createTestBattle({
     blue: [{ name: Pkm.CHARMANDER, x: 3, y: 1, items: [Item.Z_RING] }],
-    beforeFight: (bluePlayer) => bluePlayer.pickZMove(Item.ANTHROPIUM_Z)
+    beforeFight: (bluePlayer) => {
+      const [holder] = schemaValues(bluePlayer.board)
+      bluePlayer.pickZMove(Item.ANTHROPIUM_Z, holder.id)
+    }
   })
   const { bluePlayer, state, room } = battle
   const charmander = schemaValues(bluePlayer.board)[0]
@@ -140,7 +226,8 @@ test("Zygarde keeps its Z-Move when it reaches its 100% form (61787ed98)", () =>
   const battle = createTestBattle({
     blue: [{ name: Pkm.ZYGARDE_50, x: 3, y: 1, items: [Item.Z_RING] }],
     beforeFight: (bluePlayer) => {
-      bluePlayer.pickZMove(Item.ALUMINIUM_Z)
+      const [holder] = schemaValues(bluePlayer.board)
+      bluePlayer.pickZMove(Item.ALUMINIUM_Z, holder.id)
       // every Ground hole fully dug: 24 Zygarde cells per second
       bluePlayer.groundHoles.forEach((_, i) => {
         bluePlayer.groundHoles[i] = SynergyConfigs.GROUND.maxDepth

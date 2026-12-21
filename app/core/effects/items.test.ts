@@ -423,3 +423,63 @@ test("after a resurrection, a unit holding a Wonder Box gets back the stats of t
   assert.deepEqual(schemaValues(unit.items), rolled)
   assert.deepEqual(statsOf(unit), stats)
 })
+
+test("a unit losing its Running Shoes during a fight keeps the SPEED gained by moving, but gains no more", () => {
+  for (const lost of [false, true]) {
+    const battle = createTestBattle()
+    const runner = battle.spawn(Pkm.MAGIKARP, 0, 0, Team.BLUE_TEAM, {
+      items: [Item.RUNNING_SHOES]
+    })
+    const { speed } = battle.spawn(Pkm.MAGIKARP, 7, 0, Team.BLUE_TEAM) // no item
+    const speedWithShoes = runner.speed
+    runner.moveTo(1, 0, battle.board, false)
+    runner.moveTo(2, 0, battle.board, false)
+    if (lost) runner.removeItem(Item.RUNNING_SHOES) // stolen or knocked off
+
+    runner.moveTo(3, 0, battle.board, false)
+
+    assert.equal(
+      runner.speed,
+      lost ? speed + 10 : speedWithShoes + 15,
+      `lost: ${lost}`
+    )
+  }
+})
+
+test("Black Belt gives as shield 33% of the damage dealt by a critical attack, after the damage reduction (acd9b7379)", (t) => {
+  t.mock.method(Math, "random", () => 0) // every attack is a crit
+  const battle = createTestBattle()
+  const attacker = battle.spawn(Pkm.MACHOP, 3, 1, Team.BLUE_TEAM, {
+    items: [Item.BLACK_BELT]
+  })
+  const target = battle.spawn(Pkm.SNORLAX, 3, 2, Team.RED_TEAM)
+  target.def = 100 // the damage reduction makes a clear difference
+  const hp = target.hp
+  const shield = attacker.shield // the item stats give some too
+
+  attacker.state.attack(attacker, battle.board, target)
+
+  const dealt = hp - target.hp
+  assert.ok(dealt > 0)
+  assert.equal(attacker.shield - shield, Math.ceil(0.33 * dealt))
+})
+
+test("losing X-Ray Vision or Flame Orb during a fight removes the immunity it gave (bebddb183, 0e69400f3)", () => {
+  for (const [item, status] of [
+    [Item.XRAY_VISION, "sleep"],
+    [Item.FLAME_ORB, "freeze"]
+  ] as const) {
+    for (const lost of [false, true]) {
+      const battle = createTestBattle()
+      const holder = battle.spawn(Pkm.SNORLAX, 3, 1, Team.BLUE_TEAM, {
+        items: [item]
+      })
+      if (lost) holder.removeItem(item) // stolen or knocked off
+
+      if (status === "sleep") holder.status.triggerSleep(2000, holder)
+      else holder.status.triggerFreeze(2000, holder, undefined)
+
+      assert.equal(holder.status[status], lost, `${item} lost: ${lost}`)
+    }
+  }
+})

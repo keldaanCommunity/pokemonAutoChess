@@ -64,7 +64,8 @@ import {
   TMsSilver,
   Wands,
   WeatherRocks,
-  type ZCrystal
+  type ZCrystal,
+  ZCrystalsBySynergy
 } from "../../types/enum/Item"
 import { Passive } from "../../types/enum/Passive"
 import {
@@ -1199,23 +1200,35 @@ export default class Player extends Schema implements IPlayer {
     return wanderer
   }
 
-  pickZMove(crystal: ZCrystal) {
+  /**
+   * Gives the Z-Move of the crystal to the unit the choice was offered for.
+   * If that unit has left the board since, because it evolved or transformed,
+   * it goes to a Z-Ring holder of the crystal's type instead.
+   */
+  pickZMove(crystal: ZCrystal, holderId: string | undefined) {
     const zMove = ZMovesByCrystal[crystal]
-    if (!zMove) return null
-    const pokemonWithZRing = schemaValues(this.board).find(
-      (p) => p.items.has(Item.Z_RING) && !isIn(ZMoves, p.skill)
-    )
-    if (pokemonWithZRing) {
-      if (pokemonWithZRing.tm !== Ability.DEFAULT) {
-        const tm = TMPerAbility.get(pokemonWithZRing.tm)
-        if (tm !== undefined) {
-          this.items.push(tm)
-        }
-        pokemonWithZRing.tm = Ability.DEFAULT
+    if (!zMove) return
+    const pokemon =
+      (holderId && this.board.get(holderId)) ||
+      schemaValues(this.board).find(
+        (p) =>
+          p.items.has(Item.Z_RING) &&
+          !isIn(ZMoves, p.skill) &&
+          schemaValues(p.types).some(
+            (type) => ZCrystalsBySynergy[type] === crystal
+          )
+      )
+    if (!pokemon?.items.has(Item.Z_RING) || isIn(ZMoves, pokemon.skill)) return
+
+    if (pokemon.tm !== Ability.DEFAULT) {
+      const tm = TMPerAbility.get(pokemon.tm)
+      if (tm !== undefined) {
+        this.items.push(tm)
       }
-      pokemonWithZRing.skill = zMove
-      pokemonWithZRing.maxPP = ZMOVE_MAX_PP
+      pokemon.tm = Ability.DEFAULT
     }
+    pokemon.skill = zMove
+    pokemon.maxPP = ZMOVE_MAX_PP
   }
 }
 

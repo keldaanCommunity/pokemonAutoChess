@@ -1638,7 +1638,7 @@ export default class GameRoom extends Room<{ state: GameState }> {
       if (isIn(Gifts, item)) {
         this.pickGift(item, player)
       } else if (isIn(ZCrystals, item)) {
-        player.pickZMove(item)
+        player.pickZMove(item, choice.zMoveHolderId)
       } else if (isIn(Wands, item)) {
         player.fairyWands.push(item)
         player.updateFairyWands()
