@@ -1996,7 +1996,8 @@ export const ItemEffects: {
             type: "zmoves",
             items: schemaValues(pokemon.types).map(
               (type) => ZCrystalsBySynergy[type]
-            )
+            ),
+            zMoveHolderId: pokemon.id
           })
         )
       }

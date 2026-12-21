@@ -1007,6 +1007,10 @@ export class OnSellPokemonCommand extends Command<
 
     player.board.delete(pokemonId)
     this.state.shop.releasePokemon(pokemon.name, player, this.state)
+    const zMoveChoice = player.choices.find(
+      (choice) => choice.zMoveHolderId === pokemonId
+    )
+    if (zMoveChoice) removeFromArray(player.choices, zMoveChoice) // its Z-Ring goes back to the items
 
     const sellPrice = getSellPrice(pokemon, this.state.specialGameRule)
     player.addMoney(sellPrice, false, null)

@@ -53,6 +53,36 @@ test("Water Spring broadcasts the Mud Bubble animation, whatever the Mudkip's ab
   )
 })
 
+for (const [base, transformed] of [
+  [Pkm.NECROZMA, Pkm.ULTRA_NECROZMA],
+  [Pkm.CHERRIM, Pkm.CHERRIM_SUNLIGHT]
+]) {
+  test(`${base} becomes a single ${transformed} in the spotlight, with its items, and changes back out of it (9622e9cbd)`, () => {
+    const items = [Item.CHOICE_SPECS, Item.SHELL_BELL]
+    // on the bench, so the random spotlight of the game can't reach it yet
+    const { player, move } = createTestPickPhase([
+      { name: base, x: 0, y: 0, items },
+      { name: Pkm.ROGGENROLA, x: 6, y: 1 } // the other Light unit
+    ])
+    player.lightX = 3
+    player.lightY = 3
+    const lightUnits = () =>
+      schemaValues(player.board).filter((p) => p.name !== Pkm.ROGGENROLA)
+    const describe = () =>
+      lightUnits().map((p) => [p.name, [...p.items.values()]])
+
+    move(lightUnits()[0], 3, 3) // Light turns on with it
+    assert.ok(player.synergies.hasSynergyActive(Synergy.LIGHT))
+    assert.deepEqual(describe(), [[transformed, items]])
+
+    move(lightUnits()[0], 1, 1)
+    assert.deepEqual(describe(), [[base, items]])
+
+    move(lightUnits()[0], 3, 3) // Light was already on
+    assert.deepEqual(describe(), [[transformed, items]])
+  })
+}
+
 test("a Porygon given Light by a Shiny Stone is not in the spotlight (2a528dfe7)", () => {
   const battle = createTestBattle({
     blue: [
