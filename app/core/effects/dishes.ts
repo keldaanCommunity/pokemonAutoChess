@@ -31,7 +31,7 @@ export const DishEffects: Record<(typeof Dishes)[number], Effect<any>[]> = {
   ],
   [Item.BALM_MUSHROOM]: [
     new OnSpawnEffect(({ entity }) => {
-      entity.status.triggerSafeguard(30000, entity, entity)
+      entity.status.triggerSafeguard(60000, entity, entity)
       entity.addSpeed(30, entity, 0, false)
       entity.effects.add(EffectEnum.BALM_MUSHROOM)
       entity.effectsSet.add(
