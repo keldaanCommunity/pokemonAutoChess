@@ -46,6 +46,7 @@
 - New visual animation for Fury Swipes (Teddiursa line): one claw swipe per hit
 - New visual animation for Pursuit (Larvitar line), which previously showed no effect, also when it chases a target that jumped away
 - New visual animation for Rock Head (Tyrunt line), which previously showed no effect
+- New visual animation for Dragon Pulse (Drampa, Mega Drampa), with a ring of blue flames on every enemy hit as the pulse reverberates
 
 
 # Changes to Synergies

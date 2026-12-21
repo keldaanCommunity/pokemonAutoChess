@@ -66,6 +66,7 @@ import {
   dragonClawAnimation,
   dragonDartsAnimation,
   dragonEnergyAnimation,
+  dragonPulseAnimation,
   drainPunchAnimation,
   dynamaxCannonAnimation,
   dynamaxCannonChargeAnimation,
@@ -1771,10 +1772,7 @@ export const AbilitiesAnimations: {
     startPositionOffset: [0, -150],
     ease: Phaser.Math.Easing.Quadratic.In
   }),
-  [Ability.DRAGON_PULSE]: projectile({
-    depth: DEPTH.ABILITY_BELOW_POKEMON,
-    tweenProps: { scale: 4 }
-  }),
+  [Ability.DRAGON_PULSE]: dragonPulseAnimation,
   [Ability.FREEZE_DRY]: projectile({
     duration: 250,
     depth: DEPTH.ABILITY_BELOW_POKEMON,

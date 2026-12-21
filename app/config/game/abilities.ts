@@ -12,6 +12,10 @@ export const AbilityConfigs = {
   [Ability.GLACIATE]: {
     impactDelay: 300
   },
+  [Ability.DRAGON_PULSE]: {
+    // delay before the target is hit, then between each reverberation wave
+    reverbDelay: 400
+  },
   [Ability.HEAVY_SLAM]: {
     // the casters' Hop animation at time scale 1: total and landing frame
     hopDuration: 666,

@@ -24,6 +24,7 @@ export { doubleIronBashAnimation } from "./double-iron-bash"
 export { dragonClawAnimation } from "./dragon-claw"
 export { dragonDartsAnimation } from "./dragon-darts"
 export { dragonEnergyAnimation } from "./dragon-energy"
+export { dragonPulseAnimation } from "./dragon-pulse"
 export { drainPunchAnimation } from "./drain-punch"
 export {
   dynamaxCannonAnimation,

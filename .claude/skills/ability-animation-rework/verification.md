@@ -26,7 +26,7 @@ What to check after implementing. How to drive the viewer is in [viewer.md](view
 6. Test the representative, dense and empty payloads, an absent field and the default preset's payload (what the user sees first); center and edge casts; both flipped views; and a horizontal and a diagonal aim for directional effects. For team cues, include the caster cell when the server does.
 7. Clear the ability group mid-cast without seeking or replaying (both start a new cast) and confirm nothing reappears; report it as not done if the scene is unreachable.
 8. After extracting or changing a shared helper, preview every consumer.
-9. Leave the viewer playing on the reworked Pokemon and delete temporary frames.
+9. Leave the viewer playing the reworked Pokemon's fullest scenario and delete temporary frames.
 
 ## Iterating against the reference
 
