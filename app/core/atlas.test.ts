@@ -113,3 +113,16 @@ test("a dead player cannot unlock Atlas nodes (efce183f6)", () => {
   assert.equal(player.atlasManager.unlockedNodes.has("regirock"), false)
   assert.equal(player.atlasManager.emera, 1, "the Emera is not spent")
 })
+
+test("Awakening does not evolve the copies merged by an evolution it just caused (db0b7ba81)", () => {
+  const { player, unlock } = setupAtlas()
+  // the Pidgey becomes a 3rd Pidgeotto: the three merge into a Pidgeot
+  addToBoard(player, { name: Pkm.PIDGEY, x: 2, y: 1 })
+  addToBoard(player, { name: Pkm.PIDGEOTTO, x: 3, y: 1 })
+  addToBoard(player, { name: Pkm.PIDGEOTTO, x: 4, y: 1 })
+
+  unlock("awakening")
+
+  const names = schemaValues(player.board).map((p) => p.name)
+  assert.deepEqual(names, [Pkm.PIDGEOT])
+})

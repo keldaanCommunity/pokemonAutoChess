@@ -2,8 +2,10 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import PokemonFactory from "../models/pokemon-factory"
 import { Transfer } from "../types"
+import { Ability } from "../types/enum/Ability"
 import { Team } from "../types/enum/Game"
 import { Pkm } from "../types/enum/Pokemon"
+import { AbilityStrategies } from "./abilities/abilities"
 import { PokemonEntity } from "./pokemon-entity"
 import { createTestBattle } from "./test-helpers"
 
@@ -31,4 +33,29 @@ test("heals and shields of a unit outside of the teams are not broadcast (41abe5
   }
 
   assert.equal(heals(), 2, "only the ally's heal and shield")
+})
+
+test("a hit landing on an Unown after its Hidden Power does not take the unit summoned on its cell off the board (853327bfd)", () => {
+  for (const lateHit of [false, true]) {
+    const battle = createTestBattle()
+    const unown = battle.spawn(Pkm.UNOWN_A, 0, 0, Team.BLUE_TEAM)
+
+    // Unown dies and an Abra appears in each corner, (0, 0) included
+    AbilityStrategies[Ability.HIDDEN_POWER_A].process(
+      unown,
+      battle.board,
+      null,
+      false
+    )
+    const abra = battle.board.getEntityOnCell(0, 0)
+    assert.equal(abra?.name, Pkm.ABRA)
+    // a lethal attack thrown at the Unown before it died
+    if (lateHit) battle.damage(unown, unown.maxHP)
+
+    assert.equal(
+      battle.board.getEntityOnCell(0, 0),
+      abra,
+      `late hit: ${lateHit}`
+    )
+  }
 })

@@ -424,3 +424,19 @@ test("Drummer gives 7 PP to its adjacent allies at 4 stars (f275fb9e2)", () => {
 
   assert.equal(ally.pp, pp + 7)
 })
+
+test("the copies made by Mitosis start with half the PP of the unit that split (b92daa371)", () => {
+  const battle = createTestBattle()
+  const reuniclus = battle.spawn(Pkm.REUNICLUS, 3, 2, Team.BLUE_TEAM)
+  reuniclus.pp = 61
+
+  battle.knockOut(reuniclus) // the hit gives some PP too
+
+  const copies = battle.blueUnits().filter((u) => u.name === Pkm.DUOSION)
+  const half = Math.floor(reuniclus.pp / 2)
+  assert.ok(half > 0)
+  assert.deepEqual(
+    copies.map((copy) => copy.pp),
+    [half, half]
+  )
+})

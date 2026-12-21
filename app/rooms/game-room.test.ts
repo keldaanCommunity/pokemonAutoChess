@@ -14,18 +14,19 @@ import { Pkm } from "../types/enum/Pokemon"
 import { isIn } from "../utils/array"
 import GameRoom from "./game-room"
 
-test("a Double Up trade gives the Atlas items back to their owner (53e24a469)", () => {
+/**
+ * Two Double Up partners trade the units on their trade spot: a Geodude
+ * holding these items, for an Oddish.
+ */
+function tradeGeodude(items: Item[]) {
   const state = createTestGameState()
   const [playerA, playerB] = ["player-a", "player-b"].map((id) =>
     createTestPlayer(state, id)
   )
   const tradeSpot = (player: Player, name: Pkm, items: Item[]) =>
     addToBoard(player, { name, x: BOARD_WIDTH - 1, y: 0, items })
-  const pokemonA = tradeSpot(playerA, Pkm.GEODUDE, [
-    Item.STAR_PIECE,
-    Item.CHOICE_SPECS
-  ])
-  const pokemonB = tradeSpot(playerB, Pkm.ODDISH, [])
+  const geodude = tradeSpot(playerA, Pkm.GEODUDE, items)
+  const oddish = tradeSpot(playerB, Pkm.ODDISH, [])
   const room = {
     state,
     broadcast() {},
@@ -34,10 +35,23 @@ test("a Double Up trade gives the Atlas items back to their owner (53e24a469)", 
 
   GameRoom.prototype.tradePokemonWithPartner.call(room, playerA, playerB)
 
-  assert.ok(playerB.board.has(pokemonA.id))
-  assert.ok(playerA.board.has(pokemonB.id))
-  assert.deepEqual([...pokemonA.items.values()], [Item.CHOICE_SPECS])
-  assert.deepEqual([...playerA.items], [Item.STAR_PIECE])
+  assert.ok(playerB.board.has(geodude.id))
+  assert.ok(playerA.board.has(oddish.id))
+  return { geodude, owner: playerA }
+}
+
+test("a Double Up trade gives the Atlas items back to their owner (53e24a469)", () => {
+  const { geodude, owner } = tradeGeodude([Item.STAR_PIECE, Item.CHOICE_SPECS])
+
+  assert.deepEqual([...geodude.items.values()], [Item.CHOICE_SPECS])
+  assert.deepEqual([...owner.items], [Item.STAR_PIECE])
+})
+
+test("a Double Up trade gives the Silk Scarf back to its owner (9ec212731)", () => {
+  const { geodude, owner } = tradeGeodude([Item.SILK_SCARF, Item.CHOICE_SPECS])
+
+  assert.deepEqual([...geodude.items.values()], [Item.CHOICE_SPECS])
+  assert.deepEqual([...owner.items], [Item.SILK_SCARF])
 })
 
 test("a Synergy Gem picked from a choice gives its bonus synergy (0fd7c3cbc)", () => {

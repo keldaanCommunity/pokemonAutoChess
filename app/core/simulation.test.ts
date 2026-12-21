@@ -1,7 +1,8 @@
 import assert from "node:assert/strict"
-import { test } from "node:test"
+import { type TestContext, test } from "node:test"
 import { SynergyTiers } from "../config"
 import { EffectConfigs } from "../config/game/effects"
+import { Team } from "../types/enum/Game"
 import { Item } from "../types/enum/Item"
 import { Pkm } from "../types/enum/Pokemon"
 import { Synergy } from "../types/enum/Synergy"
@@ -65,5 +66,24 @@ test("Light adds a part of the base ATK, whatever the ATK buffs before it (7a6f1
     battle.simulation.applyEffect(unit, effect)
 
     assert.equal(unit.atk - atk, bonus, effect)
+  }
+})
+
+test("a Tidal Wave hits a unit once, even if it moves to a cell the wave has not reached yet (250cb9799)", (t: TestContext) => {
+  for (const teleports of [false, true]) {
+    const battle = createTestBattle()
+    // the red wave goes through the cells from (0, 0) to (7, 0) first
+    const darmanitan = battle.spawn(Pkm.DARMANITAN, 1, 0, Team.BLUE_TEAM)
+    // below 30% HP after the hit, Darmanitan teleports to the far corner (7, 0)
+    if (teleports) darmanitan.hp = Math.floor(0.32 * darmanitan.maxHP)
+    const hits = t.mock.method(darmanitan, "handleDamage")
+
+    battle.simulation.triggerTidalWave(Team.RED_TEAM, 1)
+
+    assert.deepEqual(
+      [darmanitan.positionX, darmanitan.positionY],
+      teleports ? [7, 0] : [1, 0]
+    )
+    assert.equal(hits.mock.callCount(), 1, `teleports: ${teleports}`)
   }
 })

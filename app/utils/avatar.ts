@@ -29,13 +29,11 @@ export function getPkmFromPortraitSrc(src: string): PkmWithCustom | null {
 
 export function getAvatarSrc(avatar: string) {
   avatar = avatar.replace(/(\d+)-/g, "$1/")
-  const { name } = getPokemonCustomFromAvatar(avatar)
+  const { name, shiny, emotion } = getPokemonCustomFromAvatar(avatar)
   const index = PkmIndex[name]
   if (index in PORTRAITS_FALLBACKS) {
-    avatar = avatar.replace(
-      index.replace(/(\d+)-/g, "$1/"),
-      PORTRAITS_FALLBACKS[index]
-    )
+    // rebuilt from the base form's index: a shiny base form has its own path
+    avatar = getAvatarString(PORTRAITS_FALLBACKS[index], shiny, emotion)
   }
 
   return `/assets/portraits/${avatar}.png`

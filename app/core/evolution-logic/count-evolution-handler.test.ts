@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { EvolutionType } from "../../types/EvolutionRules"
 import { GamePhaseState } from "../../types/enum/Game"
-import { Item } from "../../types/enum/Item"
+import { Item, TMPerAbility } from "../../types/enum/Item"
 import { Pkm } from "../../types/enum/Pokemon"
 import { schemaValues } from "../../utils/schemas"
 import { createTestPickPhase } from "../test-helpers"
@@ -53,4 +53,30 @@ test("the evolution of 3 copies gets the dishes of the copies, but not during a 
     assert.equal(evolved?.name, Pkm.IVYSAUR)
     assert.deepEqual(schemaValues(evolved.dishes), dishes, `phase ${phase}`)
   }
+})
+
+test("when copies holding different TMs evolve, the TMs not kept go back to the inventory (5ab0d8dbb)", () => {
+  // a single Human on the board: no TM given by the Human synergy
+  const { player, state, units, drop } = createTestPickPhase([
+    { name: Pkm.ABRA, x: 0, y: 1 },
+    { name: Pkm.ABRA, x: 0, y: 0 },
+    { name: Pkm.ABRA, x: 1, y: 0 }
+  ])
+  player.items.push(Item.TM_RAGE, Item.TM_COUNTER)
+  drop(Item.TM_RAGE, units[0])
+  drop(Item.TM_COUNTER, units[1])
+
+  const evolved = EvolutionManager.tryEvolve(units[0], player, {
+    type: EvolutionType.COUNT,
+    state,
+    stageLevel: state.stageLevel
+  })
+
+  assert.equal(evolved?.name, Pkm.KADABRA)
+  const kept = TMPerAbility.get(evolved.tm)
+  assert.ok(kept)
+  assert.deepEqual(
+    [kept, ...player.items].sort(),
+    [Item.TM_COUNTER, Item.TM_RAGE].sort()
+  )
 })
