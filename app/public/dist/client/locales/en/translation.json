@@ -2187,7 +2187,7 @@
 		"MAKE_IT_RAIN": "Deal [25,50,100,200,SP] + [100,100,100,300,SP]% of the player's GOLD amount in bank to the target as SPECIAL.",
 		"CRUSH_GRIP": "The target is crushed with great force. The more HP % the target has left, the greater the damage: between [15,25,50,100,SP] and [65,125,250,500,SP] SPECIAL.",
 		"AURASPHERE": "Exude an aura and project energy in a line, dealing [25,50,100,200,400,SP] SPECIAL and inflicting all enemy Pokémon hit with SILENCE for 3 seconds.",
-		"SKETCH": "Copy the ability, max PP and STAR of the allied Pokémon on the user's left at the start of the fight, if not INIMITABLE.",
+		"SKETCH": "Copy the ability, BASE max PP and BASE STAR of the allied Pokémon on the user's left at the start of the fight, if not INIMITABLE.",
 		"OVERDRIVE": "Twang an electric guitar, causing a huge echo and strong vibration. Deal [120,120,150,300,SP]% of ATK as SPECIAL within a 3 tile radius of the user, with 20% DAMAGE_REDUCTION_OVER_DISTANCE.",
 		"LOVELY_KISS": "Kiss the enemy Pokémon with a frightening expression. Put the target to SLEEP for [2,4,6,12,SP] seconds. If the target is already suffering from SLEEP, deal [50,100,150,300,SP] SPECIAL instead.",
 		"TRANSFORM": "Take the appearance, stats (except HP) and ability of the target.",
