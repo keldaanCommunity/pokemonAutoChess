@@ -1397,6 +1397,19 @@
 		"DRAGON_DANCE": "Long vũ",
 		"BULK_UP": "Gồng mình",
 		"RAGE": "Nổi điên",
+		"OVERGROW": "Xanh Tươi",
+		"MERCILESS": "Tàn Nhẫn",
+		"SWIFT_SWIM": "Trôi Chảy",
+		"HYDRATION": "Cơ Thể Ẩm Ướt",
+		"WATER_VEIL": "Màn Nước",
+		"SURGE_SURFER": "Đuôi Ván Lướt",
+		"BATTLE_ARMOR": "Giáp Mũ Trụ",
+		"FAIRY_AURA": "Linh Khí Thần Tiên",
+		"PIXILATE": "Phủ Tiên",
+		"QUICK_FEET": "Nhanh Chân",
+		"RUN_AWAY": "Tẩu Thoát",
+		"HUSTLE": "Hăng Hái",
+		"BERSERK": "Cáu Tiết",
 		"ANGER_POINT": "Điểm chết"
 	},
 	"stat": {
@@ -1751,5 +1764,34 @@
 		"DROUGHT": "+{{burnDamageBonusPercent}}% sát thương BURN\n-{{freezeDurationReductionPercent}}% thời gian FREEZE\n-{{ppPerSecond}} PP mỗi giây",
 		"WINDY": "+{{speedBonus}} SPEED (+{{flyingSpeedBonus}} nếu FLYING)",
 		"RAIN": "+{{ppPerSecond}} PP mỗi giây\n-{{damageReductionPercent}}% sát thương BURN và POISONED"
+	},
+	"synergy": {
+		"NORMAL": "Thường",
+		"GRASS": "Cỏ",
+		"FIRE": "Lửa",
+		"WATER": "Nước",
+		"ELECTRIC": "Điện",
+		"FIGHTING": "Giác Đấu",
+		"PSYCHIC": "Siêu Linh",
+		"DARK": "Bóng Tối",
+		"STEEL": "Thép",
+		"GROUND": "Đất",
+		"POISON": "Độc",
+		"DRAGON": "Rồng",
+		"BUG": "Côn Trùng",
+		"FLYING": "Bay",
+		"ROCK": "Đá",
+		"GHOST": "Ma",
+		"FAIRY": "Tiên",
+		"ICE": "Băng"
+	},
+	"status": {
+		"BURN": "Bỏng",
+		"POISONED": "Nhiễm Độc",
+		"FREEZE": "Đóng Băng",
+		"PROTECT": "Bảo Vệ",
+		"SLEEP": "Ngủ",
+		"CONFUSION": "Hỗn Loạn",
+		"PARALYSIS": "Tê Liệt"
 	}
 }
