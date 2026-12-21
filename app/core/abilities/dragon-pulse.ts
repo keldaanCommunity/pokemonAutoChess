@@ -1,3 +1,5 @@
+import { AbilityConfigs } from "../../config/game/abilities"
+import { Ability } from "../../types/enum/Ability"
 import { AttackType } from "../../types/enum/Game"
 import type { Board } from "../board"
 import type { PokemonEntity } from "../pokemon-entity"
@@ -13,6 +15,7 @@ export class DragonPulseStrategy extends AbilityStrategy {
   ) {
     super.process(pokemon, board, target, crit)
     const damage = [10, 15, 20, 40, 80][pokemon.stars - 1] ?? 80
+    const { reverbDelay } = AbilityConfigs[Ability.DRAGON_PULSE]
 
     pokemon.commands.push(
       new DelayedCommand(() => {
@@ -32,10 +35,12 @@ export class DragonPulseStrategy extends AbilityStrategy {
             .forEach((cell) => {
               if (cell.value) {
                 pokemon.broadcastAbility({
+                  skill: Ability.DRAGON_PULSE,
                   positionX: target.positionX,
                   positionY: target.positionY,
                   targetX: cell.x,
-                  targetY: cell.y
+                  targetY: cell.y,
+                  data: { wave: 1 }
                 })
                 cell.value.handleSpecialDamage(
                   damage,
@@ -48,20 +53,23 @@ export class DragonPulseStrategy extends AbilityStrategy {
 
                 pokemon.commands.push(
                   new DelayedCommand(() => {
-                    if (pokemon && cell.value) {
+                    const relay = cell.value
+                    if (pokemon && relay) {
                       board
                         .getAdjacentCells(
-                          cell.value.positionX,
-                          cell.value.positionY,
+                          relay.positionX,
+                          relay.positionY,
                           false
                         )
                         .filter((c) => c.value && c.value.team !== pokemon.team)
                         .forEach((c) => {
                           pokemon.broadcastAbility({
-                            positionX: cell.x,
-                            positionY: cell.y,
+                            skill: Ability.DRAGON_PULSE,
+                            positionX: relay.positionX,
+                            positionY: relay.positionY,
                             targetX: c.x,
-                            targetY: c.y
+                            targetY: c.y,
+                            data: { wave: 2 }
                           })
                           c.value?.handleSpecialDamage(
                             damage,
@@ -73,12 +81,12 @@ export class DragonPulseStrategy extends AbilityStrategy {
                           pokemon.addAbilityPower(5, pokemon, 0, false, false)
                         })
                     }
-                  }, 400)
+                  }, reverbDelay)
                 )
               }
             })
         }
-      }, 400)
+      }, reverbDelay)
     )
   }
 }

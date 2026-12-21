@@ -51,6 +51,7 @@ import {
   displayHit
 } from "../components/abilities-animations"
 import { AQUA_RING_DURATION } from "../components/animations/aqua-ring"
+import { DRAGON_PULSE_REVERB_DURATION } from "../components/animations/dragon-pulse"
 import {
   ERUPTION_SHOT_DURATION,
   ERUPTION_SHOT_INTERVAL,
@@ -220,6 +221,12 @@ export class DebugScene extends Phaser.Scene {
       )
     }
     if (ability === Ability.GEOMANCY) return GEOMANCY_DURATION + 100
+    if (ability === Ability.DRAGON_PULSE)
+      return (
+        AbilityConfigs[Ability.DRAGON_PULSE].reverbDelay * 2 +
+        DRAGON_PULSE_REVERB_DURATION +
+        100
+      )
     if (ability === Ability.MIST_BALL || ability === Ability.LUSTER_PURGE)
       return (
         AbilityConfigs[ability].returnDelay * 2 +
@@ -1291,6 +1298,56 @@ export class DebugScene extends Phaser.Scene {
             targets: Array.isArray(args.data.targets) ? args.data.targets : []
           }
         })
+      }
+      if (args.ability === Ability.DRAGON_PULSE) {
+        // The server's reverberation: each enemy adjacent to the target, then
+        // each enemy adjacent to those, one event per pair.
+        const target = { x: args.targetX, y: args.targetY }
+        const enemies = (
+          Array.isArray(args.data.targets) ? [target, ...args.data.targets] : []
+        )
+          .filter(isPreviewCell)
+          .filter(
+            (cell) => cell.x !== args.positionX || cell.y !== args.positionY
+          )
+          .filter(
+            (cell, index, cells) =>
+              cells.findIndex(
+                (other) => other.x === cell.x && other.y === cell.y
+              ) === index
+          )
+        const neighbors = (cell: { x: number; y: number }) =>
+          enemies.filter(
+            (other) =>
+              (other.x !== cell.x || other.y !== cell.y) &&
+              Math.abs(other.x - cell.x) <= 1 &&
+              Math.abs(other.y - cell.y) <= 1
+          )
+        const { reverbDelay } = AbilityConfigs[Ability.DRAGON_PULSE]
+        if (isPreviewCell(target)) {
+          neighbors(target).forEach((first) => {
+            displayAbility({
+              ...args,
+              positionX: target.x,
+              positionY: target.y,
+              targetX: first.x,
+              targetY: first.y,
+              delay: reverbDelay,
+              data: { wave: 1 }
+            })
+            neighbors(first).forEach((second) => {
+              displayAbility({
+                ...args,
+                positionX: first.x,
+                positionY: first.y,
+                targetX: second.x,
+                targetY: second.y,
+                delay: reverbDelay * 2,
+                data: { wave: 2 }
+              })
+            })
+          })
+        }
       }
       if (args.ability === Ability.FUTURE_SIGHT) {
         displayAbility({

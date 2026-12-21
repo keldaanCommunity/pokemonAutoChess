@@ -55,9 +55,9 @@ Five steps: understand, propose, implement, verify, iterate. This file holds the
 
 ## 5. Iterate
 
-- Compare each phase with the reference at equivalent progress. After the first preview, name the weak points you saw and fix them within the approved direction or propose ranked fixes.
+- Compare each phase with the reference at equivalent progress. After the first preview, name the weak points you saw in that report, as defects with a fix rather than values the user may tune, and fix them within the approved direction or propose ranked fixes.
 - Change only what feedback names; keep approved phases, colors, timing and targeting. Feedback on the contact still re-checks its sync with the caster's strike frame.
-- Leave the viewer playing the reworked Pokemon in **Ability** mode, and delete temporary frames.
+- Leave the viewer playing the reworked Pokemon in **Ability** mode on its fullest scenario (the widest spread a chaining or multi-target cast can reach), and delete temporary frames.
 
 ## Keeping this skill efficient
 
