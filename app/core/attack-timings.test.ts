@@ -45,3 +45,12 @@ test("the hit is no longer capped at half of the attack", () => {
   assert.ok(getAttackAnimDuration(index, attackDuration) === attackDuration)
   assert.equal(getAttackHitDelay(index, attackDuration), (300 * d) / t)
 })
+
+test("a Pokémon whose hit frame is 0 hits at the start of its animation (45b3e450d)", () => {
+  const [index] = Object.entries(
+    delays as Record<string, { d: number; t: number }>
+  ).find(([, delay]) => delay.d === 0)!
+
+  assert.equal(getAttackAnimTicks(index).d, 0)
+  assert.equal(getAttackHitDelay(index, 500), 0)
+})

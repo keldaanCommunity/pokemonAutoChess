@@ -14,7 +14,7 @@ export class SparkStrategy extends AbilityStrategy {
   ) {
     super.process(pokemon, board, target, crit)
     const damage = [30, 60, 90, 180][pokemon.stars - 1] ?? 180
-    const enemiesHit = new Set<string>()
+    const enemiesHit = new Set<string>([target.id]) // never bounces back to the first target
 
     const propagate = (currentTarget: PokemonEntity, nbBounce = 1) => {
       const newTarget = board

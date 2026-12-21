@@ -1,25 +1,35 @@
 import assert from "node:assert/strict"
-import { test } from "node:test"
+import { type TestContext, test } from "node:test"
 import type { Client } from "colyseus"
+import { BOARD_WIDTH } from "../../config"
 import { OnStageStartEffect } from "../../core/effects/effect"
 import { PassiveEffects } from "../../core/effects/passives"
+import type { PokemonEntity } from "../../core/pokemon-entity"
 import {
+  addToBoard,
   createTestBattle,
   createTestPickPhase,
   createTestPlayer,
   createTestRoom
 } from "../../core/test-helpers"
 import type Player from "../../models/colyseus-models/player"
+import { PlayerChoice } from "../../models/colyseus-models/player-choice"
 import type { Pokemon } from "../../models/colyseus-models/pokemon"
+import { getPokemonData } from "../../models/precomputed/precomputed-pokemon-data"
 import { GamePhaseState } from "../../types/enum/Game"
 import { Item } from "../../types/enum/Item"
 import { Passive } from "../../types/enum/Passive"
 import { Pkm } from "../../types/enum/Pokemon"
 import { TownEncounters } from "../../types/enum/TownEncounter"
+import { WandererBehavior, WandererType } from "../../types/enum/Wanderer"
 import { schemaValues } from "../../utils/schemas"
-import type GameRoom from "../game-room"
+import GameRoom from "../game-room"
+import type GameState from "../states/game-state"
 import {
   OnDragDropCombineCommand,
+  OnDragDropPokemonCommand,
+  OnPokemonCatchCommand,
+  OnSellPokemonCommand,
   OnUpdateCommand,
   OnUpdatePhaseCommand
 } from "./game-commands"
@@ -234,4 +244,166 @@ test("a Sudowoodo sent as a Double Up reinforcement stays out of its tree if it 
   const [reinforcement] = partner.blueUnits()
   assert.equal(reinforcement?.name, Pkm.SUDOWOODO)
   assert.equal(reinforcement.status.tree, false)
+})
+
+test("an item choice left open at the end of the pick phase is picked at random, not always the first item (1fbbebd45)", (t) => {
+  const offered = [Item.CHARCOAL, Item.MYSTIC_WATER, Item.MAGNET]
+  for (const [random, picked] of [
+    [0, Item.CHARCOAL],
+    [0.99, Item.MAGNET]
+  ] as const) {
+    const { room, state } = createTestRoom()
+    room.pickChoice = GameRoom.prototype.pickChoice
+    const player = createTestPlayer(state, "player")
+    player.choices.push(new PlayerChoice({ type: "item", items: offered }))
+    t.mock.method(Math, "random", () => random)
+
+    phaseCommand(room).stopPickingPhase()
+
+    t.mock.restoreAll()
+    assert.deepEqual([...player.items], [picked], `random ${random}`)
+  }
+})
+
+/** The copies of a unit that players can still buy: in the pool and in the shops. */
+function copiesLeft(state: GameState, pkm: Pkm) {
+  const pool = state.shop.getPool(getPokemonData(pkm).rarity) ?? []
+  const shops = schemaValues(state.players).flatMap((p) => [...p.shop])
+  return [...pool, ...shops].filter((name) => name === pkm).length
+}
+
+/** A Meltan casts Magnet Pull: a Steel unit leaves the pool and waits to be caught. */
+async function magnetPull(t: TestContext, state: GameState, player: Player) {
+  t.mock.method(Math, "random", () => 0) // a common Steel unit: Aron
+  const meltan = { ap: 0, luck: 0 } as PokemonEntity
+  const pulled = state.shop.magnetPull(meltan, player, state)
+  t.mock.restoreAll()
+  assert.equal(pulled, Pkm.ARON)
+  const wanderer = player.spawnWanderingPokemon({
+    pkm: pulled,
+    type: WandererType.CATCHABLE,
+    behavior: WandererBehavior.SPECTATE
+  })
+  await new Promise((resolve) => setTimeout(resolve)) // it appears on the next tick
+  assert.ok(player.wanderers.has(wanderer.id))
+  return wanderer
+}
+
+test("a unit pulled by Magnet Pull and not caught goes back to the pool at the end of the fight (25b9c3f50)", async (t) => {
+  const { room, state } = createTestRoom()
+  // 2 players alive, so that the game goes on after the fight
+  const [player] = ["player", "opponent"].map((id) =>
+    createTestPlayer(state, id)
+  )
+  const copies = copiesLeft(state, Pkm.ARON)
+  await magnetPull(t, state, player)
+  assert.equal(copiesLeft(state, Pkm.ARON), copies - 1)
+
+  state.stageLevel = 5
+  phaseCommand(room).stopFightingPhase()
+
+  assert.equal(player.wanderers.size, 0)
+  assert.equal(copiesLeft(state, Pkm.ARON), copies)
+})
+
+test("a unit pulled by Magnet Pull and caught with a full bench goes back to the pool (25b9c3f50)", async (t) => {
+  for (const fullBench of [false, true]) {
+    const { room, state } = createTestRoom()
+    const player = createTestPlayer(state, "player")
+    const benchSize = fullBench ? BOARD_WIDTH : BOARD_WIDTH - 1
+    for (let x = 0; x < benchSize; x++) {
+      addToBoard(player, { name: Pkm.SNORLAX, x, y: 0 })
+    }
+    const copies = copiesLeft(state, Pkm.ARON)
+    const wanderer = await magnetPull(t, state, player)
+    const command = new OnPokemonCatchCommand()
+    command.room = room
+    command.state = state
+
+    await command.execute({
+      client: { auth: { uid: player.id } } as unknown as Client,
+      playerId: player.id,
+      id: wanderer.id
+    })
+
+    const caught = schemaValues(player.board).some((p) => p.name === Pkm.ARON)
+    assert.equal(caught, !fullBench, `full bench: ${fullBench}`)
+    assert.equal(
+      copiesLeft(state, Pkm.ARON),
+      fullBench ? copies : copies - 1,
+      `full bench: ${fullBench}`
+    )
+  }
+})
+
+test("swapping a Mantyke next to a Remoraid with a Remoraid on the bench moves both before any evolution (70c1fb2c2)", () => {
+  const { room, state, player, units } = createTestPickPhase([
+    { name: Pkm.MANTYKE, x: 3, y: 1, items: [Item.PROTECTOR] },
+    { name: Pkm.REMORAID, x: 4, y: 1 },
+    { name: Pkm.REMORAID, x: 0, y: 0 } // bench
+  ])
+  state.phase = GamePhaseState.PICK
+  // the room steps that follow a successful drag
+  room.getTeamSize = GameRoom.prototype.getTeamSize
+  room.givePendingPokemons = () => {} // no unit waits for a bench spot
+  const [mantyke] = units
+  const command = new OnDragDropPokemonCommand()
+  command.room = room
+  command.state = state
+
+  // the Mantyke is dragged onto the benched Remoraid
+  command.execute({
+    client: { auth: { uid: player.id }, send() {} } as unknown as Client,
+    detail: { id: mantyke.id, x: 0, y: 0 }
+  })
+
+  const board = schemaValues(player.board)
+  assert.deepEqual(
+    board.map((p) => [p.name, p.positionX, p.positionY]),
+    [
+      [Pkm.MANTYKE, 0, 0], // on the bench: no evolution
+      [Pkm.REMORAID, 4, 1],
+      [Pkm.REMORAID, 3, 1]
+    ]
+  )
+  const items = [...player.items, ...board.flatMap((p) => [...p.items])]
+  assert.deepEqual(
+    items.filter((item) => item === Item.PROTECTOR),
+    [Item.PROTECTOR],
+    "the tool held by the Mantyke is not copied"
+  )
+})
+
+test("selling a Human straight from the board gives back its TM, as from the bench (cd4f07b10)", () => {
+  for (const from of ["bench", "board"]) {
+    // 3 Humans, then 2 after the sale: the Human tier and its TM stay
+    const { room, state, player, units, drop, move } = createTestPickPhase([
+      { name: Pkm.ABRA, x: 0, y: 1 },
+      { name: Pkm.MACHOP, x: 1, y: 1 },
+      { name: Pkm.MAGBY, x: 2, y: 1 }
+    ])
+    state.phase = GamePhaseState.PICK
+    // the room steps that follow a sale
+    room.getTeamSize = GameRoom.prototype.getTeamSize
+    room.givePendingPokemons = () => {} // no unit waits for a bench spot
+    const [abra] = units
+    const [tm] = player.tms // given by the first Human tier
+    drop(tm, abra)
+    if (from === "bench") move(abra, 0, 0)
+
+    const command = new OnSellPokemonCommand()
+    command.room = room
+    command.state = state
+    command.execute({
+      client: { auth: { uid: player.id }, send() {} } as unknown as Client,
+      pokemonId: abra.id
+    })
+
+    assert.equal(player.board.has(abra.id), false)
+    assert.deepEqual(
+      player.items.filter((item) => item === tm),
+      [tm],
+      `sold from the ${from}`
+    )
+  }
 })

@@ -1,18 +1,24 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import Player from "../../models/colyseus-models/player"
+import { Ability } from "../../types/enum/Ability"
 import { EffectEnum } from "../../types/enum/Effect"
-import { Team } from "../../types/enum/Game"
+import { GamePhaseState, Team } from "../../types/enum/Game"
 import { Item } from "../../types/enum/Item"
 import { Pkm } from "../../types/enum/Pokemon"
 import { Synergy } from "../../types/enum/Synergy"
 import { Weather } from "../../types/enum/Weather"
 import { removeFromArray } from "../../utils/array"
 import { schemaValues } from "../../utils/schemas"
+import { AbilityStrategies } from "../abilities/abilities"
+import { castAbility } from "../abilities/cast"
 import {
   abilityBroadcasts,
   createTestBattle,
-  createTestPickPhase
+  createTestPickPhase,
+  noDamage,
+  seededRandom,
+  statsOf
 } from "../test-helpers"
 import { MachRibbonEffect } from "./items"
 
@@ -200,6 +206,26 @@ test("a Surfboard given to a Pikachu holding 3 items does not turn it into Pikac
   }
 })
 
+test("a Surfboard turns a Pikachu into a single Pikachu Surfer, which holds it (9622e9cbd)", () => {
+  const { player, units, drop } = createTestPickPhase([
+    { name: Pkm.PIKACHU, x: 0, y: 1, items: [Item.MYSTIC_WATER] }
+  ])
+  player.items.push(Item.SURFBOARD)
+
+  drop(Item.SURFBOARD, units[0])
+
+  const board = schemaValues(player.board)
+  assert.deepEqual(
+    board.map((p) => p.name),
+    [Pkm.PIKACHU_SURFER]
+  )
+  assert.deepEqual(schemaValues(board[0].items).sort(), [
+    Item.MYSTIC_WATER,
+    Item.SURFBOARD
+  ])
+  assert.deepEqual([...player.items], [])
+})
+
 test("a Rare Candy does not Mega Evolve a Pokemon (309edabec)", () => {
   const { player, units, drop } = createTestPickPhase([
     { name: Pkm.ABSOL, x: 0, y: 1 }
@@ -211,6 +237,20 @@ test("a Rare Candy does not Mega Evolve a Pokemon (309edabec)", () => {
   const [unit] = schemaValues(player.board)
   assert.equal(unit.name, Pkm.ABSOL)
   assert.ok(player.items.includes(Item.RARE_CANDY))
+})
+
+test("a Mega Stone Mega Evolves Rayquaza, whose evolution rule is the Green Orb item (f30e8bf23)", () => {
+  const { state, player, units, drop } = createTestPickPhase([
+    { name: Pkm.RAYQUAZA, x: 0, y: 1 }
+  ])
+  state.phase = GamePhaseState.PICK
+  player.items.push(Item.MEGA_STONE)
+
+  drop(Item.MEGA_STONE, units[0])
+
+  const [unit] = schemaValues(player.board)
+  assert.equal(unit.name, Pkm.MEGA_RAYQUAZA)
+  assert.equal(player.items.includes(Item.MEGA_STONE), false)
 })
 
 test("a TM taught over another one gives the previous TM back (ecdd661ed, 5fb6d8cfe, 9c85366f6)", () => {
@@ -312,4 +352,74 @@ test("a unit made 3 stars by a Star Piece counts for the pink Mission Order (f12
     completed.calls.map((call) => call.arguments[0]),
     [Item.MISSION_ORDER_PINK]
   )
+})
+
+test("a Ball thrown at an enemy scales with AP (24fd51586)", (t) => {
+  const ballDamage = (ap: number) => {
+    const battle = createTestBattle()
+    // no Field ally to catch the ball: it is thrown at the furthest enemy
+    const thrower = battle.spawn(Pkm.MAGIKARP, 0, 0, Team.BLUE_TEAM, {
+      items: [Item.BALL],
+      ap
+    })
+    const enemy = battle.spawn(Pkm.SNORLAX, 7, 5, Team.RED_TEAM)
+    const hits = t.mock.method(enemy, "handleDamage", noDamage)
+
+    castAbility(
+      AbilityStrategies[Ability.HARDEN],
+      thrower,
+      battle.board,
+      null,
+      false
+    )
+    battle.advance(5000)
+
+    assert.equal(hits.mock.callCount(), 1)
+    return hits.mock.calls[0].arguments[0]!.damage
+  }
+
+  const damage = ballDamage(0)
+  assert.ok(damage > 0)
+  // twice the damage with 100 AP, give or take the rounding
+  assert.ok(Math.abs(ballDamage(100) - 2 * damage) <= 1)
+})
+
+test("with Razor Fang, the second hit of Loaded Dice breaks the armor too (62d7c67ca)", (t) => {
+  t.mock.method(Math, "random", () => 0) // the dice always give a second hit
+  for (const razorFang of [false, true]) {
+    const battle = createTestBattle()
+    const attacker = battle.spawn(Pkm.MAGIKARP, 3, 1, Team.BLUE_TEAM, {
+      items: razorFang
+        ? [Item.LOADED_DICE, Item.RAZOR_FANG]
+        : [Item.LOADED_DICE]
+    })
+    const target = battle.spawn(Pkm.SNORLAX, 3, 2, Team.RED_TEAM)
+    const next = battle.spawn(Pkm.SNORLAX, 4, 2, Team.RED_TEAM) // next to it
+    attacker.setTarget(target)
+
+    attacker.state.attack(attacker, battle.board, target)
+
+    assert.equal(target.status.armorReduction, razorFang)
+    assert.equal(next.status.armorReduction, razorFang)
+  }
+})
+
+test("after a resurrection, a unit holding a Wonder Box gets back the stats of the items it rolled, not of new ones (c3834a444)", (t) => {
+  // rolls Choice Specs and Punching Glove: nothing that acts on death
+  t.mock.method(Math, "random", seededRandom(3))
+  const battle = createTestBattle()
+  const unit = battle.spawn(Pkm.MAGIKARP, 3, 1, Team.BLUE_TEAM, {
+    items: [Item.WONDER_BOX]
+  })
+  const rolled = schemaValues(unit.items)
+  const stats = statsOf(unit)
+  assert.equal(rolled.length, 2)
+
+  unit.status.addResurrection(unit)
+  battle.knockOut(unit)
+  unit.status.updateResurrecting(10000, unit)
+
+  assert.ok(unit.hp > 0)
+  assert.deepEqual(schemaValues(unit.items), rolled)
+  assert.deepEqual(statsOf(unit), stats)
 })

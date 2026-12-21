@@ -93,6 +93,7 @@
 - Fixed Do It All Yourself treating 1 and 2 star HATCH avatars as one star higher, giving them less HP, attack and AP than intended
 - Fixed Astral Barrage and Corkscrew Crash crashing when cast with no enemy left on the board
 - Fixed Palafin Hero gaining one more star each time it is resurrected, which doubled the damage of Jet Punch
+- Fixed Spark (Wattrel line) bouncing back to its first target, which hit it twice and stopped the spark after 2 bounces in a row of enemies instead of 4
 
 # Misc
 
