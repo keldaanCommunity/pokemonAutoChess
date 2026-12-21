@@ -3,10 +3,11 @@
   --color-bg-secondary: #313244;
   --color-bg-tertiary: #36345b;
   --color-bg-accent: #8350ad;
+  --color-border: #2f3044;
 
-  --border-thick: 2px solid #2f3044;
-  --border-thin: 1px solid #2f3044;
-  --border-extra-thin: 1px solid #2f3044;
+  --border-thick: 2px solid var(--color-border);
+  --border-thin: 1px solid var(--color-border);
+  --border-extra-thin: 1px solid var(--color-border);
 }
 
 #root .ps-sidebar-root {
@@ -51,6 +52,15 @@ dialog {
   text-shadow: none;
 }
 
+.timer-bar {
+  left: -2px;
+  right: -2px;
+}
+
+.boosters-modal {
+  background: color-mix(in hsl, var(--color-bg-primary) 90%, transparent 10%);
+}
+
 #videobg {
   position: fixed;
   top: 0;
@@ -59,4 +69,8 @@ dialog {
   height: 100%;
   object-fit: cover;
   z-index: -1;
+}
+
+.scales-ap .ability-value {
+  color: #861eff;
 }

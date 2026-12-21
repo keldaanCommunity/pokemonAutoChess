@@ -22,6 +22,11 @@
   min-height: 0;
 }
 
+#pokemon-report .pokemon-portrait {
+  width: 40px;
+  height: 40px;
+}
+
 #pokemon-report .pokemon-statistics-list {
   flex: 1;
   overflow-y: auto;
@@ -33,6 +38,12 @@
   overflow-y: hidden;
   display: flex;
   flex-direction: column;
+}
+
+@media (max-width: 799px) {
+  #pokemon-report .pokemon-distribution-chart {
+    display: none;
+  }
 }
 
 .view-switcher {

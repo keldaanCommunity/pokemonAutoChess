@@ -5,6 +5,10 @@
   --color-bg-accent: #b37b4d;
 }
 
+body {
+  background-image: url("/assets/theme/forest/checkerboard.svg");
+}
+
 .custom-bg {
   /*  background-image: url("/assets/theme/autumn/custombg.jpg");
   background-position-x: center;*/
@@ -29,4 +33,8 @@
 
 .auth-page .logo {
   width: 30%;
+}
+
+.boosters-modal {
+  background: color-mix(in hsl, var(--color-bg-primary) 90%, transparent 10%);
 }

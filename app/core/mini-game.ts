@@ -20,15 +20,9 @@ import type Player from "../models/colyseus-models/player"
 import { PlayerChoice } from "../models/colyseus-models/player-choice"
 import { PokemonAvatarModel } from "../models/colyseus-models/pokemon-avatar"
 import { Portal, SynergySymbol } from "../models/colyseus-models/portal"
-import { getSynergyStep } from "../models/colyseus-models/synergies"
 import type GameRoom from "../rooms/game-room"
 import type GameState from "../rooms/states/game-state"
-import {
-  MemoryDiscs,
-  SynergyGivenByItem,
-  SynergyItems,
-  Transfer
-} from "../types"
+import { FossilStones, SynergyGivenByItem, Transfer } from "../types"
 import { DungeonPMDO } from "../types/enum/Dungeon"
 import { PokemonActionState } from "../types/enum/Game"
 import {
@@ -40,6 +34,7 @@ import {
   NonSpecialBerries,
   SynergyGems,
   SynergyGivenByGem,
+  SynergyItemsNoSpecial,
   SynergyStones,
   Tools
 } from "../types/enum/Item"
@@ -60,7 +55,9 @@ import {
 } from "../utils/random"
 import { schemaKeys, schemaValues } from "../utils/schemas"
 import { giveRandomEgg } from "./eggs"
+import { assignStarters, assignUniquePropositions } from "./pools"
 import { spawnDIAYAvatar } from "./scribbles"
+import { getSynergyTier } from "./synergies"
 
 const PLAYER_VELOCITY = 2
 const ITEM_ROTATION_SPEED = 0.0004
@@ -272,6 +269,9 @@ export class MiniGame {
         TownEncountersByStage[stageLevel],
         state.specialGameRule === SpecialGameRule.TOWN_FESTIVAL ? undefined : 1
       ) as TownEncounter | null
+      if (stageLevel === 0 && state.specialGameRule != null) {
+        encounter = null // disable stage 0 encounters in scribble to not overlap with special rules
+      }
       if (
         encounter != null &&
         state.townEncounters.has(encounter) &&
@@ -296,7 +296,7 @@ export class MiniGame {
       state.townEncounter = null
     }
 
-    this.alivePlayers = new Array<Player>()
+    this.alivePlayers = [] as Player[]
     players.forEach((p) => {
       if (p.alive) {
         this.alivePlayers.push(p)
@@ -419,6 +419,10 @@ export class MiniGame {
       this.alivePlayers.forEach((player) => {
         player.items.push(Item.LAPRAS_PASSPORT)
       })
+    } else if (state.townEncounter === TownEncounters.CHIMECHO) {
+      this.alivePlayers.forEach((player) => {
+        player.items.push(Item.SOOTHE_BELL)
+      })
     }
   }
 
@@ -531,11 +535,8 @@ export class MiniGame {
       const topSynergies = schemaValues(state.players).flatMap((p) =>
         p.synergies.getTopSynergies(3)
       )
-      itemsSet = SynergyItems.filter(
-        (i) =>
-          !isIn(MemoryDiscs, i) &&
-          i !== Item.SHINY_STONE &&
-          isIn(topSynergies, SynergyGivenByItem[i])
+      itemsSet = SynergyItemsNoSpecial.filter((i) =>
+        isIn(topSynergies, SynergyGivenByItem[i])
       )
       maxCopiesPerItem = 2
     }
@@ -553,6 +554,11 @@ export class MiniGame {
     if (encounter === TownEncounters.CHANSEY) {
       itemsSet = [Item.EGG_FOR_SELL]
       nbItemsToPick = this.alivePlayers.length
+      maxCopiesPerItem = 99
+    }
+
+    if (encounter === TownEncounters.CELEBI) {
+      itemsSet = [Item.EMERA]
       maxCopiesPerItem = 99
     }
 
@@ -593,16 +599,20 @@ export class MiniGame {
         Item.SKY_MELODICA,
         Item.TERRA_CYMBAL
       )
-      nbItemsToPick -= 3
+      nbItemsToPick -= 1
     }
 
     if (encounter === TownEncounters.SABLEYE) {
       items.push(...pickNRandomIn(SynergyGems, 4))
     }
 
+    if (encounter === TownEncounters.OMANYTE) {
+      items.push(...pickNRandomIn(FossilStones, 4))
+    }
+
     for (let j = 0; j < nbItemsToPick; j++) {
-      let item,
-        count,
+      let item: Item,
+        count: number,
         tries = 0
       do {
         item = pickRandomIn(itemsSet)
@@ -613,14 +623,14 @@ export class MiniGame {
     }
 
     if (itemsSet === CraftableItemsNoScarves) {
-      while (items.filter((i) => isIn(SynergyStones, i)).length > 4) {
-        // ensure that there are at most 4 synergy stones in the carousel
+      while (items.filter((i) => isIn(SynergyStones, i)).length > 3) {
+        // ensure that there are at most 3 synergy stones in the carousel
         const index = items.findIndex((i) => isIn(SynergyStones, i))
         items[index] = pickRandomIn(CraftableNoStonesOrScarves)
       }
-    } else if (itemsSet === ItemComponentsNoFossilOrScarf && chance(0.4)) {
-      // max 1 random fossil stone, added with 40% chance
-      items.push(Item.FOSSIL_STONE)
+    } else if (itemsSet === ItemComponentsNoFossilOrScarf && chance(0.8)) {
+      // max 1 random fossil stone, added with 80% chance
+      items.push(pickRandomIn(FossilStones))
     }
 
     return shuffleArray(items)
@@ -629,7 +639,7 @@ export class MiniGame {
   pickRandomSynergySymbols(stageLevel: number, room: GameRoom) {
     if (stageLevel === 0) {
       const symbols = pickNRandomIn(
-        SynergyArray,
+        SynergyArray.filter((s) => s !== Synergy.STELLAR),
         3 * ((this.avatars?.size ?? 8) + 1)
       )
       //logger.debug(`symbols chosen for player ${player.name}`, symbols)
@@ -640,34 +650,33 @@ export class MiniGame {
     } else {
       this.avatars?.forEach((avatar) => {
         const player = this.alivePlayers.find((p) => p.id === avatar.id)!
-        const synergiesUsable = Object.values(Synergy).filter((type) => {
+        const synergiesUsable = SynergyArray.filter((type) => {
+          if (type === Synergy.STELLAR) return false // Stellar symbols cannot appear on portals
           if (type === Synergy.BABY && stageLevel === 20) return false // no baby legendaries
           return true
         })
-        const synergiesTriggerLevels: [Synergy, number][] = Array.from(
-          player.synergies
-        )
+        const synergiesTiers: [Synergy, number][] = Array.from(player.synergies)
           .filter(([type, value]) => synergiesUsable.includes(type))
           .map(([type, value]) => {
-            let levelReached = getSynergyStep(player.synergies, type)
-            // lowering down low triggers synergies
+            let tier = getSynergyTier(player.synergies, type)
+            // lowering down low thresholds synergies
             if (type === Synergy.LIGHT) {
-              levelReached = [0, 1, 1, 2, 3][levelReached]
+              tier = [0, 1, 1, 2, 3][tier]
             }
             if (type === Synergy.FLORA) {
-              levelReached = [0, 1, 2, 3, 3][levelReached]
+              tier = [0, 1, 2, 3, 3][tier]
             }
             if (stageLevel === 20 && type === Synergy.GOURMET) {
               // not enough legendaries of that type
-              levelReached = max(2)(levelReached)
+              tier = max(2)(tier)
             }
-            return [type, levelReached] as [Synergy, number]
+            return [type, tier] as [Synergy, number]
           })
-          .sort(([typeA, stepA], [typeB, stepB]) => {
+          .sort(([typeA, tierA], [typeB, tierB]) => {
             const levelA = player.synergies.get(typeA) ?? 0
             const levelB = player.synergies.get(typeB) ?? 0
-            if (stepA !== stepB) {
-              return stepB - stepA
+            if (tierA !== tierB) {
+              return tierB - tierA
             } else if (levelA !== levelB) {
               return levelB - levelA
             } else {
@@ -688,7 +697,7 @@ export class MiniGame {
         const getNbOfType = (type: Synergy) =>
           candidatesSymbols.filter((t) => t === type).length
 
-        synergiesTriggerLevels.forEach(([type, level]) => {
+        synergiesTiers.forEach(([type, level]) => {
           // add as many symbols as synergy levels reached
           if (getNbOfType(type) >= MAX_SYMBOLS_OF_THE_SAME_TYPE) return
           candidatesSymbols.push(...new Array(level).fill(type))
@@ -696,7 +705,7 @@ export class MiniGame {
         //logger.debug("symbols from synergies", candidatesSymbols)
         if (candidatesSymbols.length < MIN_SYMBOLS_POOL_SIZE) {
           // complete with random other incomplete synergies
-          const incompleteSynergies = synergiesTriggerLevels
+          const incompleteSynergies = synergiesTiers
             .filter(
               ([type, level]) =>
                 level === 0 &&
@@ -852,7 +861,9 @@ export class MiniGame {
           ([_itemId, item]) => item.avatarId === ""
         )
         if (remainingItems.length > 0) {
-          avatar.itemId = pickRandomIn(remainingItems)[0]
+          const [itemId, item] = pickRandomIn(remainingItems)
+          avatar.itemId = itemId
+          item.avatarId = avatar.id
         }
       }
 
@@ -872,6 +883,8 @@ export class MiniGame {
         if (item && player && !player.isBot) {
           if (item.name === Item.EGG_FOR_SELL) {
             giveRandomEgg(player, false)
+          } else if (item.name === Item.EMERA) {
+            player.atlasManager.emera += 1
           } else if (item.name === Item.GIMMIGHOUL_COIN) {
             player.items.push(item.name)
             player.addMoney(5, true, null)
@@ -914,8 +927,12 @@ export class MiniGame {
           const avatar = spawnDIAYAvatar(player)
           player.board.set(avatar.id, avatar)
           avatar.onAcquired(player)
+        } else if (state.stageLevel === PortalCarouselStages[2]) {
+          player.atlasManager.assignLegendaries(player, portalSynergies)
+        } else if (state.stageLevel === PortalCarouselStages[1]) {
+          assignUniquePropositions(player, portalSynergies)
         } else {
-          state.shop.assignUniquePropositions(player, state, portalSynergies)
+          assignStarters(player, state, portalSynergies)
         }
       }
 
@@ -941,14 +958,26 @@ export class MiniGame {
     }
 
     if (state.townEncounter === TownEncounters.WIGGLYTUFF) {
+      const candidateMissions = MissionOrders.filter(
+        (m) =>
+          m !== Item.MISSION_ORDER_BLACK &&
+          (!state.shinyEncounter || m !== Item.MISSION_ORDER_GOLD)
+      )
       this.alivePlayers.forEach((player) => {
         player.choices.push(
           new PlayerChoice({
             type: "mission_order",
-            items: pickNRandomIn(MissionOrders, 3)
+            items: pickNRandomIn(candidateMissions, 3)
           })
         )
       })
+    }
+
+    if (
+      state.stageLevel === 17 &&
+      state.townEncounter === TownEncounters.GROVYLE
+    ) {
+      state.stageLevel += 2
     }
   }
 }

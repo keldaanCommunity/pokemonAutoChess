@@ -1,0 +1,315 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import Player from "../../models/colyseus-models/player"
+import { EffectEnum } from "../../types/enum/Effect"
+import { Team } from "../../types/enum/Game"
+import { Item } from "../../types/enum/Item"
+import { Pkm } from "../../types/enum/Pokemon"
+import { Synergy } from "../../types/enum/Synergy"
+import { Weather } from "../../types/enum/Weather"
+import { removeFromArray } from "../../utils/array"
+import { schemaValues } from "../../utils/schemas"
+import {
+  abilityBroadcasts,
+  createTestBattle,
+  createTestPickPhase
+} from "../test-helpers"
+import { MachRibbonEffect } from "./items"
+
+test("Punching Glove, Scope Lens and Electirizer need the attack to land (6c7acd09e, 5de2e3f71)", () => {
+  const battle = createTestBattle()
+  const attacker = battle.spawn(Pkm.MAGIKARP, 3, 1, Team.BLUE_TEAM, {
+    items: [Item.PUNCHING_GLOVE, Item.SCOPE_LENS, Item.ELECTIRIZER]
+  })
+  const target = battle.spawn(Pkm.SNORLAX, 3, 2, Team.RED_TEAM)
+  attacker.critChance = 100 // Scope Lens steals PP on crits
+  attacker.count.attackCount = 3 // Electirizer paralyzes every 3 attacks
+  target.pp = 50
+  target.status.flyawayDodge = true // the attack is dodged
+
+  attacker.state.attack(attacker, battle.board, target)
+
+  assert.equal(target.hp, target.maxHP, "no Punching Glove damage")
+  assert.equal(target.pp, 50, "no PP stolen")
+  assert.equal(target.status.paralysis, false)
+})
+
+test("Big Eater Belt takes back the buff it gave, and no more (3bde70308)", () => {
+  const battle = createTestBattle()
+  const holder = battle.spawn(Pkm.SNORLAX, 3, 1, Team.BLUE_TEAM, {
+    items: [Item.BIG_EATER_BELT]
+  })
+  const atk = holder.atk
+
+  holder.addAttack(5, holder, 0, false)
+  assert.equal(holder.atk, atk + 6, "5 x 1.25, rounded down")
+  holder.addAttack(-5, holder, 0, false)
+
+  assert.equal(holder.atk, atk)
+})
+
+test("Mach Ribbon takes back the speed it gave when it is lost (03140594d)", () => {
+  const battle = createTestBattle()
+  const holder = battle.spawn(Pkm.MAGIKARP, 3, 1, Team.BLUE_TEAM)
+  const speed = holder.speed
+  holder.addItem(Item.MACH_RIBBON)
+  const ribbon = [...holder.effectsSet].find(
+    (effect) => effect instanceof MachRibbonEffect
+  )
+  assert.ok(ribbon)
+  ribbon.update(3000, holder, battle.board)
+  ribbon.update(3000, holder, battle.board)
+
+  holder.removeItem(Item.MACH_RIBBON)
+
+  assert.equal(holder.speed, speed)
+})
+
+test("Odd Keystone changes the curse and status durations only in Murky weather (c8b8a2e24)", () => {
+  const durations = (weather: Weather, keystones: number) => {
+    const battle = createTestBattle({ weather })
+    const unit = battle.spawn(Pkm.MAGIKARP, 3, 1, Team.BLUE_TEAM)
+    for (let i = 0; i < keystones; i++) {
+      battle.bluePlayer.items.push(Item.ODD_KEYSTONE)
+    }
+    unit.status.triggerSilence(3000, unit)
+    unit.status.triggerCurse(5000, unit)
+    return {
+      silence: unit.status.silenceCooldown,
+      curse: unit.status.curseCooldown
+    }
+  }
+
+  assert.deepEqual(durations(Weather.NEUTRAL, 1), durations(Weather.NEUTRAL, 0))
+
+  const murky = durations(Weather.MURKY, 0)
+  const withKeystone = durations(Weather.MURKY, 1)
+  assert.ok(withKeystone.silence < murky.silence, "shorter statuses")
+  assert.equal(withKeystone.curse, murky.curse + 1000, "longer curse")
+})
+
+test("Smelly Clay lowers the poison chance only in Smog weather (66c23923a)", (t) => {
+  t.mock.method(Math, "random", () => 0)
+  for (const weather of [Weather.NEUTRAL, Weather.SMOG]) {
+    const battle = createTestBattle({ weather })
+    const attacker = battle.spawn(Pkm.MAGIKARP, 3, 1, Team.BLUE_TEAM)
+    const target = battle.spawn(Pkm.SNORLAX, 3, 2, Team.RED_TEAM)
+    attacker.effects.add(EffectEnum.POISONOUS) // 30% poison chance
+    battle.redPlayer.items.push(Item.SMELLY_CLAY, Item.SMELLY_CLAY) // -30%
+
+    attacker.onHit({
+      target,
+      board: battle.board,
+      totalTakenDamage: 10,
+      physicalDamage: 10,
+      specialDamage: 0,
+      trueDamage: 0
+    })
+
+    assert.equal(
+      target.status.poisonStacks > 0,
+      weather !== Weather.SMOG,
+      weather
+    )
+  }
+})
+
+test("losing Air Balloon or Heavy-Duty Boots keeps the board effect immunity given by the other (574a42445, 8f2c75e95)", () => {
+  const battle = createTestBattle()
+  const items = [Item.AIR_BALLOON, Item.HEAVY_DUTY_BOOTS]
+  for (const [x, lost] of items.entries()) {
+    const unit = battle.spawn(Pkm.MAGIKARP, x, 1, Team.BLUE_TEAM, { items })
+    assert.ok(unit.effects.has(EffectEnum.IMMUNITY_BOARD_EFFECTS))
+
+    unit.removeItem(lost)
+    assert.ok(unit.effects.has(EffectEnum.IMMUNITY_BOARD_EFFECTS), lost)
+
+    unit.removeItem(items[1 - x])
+    assert.equal(unit.effects.has(EffectEnum.IMMUNITY_BOARD_EFFECTS), false)
+  }
+
+  const balloon = battle.spawn(Pkm.MAGIKARP, 5, 1, Team.BLUE_TEAM, {
+    items: [Item.AIR_BALLOON]
+  })
+  assert.ok(balloon.effects.has(EffectEnum.IMMUNITY_BOARD_EFFECTS))
+})
+
+test("losing an item keeps the type that another held item gives (37dba0067)", () => {
+  const battle = createTestBattle({
+    blue: [
+      {
+        name: Pkm.MAGIKARP,
+        x: 0,
+        y: 1,
+        items: [Item.FIRE_STONE, Item.MAGMARIZER]
+      }
+    ]
+  })
+  const [unit] = battle.blueUnits()
+  assert.ok(unit.types.has(Synergy.FIRE))
+
+  unit.removeItem(Item.FIRE_STONE)
+  assert.ok(unit.types.has(Synergy.FIRE), "Magmarizer still gives FIRE")
+
+  unit.removeItem(Item.MAGMARIZER)
+  assert.equal(unit.types.has(Synergy.FIRE), false)
+})
+
+test("Lucky Punch does nothing out of its 5% chance (563e429fe)", (t) => {
+  for (const random of [0, 0.5]) {
+    const battle = createTestBattle()
+    const attacker = battle.spawn(Pkm.MAGIKARP, 3, 1, Team.BLUE_TEAM, {
+      items: [Item.LUCKY_PUNCH]
+    })
+    const target = battle.spawn(Pkm.SNORLAX, 3, 2, Team.RED_TEAM)
+    t.mock.method(Math, "random", () => random)
+
+    attacker.state.attack(attacker, battle.board, target)
+
+    const punched = abilityBroadcasts(battle.broadcasts).some(
+      (b) => b.skill === "FOCUS_PUNCH"
+    )
+    if (random < 0.05) {
+      assert.ok(punched, "in its 5% chance")
+    } else {
+      assert.equal(punched, false)
+      assert.deepEqual(
+        [target.positionX, target.positionY],
+        [3, 2],
+        "not pushed"
+      )
+      assert.deepEqual([attacker.positionX, attacker.positionY], [3, 1])
+    }
+    t.mock.restoreAll()
+  }
+})
+
+test("a Surfboard given to a Pikachu holding 3 items does not turn it into Pikachu Surfer (d540447b4)", () => {
+  for (const held of [[], [Item.MYSTIC_WATER, Item.CHARCOAL, Item.MAGNET]]) {
+    const { player, units, drop } = createTestPickPhase([
+      { name: Pkm.PIKACHU, x: 0, y: 1, items: held }
+    ])
+    player.items.push(Item.SURFBOARD)
+
+    drop(Item.SURFBOARD, units[0])
+
+    const [unit] = schemaValues(player.board)
+    const full = held.length === 3
+    assert.equal(unit.name, full ? Pkm.PIKACHU : Pkm.PIKACHU_SURFER)
+    assert.equal(player.items.includes(Item.SURFBOARD), full)
+  }
+})
+
+test("a Rare Candy does not Mega Evolve a Pokemon (309edabec)", () => {
+  const { player, units, drop } = createTestPickPhase([
+    { name: Pkm.ABSOL, x: 0, y: 1 }
+  ])
+  player.items.push(Item.RARE_CANDY)
+
+  drop(Item.RARE_CANDY, units[0])
+
+  const [unit] = schemaValues(player.board)
+  assert.equal(unit.name, Pkm.ABSOL)
+  assert.ok(player.items.includes(Item.RARE_CANDY))
+})
+
+test("a TM taught over another one gives the previous TM back (ecdd661ed, 5fb6d8cfe, 9c85366f6)", () => {
+  const { player, units, drop } = createTestPickPhase([
+    { name: Pkm.ABRA, x: 0, y: 1 }
+  ])
+  const [abra] = units
+  player.items.push(Item.TM_RAGE, Item.TM_COUNTER)
+
+  drop(Item.TM_RAGE, abra)
+  drop(Item.TM_COUNTER, abra)
+
+  assert.equal(abra.tm, "COUNTER")
+  assert.deepEqual([...player.items], [Item.TM_RAGE])
+})
+
+for (const [item, name, form] of [
+  [Item.METEORITE, Pkm.DEOXYS, Pkm.DEOXYS_ATTACK],
+  [Item.ROTOM_CATALOG, Pkm.ROTOM, Pkm.ROTOM_HEAT]
+] as const) {
+  test(`${item}: only one form change at a time (fa125f9d2)`, () => {
+    const { player, units, drop } = createTestPickPhase([
+      { name, x: 0, y: 1 },
+      { name, x: 1, y: 1 }
+    ])
+    player.items.push(item, item)
+
+    drop(item, units[0])
+    drop(item, units[1])
+
+    assert.equal(player.choices.length, 1)
+    assert.equal(player.choices[0].type, "form_change")
+  })
+
+  test(`${item}: no form change for a unit that left the board (fa125f9d2)`, () => {
+    const { player, units, drop } = createTestPickPhase([{ name, x: 0, y: 1 }])
+    player.items.push(item)
+    drop(item, units[0])
+    const [choice] = player.choices
+
+    player.board.delete(units[0].id) // sold before the choice is made
+    choice.onChoice?.(1)
+
+    assert.equal(player.board.size, 0)
+    assert.equal(
+      schemaValues(player.board).some((p) => p.name === form),
+      false
+    )
+  })
+}
+
+test("Recycle Ticket gives back a Helix Fossil, not the generic Fossil Stone (1c983dbc0)", () => {
+  const { player, units, drop } = createTestPickPhase([
+    { name: Pkm.GEODUDE, x: 0, y: 1 }
+  ])
+  const [geodude] = units
+  player.items.push(Item.OLD_AMBER, Item.WATER_STONE)
+  drop(Item.OLD_AMBER, geodude) // crafted from 2 Fossil Stones
+  drop(Item.WATER_STONE, geodude) // Fossil Stone + Mystic Water
+  assert.deepEqual(schemaValues(geodude.items).sort(), [
+    Item.OLD_AMBER,
+    Item.WATER_STONE
+  ])
+
+  player.items.push(Item.RECYCLE_TICKET)
+  drop(Item.RECYCLE_TICKET, geodude)
+
+  assert.equal(geodude.items.size, 0)
+  assert.deepEqual([...player.items].sort(), [
+    Item.HELIX_FOSSIL,
+    Item.HELIX_FOSSIL,
+    Item.HELIX_FOSSIL,
+    Item.MYSTIC_WATER
+  ])
+})
+
+test("a unit made 3 stars by a Star Piece counts for the pink Mission Order (f1200bd6d)", (t) => {
+  const completed = t.mock.method(
+    Player.prototype,
+    "completeMissionOrder",
+    // like the real one, without its delayed reward
+    function (this: Player, missionOrder: Item) {
+      removeFromArray(this.items, missionOrder)
+    }
+  ).mock
+  const { player, units, drop } = createTestPickPhase([
+    { name: Pkm.CHARIZARD, x: 0, y: 1 },
+    { name: Pkm.BLASTOISE, x: 1, y: 1 },
+    { name: Pkm.VENUSAUR, x: 2, y: 1 },
+    { name: Pkm.PIDGEOTTO, x: 3, y: 1 }
+  ])
+  player.items.push(Item.MISSION_ORDER_PINK, Item.STAR_PIECE)
+  player.updateSynergies()
+  assert.equal(completed.callCount(), 0, "3 units with 3 stars")
+
+  drop(Item.STAR_PIECE, units[3])
+
+  assert.deepEqual(
+    completed.calls.map((call) => call.arguments[0]),
+    [Item.MISSION_ORDER_PINK]
+  )
+})

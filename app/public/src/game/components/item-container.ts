@@ -1,10 +1,10 @@
 import type Phaser from "phaser"
 import { GameObjects } from "phaser"
 import {
+  AtlasItems,
   Berries,
   Dishes,
   type Item,
-  ShinyItems,
   SpecialItems,
   TMs,
   Tools,
@@ -30,6 +30,7 @@ export default class ItemContainer extends DraggableObject {
   name: Item
   pokemonId: string | null
   playerId: string
+  mouseenterTimeout: NodeJS.Timeout | null = null
   mouseoutTimeout: NodeJS.Timeout | null = null
 
   constructor(
@@ -72,7 +73,7 @@ export default class ItemContainer extends DraggableObject {
   }
 
   get cellIndex() {
-    if (isIn(ShinyItems, this.name)) return 1
+    if (isIn(AtlasItems, this.name)) return 1
     if (isIn(Berries, this.name)) return 2
     if (isIn(Tools, this.name)) return 3
     if (isIn(WeatherRocks, this.name)) return 4
@@ -92,7 +93,7 @@ export default class ItemContainer extends DraggableObject {
     super.onPointerOver(pointer)
     if (preference("showDetailsOnHover") && !this.detail?.visible) {
       this.mouseoutTimeout && clearTimeout(this.mouseoutTimeout)
-      this.openDetail()
+      this.mouseenterTimeout = setTimeout(() => this.openDetail(), 100)
     }
     this.updateDropZone(false)
     if (this.draggable) {
@@ -109,6 +110,7 @@ export default class ItemContainer extends DraggableObject {
       this.circle?.setFrame(this.cellIndex * 3)
     }
     if (preference("showDetailsOnHover")) {
+      this.mouseenterTimeout && clearTimeout(this.mouseenterTimeout)
       this.mouseoutTimeout = setTimeout(
         () => {
           if (this.detail?.visible) {
@@ -160,6 +162,7 @@ export default class ItemContainer extends DraggableObject {
         })
         this.detail.dom.addEventListener("mouseleave", () => {
           if (preference("showDetailsOnHover")) {
+            this.mouseenterTimeout && clearTimeout(this.mouseenterTimeout)
             this.mouseoutTimeout = setTimeout(
               () => {
                 if (this.detail?.visible) {

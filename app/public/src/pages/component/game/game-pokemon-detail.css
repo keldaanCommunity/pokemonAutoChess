@@ -35,7 +35,7 @@
   font-size: 90%;
 }
 
-.game-pokemon-detail-portrait {
+.game-pokemon-detail-portrait > img {
   width: 80px;
   height: 80px;
   border-style: solid;
@@ -43,6 +43,28 @@
   border-radius: 8px;
   image-rendering: pixelated;
   box-sizing: content-box;
+}
+
+.game-pokemon-detail-portrait-wrap {
+  position: relative;
+  width: 80px;
+  height: 80px;
+}
+
+.game-pokemon-detail-regional-icon {
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  width: 24px;
+  height: 24px;
+}
+
+.game-pokemon-detail-mega-icon {
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  width: 24px;
+  height: 24px;
 }
 
 .game-pokemon-detail-portrait-hint {
@@ -54,6 +76,14 @@
   border-radius: 50%;
   image-rendering: pixelated;
   filter: grayscale(1) contrast(0.2) brightness(1.8);
+}
+
+.game-pokemon-detail-icons {
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  justify-content: start;
+  gap: 8px;
 }
 
 .game-pokemon-detail-types {
@@ -171,6 +201,17 @@
   margin: 0 -5px 4px -5px;
   font-size: 1.2em;
   box-shadow: 0 -1px 2px rgb(0 0 0 / 50%);
+  display: flex;
+  align-items: center;
+}
+
+.game-pokemon-detail-ult .ability-name > span {
+  flex: 1;
+}
+
+.game-pokemon-detail-ult .ability-name > img {
+  flex: 0;
+  justify-self: end;
 }
 
 .game-pokemon-detail-ult .ability-name img {

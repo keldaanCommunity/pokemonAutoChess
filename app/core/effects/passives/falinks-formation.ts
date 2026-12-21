@@ -1,4 +1,5 @@
 import { Title } from "../../../types"
+import { PokemonActionState } from "../../../types/enum/Game"
 import { Passive } from "../../../types/enum/Passive"
 import { Pkm } from "../../../types/enum/Pokemon"
 import { schemaValues } from "../../../utils/schemas"
@@ -8,20 +9,23 @@ export class FalinksFormationEffect extends OnSpawnEffect {
   stacks = 0
 
   constructor() {
-    super((pkm) => {
-      if (!pkm.player) return
-      const troopers = schemaValues(pkm.player.board).filter(
+    super(({ entity }) => {
+      if (!entity.player) return
+      const troopers = schemaValues(entity.player.board).filter(
         (p) =>
-          p.name === Pkm.FALINKS_TROOPER && p.positionY === 0 && p.id !== pkm.id
+          p.name === Pkm.FALINKS_TROOPER &&
+          p.positionY === 0 &&
+          p.id !== entity.id &&
+          p.action !== PokemonActionState.TRAINING
       )
       this.stacks = troopers.length
-      if (this.stacks > 0) {
-        pkm.addAttack(this.stacks * 1, pkm, 0, false)
-        pkm.addDefense(this.stacks * 1, pkm, 0, false)
-        pkm.addShield(this.stacks * 30, pkm, 0, false)
-      }
-      if (this.stacks >= 8 && pkm.player) {
-        pkm.player.titles.add(Title.LEGIONNAIRE)
+      troopers.forEach((trooper) => {
+        entity.addAttack(trooper.atk, entity, 0, false)
+        entity.addDefense(trooper.def, entity, 0, false)
+        entity.addShield(trooper.maxHP, entity, 0, false)
+      })
+      if (this.stacks >= 8 && entity.player) {
+        entity.player.titles.add(Title.LEGIONNAIRE)
       }
     }, Passive.FALINKS)
   }

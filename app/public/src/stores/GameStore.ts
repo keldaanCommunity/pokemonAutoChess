@@ -1,10 +1,18 @@
-import { createSlice, type PayloadAction, type Slice } from "@reduxjs/toolkit"
-import { StageDuration } from "../../../config"
+import { SetSchema } from "@colyseus/schema"
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit"
+import {
+  ExpTable,
+  NB_LEGENDARY_PROPOSITIONS,
+  StageDuration
+} from "../../../config"
+import type { AtlasNodeId } from "../../../config/game/atlas"
 import type Simulation from "../../../core/simulation"
-import ExperienceManager from "../../../models/colyseus-models/experience-manager"
+import type Player from "../../../models/colyseus-models/player"
+import { PokemonCustoms } from "../../../models/colyseus-models/pokemon-customs"
 import Synergies from "../../../models/colyseus-models/synergies"
 import type {
   Emotion,
+  IAtlasManager,
   IDps,
   IExperienceManager,
   IPlayer,
@@ -17,8 +25,18 @@ import type { SpecialGameRule } from "../../../types/enum/SpecialGameRule"
 import type { Synergy } from "../../../types/enum/Synergy"
 import { Weather } from "../../../types/enum/Weather"
 import type { ILeaderboardInfo } from "../../../types/interfaces/LeaderboardInfo"
-import { schemaEntries } from "../../../utils/schemas"
+import { schemaEntries, schemaValues } from "../../../utils/schemas"
 import { getGameScene } from "../pages/game"
+
+// Plain, serializable copy of the player's AtlasManager schema.
+// Never store or spread Colyseus schema instances in the redux state:
+// their synced fields are prototype accessors backed by internal symbol keys
+export interface AtlasManagerState {
+  emera: number
+  unlockedNodes: AtlasNodeId[]
+  legendaries: (PkmProposition | "")[]
+  symbols: Synergy[]
+}
 
 export interface GameStateStore {
   afterGameId: string
@@ -26,7 +44,7 @@ export interface GameStateStore {
   phaseDuration: number
   roundTime: number
   phase: GamePhaseState
-  players: IPlayer[]
+  players: Player[]
   simulations: ISimulation[]
   stageLevel: number
   noElo: boolean
@@ -34,7 +52,7 @@ export interface GameStateStore {
   playerIdSpectated: string
   simulationIdSpectated: string
   teamSpectated: Team
-  synergiesSpectated: [string, number][]
+  synergiesSpectated: [Synergy, number][]
   money: number
   interest: number
   maxInterest: number
@@ -42,6 +60,7 @@ export interface GameStateStore {
   shopFreeRolls: number
   shopLocked: boolean
   experienceManager: IExperienceManager
+  atlasManager: AtlasManagerState
   shop: Pkm[]
   itemsProposition: Item[]
   pokemonsProposition: PkmProposition[]
@@ -51,6 +70,8 @@ export interface GameStateStore {
   emotesUnlocked: Emotion[]
   additionalPokemons: Pkm[]
   podium: ILeaderboardInfo[]
+  spectatorCount: number
+  atlasVisible: boolean
 }
 
 const initialState: GameStateStore = {
@@ -59,34 +80,50 @@ const initialState: GameStateStore = {
   phaseDuration: StageDuration[1],
   roundTime: StageDuration[1],
   phase: GamePhaseState.PICK,
-  players: new Array<IPlayer>(),
-  simulations: new Array<ISimulation>(),
+  players: [] as Player[],
+  simulations: [] as Simulation[],
   stageLevel: 0,
   weather: Weather.NEUTRAL,
   noElo: false,
   playerIdSpectated: "",
   simulationIdSpectated: "",
   teamSpectated: Team.BLUE_TEAM,
-  synergiesSpectated: new Array<[Synergy, number]>(),
+  synergiesSpectated: [] as [Synergy, number][],
   money: 5,
   interest: 0,
   maxInterest: 5,
   streak: 0,
   shopFreeRolls: 0,
   shopLocked: false,
-  experienceManager: new ExperienceManager(),
-  shop: new Array<Pkm>(),
-  itemsProposition: new Array<Item>(),
-  pokemonsProposition: new Array<Pkm>(),
-  blueDpsMeter: new Array<IDps>(),
-  redDpsMeter: new Array<IDps>(),
+  experienceManager: {
+    level: 2,
+    experience: 0,
+    expNeeded: ExpTable[2],
+    maxLevel: 9
+  },
+  atlasManager: {
+    emera: 0,
+    unlockedNodes: ["root"],
+    legendaries: Array.from(
+      { length: NB_LEGENDARY_PROPOSITIONS },
+      () => "" as const
+    ),
+    symbols: []
+  },
+  shop: [] as Pkm[],
+  itemsProposition: [] as Item[],
+  pokemonsProposition: [] as Pkm[],
+  blueDpsMeter: [] as IDps[],
+  redDpsMeter: [] as IDps[],
   emotesUnlocked: [],
-  additionalPokemons: new Array<Pkm>(),
+  additionalPokemons: [] as Pkm[],
   specialGameRule: null,
-  podium: new Array<ILeaderboardInfo>()
+  podium: [] as ILeaderboardInfo[],
+  spectatorCount: 0,
+  atlasVisible: false
 }
 
-export const gameSlice: Slice<GameStateStore> = createSlice({
+const gameSlice = createSlice({
   name: "game",
   initialState: initialState,
   reducers: {
@@ -112,8 +149,40 @@ export const gameSlice: Slice<GameStateStore> = createSlice({
     ) => {
       state.specialGameRule = action.payload
     },
-    addPlayer: (state, action: PayloadAction<IPlayer>) => {
-      state.players.push(JSON.parse(JSON.stringify(action.payload)))
+    addPlayer: (state, action: PayloadAction<Player>) => {
+      // There are reactivity issues when using directly the Colyseus Schema classes within React
+      // the json-clone calls toJSON() on the schemas, which converts some SetSchemas to arrays and MapSchemas to plain objects
+      // This is not ideal but at least reactivity works. This needs to be further investigated.
+      const clone = JSON.parse(JSON.stringify(action.payload)) as Player
+
+      // rebuild custom classes to have access to the methods
+      clone.pokemonCustoms = new PokemonCustoms(
+        new Map(
+          Object.entries(clone.pokemonCustoms ?? {}) as [string, number][]
+        )
+      )
+      clone.synergies = new Synergies(
+        new Map(Object.entries(clone.synergies ?? {}) as [Synergy, number][])
+      )
+
+      if (action.payload.board) clone.board = action.payload.board
+      // the json-clone also flattens PokemonCustoms' MapSchema
+      if (action.payload.pokemonCustoms) {
+        clone.pokemonCustoms = action.payload.pokemonCustoms
+      }
+      if (action.payload.atlasManager.unlockedNodes) {
+        clone.atlasManager.unlockedNodes = new SetSchema<AtlasNodeId>(
+          schemaValues(clone.atlasManager.unlockedNodes)
+        )
+      }
+
+      const index = state.players.findIndex((p) => p.id === clone.id)
+      if (index >= 0) {
+        // a replay seek re-fires onAdd, so replace rather than push (avoids duplicate players)
+        state.players[index] = clone
+      } else {
+        state.players.push(clone)
+      }
     },
     removePlayer: (state, action: PayloadAction<IPlayer>) => {
       state.players = state.players.filter((p) => p.id !== action.payload.id)
@@ -140,11 +209,18 @@ export const gameSlice: Slice<GameStateStore> = createSlice({
       state,
       action: PayloadAction<IExperienceManager>
     ) => {
-      state.experienceManager = {
-        ...state.experienceManager,
-        experience: action.payload.experience,
-        expNeeded: action.payload.expNeeded,
-        level: action.payload.level
+      // copy field by field into a plain object: never store or spread the schema
+      const { experience, expNeeded, level, maxLevel } = action.payload
+      state.experienceManager = { experience, expNeeded, level, maxLevel }
+    },
+    updateAtlasManager: (state, action: PayloadAction<IAtlasManager>) => {
+      // copy field by field into a plain object: never store or spread the schema
+      const { emera, unlockedNodes, legendaries, symbols } = action.payload
+      state.atlasManager = {
+        emera,
+        unlockedNodes: schemaValues(unlockedNodes),
+        legendaries: schemaValues(legendaries),
+        symbols: schemaValues(symbols)
       }
     },
     changePlayer: (
@@ -233,8 +309,8 @@ export const gameSlice: Slice<GameStateStore> = createSlice({
             ? Team.BLUE_TEAM
             : Team.RED_TEAM
         state.weather = action.payload.weather
-        state.blueDpsMeter = new Array<IDps>()
-        state.redDpsMeter = new Array<IDps>()
+        state.blueDpsMeter = [] as IDps[]
+        state.redDpsMeter = [] as IDps[]
         action.payload.blueDpsMeter.forEach((dps) => {
           state.blueDpsMeter.push(structuredClone(dps))
         })
@@ -243,7 +319,7 @@ export const gameSlice: Slice<GameStateStore> = createSlice({
         })
       }
     },
-    setPlayer: (state, action: PayloadAction<IPlayer>) => {
+    setPlayer: (state, action: PayloadAction<Player>) => {
       state.playerIdSpectated = action.payload.id
       state.simulationIdSpectated = action.payload.simulationId
       state.teamSpectated = action.payload.team
@@ -306,6 +382,14 @@ export const gameSlice: Slice<GameStateStore> = createSlice({
       state.podium = action.payload
     },
 
+    setSpectatorCount: (state, action: PayloadAction<number>) => {
+      state.spectatorCount = action.payload
+    },
+
+    setAtlasVisible: (state, action: PayloadAction<boolean>) => {
+      state.atlasVisible = action.payload
+    },
+
     leaveGame: () => initialState
   }
 })
@@ -334,6 +418,7 @@ export const {
   addPlayer,
   removePlayer,
   updateExperienceManager,
+  updateAtlasManager,
   setStreak,
   setInterest,
   setMaxInterest,
@@ -344,7 +429,9 @@ export const {
   changeShop,
   refreshShopUI,
   setItemsProposition,
-  setPodium
+  setPodium,
+  setSpectatorCount,
+  setAtlasVisible
 } = gameSlice.actions
 
 export default gameSlice.reducer

@@ -2,6 +2,7 @@ import Phaser from "phaser"
 import MoveToPlugin from "phaser4-rex-plugins/plugins/moveto-plugin"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
+import type { BackgroundAdjust } from "../../../../../config/maps/regions"
 import { DungeonPMDO } from "../../../../../types/enum/Dungeon"
 import { Weather } from "../../../../../types/enum/Weather"
 import { DebugScene } from "../../../game/scenes/debug-scene"
@@ -29,13 +30,35 @@ export default function MapViewerContainer() {
     alpha: 0
   })
 
+  const [backgroundAdjust, setBackgroundAdjust] = useState<
+    Required<BackgroundAdjust>
+  >({ brightness: 1, saturation: 1 })
+  const [copied, setCopied] = useState(false)
+
+  // load the values saved in RegionDetails for the current map
+  const syncBackgroundAdjust = useCallback(() => {
+    const saved = debugScene.current?.backgroundAdjust
+    if (saved) setBackgroundAdjust({ ...saved })
+  }, [])
+
+  const updateBackgroundAdjust = (adjust: Required<BackgroundAdjust>) => {
+    setBackgroundAdjust(adjust)
+    setCopied(false)
+    debugScene.current?.setBackgroundAdjust(adjust)
+  }
+
+  const backgroundAdjustSnippet = `backgroundAdjust: { brightness: ${backgroundAdjust.brightness}, saturation: ${backgroundAdjust.saturation} }`
+
   const onProgress = () =>
     setStatusMessage(debugScene?.current?.loadingManager?.statusMessage ?? "")
 
   const onComplete = useCallback(() => {
     setStatusMessage("Loading map...")
-    debugScene.current?.updateMap(map).then(() => setLoaded(true))
-  }, [map])
+    debugScene.current?.updateMap(map).then(() => {
+      setLoaded(true)
+      syncBackgroundAdjust()
+    })
+  }, [map, syncBackgroundAdjust])
 
   useEffect(() => {
     if (!initialized.current) {
@@ -70,7 +93,7 @@ export default function MapViewerContainer() {
 
   useEffect(() => {
     if (initialized.current === true && loaded === true) {
-      debugScene.current?.updateMap(map)
+      debugScene.current?.updateMap(map).then(syncBackgroundAdjust)
     }
   }, [map])
 
@@ -115,6 +138,77 @@ export default function MapViewerContainer() {
             </option>
           ))}
         </select>
+
+        <details open={map !== "town"}>
+          <summary>Background adjust</summary>
+          <label>
+            Brightness {backgroundAdjust.brightness.toFixed(2)}{" "}
+            <input
+              type="range"
+              min="0.5"
+              max="1.2"
+              step="0.01"
+              disabled={map === "town"}
+              value={backgroundAdjust.brightness}
+              onChange={(e) =>
+                updateBackgroundAdjust({
+                  ...backgroundAdjust,
+                  brightness: +e.target.value
+                })
+              }
+            />
+          </label>
+          <label>
+            Saturation {backgroundAdjust.saturation.toFixed(2)}{" "}
+            <input
+              type="range"
+              min="0"
+              max="1.5"
+              step="0.01"
+              disabled={map === "town"}
+              value={backgroundAdjust.saturation}
+              onChange={(e) =>
+                updateBackgroundAdjust({
+                  ...backgroundAdjust,
+                  saturation: +e.target.value
+                })
+              }
+            />
+          </label>
+          <div>
+            <button
+              className="bubbly"
+              disabled={map === "town"}
+              onClick={() =>
+                updateBackgroundAdjust({ brightness: 1, saturation: 1 })
+              }
+            >
+              Reset
+            </button>
+            <button
+              className="bubbly"
+              disabled={map === "town"}
+              onClick={() => {
+                const saved = debugScene.current?.savedBackgroundAdjust()
+                if (saved) updateBackgroundAdjust(saved)
+              }}
+            >
+              Saved value
+            </button>
+            <button
+              className="bubbly"
+              disabled={map === "town"}
+              onClick={() =>
+                navigator.clipboard
+                  .writeText(backgroundAdjustSnippet)
+                  .then(() => setCopied(true))
+              }
+            >
+              {copied ? "Copied!" : "Copy for regions.ts"}
+            </button>
+          </div>
+          <code>{backgroundAdjustSnippet}</code>
+        </details>
 
         <details>
           <summary>Color filter</summary>

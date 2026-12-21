@@ -1,8 +1,5 @@
 import { AdditionalPicksStages, PortalCarouselStages } from "../config"
-import {
-  computeSynergies,
-  getSynergyStep
-} from "../models/colyseus-models/synergies"
+import { computeSynergies } from "../models/colyseus-models/synergies"
 import PokemonFactory from "../models/pokemon-factory"
 import { getPokemonData } from "../models/precomputed/precomputed-pokemon-data"
 import { Rarity } from "../types/enum/Game"
@@ -22,10 +19,12 @@ import {
   PkmIndex
 } from "../types/enum/Pokemon"
 import { Synergy } from "../types/enum/Synergy"
-import type { IBot, IDetailledPokemon, IStep } from "../types/models/bot-v2"
+import type { IDetailledPokemon } from "../types/interfaces/IDetailledPokemon"
+import type { IBot, IStep } from "../types/models/bot-v2"
 import { isIn } from "../utils/array"
 import { logger } from "../utils/logger"
 import { clamp, min } from "../utils/number"
+import { getSynergyTier } from "./synergies"
 
 export const MAX_BOTS_STAGE = 30
 
@@ -34,10 +33,10 @@ export const DEFAULT_BOT_STATE = {
     roundsRequired: 1,
     board: []
   })) as IStep[],
-  avatar: PkmIndex[Pkm.DITTO] + "/Normal",
+  avatar: PkmIndex[Pkm.SUBSTITUTE] + "/Normal",
   author: "",
   elo: 1200,
-  name: Pkm.DITTO,
+  name: Pkm.DEFAULT,
   id: "",
   approved: false
 }
@@ -60,6 +59,7 @@ export const POWER_SCORE_BY_CATEGORY = {
   "RARE 2S T3": 7,
   "RARE 3S T2": 3,
   "RARE 3S T3": 6,
+  "RARE 3S T4": 8,
   "HATCH T1": 1.5,
   "HATCH 3S T2": 3,
   "HATCH 3S T3": 5,
@@ -68,10 +68,12 @@ export const POWER_SCORE_BY_CATEGORY = {
   "EPIC 2S T3": 7,
   "EPIC 3S T2": 4,
   "EPIC 3S T3": 8,
+  "EPIC 3S T4": 10,
   "EPIC 2S T2 DUO": 4,
   "ULTRA T1": 3,
   "ULTRA 3S T2": 6,
   "ULTRA 3S T3": 10,
+  "ULTRA 3S T4": 15,
   "UNIQUE T1": 2,
   "UNIQUE T2": 3,
   "UNIQUE T3": 4,
@@ -125,7 +127,26 @@ export function getCategory(pkm: Pkm): string {
   ) {
     category += p.stages === 2 ? " 2S" : " 3S"
   }
-  category += ` T${p.stars}`
+  let stars = p.stars
+  if (
+    [
+      Pkm.DUDUNSPARCE,
+      Pkm.OVERQWIL,
+      Pkm.WYRDEER,
+      Pkm.MEGA_SABLEYE,
+      Pkm.HYDRAPPLE,
+      Pkm.MAUSHOLD_FOUR,
+      Pkm.PRIMAL_KYOGRE,
+      Pkm.PRIMAL_GROUDON,
+      Pkm.MEGA_RAYQUAZA,
+      Pkm.SHAYMIN_SKY,
+      Pkm.ULTRA_NECROZMA,
+      Pkm.ZACIAN_CROWNED
+    ].includes(pkm)
+  ) {
+    stars = 3 // these evos are typically free/do not cost more gold, so should not be increasing the board power
+  }
+  category += ` T${stars}`
   if (Object.values(PkmDuos).some((duo) => duo.includes(pkm))) {
     category += " DUO"
   }
@@ -147,6 +168,7 @@ export function getPowerScore(board: IDetailledPokemon[]): number {
 
 export function getUnitPowerScore(pkm: Pkm): number {
   if (NonPkm.includes(pkm)) return 0
+  if (PkmFamily[pkm] === Pkm.EEVEE) return 1.5
   return POWER_SCORE_BY_CATEGORY[getCategory(pkm)] ?? 1
 }
 
@@ -157,11 +179,39 @@ export function getPowerEvaluation(powerScore: number, stage: number) {
 
 export function getMaxItemComponents(stage: number): number {
   const nbComponentsPerStage = [
-    0, 0, 1, 2, 4, 5, 6, 6, 6, 7, 8, 8, 9, 10, 10, 11, 12, 12, 13, 13, 14, 14,
-    14, 16, 16, 16, 18, 18, 20, 20, 22, 22, 22, 22, 24, 26, 26, 28, 28, 28, 28,
-    30
+    0, // stage 0 (unused / pre-game)
+    1,
+    2,
+    3,
+    5,
+    6,
+    6,
+    6,
+    7,
+    7,
+    8, // stages 1–10
+    9,
+    10,
+    10,
+    10,
+    11,
+    11,
+    12,
+    12,
+    12,
+    14, // stages 11–20
+    14,
+    16,
+    16,
+    16,
+    18,
+    18,
+    20,
+    20,
+    22,
+    22 // stages 21–30
   ]
-  return nbComponentsPerStage[stage] ?? 30
+  return nbComponentsPerStage[stage] ?? 22
 }
 
 export function getNbComponentsOnBoard(board: IDetailledPokemon[]): number {
@@ -169,8 +219,7 @@ export function getNbComponentsOnBoard(board: IDetailledPokemon[]): number {
     .flatMap((pkm) => pkm.items)
     .reduce((total: number, item: Item) => {
       let nbComponents = 0
-      if (Scarves.includes(item))
-        nbComponents = item === Item.NULLIFY_BANDANNA ? 0 : 1
+      if (Scarves.includes(item)) nbComponents = 1
       else if (CraftableItems.includes(item)) nbComponents = 2
       else if (ItemComponentsNoScarf.includes(item)) nbComponents = 1
       return total + nbComponents
@@ -181,11 +230,9 @@ export function getNbScarvesOnBoard(board: IDetailledPokemon[]): number {
   return board
     .flatMap((pkm) => pkm.items)
     .reduce((total: number, item: Item) => {
-      let nbScarves = 0
-      if (Scarves.includes(item))
-        nbScarves = item === Item.NULLIFY_BANDANNA ? 2 : 1
-      else if (item === Item.SILK_SCARF) nbScarves = 1
-      return total + nbScarves
+      return (
+        total + (item === Item.SILK_SCARF || Scarves.includes(item) ? 1 : 0)
+      )
     }, 0)
 }
 
@@ -269,10 +316,10 @@ export function validateBoard(
   const maxItems = getMaxItemComponents(stage)
 
   const scarves = getNbScarvesOnBoard(board)
-  const maxScarves = getSynergyStep(synergies, Synergy.NORMAL)
+  const maxScarves = getSynergyTier(synergies, Synergy.NORMAL)
 
   const nbToolsOnBoard = getNbToolsOnBoard(board)
-  const nbMaxToolsOnBoard = getSynergyStep(synergies, Synergy.ARTIFICIAL)
+  const nbMaxToolsOnBoard = getSynergyTier(synergies, Synergy.ARTIFICIAL)
 
   const duos = Object.values(PkmDuos)
 

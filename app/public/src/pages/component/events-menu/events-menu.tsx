@@ -1,14 +1,18 @@
 import { t } from "i18next"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Tab, TabList, TabPanel, Tabs } from "react-tabs"
 import { getCurrentGameEvent } from "../../../../../config"
 import type { TournamentSchema } from "../../../../../models/colyseus-models/tournament"
 import { GameEvent } from "../../../../../types/events"
 import { useAppSelector } from "../../../hooks"
+import { cc } from "../../utils/jsx"
 import { Announcements } from "./announcements"
 import { Expeditions } from "./expeditions"
+import { Pokepals } from "./pokepals"
+import { RainbowPeak } from "./rainbow-peak"
 import { TournamentsList } from "./tournaments-list"
 import { TwitchStreams } from "./twitch-streams"
+import { useUnreadAnnouncements } from "./use-unread-announcements"
 import { VictoryRoad } from "./victory-road"
 
 export function EventsMenu() {
@@ -19,23 +23,24 @@ export function EventsMenu() {
   const [showTwitchTab, setShowTwitchTab] = useState(false)
   const [selectedIndex, setSelectedIndex] = useState(0)
   const currentGameEvent = getCurrentGameEvent()
+  const { unreadIds, markAsRead } = useUnreadAnnouncements()
+  const announcementsTabIndex = showTwitchTab ? 1 : 0
+  const isAnnouncementsSelected = selectedIndex === announcementsTabIndex
+  const unreadIdsRef = useRef(unreadIds)
+  const markAsReadRef = useRef(markAsRead)
+  const wasAnnouncementsSelectedRef = useRef(isAnnouncementsSelected)
 
   const hasTournamentTab = tournaments.length > 0
-  const hasExpeditionsTab = currentGameEvent === GameEvent.EXPEDITIONS
-  const hasVictoryRoadTab = currentGameEvent === GameEvent.VICTORY_ROAD
-  const tabCount =
-    1 +
-    Number(hasTournamentTab) +
-    Number(hasExpeditionsTab) +
-    Number(hasVictoryRoadTab) +
-    Number(showTwitchTab)
+  const tabCount = 2 + (hasTournamentTab ? 1 : 0) + (showTwitchTab ? 1 : 0)
 
   useEffect(() => {
     let isMounted = true
 
     async function fetchTwitchStreams() {
       try {
-        const response = await fetch("/twitch/streams")
+        const response = await fetch(
+          `/twitch/streams?t=${Math.floor(Date.now() / 300000)}`
+        )
         const data = (await response.json()) as { streams: unknown[] }
         if (isMounted) {
           setShowTwitchTab((data.streams?.length ?? 0) > 0)
@@ -62,6 +67,22 @@ export function EventsMenu() {
     }
   }, [selectedIndex, tabCount])
 
+  useEffect(() => {
+    const wasSelected = wasAnnouncementsSelectedRef.current
+    wasAnnouncementsSelectedRef.current = isAnnouncementsSelected
+    if (wasSelected && !isAnnouncementsSelected) {
+      markAsRead(unreadIdsRef.current)
+    }
+  }, [isAnnouncementsSelected, markAsRead])
+
+  useEffect(() => {
+    return () => {
+      if (wasAnnouncementsSelectedRef.current) {
+        markAsReadRef.current(unreadIdsRef.current)
+      }
+    }
+  }, [])
+
   return (
     <Tabs
       className="my-container events-menu custom-bg hidden-scrollable"
@@ -76,7 +97,22 @@ export function EventsMenu() {
           </Tab>
         )}
         <Tab>
-          <span>{t("announcements")}</span>
+          <span className="announcements-tab-title">
+            {t("announcements")}
+            {unreadIds.length > 0 && (
+              <span
+                className={cc("announcements-notification", {
+                  "has-unread": unreadIds.length > 0
+                })}
+                title={`${unreadIds.length} ${t("new")}`}
+              >
+                <img src="/assets/ui/megaphone.svg" alt="" />
+                <span className="announcements-notification-count">
+                  {unreadIds.length}
+                </span>
+              </span>
+            )}
+          </span>
         </Tab>
         {tournaments.length > 0 && (
           <Tab>
@@ -91,6 +127,16 @@ export function EventsMenu() {
         {currentGameEvent === GameEvent.VICTORY_ROAD && (
           <Tab>
             <span>{t("victory_road.title")}</span>
+          </Tab>
+        )}
+        {currentGameEvent === GameEvent.POKEPALS && (
+          <Tab>
+            <span>{t("pokepals.title")}</span>
+          </Tab>
+        )}
+        {currentGameEvent === GameEvent.RAINBOW_PEAK && (
+          <Tab>
+            <span>{t("rainbow_peak.title")}</span>
           </Tab>
         )}
       </TabList>
@@ -115,6 +161,16 @@ export function EventsMenu() {
       {currentGameEvent === GameEvent.VICTORY_ROAD && (
         <TabPanel>
           <VictoryRoad />
+        </TabPanel>
+      )}
+      {currentGameEvent === GameEvent.POKEPALS && (
+        <TabPanel>
+          <Pokepals />
+        </TabPanel>
+      )}
+      {currentGameEvent === GameEvent.RAINBOW_PEAK && (
+        <TabPanel>
+          <RainbowPeak />
         </TabPanel>
       )}
       {!user && <p className="subtitle">{t("loading")}</p>}

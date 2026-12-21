@@ -5,6 +5,7 @@ import { distanceC, distanceM } from "../utils/distance"
 import { logger } from "../utils/logger"
 import { OrientationArray, OrientationVector } from "../utils/orientation"
 import { pickRandomIn } from "../utils/random"
+import { OnMoveEffect } from "./effects/effect"
 import type { PokemonEntity } from "./pokemon-entity"
 import type Simulation from "./simulation"
 
@@ -70,6 +71,30 @@ export class Board {
     const entity1 = this.getEntityOnCell(x1, y1)
     this.setEntityOnCell(x1, y1, entity0)
     this.setEntityOnCell(x0, y0, entity1)
+    if (entity0) {
+      entity0.getEffects(OnMoveEffect).forEach((effect) => {
+        effect.apply({
+          pokemon: entity0,
+          board: this,
+          oldX: x0,
+          oldY: y0,
+          newX: x1,
+          newY: y1
+        })
+      })
+    }
+    if (entity1) {
+      entity1.getEffects(OnMoveEffect).forEach((effect) => {
+        effect.apply({
+          pokemon: entity1,
+          board: this,
+          oldX: x1,
+          oldY: y1,
+          newX: x0,
+          newY: y0
+        })
+      })
+    }
   }
 
   forEach(
@@ -101,8 +126,7 @@ export class Board {
     y0: number,
     x1: number,
     y1: number,
-    pokemon: IPokemonEntity,
-    target: IPokemonEntity | undefined
+    pokemon: { positionX: number; positionY: number } | IPokemonEntity
   ) {
     const dx = x1 - x0
     const dy = y1 - y0
@@ -116,7 +140,7 @@ export class Board {
       }
     } else if (dx == 0) {
       if (dy == 0) {
-        if (pokemon.status.confusion) {
+        if ("status" in pokemon && pokemon.status.confusion) {
           return pickRandomIn(Orientation)
         }
         logger.error("failed to get pokemon orientation", {
@@ -124,12 +148,9 @@ export class Board {
           y0,
           x1,
           y1,
-          pokemon: pokemon.name,
+          pokemon: "name" in pokemon ? pokemon.name : "unknown",
           pokemonPosX: pokemon.positionX,
-          pokemonPosY: pokemon.positionY,
-          target: target?.name,
-          targetPosX: target?.positionX,
-          targetPosY: target?.positionY
+          pokemonPosY: pokemon.positionY
         })
         logger.trace("orientation error")
         return Orientation.DOWNRIGHT
@@ -150,7 +171,7 @@ export class Board {
   }
 
   getAdjacentCells(cellX: number, cellY: number, includesCenter = false) {
-    const cells = new Array<Cell>()
+    const cells: Cell[] = []
     for (let y = cellY - 1; y < cellY + 2; y++) {
       for (let x = cellX - 1; x < cellX + 2; x++) {
         if (x == cellX && y == cellY && !includesCenter) continue
@@ -168,7 +189,7 @@ export class Board {
     range = 1,
     includesCenter = false
   ) {
-    const cells = new Array<Cell>()
+    const cells: Cell[] = []
 
     // Loop through all cells in the range
     for (let y = cellY - range; y <= cellY + range; y++) {
@@ -197,8 +218,7 @@ export class Board {
       pokemon.positionY,
       target.positionX,
       target.positionY,
-      pokemon,
-      target
+      pokemon
     )
 
     const orientations = [
@@ -211,7 +231,7 @@ export class Board {
       [pokemon.positionX, pokemon.positionY]
     ]
     for (let r = 1; r <= range; r++) {
-      const nextCells = new Array<[number, number]>()
+      const nextCells: [number, number][] = []
       orientations.forEach((orientation) => {
         prevCells.forEach((cell) => {
           const x = cell[0] + OrientationVector[orientation][0]
@@ -240,7 +260,7 @@ export class Board {
     range: number,
     includesCenter: boolean
   ) {
-    const cells = new Array<Cell>()
+    const cells: Cell[] = []
     range = Math.floor(Math.abs(range))
     for (let y = 0; y < this.rows; y++) {
       for (let x = 0; x < this.columns; x++) {
@@ -255,7 +275,7 @@ export class Board {
   }
 
   getCellsInRow(y: number) {
-    const cells = new Array<Cell>()
+    const cells: Cell[] = []
     for (let x = 0; x < this.columns; x++) {
       if (this.isOnBoard(x, y)) {
         cells.push({ x, y, value: this.cells[this.columns * y + x] })
@@ -271,7 +291,7 @@ export class Board {
     includesCenter: boolean
   ) {
     // see https://i.imgur.com/jPzf35e.png
-    const cells = new Array<Cell>()
+    const cells: Cell[] = []
     radius = Math.floor(Math.abs(radius)) + 0.5
     const radiusSquared = radius * radius
     for (let y = 0; y < this.rows; y++) {
@@ -299,6 +319,16 @@ export class Board {
     })
 
     return pokemonCoordinates
+  }
+
+  /** Projects a ray toward the target; the endpoint can lie outside the board. */
+  getLineEnd(x0: number, y0: number, x1: number, y1: number) {
+    const angleToTarget = Math.atan2(y1 - y0, x1 - x0)
+    const distance = 12 // sufficiently large to cover the whole board in diagonal
+    return {
+      finalX: Math.round(x0 + distance * Math.cos(angleToTarget)),
+      finalY: Math.round(y0 + distance * Math.sin(angleToTarget))
+    }
   }
 
   getCellsBetween(x0: number, y0: number, x1: number, y1: number) {
@@ -345,8 +375,58 @@ export class Board {
     return cells
   }
 
+  /**
+   * Finds the line from (x, y) to an outward-facing board edge that contains
+   * the most cells satisfying `matches`. The origin is included in each line.
+   *
+   * If lines have the same number of matches, one containing a matching cell
+   * satisfying `preferred` wins; remaining ties follow board iteration order.
+   * Returns all cells on the chosen line, or an empty array if none match.
+   *
+   * @param x - Origin column.
+   * @param y - Origin row.
+   * @param matches - Predicate used to score each cell.
+   * @param preferred - Optional tie-breaker, applied only to matching cells.
+   *
+   * @example
+   * board.getBestLine(
+   *   pokemon.positionX,
+   *   pokemon.positionY,
+   *   (cell) => !!cell.value && cell.value.team !== pokemon.team && cell.value.hp > 0,
+   *   (cell) => cell.value === target
+   * )
+   */
+  getBestLine(
+    x: number,
+    y: number,
+    matches: (cell: Cell) => boolean,
+    preferred?: (cell: Cell) => boolean
+  ): Cell[] {
+    let best = { line: [] as Cell[], count: 0, hasPreferred: false }
+    this.forEach((endX, endY) => {
+      const isOutwardEdge =
+        (endX === 0 && endX < x) ||
+        (endX === this.columns - 1 && endX > x) ||
+        (endY === 0 && endY < y) ||
+        (endY === this.rows - 1 && endY > y)
+      if (!isOutwardEdge) return
+      const line = this.getCellsBetween(x, y, endX, endY)
+      const matchingCells = line.filter(matches)
+      const hasPreferred = preferred ? matchingCells.some(preferred) : false
+      if (
+        matchingCells.length > best.count ||
+        (matchingCells.length === best.count &&
+          hasPreferred &&
+          !best.hasPreferred)
+      ) {
+        best = { line, count: matchingCells.length, hasPreferred }
+      }
+    })
+    return best.line
+  }
+
   getTeleportationCell(x: number, y: number, boardSide: Team) {
-    const candidates = new Array<Cell>()
+    const candidates: Cell[] = []
     const blueCorners = [
       { x: 0, y: 0 },
       { x: this.columns - 1, y: 0 }
@@ -503,11 +583,11 @@ export class Board {
     specificSide: Team | null = null,
     maxDistance?: number
   ): { x: number; y: number; distance: number } | null {
-    let candidateCells = new Array<{
+    let candidateCells: {
       distance: number
       x: number
       y: number
-    }>()
+    }[] = []
     this.forEach((x: number, y: number, value: PokemonEntity | undefined) => {
       if (value === undefined) {
         if (specificSide === null) {
@@ -543,16 +623,20 @@ export class Board {
 
   getClosestAvailablePlace(
     targetX: number,
-    targetY: number
+    targetY: number,
+    excludingCells: { x: number; y: number }[] = []
   ): { x: number; y: number; distance: number } | null {
-    const candidateCells = new Array<{
+    const candidateCells: {
       distance: number
       x: number
       y: number
-    }>()
+    }[] = []
 
     this.forEach((x: number, y: number, value: PokemonEntity | undefined) => {
-      if (value === undefined) {
+      if (
+        value === undefined &&
+        !excludingCells.some((cell) => cell.x === x && cell.y === y)
+      ) {
         candidateCells.push({
           x,
           y,
@@ -637,7 +721,10 @@ export class Board {
   ) {
     const previousEffects = this.boardEffects[y * this.columns + x]
     const entityOnCell = this.getEntityOnCell(x, y)
-    if (entityOnCell) {
+    if (
+      entityOnCell &&
+      entityOnCell.effects.has(EffectEnum.IMMUNITY_BOARD_EFFECTS) === false
+    ) {
       entityOnCell.effects.add(effect)
     }
 
@@ -678,10 +765,10 @@ export class Board {
       })
     } else {
       // Clear all effects
-      existingEffects.clear()
       if (entityOnCell) {
         existingEffects.forEach((effect) => entityOnCell.effects.delete(effect))
       }
+      existingEffects.clear()
       simulation.room.broadcast(Transfer.CLEAR_BOARD_EVENT, {
         simulationId: simulation.id,
         effect: null,
@@ -741,7 +828,10 @@ export class Board {
     const closestEnemy = this.cells
       .filter(
         (entity): entity is PokemonEntity =>
-          entity != null && entity.team === enemyTeam && entity.hp > 0
+          entity != null &&
+          entity.team === enemyTeam &&
+          entity.hp > 0 &&
+          !entity.status.resurrecting
       )
       .sort(
         (a, b) =>
@@ -809,7 +899,7 @@ export class Board {
 
 export function effectInOrientation(
   board: Board,
-  pokemon: PokemonEntity,
+  pokemon: { positionX: number; positionY: number; team: Team },
   target: PokemonEntity | Orientation,
   effect: (cell: Cell) => void,
   maxRange?: number
@@ -822,8 +912,7 @@ export function effectInOrientation(
           pokemon.positionY,
           target.positionX,
           target.positionY,
-          pokemon,
-          target
+          pokemon
         )
 
   const targetsHit = new Set()
@@ -860,7 +949,7 @@ export function effectInOrientation(
       break
 
     case Orientation.RIGHT:
-      for (let x = pokemon.positionX + 1; x < board.rows; x++) {
+      for (let x = pokemon.positionX + 1; x < board.columns; x++) {
         applyEffect(x, pokemon.positionY)
       }
       break
@@ -923,18 +1012,14 @@ export function effectInLine(
   target: PokemonEntity,
   effect: (cell: Cell) => void
 ) {
-  const angleToTarget = Math.atan2(
-    target.positionY - pokemon.positionY,
-    target.positionX - pokemon.positionX
-  )
-  const distance = 12 // sufficiently large to cover the whole board in diagonal
-  const finalX = Math.round(
-    pokemon.positionX + distance * Math.cos(angleToTarget)
-  )
-  const finalY = Math.round(
-    pokemon.positionY + distance * Math.sin(angleToTarget)
+  const { finalX, finalY } = board.getLineEnd(
+    pokemon.positionX,
+    pokemon.positionY,
+    target.positionX,
+    target.positionY
   )
   board
     .getCellsBetween(pokemon.positionX, pokemon.positionY, finalX, finalY)
     .forEach(effect)
+  return { finalX, finalY }
 }

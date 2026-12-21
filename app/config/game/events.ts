@@ -1,6 +1,9 @@
+import { SynergyArray } from "../../types/enum/Synergy"
 import { type GameEvent, GameEvents } from "../../types/events"
 
 export const VICTORY_ROAD_MAX_EVENT_POINTS = 500
+
+export const RAINBOW_PEAK_MAX_EVENT_POINTS = SynergyArray.length
 
 export const VictoryRoadPointsPerRank = [
   +15, // 1st
@@ -11,6 +14,13 @@ export const VictoryRoadPointsPerRank = [
   -3, // 6th
   -5, // 7th
   -8 // 8th
+]
+
+export const PokepalsPointsPerRank = [
+  +10, // 1st
+  +3, // 2nd
+  -1, // 3rd
+  -5 // 4th
 ]
 
 export const TOURNAMENT_REGISTRATION_TIME = 60 * 60 * 1000 // 1 hour

@@ -77,7 +77,7 @@ const bot = new Schema(
   },
   {
     toJSON: {
-      transform: function (doc, ret: any) {
+      transform: (doc, ret: any) => {
         delete ret._id
         delete ret.__v
         if (ret.steps)
@@ -92,6 +92,6 @@ const bot = new Schema(
   }
 )
 
-const BotV2 = model<IBot>("botV2", bot)
+const BotV2 = model<IBot>("botv2", bot)
 
 export { BotV2 }

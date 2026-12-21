@@ -51,7 +51,8 @@ export default function PokemonPicker(props: {
           Pkm.PILLAR_WOOD,
           Pkm.PILLAR_IRON,
           Pkm.PILLAR_CONCRETE,
-          Pkm.EGG
+          Pkm.EGG,
+          Pkm.BUG_NEST
         ]
       : PRECOMPUTED_POKEMONS_PER_TYPE[t]
   )
@@ -188,6 +189,7 @@ function PokemonPickerTab(props: {
       preferences.showRegularPool,
       preferences.showEvolutions,
       preferences.showAltForms,
+      preferences.showMegaEvolutions,
       preferences.filterAvailableAddsAndRegionals,
       additionalPokemons,
       regionalPokemons,
@@ -215,7 +217,13 @@ function PokemonPickerTab(props: {
     <>
       <div
         className="filters"
-        style={{ display: "flex", justifyContent: "end", gap: "1em" }}
+        style={{
+          display: "flex",
+          justifyContent: "end",
+          gap: "1em",
+          float: "right",
+          marginLeft: "1em"
+        }}
       >
         {ingame && (
           <Checkbox
@@ -223,7 +231,7 @@ function PokemonPickerTab(props: {
             onToggle={(checked) => {
               setPreferences({ filterAvailableAddsAndRegionals: checked })
             }}
-            label={t("show_only_available_picks")}
+            label={t("filters.show_only_available_picks")}
             isDark
           />
         )}
@@ -237,20 +245,8 @@ function PokemonPickerTab(props: {
           />
         )}
       </div>
-      <dl id="rarity-grid">
-        {(
-          [
-            Rarity.COMMON,
-            Rarity.UNIQUE,
-            Rarity.UNCOMMON,
-            Rarity.LEGENDARY,
-            Rarity.RARE,
-            Rarity.HATCH,
-            Rarity.EPIC,
-            Rarity.SPECIAL,
-            Rarity.ULTRA
-          ] as Rarity[]
-        ).map((rarity) => (
+      <dl>
+        {Object.values(Rarity).map((rarity) => (
           <React.Fragment key={rarity}>
             <dt
               style={{
