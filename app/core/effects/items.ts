@@ -450,17 +450,6 @@ export class ProgressDeviceEffect extends PeriodicEffect {
   }
 }
 
-export class RunningShoesOnMoveEffect extends OnMoveEffect {
-  stacks = 0
-
-  constructor() {
-    super(({ pokemon }) => {
-      pokemon.addSpeed(5, pokemon, 0, false)
-      this.stacks += 1
-    })
-  }
-}
-
 const smokeBallEffect = ({ pokemon, board }) => {
   const cells = board.getAdjacentCells(pokemon.positionX, pokemon.positionY)
   cells.forEach((cell) => {
@@ -1319,13 +1308,9 @@ export const ItemEffects: {
   ],
 
   [Item.RUNNING_SHOES]: [
-    () => new RunningShoesOnMoveEffect(), // needs new instance of effect for each pokemon due to internal stack counter
-    new OnItemLostInCombatEffect(({ pokemon }) => {
-      const stacks =
-        Object.values(pokemon.effectsSet).find(
-          (effect) => effect instanceof RunningShoesOnMoveEffect
-        )?.stacks ?? 0
-      pokemon.addSpeed(-5 * stacks, pokemon, 0, false)
+    // the SPEED gained by moving is kept when the item is lost during the fight
+    new OnMoveEffect(({ pokemon }) => {
+      pokemon.addSpeed(5, pokemon, 0, false)
     })
   ],
 
