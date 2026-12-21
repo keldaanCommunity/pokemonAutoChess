@@ -79,8 +79,12 @@ export default function ItemPicker(props: {
       label: t("special_items"),
       key: "special_items",
       items: [
+        Item.SHINY_STONE,
+        Item.RED_SCALE,
+        Item.EXP_SHARE,
         Item.TRASH,
         Item.RUSTED_SWORD,
+        Item.BALL,
         Item.TEAL_MASK,
         Item.WELLSPRING_MASK,
         Item.CORNERSTONE_MASK,
