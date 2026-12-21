@@ -15,6 +15,7 @@ import { shuffleArray } from "../../utils/random"
 import { schemaValues } from "../../utils/schemas"
 import {
   carryOverChangedAbilities,
+  carryOverDishesMade,
   carryOverPermanentStats,
   carryOverTeraShards,
   EvolutionHandler
@@ -137,6 +138,7 @@ export class CountEvolutionHandler extends EvolutionHandler<EvolutionType.COUNT>
     carryOverPermanentStats(pokemonEvolved, pokemonsBeforeEvolution, player)
     carryOverChangedAbilities(pokemonEvolved, pokemonsBeforeEvolution, player)
     carryOverTeraShards(pokemonEvolved, pokemonsBeforeEvolution)
+    carryOverDishesMade(pokemonEvolved, pokemonsBeforeEvolution)
     pokemonEvolved.stacks = pokemon.stacks // carry over the stacks (since they're not supposed to be linked to the evolution rule)
 
     shuffleArray(itemsCompleteOnBench)

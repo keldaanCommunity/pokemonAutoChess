@@ -21,6 +21,7 @@ import { equipItems, unequipItem } from "../../core/effects/items"
 import { PassiveEffects } from "../../core/effects/passives"
 import {
   carryOverChangedAbilities,
+  carryOverDishesMade,
   carryOverPermanentStats,
   carryOverTeraShards
 } from "../../core/evolution-logic/evolution-handler"
@@ -374,7 +375,7 @@ export default class Player extends Schema implements IPlayer {
     carryOverPermanentStats(newPokemon, [pokemon])
     carryOverChangedAbilities(newPokemon, [pokemon], this)
     carryOverTeraShards(newPokemon, [pokemon])
-    newPokemon.cook = pokemon.cook
+    carryOverDishesMade(newPokemon, [pokemon])
     newPokemon.dishes = pokemon.dishes
     newPokemon.positionX = pokemon.positionX
     newPokemon.positionY = pokemon.positionY

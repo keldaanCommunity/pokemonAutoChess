@@ -18,6 +18,7 @@ import {
 } from "../../types/enum/Item"
 import type { Pkm } from "../../types/enum/Pokemon"
 import { ZMoves } from "../../types/enum/ZMoves"
+import type { Cook } from "../../types/interfaces/cook"
 import { isIn, sum } from "../../utils/array"
 import { pickRandomIn } from "../../utils/random"
 import { schemaValues } from "../../utils/schemas"
@@ -154,4 +155,29 @@ export function carryOverTeraShards(
   for (const type of teraTypes.flat()) {
     pokemonEvolved.types.add(type)
   }
+}
+
+export function carryOverDishesMade(
+  pokemonEvolved: Pokemon,
+  pokemonsBeforeEvolution: Pokemon[]
+) {
+  // carry over the dishes made that stage
+  pokemonEvolved.cook = pokemonsBeforeEvolution
+    .filter((p) => p.cook != null)
+    .map((p) => p.cook as Cook)
+    .reduce(
+      (aggregateCook, cook) => {
+        cook.cookingProcess?.clear()
+        aggregateCook.dishesMade.push(...cook.dishesMade)
+        aggregateCook.fedPokemonsId.push(...cook.fedPokemonsId)
+        aggregateCook.nbDishesRecycled += cook.nbDishesRecycled
+        return aggregateCook
+      },
+      {
+        cookingProcess: null,
+        dishesMade: [],
+        fedPokemonsId: [],
+        nbDishesRecycled: 0
+      }
+    )
 }

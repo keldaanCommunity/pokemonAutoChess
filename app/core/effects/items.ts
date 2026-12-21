@@ -814,7 +814,7 @@ const cancelCookWhenHatUnequippedEffect = new OnItemUnequippedEffect(
   ({ pokemon, player }) => {
     const { cook } = pokemon
     if (cook) {
-      cook.cookingProcess.clear()
+      cook.cookingProcess?.clear()
       if (pokemon.action === PokemonActionState.COOK) {
         pokemon.action =
           pokemon.dishes.size > 0
