@@ -5669,7 +5669,6 @@
 		"gift": "礼物店"
 	},
 	"type_fluid": "共鸣不定",
-	"rounds_since_last_fight": "上一次与此玩家对战发生于{{count}}轮之前",
 	"minimize": "最小化",
 	"maximize": "最大化",
 	"game_stats": {

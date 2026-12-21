@@ -41,6 +41,8 @@
   --color-team3: #a8e6e6;
   --color-team4: #b8e6a0;
 
+  --color-next-fight: #adafbc;
+
   /* replay event log per-category accents: filter chip fill and row type text */
   --color-replay-cat-combat: #ff9a8f;
   --color-replay-cat-status: #ff8fac;

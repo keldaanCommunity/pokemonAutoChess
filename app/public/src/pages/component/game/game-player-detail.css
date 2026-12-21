@@ -1,0 +1,38 @@
+.game-player-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 3px;
+}
+
+.game-player-detail-title {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 80%;
+  color: var(--color-fg-secondary);
+}
+
+.game-player-detail-history {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.game-player-detail-synergies {
+  display: flex;
+  justify-content: start;
+  gap: 0.25em;
+  align-items: center;
+}
+
+.game-player-detail-total-stats {
+  display: flex;
+  justify-content: space-around;
+  gap: 1em;
+}
+
+.game-player-detail-section {
+  background-color: var(--color-bg-secondary);
+  padding: 0.25em;
+  border-radius: 8px;
+}

@@ -13,7 +13,10 @@ export type Matchup = {
   ghost?: boolean
 }
 
-function getAllPossibleMatchups(remainingPlayers: Player[]): Matchup[] {
+function getAllPossibleMatchups(
+  remainingPlayers: Player[],
+  countFights: typeof getCount
+): Matchup[] {
   const matchups: Matchup[] = []
   for (let i = 0; i < remainingPlayers.length; i++) {
     for (let j = i + 1; j < remainingPlayers.length; j++) {
@@ -22,7 +25,7 @@ function getAllPossibleMatchups(remainingPlayers: Player[]): Matchup[] {
       matchups.push({
         bluePlayer,
         redPlayer,
-        count: getCount(bluePlayer, redPlayer, false),
+        count: countFights(bluePlayer, redPlayer, false),
         distance: getDistance(bluePlayer, redPlayer, false)
       })
     }
@@ -33,7 +36,8 @@ function getAllPossibleMatchups(remainingPlayers: Player[]): Matchup[] {
 function completeMatchupCombination(
   combination: Matchup[],
   matchups: Matchup[],
-  players: Player[]
+  players: Player[],
+  countFights: typeof getCount
 ): Matchup[][] {
   const remainingPlayers: Player[] = players.filter(
     (p) => !combination.some((m) => m.bluePlayer === p || m.redPlayer === p)
@@ -57,7 +61,7 @@ function completeMatchupCombination(
           ghost: true,
           bluePlayer: remainingPlayer, // ensure remaining player is blue player and ghost is red player in ghost matchups
           redPlayer: playerToGhost,
-          count: getCount(remainingPlayer, playerToGhost, true),
+          count: countFights(remainingPlayer, playerToGhost, true),
           distance: getDistance(remainingPlayer, playerToGhost, true)
         }
         return ghostMatchup
@@ -81,26 +85,30 @@ function completeMatchupCombination(
       return []
     }
     return remainingMatchups.flatMap((m) =>
-      completeMatchupCombination([...combination, m], matchups, players)
+      completeMatchupCombination(
+        [...combination, m],
+        matchups,
+        players,
+        countFights
+      )
     )
   }
 }
 
-export function selectDoubleUpMatchups(state: GameState): Matchup[] {
-  const players = shuffleArray(
-    schemaValues(state.players).filter((p) => p.alive)
-  )
-  if (players.length <= 1) return []
-
-  // Same pipeline as selectMatchups, but teammates are never paired
-  const matchups = getAllPossibleMatchups(players).filter(
+export function selectDoubleUpMatchupCombinations(
+  players: Player[],
+  countFights: typeof getCount
+): Matchup[][] {
+  // Same pipeline as selectMatchupCombinations, but teammates are never paired
+  const matchups = getAllPossibleMatchups(players, countFights).filter(
     (m) => m.bluePlayer.doubleUpTeamId !== m.redPlayer.doubleUpTeamId
   )
 
   const matchupCombinations: Matchup[][] = completeMatchupCombination(
     [],
     matchups,
-    players
+    players,
+    countFights
   )
 
   const matchupCombinationsCount = matchupCombinations.map((combination) =>
@@ -118,24 +126,31 @@ export function selectDoubleUpMatchups(state: GameState): Matchup[] {
   const mostDistantMatchups = lowestTotalCountMatchupCombinations.filter(
     (matchups, index) => matchupCombinationsDistance[index] === maxDistance
   )
-
-  return pickRandomIn(mostDistantMatchups)
+  return mostDistantMatchups
 }
 
-export function selectMatchups(state: GameState): Matchup[] {
-  /* step 1) establish all the matchups possible with players alive and their associated count
-  count = number of times A fought B or his ghost) + (number of times B fought A or his ghost) */
+export function selectDoubleUpMatchups(state: GameState): Matchup[] {
   const players = shuffleArray(
     schemaValues(state.players).filter((p) => p.alive)
   )
   if (players.length <= 1) return []
-  const matchups = getAllPossibleMatchups(players)
+  return pickRandomIn(selectDoubleUpMatchupCombinations(players, getCount))
+}
+
+export function selectMatchupCombinations(
+  players: Player[],
+  countFights: typeof getCount
+): Matchup[][] {
+  /* step 1) establish all the matchups possible with players alive and their associated count
+  count = number of times A fought B or his ghost) + (number of times B fought A or his ghost) */
+  const matchups = getAllPossibleMatchups(players, countFights)
 
   /* step 2) establish all the matchup combinations possible */
   const matchupCombinations: Matchup[][] = completeMatchupCombination(
     [],
     matchups,
-    players
+    players,
+    countFights
   )
 
   /* step 3) get matchup combinations that have the lowest total count */
@@ -155,9 +170,19 @@ export function selectMatchups(state: GameState): Matchup[] {
   const mostDistantMatchups = lowestTotalCountMatchupCombinations.filter(
     (matchups, index) => matchupCombinationsDistance[index] === maxDistance
   )
+  return mostDistantMatchups
+}
+
+export function selectMatchups(state: GameState): Matchup[] {
+  const players = shuffleArray(
+    schemaValues(state.players).filter((p) => p.alive)
+  )
+  if (players.length <= 1) return []
 
   /* step 5) pick a random matchup combination among the most distant and the lowest count */
-  const selectedMatchups = pickRandomIn(mostDistantMatchups)
+  const selectedMatchups = pickRandomIn(
+    selectMatchupCombinations(players, getCount)
+  )
   /*
   logger.debug("Matchmaking round " + state.stageLevel)
   logger.debug(
