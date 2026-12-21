@@ -1,4 +1,4 @@
-import { RarityCost } from "../../config"
+import { RarityPriority } from "../../config"
 import PokemonFactory from "../../models/pokemon-factory"
 import { getPokemonData } from "../../models/precomputed/precomputed-pokemon-data"
 import { PRECOMPUTED_POKEMONS_PER_TYPE } from "../../models/precomputed/precomputed-types"
@@ -52,7 +52,7 @@ export class CallOfTheWildStrategy extends AbilityStrategy {
         .filter(
           (p) =>
             p.rarity !== Rarity.SPECIAL &&
-            RarityCost[p.rarity] < RarityCost[pokemon.rarity] &&
+            RarityPriority[p.rarity] < RarityPriority[pokemon.rarity] &&
             p.stars < pokemon.stars
         )
 

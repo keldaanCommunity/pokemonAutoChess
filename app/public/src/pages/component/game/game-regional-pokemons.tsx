@@ -1,6 +1,10 @@
 import { useTranslation } from "react-i18next"
 import { Tooltip } from "react-tooltip"
-import { RarityColor, RarityCost, RegionDetails } from "../../../../../config"
+import {
+  RarityColor,
+  RarityPriority,
+  RegionDetails
+} from "../../../../../config"
 import { getPokemonData } from "../../../../../models/precomputed/precomputed-pokemon-data"
 import type { Pkm } from "../../../../../types/enum/Pokemon"
 import {
@@ -43,8 +47,8 @@ export function GameRegionalPokemons() {
     .slice()
     .sort((a, b) => {
       return (
-        RarityCost[getPokemonData(a).rarity] -
-        RarityCost[getPokemonData(b).rarity]
+        RarityPriority[getPokemonData(a).rarity] -
+        RarityPriority[getPokemonData(b).rarity]
       )
     })
 

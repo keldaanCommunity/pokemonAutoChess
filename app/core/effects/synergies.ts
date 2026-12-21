@@ -7,7 +7,7 @@ import {
   MONSTER_AP_BUFF_PER_SYNERGY_TIER,
   MONSTER_ATTACK_BUFF_PER_SYNERGY_TIER,
   MONSTER_MAX_HP_BUFF_FACTOR_PER_SYNERGY_TIER,
-  RarityCost
+  RarityPriority
 } from "../../config"
 import { EffectConfigs } from "../../config/game/effects"
 import {
@@ -624,7 +624,7 @@ export const bugSwarmSpawnEffect = new OnStageStartEffect(
         .filter(
           (p) => p.hasSynergy(Synergy.BUG) && !EvolutionManager.isFinal(p)
         )
-        .sort((a, b) => RarityCost[a.rarity] - RarityCost[b.rarity])
+        .sort((a, b) => RarityPriority[a.rarity] - RarityPriority[b.rarity])
       if (bugsNotFinal.length > 0) {
         const spawn = getPokemonBaseline(bugsNotFinal[0]!.name)
         room.spawnOnBench(player, spawn, "nest")

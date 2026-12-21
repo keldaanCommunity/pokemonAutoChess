@@ -1,5 +1,5 @@
 import { SetSchema } from "@colyseus/schema"
-import { getUnownsPoolPerStage, RarityCost } from "../../config"
+import { getUnownsPoolPerStage, RarityPriority } from "../../config"
 import { AbilityConfigs } from "../../config/game/abilities"
 import PokemonFactory from "../../models/pokemon-factory"
 import { getPokemonData } from "../../models/precomputed/precomputed-pokemon-data"
@@ -442,8 +442,8 @@ export class HiddenPowerWStrategy extends HiddenPowerStrategy {
           .filter((p) => getPokemonData(p).stars === 1)
           .sort(
             (a, b) =>
-              RarityCost[getPokemonData(b).rarity] -
-              RarityCost[getPokemonData(a).rarity]
+              RarityPriority[getPokemonData(b).rarity] -
+              RarityPriority[getPokemonData(a).rarity]
           ) as Pkm[]
         const stageLevel = unown.simulation.stageLevel
         const rareWeight = clamp(1.5 - stageLevel / 10, 0, 1)

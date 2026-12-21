@@ -65,6 +65,7 @@
 - A dodged or blocked ranged auto attack no longer shows an impact
 - Auto attack animations now play once per attack, at their natural speed or faster with high attack speed, but never slower: slow Pokemon go back to their idle pose between two attacks instead of playing a slowed-down attack in a loop
 - Auto attack timing now follows each Pokemon's animation: the hit lands when the attack connects (end of the dash for melee Pokemon, launch for ranged ones) instead of being capped at half of the attack. Slow Pokemon now hit much sooner after starting their attack, while some fast Pokemon with a long wind-up hit slightly later
+- Changed the way rarity are ordered for electing the STRONGEST Pokémon for example. Previous order: Special, Common, Uncommon, Rare, Epic, Ultra, Hatch, Unique, Legendary ; New order: Common, Uncommon, Rare, Hatch, Special, Epic, Ultra, Unique, Legendary
 
 # UI
 

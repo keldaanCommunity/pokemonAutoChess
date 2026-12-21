@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next"
 import {
   RarityColor,
-  RarityCost,
+  RarityPriority,
   SynergyTiersThresholds
 } from "../../../../../config"
 import {
@@ -66,7 +66,7 @@ export default function SynergyDetailComponent(props: {
     PRECOMPUTED_POKEMONS_PER_TYPE_AND_CATEGORY[props.type].pokemons
   )
     .map((p) => getPokemonData(p as Pkm))
-    .sort((a, b) => RarityCost[a.rarity] - RarityCost[b.rarity])
+    .sort((a, b) => RarityPriority[a.rarity] - RarityPriority[b.rarity])
 
   const additionals = keepFirstOfFamily(
     PRECOMPUTED_POKEMONS_PER_TYPE_AND_CATEGORY[

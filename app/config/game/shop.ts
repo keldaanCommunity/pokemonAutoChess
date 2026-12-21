@@ -2,20 +2,21 @@ import { Rarity } from "../../types/enum/Game"
 
 export const SHOP_SIZE = 6
 
-export const RarityHpCost: { [key in Rarity]: number } = Object.freeze({
+// used to evaluate unit value, for getStrongestUnit for example ; must be below 10
+export const RarityPriority: { [key in Rarity]: number } = Object.freeze({
   [Rarity.COMMON]: 1,
-  [Rarity.UNCOMMON]: 1,
-  [Rarity.RARE]: 2,
-  [Rarity.EPIC]: 2,
-  [Rarity.ULTRA]: 3,
-  [Rarity.UNIQUE]: 3,
-  [Rarity.LEGENDARY]: 3,
-  [Rarity.SPECIAL]: 1,
-  [Rarity.HATCH]: 4
+  [Rarity.UNCOMMON]: 2,
+  [Rarity.RARE]: 3,
+  [Rarity.HATCH]: 4,
+  [Rarity.SPECIAL]: 5,
+  [Rarity.EPIC]: 6,
+  [Rarity.ULTRA]: 7,
+  [Rarity.UNIQUE]: 8,
+  [Rarity.LEGENDARY]: 9
 })
 
-// used to evaluate unit value, even if some categories are not found in shop
-export const RarityCost: { [key in Rarity]: number } = Object.freeze({
+// used to evaluate unit sell prices
+export const RaritySellPrice: { [key in Rarity]: number } = Object.freeze({
   [Rarity.SPECIAL]: 0, // many edgecases with custom buy/sell prices
   [Rarity.COMMON]: 1,
   [Rarity.UNCOMMON]: 2,

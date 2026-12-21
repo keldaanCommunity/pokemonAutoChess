@@ -16,8 +16,8 @@ import {
   MIN_STAGE_FOR_DITTO,
   PkmsWithAltForms,
   PoolSize,
-  RarityCost,
   RarityProbabilityPerLevel,
+  RaritySellPrice,
   REMORAID_RATE,
   REPEAT_BALL_LEGENDARY_CAP,
   REPEAT_BALL_UNIQUE_CAP,
@@ -135,11 +135,11 @@ export function getSellPrice(
   } else if (name == Pkm.ANNIHILAPE) {
     price = SellPrices.ANNIHILAPE
   } else if (duo) {
-    price = Math.ceil((RarityCost[pokemon.rarity] * stars) / 2)
+    price = Math.ceil((RaritySellPrice[pokemon.rarity] * stars) / 2)
   } else if (stars === 1) {
-    price = RarityCost[pokemon.rarity]
+    price = RaritySellPrice[pokemon.rarity]
   } else {
-    price = Math.ceil(RarityCost[pokemon.rarity] * 3 ** (stars - 1) * 0.75)
+    price = Math.ceil(RaritySellPrice[pokemon.rarity] * 3 ** (stars - 1) * 0.75)
   }
 
   return price
@@ -162,7 +162,7 @@ export function getBuyPrice(
   } else if (Unowns.includes(name)) {
     price = BuyPrices.UNOWN
   } else {
-    price = RarityCost[getPokemonData(name).rarity]
+    price = RaritySellPrice[getPokemonData(name).rarity]
   }
 
   return price

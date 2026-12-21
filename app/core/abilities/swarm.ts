@@ -1,4 +1,4 @@
-import { RarityCost } from "../../config"
+import { RarityPriority } from "../../config"
 import PokemonFactory from "../../models/pokemon-factory"
 import { PokemonActionState } from "../../types/enum/Game"
 import { Pkm } from "../../types/enum/Pokemon"
@@ -22,7 +22,7 @@ export class SwarmStrategy extends AbilityStrategy {
 
     const bugs = units
       .filter((p) => p.hasSynergy(Synergy.BUG))
-      .sort((a, b) => RarityCost[a.rarity] - RarityCost[b.rarity])
+      .sort((a, b) => RarityPriority[a.rarity] - RarityPriority[b.rarity])
     const bugToSpawn =
       bugs[max(bugs.length - 1)(pokemon.count.ult - 1)] ?? bugs.at(-1)
 
