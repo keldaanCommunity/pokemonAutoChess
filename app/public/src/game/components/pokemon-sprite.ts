@@ -295,7 +295,10 @@ export default class PokemonSprite extends DraggableObject {
     if (pokemon.items.has(Item.AIR_BALLOON)) {
       this.addFloatingAnimation()
     }
-    if (pokemon.types.has(Synergy.STELLAR)) {
+    if (
+      pokemon.types.has(Synergy.STELLAR) ||
+      (pokemon.name === Pkm.EGG && pokemon.shiny)
+    ) {
       this.addStellarEffect()
     }
     this.add(this.itemsContainer)
