@@ -634,7 +634,8 @@
 		"BABY_BOOM": "이노머스차일드버스",
 		"FURIOUS_STAMPEDE": "격노의집단궤주",
 		"INFERNO_X": "연옥X",
-		"EXPLOSION_Y": "대폭발Y"
+		"EXPLOSION_Y": "대폭발Y",
+		"TAR_SHOT": "타르샷"
 	},
 	"pkm": {
 		"DEFAULT": "미싱노",
@@ -1874,7 +1875,10 @@
 		"MEGA_ZYGARDE": "메가지가르데",
 		"TERAPAGOS": "테라파고스 (노말폼)",
 		"TERAPAGOS_TERASTAL": "테라파고스 (테라스탈폼)",
-		"TERAPAGOS_STELLAR": "테라파고스 (스텔라폼)"
+		"TERAPAGOS_STELLAR": "테라파고스 (스텔라폼)",
+		"ROLYCOLY": "탄동",
+		"CARKOL": "탄차곤",
+		"COALOSSAL": "석탄산"
 	},
 	"ability_description": {
 		"SOFT_BOILED": "같은 편 전원의 상태이상을 회복하고\n[20,40,80,160,SP]의 SHIELD를 부여한다.",
@@ -2479,7 +2483,17 @@
 		"CONTINENTAL_CRUSH": "거대한 바위산을 5초 동안 불러낸다.\n보드 위의 같은 편 ROCK 1마리 당\n지연 시간이 10%씩 감소하며\n그 후 산이 상대편의 중앙으로 향해 무너진다.\n3X3 구역 안에 있는 모든 상대는\n[100,200,300,400,800,SP]의 SPECIAL를 입고\n그 밖의 상대는 밀려나며\n[20,40,80,160,SP]의 SPECIAL를 입는다.",
 		"CORKSCREW_CRASH": "자신의 몸을 매우 빠르게 회전시킨 채로\n상대에게 돌진해, 최대 6명의 상대에게\n[20,40,80,120,200,SP]의 TRUE를 입히고\n기본 HP가 가장 높은 상대에게 최후의 일격을 날려\n[50,100,150,200,300,SP]의 TRUE를 입힌다.",
 		"INFERNO_X": "ADJACENT 상대에게 자신의 ATK의 [400,400,400,400,800,SP]%만큼\nSPECIAL를 입힌다.",
-		"EXPLOSION_Y": "하늘에서 상대편의 중앙으로 낙하하며\nADJACENT 상대에게 [20,40,60,80,150,SP]의 SPECIAL를 입히는\n거대한 폭발을 일으킨다. "
+		"EXPLOSION_Y": "하늘에서 상대편의 중앙으로 낙하하며\nADJACENT 상대에게 [20,40,60,80,150,SP]의 SPECIAL를 입히는\n거대한 폭발을 일으킨다. ",
+		"MISTY_SURGE": "**자신을 제외한** FAIRY 타입인 같은 편의\nHP를 [25,25,25,50,SP], PP를 [25,25,25,50,SP] 회복한다.",
+		"HIDDEN_POWER_N": "같은 편 전체가 [50,SP]의 실드를 얻고 폭발해\nADJACENT 상대와 **자신에게** [50,SP]의 SPECIAL를 입힌다.",
+		"HIDDEN_POWER_V": "모든 상대에게 번개를 내리 꽂아\n[30,SP]의 SPECIAL를 입힌다.",
+		"POWER_GEM": "상대에게 ATK의 100%만큼 SPECIAL를 입히는\n보석을 [4,4,4,8,16,SP]개 발사한다.",
+		"BULK_UP": "자신의 BASE ATK과 BASE DEF를 [50,50,50,100,200,SP]% 올린다.",
+		"SPICY_EXTRACT": "가장 가까운 같은 편 포켓몬 [1,2,3,6]마리를\n[2,SP]초 동안 RAGE 상태로 만든다.",
+		"GIZMOS_AND_GADGETS": "5개의 이상한 인조 도구를\n무작위로 지닌물건 슬롯이 빈 같은 편에게 끼워준다.\n도구는 각각 [100,SP]의 실드를 추가로 부여한다.\n슬롯이 부족하다면 가까운 상대에게 던져\n[100,SP]의 SPECIAL를 입히는 폭발을 일으킨다.",
+		"TWISTER": "자신의 반경 [1,1,2,3,4]칸 안의 상대를\n[1,2,3,4,5]칸 안의 어떤 곳으로든 밀쳐내며\n[40,80,100,100,100,SP]의 특수 데미지를 입히는 회오리를 날린다.\n범위 안의 같은 편 FLYING 포켓몬은\n바람을 타고 FLY_AWAY친다.",
+		"TERA_STARSTORM": "보드에 [6,12,20,40,100]개의 테라피스가 쏟아져내린다.\n테라피스는 자신의 시너지 중 하나의 효과를 받아\n상대에게는 [40,60,80,120,150,SP]의 특수 데미지를 입히고\n같은 편에게는 [10,LK]%의 확률로 그 시너지를 영구적으로 부여한다.",
+		"TAR_SHOT": "가까운 [2,3,4,5]마리의 상대에게 끈적한 타르를 날려\n개 당 [15,20,30,60,SP]의 SPECIAL를 입힌다.\n맞은 상대는 SPEED가 [10,15,20,40,SP] 하락하며\nBURN 데미지가 두 배가 된다."
 	},
 	"effect": {
 		"STAMINA": "지구력",
@@ -3638,7 +3652,9 @@
 		"PROGRESS_DEVICE": "5초마다 최대 다섯 번, 자신의 HP를 이 도구를 처음 지녔을 때로 되돌린다.",
 		"UTILITY_UMBRELLA": "지니게 하면 부정적인 상태이상과 모래바람의 데미지에 영향을 받지 않지만 공격을 받으면 [5,LK]%의 확률로 번개가 떨어져 [100,SP]의 SPECIAL를 입는다.",
 		"LOOPLET": "아틀라스에서 EMERA를 찾아 링글에 끼우면 추가 능력치와 효과를 부여한다.\n라피스를 전부 끼웠다면 배틀을 시작할 때 5초 동안 SAFEGUARD 상태가 된다.",
-		"AWAKENING_EMERA": "플레이어 레벨을 10까지 올릴 수 있다."
+		"AWAKENING_EMERA": "플레이어 레벨을 10까지 올릴 수 있다.",
+		"CASTELIACONE": "다음 배틀에서 ON_HIT인 상대를 [30,LK]%의 확률로 2초 동안 FREEZE 상태로 만든다.\n첫 공격은 반드시 FREEZE 상태로 만든다.",
+		"WHIPPED_DREAM": "다음 배틀에서 ON_HIT인 상대를 [30,LK]%의 확률로 2초 동안 CHARM 상태로 만든다.\n첫 공격은 반드시 CHARM 상태로 만든다."
 	},
 	"passive_description": {
 		"NONE": "특성 없음",
@@ -3845,7 +3861,9 @@
 		"DESTRUCTION": "최대 HP의 20% 미만으로 생존하면 파괴의 고치로 변신한다.",
 		"COCOON_OF_DESTRUCTION": "이동하거나 공격할 수 없다.\n최대 HP의 절반에 도달하면 다시 이벨타르의 모습으로 돌아와 데스윙을 사용할 수 있게 된다.",
 		"CHARIZARD": "리자몽에게는 두 가지의 가능성이 있다.\nFIRE과 FLYING 중 더 높은 시너지에 따라 메가진화한 모습이 달라진다.",
-		"MEWTWO": "뮤츠에게는 두 가지의 가능성이 있다.\nMONSTER와 PSYCHIC 중 더 높은 시너지에 따라 메가진화한 모습이 달라진다."
+		"MEWTWO": "뮤츠에게는 두 가지의 가능성이 있다.\nMONSTER와 PSYCHIC 중 더 높은 시너지에 따라 메가진화한 모습이 달라진다.",
+		"STEAM_ENGINE": "BURN 상태일 때 BASE SPEED가 두 배가 된다.",
+		"STAMINA": "열 번 맞을 때마다 [20,SP] SHIELD를 획득한다."
 	},
 	"stat": {
 		"ATK": "공격",
@@ -4523,7 +4541,8 @@
 		"custom_cursors": "커스텀 커서 활성화",
 		"record_replays": "리플레이 자동으로 저장하기",
 		"fps_limit": "FPS 제한",
-		"fps_limit_unlimited": "제한 없음"
+		"fps_limit_unlimited": "제한 없음",
+		"original_map_colors": "원래 배경색으로"
 	},
 	"jukebox": {
 		"music_volume": "음량",
@@ -5439,7 +5458,8 @@
 		"redsea": "붉은 바다",
 		"zengarden": "정원",
 		"origin": "오리진",
-		"gliscor": "글라이온"
+		"gliscor": "글라이온",
+		"jirachi": "지라치"
 	},
 	"filters": {
 		"title": "필터",
