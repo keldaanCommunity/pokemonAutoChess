@@ -12,6 +12,7 @@ import {
   GROUND_EFFECT_HEIGHT_RATIO,
   getPokemonAnchors,
   getQuadraticBezierPoint,
+  getStarScale,
   syncPokemonTintOverlay
 } from "./helpers"
 
@@ -27,10 +28,6 @@ const SPIN_SPEED = (Math.PI * 2) / SPIN_PERIOD
 // for the burst to open under the dancer landing back on its cell.
 const FOLLOW_SMOOTHING = 130
 const BURST_FOLLOW_SMOOTHING = 35
-
-// Size of the whole effect by caster stars; the last one covers higher stars,
-// so the rings never reach far enough past the cell to suggest an area.
-const SCALE_BY_STARS = [0.7, 1]
 
 const POLLEN_COUNT = 22
 const POLLEN_LAST_START = 220
@@ -199,8 +196,7 @@ export const quiverDanceAnimation: AbilityAnimation = ({
   const fallback = { x: cellX, y: cellY }
   const caster = findPokemonAt(pokemonsOnBoard, positionX, positionY)
   const tint = addPokemonTintOverlay(scene, caster, BODY_GOLD)
-  const stars = caster?.pokemon?.stars ?? SCALE_BY_STARS.length
-  const scale = SCALE_BY_STARS[stars - 1] ?? 1
+  const scale = getStarScale(caster)
   // Specks keep their readable pixel size: a smaller effect has fewer of them.
   const pollenCount = Math.round(POLLEN_COUNT * scale)
   const flakeCount = Math.round(FLAKE_COUNT * scale)

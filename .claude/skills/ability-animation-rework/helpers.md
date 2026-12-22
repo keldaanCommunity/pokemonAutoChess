@@ -10,6 +10,7 @@ Helpers live in `app/public/src/game/components/animations/helpers.ts`; read a h
 | Cell list from the payload | `getImpactCells(data, key = "targets")` | Validates, deduplicates, keeps payload order, caps at one board. Pass `"allies"` for a team list that **includes** the caster (`SOAK`). Unsuitable for ordered multi-shot lists with repeats. |
 | Ally list excluding the caster | `getSurgeAllies(data, casterX, casterY)` | Reads `data.allies`, drops the caster cell, caps at 48. |
 | Pokemon on a cell | `findPokemonAt(pokemonsOnBoard, x, y)` | Active sprite at that board cell, or `undefined`. Use it for the caster, the target and each payload cell instead of an inline `find`. |
+| Effect size by caster stars | `getStarScale(caster)` | 0.7 at 1 star, 1 from 2 stars or without a sprite. For COMMON lines ([feedback.md](feedback.md#writing-the-proposal)). |
 | Ground point under a Pokemon | `getPokemonGroundPoint(pokemon, fallback)` | World center of the visible shadow, or `fallback` (the transformed cell) when the sprite, its shadow or its frame is missing. For container space or a raw shadow, use `getShadowLocalCenter(shadow)` / `getShadowWorldCenter(shadow)`. |
 | Ground and body anchors together | `getPokemonAnchors(pokemon, fallback, fallbackHeight = 50)` | `{ x, y, top, center }`: shadow ground point plus body top/center; without a sprite the body spans `fallbackHeight` above the ground. |
 | Body top/center only | `getSpriteVerticalAnchors(sprite)` | World `x`, `top`, `center` of the trimmed frame; `undefined` if inactive. |

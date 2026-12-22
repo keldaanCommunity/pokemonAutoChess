@@ -1038,6 +1038,17 @@ export function findPokemonAt(
   )
 }
 
+const SCALE_BY_STARS = [0.7, 1]
+
+/**
+ * Size of a COMMON line's effect from its caster's stars: reduced at 1 star,
+ * full size (1) from 2 stars or without a sprite.
+ */
+export function getStarScale(caster: PokemonSprite | undefined) {
+  const stars = caster?.pokemon?.stars ?? SCALE_BY_STARS.length
+  return SCALE_BY_STARS[stars - 1] ?? 1
+}
+
 /** World center of a Pokemon's visible shadow, or `fallback` when it has none. */
 export function getPokemonGroundPoint(
   pokemon: PokemonSprite | null | undefined,

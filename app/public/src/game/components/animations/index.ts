@@ -127,6 +127,7 @@ export {
 export { sunsteelStrikeAnimation } from "./sunsteel-strike"
 export { surgingStrikesAnimation } from "./surging-strikes"
 export { takeHeartAnimation } from "./take-heart"
+export { terrainPulseAnimation } from "./terrain-pulse"
 export { tidalWaveAnimation } from "./tidal-wave"
 export { timeTravelAnimation } from "./time-travel"
 export { triAttackAnimation } from "./tri-attack"
