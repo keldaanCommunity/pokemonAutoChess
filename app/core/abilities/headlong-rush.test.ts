@@ -47,3 +47,22 @@ test("Headlong Rush applies the full effect to the main target, path enemies, an
   )
   assert.equal(pathEnemy.cooldown, 500, "pushed enemies are put on cooldown")
 })
+
+test("Headlong Rush hits its main target even when the user lands beside it (305a26cf5)", (t) => {
+  const battle = createTestBattle()
+  const pokemon = battle.spawn(Pkm.MAGIKARP, 0, 0, Team.BLUE_TEAM, {
+    stars: 3
+  })
+  const pathEnemy = battle.spawn(Pkm.SNORLAX, 0, 1, Team.RED_TEAM)
+  // on the last row: no cell behind it
+  const mainTarget = battle.spawn(Pkm.SNORLAX, 0, 5, Team.RED_TEAM)
+  const [pathCalls, mainCalls] = [pathEnemy, mainTarget].map(
+    (unit) => t.mock.method(unit, "handleSpecialDamage").mock
+  )
+
+  new HeadlongRushStrategy().process(pokemon, battle.board, mainTarget, false)
+
+  assert.deepEqual([pokemon.positionX, pokemon.positionY], [1, 5])
+  assert.equal(mainCalls.calls[0]?.arguments[0], 80, "main damage, 3 stars")
+  assert.equal(pathCalls.calls[0]?.arguments[0], 30, "path damage, 3 stars")
+})

@@ -483,3 +483,15 @@ test("losing X-Ray Vision or Flame Orb during a fight removes the immunity it ga
     }
   }
 })
+
+test("Big Eater Belt adds 25% to a dodge chance, without rounding it to 0 or 1 (38a6e813c)", () => {
+  const battle = createTestBattle()
+  const [holder, other] = [[Item.BIG_EATER_BELT], []].map((items, i) =>
+    battle.spawn(Pkm.MAGIKARP, i, 1, Team.BLUE_TEAM, { items })
+  )
+
+  for (const unit of [holder, other]) unit.addDodgeChance(0.2, unit, 0, false)
+
+  assert.equal(other.dodge, 0.2)
+  assert.equal(holder.dodge, 0.25)
+})

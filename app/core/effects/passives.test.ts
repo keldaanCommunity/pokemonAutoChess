@@ -5,20 +5,23 @@ import {
   GOURMET_COOK_DEFAULT_DURATION,
   SynergyConfigs
 } from "../../config"
+import PokemonFactory from "../../models/pokemon-factory"
 import { Ability } from "../../types/enum/Ability"
 import { EffectEnum } from "../../types/enum/Effect"
-import { Team } from "../../types/enum/Game"
+import { AttackType, PokemonActionState, Team } from "../../types/enum/Game"
 import { Item } from "../../types/enum/Item"
 import { Pkm } from "../../types/enum/Pokemon"
 import { Synergy } from "../../types/enum/Synergy"
 import { schemaValues } from "../../utils/schemas"
 import { AbilityStrategies } from "../abilities/abilities"
 import { castAbility } from "../abilities/cast"
+import type { PokemonEntity } from "../pokemon-entity"
 import {
   abilityBroadcasts,
   createTestBattle,
   createTestPickPhase,
-  statsOf
+  statsOf,
+  type TestBattle
 } from "../test-helpers"
 import { PeriodicEffect } from "./effect"
 import { drumBeat } from "./passives"
@@ -470,3 +473,148 @@ test("the copies made by Mitosis start with half the PP of the unit that split (
     [half, half]
   )
 })
+
+test("the opponents of Victini cannot dodge, even with a dodge chance gained during the fight (c6386e8ef)", () => {
+  for (const ally of [Pkm.MAGIKARP, Pkm.VICTINI]) {
+    const battle = createTestBattle({
+      blue: [{ name: ally, x: 3, y: 1 }],
+      red: [{ name: Pkm.SNORLAX, x: 3, y: 1 }]
+    })
+    battle.simulation.start()
+    const [opponent] = battle.redUnits()
+
+    opponent.addDodgeChance(0.25, opponent, 0, false)
+
+    assert.equal(opponent.dodge > 0, ally !== Pkm.VICTINI, `against ${ally}`)
+  }
+})
+
+test("a Pokemon with Comatose holding a Flame Orb is not burned (7d3411593)", () => {
+  for (const [name, burned] of [
+    [Pkm.SNORLAX, true],
+    [Pkm.KOMALA, false]
+  ] as const) {
+    const battle = createTestBattle({
+      blue: [{ name, x: 3, y: 1, items: [Item.FLAME_ORB] }]
+    })
+    const [holder] = battle.blueUnits()
+
+    assert.equal(holder.status.burn, burned, name)
+  }
+})
+
+test("Stonjourner gives 100 AP in the spotlight only when Light is active (780eb63d1)", () => {
+  for (const lightActive of [false, true]) {
+    const battle = createTestBattle({
+      blue: [
+        { name: Pkm.STONJOURNER, x: 3, y: 2 },
+        { name: Pkm.MAGIKARP, x: 4, y: 2 },
+        // a second Light unit: Light tier 1
+        { name: lightActive ? Pkm.CHINCHOU : Pkm.MAGIKARP, x: 0, y: 1 }
+      ],
+      beforeFight: (bluePlayer) => {
+        bluePlayer.lightX = 3
+        bluePlayer.lightY = 2
+      }
+    })
+    const ally = battle.blueUnits()[1]
+    const ap = ally.ap
+
+    battle.simulation.start()
+
+    assert.equal(ally.ap - ap, lightActive ? 100 : 50, `Light: ${lightActive}`)
+  }
+})
+
+for (const [name, gainStack] of [
+  [
+    Pkm.DUNSPARCE,
+    (battle: TestBattle, unit: PokemonEntity, enemy: PokemonEntity) =>
+      castAbility(AbilityStrategies[unit.skill], unit, battle.board, enemy)
+  ],
+  [
+    Pkm.POIPOLE,
+    (battle: TestBattle, unit: PokemonEntity, enemy: PokemonEntity) =>
+      unit.onKill({
+        target: enemy,
+        board: battle.board,
+        attackType: AttackType.PHYSICAL
+      })
+  ]
+] as const) {
+  test(`a clone of ${name} still gives its stacks to the original once the original is knocked out (acc09604e)`, () => {
+    for (const knockedOut of [false, true]) {
+      const battle = createTestBattle({ blue: [{ name, x: 3, y: 1 }] })
+      const [original] = battle.blueUnits()
+      const boardUnit = original.refToBoardPokemon
+      // the copy made by the Bug synergy
+      const clone = battle.simulation.addPokemon(
+        PokemonFactory.createPokemonFromName(name, battle.bluePlayer),
+        4,
+        0,
+        Team.BLUE_TEAM,
+        true
+      )
+      const enemy = battle.spawn(Pkm.SNORLAX, 4, 1, Team.RED_TEAM)
+      if (knockedOut) battle.knockOut(original)
+      const { stacks } = boardUnit
+
+      gainStack(battle, clone, enemy)
+
+      assert.equal(boardUnit.stacks, stacks + 1, `knocked out: ${knockedOut}`)
+    }
+  })
+}
+
+test("a Falinks Trooper training on the bench does not join Falinks Brass (b8511bb3a)", () => {
+  const falinksWith = (troopers: PokemonActionState[]) => {
+    const battle = createTestBattle({
+      blue: [
+        { name: Pkm.FALINKS_BRASS, x: 3, y: 1 },
+        ...troopers.map((_, x) => ({ name: Pkm.FALINKS_TROOPER, x, y: 0 }))
+      ],
+      beforeFight: (bluePlayer) => {
+        schemaValues(bluePlayer.board)
+          .filter((p) => p.name === Pkm.FALINKS_TROOPER)
+          .forEach((trooper, i) => (trooper.action = troopers[i]))
+      }
+    })
+    const [{ atk, def, shield }] = battle.blueUnits()
+    return { atk, def, shield }
+  }
+  const { IDLE, TRAINING } = PokemonActionState
+  const oneTrooper = falinksWith([IDLE])
+
+  assert.ok(oneTrooper.shield > falinksWith([]).shield)
+  assert.deepEqual(falinksWith([IDLE, TRAINING]), oneTrooper)
+})
+
+for (const [item, kind] of [
+  [Item.RICH_MULCH, "Mulch"],
+  [Item.AMAZE_MULCH, "Mulch"],
+  [null, "TM"]
+] as const) {
+  test(`Garbodor turns ${item ?? "a TM"} into Trash and max HP (82f407ca1)`, () => {
+    const { player, units, drop } = createTestPickPhase([
+      { name: Pkm.GARBODOR, x: 3, y: 1 },
+      // Human tier 1: a TM
+      { name: Pkm.ABRA, x: 0, y: 1 },
+      { name: Pkm.MACHOP, x: 1, y: 1 }
+    ])
+    const [garbodor] = units
+    const { maxHP } = garbodor
+    const [tm] = player.tms
+    if (item) player.items.push(item)
+    const recycled = item ?? tm
+
+    drop(recycled, garbodor)
+
+    assert.equal(garbodor.maxHP, maxHP + 30)
+    assert.equal(player.items.includes(recycled), false, `${kind} used`)
+    assert.ok(player.items.includes(Item.TRASH))
+    if (recycled === tm) {
+      // so that the Human synergy does not give the TM back
+      assert.equal(player.tms.includes(tm), false)
+    }
+  })
+}

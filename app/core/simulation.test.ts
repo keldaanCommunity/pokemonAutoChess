@@ -6,6 +6,8 @@ import { Team } from "../types/enum/Game"
 import { Item } from "../types/enum/Item"
 import { Pkm } from "../types/enum/Pokemon"
 import { Synergy } from "../types/enum/Synergy"
+import { Weather } from "../types/enum/Weather"
+import Simulation from "./simulation"
 import { createTestBattle } from "./test-helpers"
 
 /** Blue wins a fight against a red player holding the Leader's Crest. */
@@ -86,4 +88,39 @@ test("a Tidal Wave hits a unit once, even if it moves to a cell the wave has not
     )
     assert.equal(hits.mock.callCount(), 1, `teleports: ${teleports}`)
   }
+})
+
+test("a PvE fight neither resets nor extends the streak of a player (aac4c5f52)", () => {
+  const { bluePlayer, room } = createTestBattle()
+  const fight = (opponent: "pve" | "player", won: boolean) => {
+    const { redPlayer } = createTestBattle({
+      red: [{ name: Pkm.MAGIKARP, x: 0, y: 1 }]
+    })
+    bluePlayer.opponentId = opponent === "pve" ? "pve" : redPlayer.id
+    const simulation = new Simulation(
+      "simulation",
+      room,
+      bluePlayer,
+      opponent === "pve" ? { id: "pve", board: redPlayer.board } : redPlayer,
+      9,
+      Weather.NEUTRAL
+    )
+    bluePlayer.simulationId = simulation.id
+    if (won) simulation.redTeam.clear()
+    simulation.winnerId = won ? bluePlayer.id : simulation.redPlayerId
+    simulation.onFinish()
+    return bluePlayer.streak
+  }
+
+  assert.deepEqual(
+    [
+      fight("player", true),
+      fight("player", true),
+      fight("pve", true),
+      fight("pve", false),
+      fight("player", true),
+      fight("player", false)
+    ],
+    [0, 1, 1, 1, 2, 0]
+  )
 })

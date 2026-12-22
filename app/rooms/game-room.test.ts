@@ -9,7 +9,12 @@ import {
   createTestRoom
 } from "../core/test-helpers"
 import type Player from "../models/colyseus-models/player"
-import { Item, SynergyGems, SynergyGivenByGem } from "../types/enum/Item"
+import {
+  Item,
+  RemovableItems,
+  SynergyGems,
+  SynergyGivenByGem
+} from "../types/enum/Item"
 import { Pkm } from "../types/enum/Pokemon"
 import { isIn } from "../utils/array"
 import GameRoom from "./game-room"
@@ -52,6 +57,15 @@ test("a Double Up trade gives the Silk Scarf back to its owner (9ec212731)", () 
 
   assert.deepEqual([...geodude.items.values()], [Item.CHOICE_SPECS])
   assert.deepEqual([...owner.items], [Item.SILK_SCARF])
+})
+
+test("a Double Up trade gives the removable items back to their owner (4395b8c11)", () => {
+  for (const item of RemovableItems) {
+    const { geodude, owner } = tradeGeodude([item, Item.CHOICE_SPECS])
+
+    assert.deepEqual([...geodude.items.values()], [Item.CHOICE_SPECS], item)
+    assert.deepEqual([...owner.items], [item])
+  }
 })
 
 test("a Synergy Gem picked from a choice gives its bonus synergy (0fd7c3cbc)", () => {

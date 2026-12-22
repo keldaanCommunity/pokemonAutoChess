@@ -1,7 +1,10 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { BOARD_HEIGHT, BOARD_WIDTH } from "../config"
+import { EffectEnum } from "../types/enum/Effect"
 import { Orientation, Team } from "../types/enum/Game"
+import { Item } from "../types/enum/Item"
+import { Pkm } from "../types/enum/Pokemon"
 import { OrientationVector } from "../utils/orientation"
 import { Board, effectInOrientation } from "./board"
 import { createTestBattle } from "./test-helpers"
@@ -89,5 +92,31 @@ test("a line ability reaches the edge of the board in every direction (e5979f269
     )
 
     assert.deepEqual(cells, expected, orientation)
+  }
+})
+
+test("clearing the board effects of a cell also removes them from the unit on it (ce1278e5c, 7f357d1b3)", () => {
+  const { board, simulation, spawn } = createTestBattle()
+  const unit = spawn(Pkm.SNORLAX, 3, 1, Team.BLUE_TEAM)
+  for (const effect of [EffectEnum.EMBER, EffectEnum.SMOKE] as const) {
+    board.addBoardEffect(3, 1, effect, simulation)
+    assert.ok(unit.effects.has(effect), effect)
+  }
+
+  board.clearBoardEffect(3, 1, simulation)
+
+  assert.equal(board.boardEffects[board.columns + 3].size, 0)
+  assert.equal(unit.effects.has(EffectEnum.EMBER), false)
+  assert.equal(unit.effects.has(EffectEnum.SMOKE), false)
+})
+
+test("a board effect that appears under a unit does not affect it if it holds Heavy-Duty Boots (b1355387d)", () => {
+  for (const items of [[], [Item.HEAVY_DUTY_BOOTS]]) {
+    const { board, simulation, spawn } = createTestBattle()
+    const unit = spawn(Pkm.SNORLAX, 3, 1, Team.BLUE_TEAM, { items })
+
+    board.addBoardEffect(3, 1, EffectEnum.POISON_GAS, simulation)
+
+    assert.equal(unit.effects.has(EffectEnum.POISON_GAS), items.length === 0)
   }
 })

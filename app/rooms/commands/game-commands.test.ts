@@ -22,6 +22,7 @@ import { Passive } from "../../types/enum/Passive"
 import { Pkm } from "../../types/enum/Pokemon"
 import { TownEncounters } from "../../types/enum/TownEncounter"
 import { WandererBehavior, WandererType } from "../../types/enum/Wanderer"
+import { isIn } from "../../utils/array"
 import { schemaValues } from "../../utils/schemas"
 import GameRoom from "../game-room"
 import type GameState from "../states/game-state"
@@ -31,7 +32,8 @@ import {
   OnPokemonCatchCommand,
   OnSellPokemonCommand,
   OnUpdateCommand,
-  OnUpdatePhaseCommand
+  OnUpdatePhaseCommand,
+  OnUseItemCommand
 } from "./game-commands"
 
 test("no item can be dropped on a board unit once the fight has started (6c50a450a)", () => {
@@ -406,4 +408,143 @@ test("selling a Human straight from the board gives back its TM, as from the ben
       `sold from the ${from}`
     )
   }
+})
+
+test("a unit that changes form when it leaves the board gives its removable item back once (7fa5fa3b6)", () => {
+  const { player, units, move } = createTestPickPhase([
+    { name: Pkm.CHERRIM, x: 0, y: 1, items: [Item.PROTECTOR] },
+    { name: Pkm.CHINCHOU, x: 1, y: 1 }, // Light tier 1, with Cherrim
+    { name: Pkm.CLEFAIRY, x: 2, y: 1 }
+  ])
+  const onBoard = (name: Pkm) =>
+    schemaValues(player.board).find((p) => p.name === name)
+  player.lightX = 3
+  player.lightY = 2
+  move(units[0], 3, 2)
+  const cherrimSunlight = onBoard(Pkm.CHERRIM_SUNLIGHT)!
+  assert.ok(cherrimSunlight.items.has(Item.PROTECTOR))
+
+  move(cherrimSunlight, 0, 0)
+
+  assert.equal(onBoard(Pkm.CHERRIM)?.items.size, 0)
+  assert.deepEqual([...player.items], [Item.PROTECTOR])
+})
+
+test("Mantyke evolves next to a Remoraid, whichever of the two is moved (3e99bafb3)", () => {
+  for (const moved of [Pkm.MANTYKE, Pkm.REMORAID]) {
+    const { player, units, move } = createTestPickPhase([
+      { name: Pkm.MANTYKE, x: 1, y: 1 },
+      { name: Pkm.REMORAID, x: 5, y: 1 }
+    ])
+    const names = () => schemaValues(player.board).map((p) => p.name)
+    const unit = units.find((p) => p.name === moved)!
+
+    move(unit, 3, 1)
+    assert.ok(names().includes(Pkm.MANTYKE), `${moved} still too far`)
+    move(unit, moved === Pkm.MANTYKE ? 4 : 2, 1)
+    assert.ok(names().includes(Pkm.MANTINE), `${moved} moved`)
+  }
+})
+
+test("a Poipole that got its last stack without evolving evolves at the start of the stage (2c5c59c94)", () => {
+  for (const [missingStacks, name] of [
+    [1, Pkm.POIPOLE],
+    [0, Pkm.NAGANADEL]
+  ] as const) {
+    const { room, player, units } = createTestPickPhase([
+      { name: Pkm.POIPOLE, x: 3, y: 1 }
+    ])
+    units[0].stacks = units[0].stacksRequired - missingStacks
+
+    phaseCommand(room).updatePlayerBetweenStages(player)
+
+    assert.deepEqual(
+      schemaValues(player.board).map((p) => p.name),
+      [name]
+    )
+  }
+})
+
+test("Tandemaus grows at the stages 15 and 20 (54cf6c06e)", () => {
+  const { room, state, player } = createTestPickPhase([
+    { name: Pkm.TANDEMAUS, x: 3, y: 1 }
+  ])
+  const nameAtStage = (stage: number) => {
+    state.stageLevel = stage
+    phaseCommand(room).updatePlayerBetweenStages(player)
+    return schemaValues(player.board)[0].name
+  }
+
+  assert.deepEqual([14, 15, 19, 20].map(nameAtStage), [
+    Pkm.TANDEMAUS,
+    Pkm.MAUSHOLD_THREE,
+    Pkm.MAUSHOLD_THREE,
+    Pkm.MAUSHOLD_FOUR
+  ])
+})
+
+test("the Hidden Powers of a stage do not wait for the next shop when the shop is locked (ac135aa74)", () => {
+  for (const shopLocked of [false, true]) {
+    const { room, state } = createTestRoom()
+    // 2 players alive, so that the game goes on after the fight
+    const [player] = ["player", "opponent"].map((id) =>
+      createTestPlayer(state, id)
+    )
+    player.shopLocked = shopLocked
+    player.unownReminiscences = 2
+
+    phaseCommand(room).stopFightingPhase()
+
+    assert.equal(player.unownReminiscences, 0, `shop locked: ${shopLocked}`)
+  }
+})
+
+test("a starter, unique or legendary choice left open at the end of the pick phase is picked (7eff3421b)", () => {
+  for (const [type, pokemons] of [
+    ["starter", [Pkm.BULBASAUR, Pkm.CHARMANDER]],
+    ["unique", [Pkm.LAPRAS, Pkm.HERACROSS]],
+    ["legendary", [Pkm.MEWTWO, Pkm.LUGIA]]
+  ] as const) {
+    const { room, state } = createTestRoom()
+    room.pickChoice = GameRoom.prototype.pickChoice
+    room.givePokemons = GameRoom.prototype.givePokemons
+    room.givePendingPokemons = () => {} // no unit waits for a bench spot
+    const player = createTestPlayer(state, "player")
+    player.choices.push(new PlayerChoice({ type, pokemons: [...pokemons] }))
+
+    phaseCommand(room).stopPickingPhase()
+
+    assert.equal(player.choices.length, 0, type)
+    const board = schemaValues(player.board).map((p) => p.name)
+    assert.equal(board.length, 1, type)
+    assert.ok(isIn(pokemons, board[0]), `${type}: ${board[0]}`)
+  }
+})
+
+test("a gift can only be opened by a player who owns it, and once (62e8ee838)", () => {
+  const { room, state } = createTestRoom()
+  const [player, partner] = ["player", "partner"].map((id) =>
+    createTestPlayer(state, id)
+  )
+  player.doubleUpPartnerId = partner.id
+  const command = new OnUseItemCommand()
+  command.room = room
+  command.state = state
+  const openGift = () => {
+    const { level, experience } = player.experienceManager
+    command.execute({
+      client: { auth: { uid: player.id }, send() {} } as unknown as Client,
+      item: Item.SMALL_EXP_GIFT
+    })
+    const { experienceManager } = player
+    return (
+      experienceManager.level !== level ||
+      experienceManager.experience !== experience
+    )
+  }
+
+  assert.equal(openGift(), false, "not owned")
+  player.items.push(Item.SMALL_EXP_GIFT)
+  assert.equal(openGift(), true, "owned")
+  assert.equal(openGift(), false, "already opened")
 })
