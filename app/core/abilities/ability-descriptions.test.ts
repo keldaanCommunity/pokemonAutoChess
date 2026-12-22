@@ -1,7 +1,10 @@
+import assert from "node:assert/strict"
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { test } from "node:test"
 import { assertNoProblems } from "../../test-report"
+import type { Ability } from "../../types/enum/Ability"
+import { AbilityStrategies } from "./abilities"
 
 /**
  * The English description of an ability gives the value of each star tier in
@@ -150,5 +153,33 @@ test("the tier values of the English ability descriptions are those of the code"
     what: "values of the English ability descriptions that no table of the code holds",
     why: "Players then read values that the ability does not use.",
     fix: "give the same values in the description (app/public/dist/client/locales/en/translation.json) and in the code. If a value is not a table in the code, say why in NOT_A_TABLE, in this test."
+  })
+})
+
+test("the abilities that can crit by default are those described so (e7d52bf20, 33ab53157, ee59f3bd7)", () => {
+  // the whole ability: not "the first hit can crit by default" (Twineedle),
+  // which the ability rolls itself
+  const CRITS_BY_DEFAULT = /(?:^|\. )(?:Can crit by default|Always deals? )/
+  const abilities = Object.entries(descriptions).map(
+    ([ability, description]) => ({
+      ability,
+      described: CRITS_BY_DEFAULT.test(description),
+      canCrit: AbilityStrategies[ability as Ability]?.canCritByDefault ?? false
+    })
+  )
+  const nbDescribed = abilities.filter(({ described }) => described).length
+  assert.ok(nbDescribed >= 10, `${nbDescribed} abilities found`)
+
+  const different = abilities
+    .filter(({ described, canCrit }) => described !== canCrit)
+    .map(({ ability, canCrit }) =>
+      canCrit
+        ? `${ability}: can crit by default, but its description does not say so`
+        : `${ability}: described as able to crit by default, but cannot`
+    )
+  assertNoProblems(different, {
+    what: "abilities whose description and code differ on critical hits by default",
+    why: "Without `canCritByDefault`, an ability only crits with an item such as Reaper Cloth. Ceaseless Edge did not crit (e7d52bf20), and Never-Ending Nightmare did without saying it.",
+    fix: "set or remove `canCritByDefault = true` in the class of the ability, or change its description."
   })
 })

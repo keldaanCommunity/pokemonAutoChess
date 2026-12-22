@@ -95,3 +95,34 @@ test("Strange Steam boosts special damage only (b27186ff0)", (t) => {
     100 * (1 + EffectConfigs.STRANGE_STEAM.damageBonusPercent / 100)
   )
 })
+
+test("losing max HP does not remove HP, except the HP above the new max HP (3fbb9e447)", () => {
+  const battle = createTestBattle()
+  const unit = battle.spawn(Pkm.SNORLAX, 3, 1, Team.BLUE_TEAM)
+  const enemy = battle.spawn(Pkm.MAGIKARP, 3, 2, Team.RED_TEAM)
+  unit.maxHP = 200
+
+  for (const [hp, hpLeft] of [
+    [100, 100],
+    [190, 150]
+  ]) {
+    unit.maxHP = 200
+    unit.hp = hp
+    unit.addMaxHP(-50, enemy, 0, false)
+    assert.deepEqual([unit.maxHP, unit.hp], [150, hpLeft], `${hp} HP`)
+  }
+})
+
+test("melee Dark units start the fight with a shorter cooldown than the others, to jump first (39e340ba0)", () => {
+  const battle = createTestBattle()
+  const [melee, ranged, notDark] = [Pkm.POOCHYENA, Pkm.DEINO, Pkm.MAGIKARP].map(
+    (name, x) => battle.spawn(name, x, 1, Team.BLUE_TEAM)
+  )
+  assert.equal(melee.range, 1)
+  assert.ok(ranged.range > 1)
+
+  assert.equal(melee.cooldown, 300)
+  for (const unit of [ranged, notDark]) {
+    assert.ok(unit.cooldown > 300, `${unit.name}: ${unit.cooldown}`)
+  }
+})

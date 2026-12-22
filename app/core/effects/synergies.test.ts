@@ -9,6 +9,7 @@ import {
 import { EffectConfigs } from "../../config/game/effects"
 import { EffectEnum } from "../../types/enum/Effect"
 import { AttackType, Team } from "../../types/enum/Game"
+import { Item } from "../../types/enum/Item"
 import { Pkm } from "../../types/enum/Pokemon"
 import { Synergy } from "../../types/enum/Synergy"
 import {
@@ -151,4 +152,69 @@ test("the Electric triple attack of a Drummer is two drum beats, not two attacks
 
   assert.equal(attacks.callCount(), 0)
   assert.equal(ally.pp, pp + 2 * 2, "2 drum beats, 2 PP each at 1 star")
+})
+
+test("a Fairy unit deals no wand damage without a wand, so its Pokemonomicon does not burn (6d6b2d061)", (t) => {
+  t.mock.method(Math, "random", () => 0.99) // no critical hit, no wand effect
+  for (const wands of [[], [Item.SLOW_WAND]]) {
+    const battle = createTestBattle()
+    battle.bluePlayer.items.push(...wands)
+    const attacker = battle.spawn(Pkm.CLEFAIRY, 3, 1, Team.BLUE_TEAM, {
+      items: [Item.POKEMONOMICON]
+    })
+    const target = battle.spawn(Pkm.SNORLAX, 3, 2, Team.RED_TEAM)
+
+    attacker.state.attack(attacker, battle.board, target)
+
+    assert.equal(target.status.burn, wands.length > 0, `wands: ${wands}`)
+  }
+})
+
+test("HP Swap Wand steals as max HP the damage taken after reduction, and nothing from a Twist Band holder (9143da70e, b33db50b3)", (t) => {
+  t.mock.method(Math, "random", () => 0) // the wand triggers
+  for (const items of [[], [Item.TWIST_BAND]]) {
+    const battle = createTestBattle()
+    battle.bluePlayer.items.push(Item.HP_SWAP_WAND)
+    const attacker = battle.spawn(Pkm.CLEFAIRY, 3, 1, Team.BLUE_TEAM)
+    const target = battle.spawn(Pkm.SNORLAX, 3, 2, Team.RED_TEAM, { items })
+    attacker.atk = 200
+    target.speDef = 40
+    target.maxHP = target.hp = 1000
+    const { maxHP } = attacker
+    const wandDamage = t.mock.method(target, "handleSpecialDamage").mock
+
+    attacker.state.attack(attacker, battle.board, target)
+
+    const { takenDamage } = wandDamage.calls[0].result!
+    const beforeReduction = wandDamage.calls[0].arguments[0]
+    assert.ok(takenDamage > 0 && takenDamage < beforeReduction)
+    if (items.length === 0) {
+      assert.equal(target.maxHP, 1000 - takenDamage)
+      assert.equal(attacker.maxHP, maxHP + takenDamage)
+    } else {
+      assert.ok(target.maxHP >= 1000, "Twist Band: not lowered")
+      assert.equal(attacker.maxHP, maxHP, "Twist Band: nothing stolen")
+    }
+  }
+})
+
+test("the Bug synergy makes 2 Combees for Vespiquen, but one clone of the other Bugs (f3f55368b)", () => {
+  const battle = createTestBattle({
+    // 4 Bugs: Infestation
+    blue: [
+      { name: Pkm.VESPIQUEN, x: 0, y: 1 }, // the strongest: cloned first
+      { name: Pkm.BEEDRILL, x: 2, y: 1 },
+      { name: Pkm.CATERPIE, x: 4, y: 1 },
+      { name: Pkm.LEDYBA, x: 6, y: 1 }
+    ]
+  })
+
+  const clones = battle.blueUnits().filter((unit) => unit.isSpawn)
+
+  assert.equal(EffectConfigs.INFESTATION.copies, 2)
+  assert.deepEqual(clones.map((unit) => unit.name).sort(), [
+    Pkm.BEEDRILL,
+    Pkm.COMBEE,
+    Pkm.COMBEE
+  ])
 })

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import { getPokemonData } from "../../models/precomputed/precomputed-pokemon-data"
 import { EvolutionType } from "../../types/EvolutionRules"
 import { GamePhaseState } from "../../types/enum/Game"
 import { Item, TMPerAbility } from "../../types/enum/Item"
@@ -79,4 +80,21 @@ test("when copies holding different TMs evolve, the TMs not kept go back to the 
     [kept, ...player.items].sort(),
     [Item.TM_COUNTER, Item.TM_RAGE].sort()
   )
+})
+
+test("the permanent HP gained by the copies are added once to their evolution (f34c6fdcb)", () => {
+  const { player, state, units } = createTestPickPhase(
+    [0, 1, 2].map((x) => ({ name: Pkm.BULBASAUR, x, y: 1 }))
+  )
+  units[0].addMaxHP(20)
+  units[1].addMaxHP(10)
+
+  const evolved = EvolutionManager.tryEvolve(units[0], player, {
+    type: EvolutionType.COUNT,
+    state,
+    stageLevel: state.stageLevel
+  })!
+
+  const { hp } = getPokemonData(Pkm.IVYSAUR)
+  assert.deepEqual([evolved.maxHP, evolved.hp], [hp + 30, hp + 30])
 })

@@ -2,11 +2,17 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { getBaseAltForm } from "../config"
 import { getPokemonData } from "../models/precomputed/precomputed-pokemon-data"
+import { DungeonPMDO } from "../types/enum/Dungeon"
 import { Pkm, PkmFamily } from "../types/enum/Pokemon"
 import { TownEncounters } from "../types/enum/TownEncounter"
 import { getAltFormForPlayer } from "./alt-form-logic"
 import { assignStarters } from "./pools"
-import { createTestPlayer, createTestRoom, seededRandom } from "./test-helpers"
+import {
+  createTestGameState,
+  createTestPlayer,
+  createTestRoom,
+  seededRandom
+} from "./test-helpers"
 
 test("starters only offer the player's own alternative form (d16f05586)", (t) => {
   t.mock.method(Math, "random", seededRandom(7))
@@ -50,4 +56,20 @@ test("the Azurill encounter offers the starters at their next stage, also when t
     [...offered].some((p) => PkmFamily[p] === Pkm.GOOMY),
     "Goomy was offered"
   )
+})
+
+test("Hisui Avalugg is in the regional pool only when Bergmite is an additional pick of the game (199ff2d3b)", () => {
+  for (const additionalPokemons of [[], [Pkm.BERGMITE]]) {
+    const state = createTestGameState()
+    const player = createTestPlayer(state, "player")
+    state.additionalPokemons.push(...additionalPokemons)
+    player.map = DungeonPMDO.BarrenValley // a Rock region
+
+    player.updateRegionalPool(state, true)
+
+    assert.equal(
+      player.regionalPokemons.includes(Pkm.HISUI_AVALUGG),
+      additionalPokemons.length > 0
+    )
+  }
 })
