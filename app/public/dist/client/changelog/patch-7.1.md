@@ -104,6 +104,7 @@
 - An attack now shows a single damage number, in the color of its main damage type. A critical hit shows a bigger number with the critical hit icon, which replaces the "CRIT !" text
 - Damage, heal and shield numbers are now easier to read: pixel art digits, all the same size except critical hits, without the portrait of the attacker, and with clear icons for hazards such as Hail or Spikes
 - The texts "DODGE!", "BLOCK!", "BURN!", "ZAP!" and gold gains are now in pixel art like the numbers, and stay on their Pokemon instead of covering the numbers and the Pokemon behind. A coin replaces the word "GOLD"
+- The replays page now has separate tabs for played and spectated games. Each tab has its own setting for how many to keep, and the cap has been raised to 100
 
 # Bugfix
 

@@ -5554,10 +5554,7 @@
 		},
 		"library": {
 			"title": "Assistir a um replay",
-			"saved_here": "Salvo neste navegador",
 			"open_file": "Abrir um arquivo",
-			"keep_before": "Manter",
-			"keep_after": "mais recentes",
 			"loading": "Carregando replays salvos…",
 			"empty": "Nenhum replay foi salvo neste navegador ainda.",
 			"empty_on": "Eles aparecerão aqui após você terminar uma partida.",

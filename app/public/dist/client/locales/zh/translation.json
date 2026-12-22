@@ -4358,10 +4358,7 @@
 		},
 		"library": {
 			"title": "观看回放",
-			"saved_here": "已保存于本浏览器内",
 			"open_file": "打开文件",
-			"keep_before": "保留",
-			"keep_after": "场最近回放",
 			"compress_downloads": "压缩回放文件（以paczd格式保存）",
 			"loading": "正在加载已保存回放……",
 			"empty": "没有本浏览器中保存的回放。",

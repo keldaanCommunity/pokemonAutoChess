@@ -4014,10 +4014,7 @@
 		},
 		"library": {
 			"title": "Bir tekrar izle",
-			"saved_here": "Bu tarayıcıda kayıtlı",
 			"open_file": "Dosya aç",
-			"keep_before": "En son",
-			"keep_after": "tanesini sakla",
 			"loading": "Kayıtlı tekrarlar yükleniyor…",
 			"empty": "Bu tarayıcıda henüz kayıtlı tekrar yok.",
 			"empty_on": "Bir oyunu bitirdikten sonra burada görünecekler.",
