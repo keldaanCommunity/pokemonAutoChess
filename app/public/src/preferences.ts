@@ -52,6 +52,8 @@ export interface IPreferencesState {
   colorblindMode: boolean
   recordReplays: boolean
   keepReplays: number
+  recordSpectatedReplays: boolean
+  keepSpectatedReplays: number
   compressReplayDownloads: boolean
   theme: string
   fpsLimit: number
@@ -86,6 +88,8 @@ const defaultPreferences: IPreferencesState = {
   colorblindMode: false,
   recordReplays: true,
   keepReplays: 5,
+  recordSpectatedReplays: true,
+  keepSpectatedReplays: 5,
   compressReplayDownloads: false,
   theme: "default",
   fpsLimit: MAX_CONFIG_FPS + 1,

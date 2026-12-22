@@ -62,7 +62,7 @@ export async function resetActiveGameRoom() {
   worker?.postMessage({ type: "close", roomId, summary })
 }
 
-// snapshot the POV's end-of-game team and placement for the summary trailer; undefined if unavailable
+// snapshot the POV's end-of-game team and placement for the summary trailer; undefined if unavailable; only the mode when spectating
 function captureSummary(): ReplaySummary | undefined {
   try {
     const state = (
@@ -70,7 +70,8 @@ function captureSummary(): ReplaySummary | undefined {
     )?.state
     const uid = store.getState().network.uid
     const player = state?.players?.get(uid)
-    if (!player) return undefined
+    if (!player)
+      return state?.gameMode ? { gameMode: state.gameMode } : undefined
     const team: ReplaySummary["team"] = []
     player.board?.forEach((p) => {
       // deployed units only, minus INANIMATE pillars; mirrors the game's doesCountForTeamSize filter
@@ -94,6 +95,13 @@ function captureSummary(): ReplaySummary | undefined {
   } catch {
     return undefined
   }
+}
+
+// undefined until the state lands
+function viewerRole(room: Room): "player" | "spectator" | undefined {
+  const players = (room as unknown as { state?: GameState }).state?.players
+  if (!players?.size) return undefined
+  return players.has(store.getState().network.uid) ? "player" : "spectator"
 }
 
 // build stamped into each file's header for the viewer's skew warning; assetsVersion discriminates same-version deploys
@@ -131,6 +139,13 @@ function setPendingOp(
     cb(r)
   })
 }
+function postConfig() {
+  worker?.postMessage({
+    type: "config",
+    keep: preference("keepReplays"),
+    keepSpectated: preference("keepSpectatedReplays")
+  })
+}
 function getWorker(): Worker {
   if (!worker) {
     // own esbuild entry at /recorder.worker.js; fixed path (new URL(..., import.meta.url) is empty under es2016); classic non-module worker
@@ -164,7 +179,7 @@ function getWorker(): Worker {
       worker = null
     }
     // seed the retention cap here on spawn, not at install, so recording-off never spawns a worker
-    worker.postMessage({ type: "config", keep: preference("keepReplays") })
+    postConfig()
   }
   return worker
 }
@@ -213,18 +228,29 @@ const controller = createFlushController({
     // only the active game room is flushed; buffers keyed by serializer/room identity
     const room = getActiveGameRoom()
     if (!room || room.roomId !== roomId) return {}
+    const role = viewerRole(room)
+    if (!role) return {} // hold until the state lands: the first batch's header needs the role
     const ser = (room as unknown as { serializer?: object }).serializer
+    if (role === "spectator" && !preference("recordSpectatedReplays")) {
+      if (ser) stateCaptures.delete(ser)
+      msgCaptures.delete(room)
+      return {}
+    }
     return {
       state: ser ? stateCaptures.get(ser) : undefined,
       msg: msgCaptures.get(room)
     }
   },
-  meta(_roomId, recordedAt): ReplayWriterMeta {
+  meta(roomId, recordedAt): ReplayWriterMeta {
+    const room = getActiveGameRoom()
+    const spectator =
+      room?.roomId === roomId && viewerRole(room) === "spectator"
     return {
       game: { ...GAME_BUILD },
       room: "game",
       viewerUid: store.getState().network.uid,
-      recordedAt
+      recordedAt,
+      spectator: spectator || undefined
     }
   },
   postFrames(msg) {
@@ -376,14 +402,9 @@ export function installRecorder() {
     true
   )
 
-  // keep the worker's retention cap in sync with keepReplays; don't spawn one for it
-  subscribeToPreference(
-    "keepReplays",
-    (v) => {
-      worker?.postMessage({ type: "config", keep: v })
-    },
-    true
-  )
+  // keep the worker's retention caps in sync with keepReplays and keepSpectatedReplays; don't spawn one for it
+  subscribeToPreference("keepReplays", postConfig, true)
+  subscribeToPreference("keepSpectatedReplays", postConfig, true)
 
   // ask the browser to persist OPFS so a recording isn't evicted mid-game (best effort)
   void navigator.storage?.persist?.().catch(() => {})
