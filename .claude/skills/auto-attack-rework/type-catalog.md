@@ -5,11 +5,12 @@ Every `AutoAttackProjectile` has a base (launch, flight, trail, impact) shared b
 ## Rules for every type
 
 - **Type first, family second.** A family gets only light flavor on top of its type (palette accent, detail), and only when it needs real flavor. One file per family with bespoke drawing does not scale.
-- **One hue family per type**, sampled from the game (the type's synergy icon, its old attack sprites or a signature move). No multicolor, even when the old sprite was.
+- **One hue family per type**, sampled from the game (the type's synergy icon, its old attack sprites or a signature move). No multicolor, even when the old sprite was; only a family variant the user asks for may be (Xerneas).
 - **A palette variant** (`DRAGON_GREEN` for Zygarde) reuses the same frames with its own palette and key, never a tint.
 - **Green effects** get previewed on a green map too: grass swallows mid greens, so keep a dark outline and light trail colors.
 - **Keep an impact moving.** An impact left still while only a highlight runs over it reads as frozen.
-- **Players judge by reading, not intent.** When the user says a shape reads as something else (a sheet ghost as Pac-Man, an arc as gravity), replace the shape; do not defend it.
+- **Players judge by reading, not intent.** When the user says a shape reads as something else (a sheet ghost as Pac-Man), replace the shape; do not defend it.
+- **An arc reads as thrown.** Keep the default arc for what is thrown or falls; give light and other energy a `straight` or its own flight (the arc read as gravity for psychic and sound, as a juggling ball for Xerneas).
 
 ## Motion and palette by type
 
@@ -17,7 +18,7 @@ Flight options (`straight`, `wobble`, `telekinesis`, `underground`, `helix`, `bo
 
 - **Electric zaps.** A ball of electricity whose two arcs turn a quarter per frame, a short lightning `bolt` crackling behind it (random piece variants, random flicker phase, gaps and forks so it never reads as a chain). Three bolts strike the impact.
 - **Artificial is precise.** `straight`; a laser bolt picked per exact grid axis instead of rotated; an even dotted `bolt` line, regular on purpose as the opposite of electric. Lock-on brackets close on the target, which derezzes into blocks. Icon greys and navy with a cyan laser; no gear (steel's). Genesect's `GENESECT_LASER` (its card's magenta, its own dark purple): brackets close on a charge at its helmet cannon's mouth for the whole wind-up, then an instant `beam` strikes on arrival and cools into the dotted line.
-- **Light glows.** A pulsing orb (the former electric attack, kept because players read it as light), glints alternating sideways every 28 ms, a starburst impact.
+- **Light glows.** A pulsing orb (the former electric attack, kept because players read it as light), glints alternating sideways every 28 ms, a starburst impact. Xerneas's `XERNEAS_RAINBOW`, the only multicolor shot (its antler colors in rainbow order, the blue and navy outline from its shiny sprite, a saturated gold): its antlers twinkle in their colors through the wind-up (a `charge` with 9 px glints; smaller ones vanish in the antlers' own colors), then a jewel whose ring runs around a cream glint flies `straight` from their middle, dropping a glint of the next color every frame (sparser glints read as scattered dots); the impact keeps its navy outline while it lights up, so the target's white flash does not swallow it, and splits into six colored glints like a prism.
 - **Water falls.** Drops drip down as they fade. Exact 4-color ramp shared by the WATER atlas sprites and Liquidation: `#ffffff`, `#8cdeff`, `#189ce7`, `#0063b5`.
 - **Fire rises.** Flame tongues and embers always go up, whatever the flight direction.
 - **Grass spins.** The leaf turns through hand-drawn orientations; its flecks zigzag down.
@@ -48,6 +49,5 @@ Flight options (`straight`, `wobble`, `telekinesis`, `underground`, `helix`, `bo
 - Flying: a flight in gusts with swelling and dropping speed (unconvincing).
 - Dragon: a knot orbiting along a slowly precessing ring (too subtle at 100%).
 - Gourmet: a cream-topped Poke Puff (did not read as food).
-- Psychic, sound: an arc flight (reads as gravity).
 - Genesect: a beam held behind a flying tip (the user wanted a charge, then an instant beam).
 - Art scale: a fixed ATK threshold, or doubling the scale per tier (see [pipeline.md](pipeline.md#art-scale)).

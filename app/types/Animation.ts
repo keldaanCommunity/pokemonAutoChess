@@ -283,7 +283,8 @@ export enum AutoAttackProjectile {
   ROCK = "ROCK",
   SOUND = "SOUND",
   STEEL = "STEEL",
-  WATER = "WATER"
+  WATER = "WATER",
+  XERNEAS_RAINBOW = "XERNEAS_RAINBOW"
 }
 
 export enum HitSprite {

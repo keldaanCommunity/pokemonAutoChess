@@ -85,7 +85,7 @@ import {
   autoAttackProjectileTravelsUnderground,
   createAutoAttackProjectile,
   getAutoAttackArtScale,
-  getAutoAttackProjectileBeamOrigin,
+  getAutoAttackProjectileOrigin,
   getAutoAttackProjectileTelekinesis,
   getAutoAttackProjectileWobble
 } from "./auto-attack-projectiles"
@@ -520,10 +520,11 @@ export default class PokemonSprite extends DraggableObject {
   }
 
   /**
-   * Where a beam charges on this Pokemon this frame: `origin` gives, per sprite direction, the sprite px
-   * from the body center of the frame shown, placed in the world as the sprite draws it.
+   * Where the part that fires an auto attack (a cannon, antlers) is on this Pokemon this frame: `origin`
+   * gives, per sprite direction, the sprite px from the body center of the frame shown, placed in the
+   * world as the sprite draws it.
    */
-  getBeamChargePoint(
+  getAutoAttackOriginPoint(
     origin: Record<Orientation, BodyPoint>,
     out = { x: 0, y: 0 }
   ) {
@@ -553,15 +554,15 @@ export default class PokemonSprite extends DraggableObject {
   }
 
   /**
-   * For a beam, follows where it charges on this Pokemon, for the renderer to call every frame; once this
-   * Pokemon is gone, the charge stays where it was.
+   * For a projectile fired from a part of this Pokemon, follows where that part is: a beam's charge every
+   * frame, a flying head at the shot. Once this Pokemon is gone, `out` is left as it was.
    */
-  followAutoAttackCharge(projectile: AutoAttackProjectile) {
-    const origin = getAutoAttackProjectileBeamOrigin(projectile)
+  followAutoAttackOrigin(projectile: AutoAttackProjectile) {
+    const origin = getAutoAttackProjectileOrigin(projectile)
     if (!origin) return
     return (out: { x: number; y: number }) =>
       this.active && this.sprite?.active
-        ? this.getBeamChargePoint(origin, out)
+        ? this.getAutoAttackOriginPoint(origin, out)
         : out
   }
 
@@ -638,10 +639,10 @@ export default class PokemonSprite extends DraggableObject {
     const aim = targetActive
       ? target.getBodyWorldCenter()
       : { x: fallbackX, y: fallbackY }
-    // A beam leaves from where it charges on the caster.
-    const beamOrigin = getAutoAttackProjectileBeamOrigin(projectile)
-    const launch = beamOrigin
-      ? this.getBeamChargePoint(beamOrigin)
+    // A projectile fired from a part of the caster leaves from it.
+    const origin = getAutoAttackProjectileOrigin(projectile)
+    const launch = origin
+      ? this.getAutoAttackOriginPoint(origin)
       : getAutoAttackLaunchPoint(
           bodyCenter.x,
           bodyCenter.y,
@@ -1041,6 +1042,7 @@ export default class PokemonSprite extends DraggableObject {
       true,
       projectileDuration
     )
+    const followOrigin = this.followAutoAttackOrigin(projectile)
     const projectileSprite = createAutoAttackProjectile(
       scene,
       projectile,
@@ -1049,7 +1051,7 @@ export default class PokemonSprite extends DraggableObject {
       end.x,
       end.y,
       this.getAutoAttackArtScale(),
-      this.followAutoAttackCharge(projectile)
+      followOrigin
     )
     const incoming = targetPokemon?.registerIncomingProjectile(
       this.id,
@@ -1104,6 +1106,12 @@ export default class PokemonSprite extends DraggableObject {
         if (!projectileDestroyed) projectileSprite.destroy()
       },
       onStart: () => {
+        // The part that fires moves through the attack: the shot leaves from where it is now.
+        if (followOrigin) {
+          const start = followOrigin({ x: launch.x, y: launch.y })
+          flight.setStart(start.x, start.y)
+          followFlight(0)
+        }
         projectileSprite.setVisible(true)
         projectileSprite.emit("launch")
       }

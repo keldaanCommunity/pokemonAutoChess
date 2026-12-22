@@ -181,8 +181,8 @@ export class HomingProjectileFlight {
   private readonly waves: number = 0
 
   constructor(
-    private readonly startX: number,
-    private readonly startY: number,
+    private startX: number,
+    private startY: number,
     fallbackX: number,
     fallbackY: number,
     private readonly target: HomingTarget | undefined,
@@ -215,6 +215,16 @@ export class HomingProjectileFlight {
 
   private refreshAim() {
     if (this.target?.active) this.target.getBodyWorldCenter(this.aim)
+  }
+
+  /**
+   * Moves where the flight leaves from, for a projectile fired from a part of its caster that moves during
+   * the attack: the part is read on the frame shown at the shot, not at the start of the attack.
+   */
+  setStart(x: number, y: number) {
+    this.startX = x
+    this.startY = y
+    return this
   }
 
   update(progress: number) {

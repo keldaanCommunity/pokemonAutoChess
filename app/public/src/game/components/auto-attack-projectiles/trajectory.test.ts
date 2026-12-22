@@ -125,6 +125,15 @@ test("homing projectile keeps its arc side when the target crosses its line", ()
   assert.equal(flight.curve.side, side)
 })
 
+test("homing projectile leaves from a start moved at the shot, straight to its target", () => {
+  const target = movingTarget(100, 0)
+  const flight = new HomingProjectileFlight(0, 0, 100, 0, target, 0, 0, true)
+  flight.setStart(20, -40)
+  assert.deepEqual(flight.update(0).position, { x: 20, y: -40 })
+  assert.deepEqual(flight.update(0.5).position, { x: 60, y: -20 })
+  assert.deepEqual(flight.update(1).position, { x: 100, y: 0 })
+})
+
 test("homing projectile without a target flies to the fallback point", () => {
   const flight = new HomingProjectileFlight(0, 0, 100, 0, undefined)
   assert.deepEqual(flight.update(1).position, { x: 100, y: 0 })

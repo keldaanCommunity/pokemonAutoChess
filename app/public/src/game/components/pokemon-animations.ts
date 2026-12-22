@@ -4184,7 +4184,7 @@ export const PokemonAnimations: {
     attack: AnimationType.Attack,
     ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.LIGHT,
+    projectile: AutoAttackProjectile.XERNEAS_RAINBOW,
     hitSprite: HitSprite.FAIRY
   },
   [Pkm.YVELTAL]: {

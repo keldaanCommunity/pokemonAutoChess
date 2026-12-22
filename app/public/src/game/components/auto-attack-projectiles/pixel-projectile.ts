@@ -7,7 +7,7 @@ import { ART_SCALE, ensurePixelArt, playPixelEffect } from "./pixel-art"
 import type { PixelArt } from "./pixel-art-grid"
 import { playPixelBeam } from "./pixel-beam"
 
-/** Writes where a beam charges on its caster this frame into `out`, and returns it. */
+/** Writes where the part that fires is on its caster this frame into `out`, and returns it. */
 export type ChargePoint = (out: { x: number; y: number }) => {
   x: number
   y: number
@@ -69,17 +69,24 @@ export type PixelProjectileArt = {
   launch: PixelArt
   impact: PixelArt
   /**
-   * An instant beam instead of a flying head: `charge` loops on the caster from the start of the attack
-   * while the projectile flies unseen; on arrival, dodged or not, `art` is drawn at once from the charge
-   * to where the projectile landed (see `playPixelBeam`) and `launch` flashes at its start. `origin` is
-   * where it charges, per sprite direction, in sprite px from the body center of the caster's frame: the
-   * charge follows it through the attack.
+   * An instant beam instead of a flying head: the projectile flies unseen; on arrival, dodged or not,
+   * `art` is drawn at once from the charge to where the projectile landed (see `playPixelBeam`) and
+   * `launch` flashes at its start.
    */
   beam?: {
-    charge: PixelArt
     art: PixelArt
-    origin: Record<Orientation, [number, number]>
   }
+  /**
+   * Loops on `origin` from the start of the attack, following the pose through the wind-up: until the
+   * shot for a head, until the beam fires for a beam.
+   */
+  charge?: PixelArt
+  /**
+   * The part of the caster that fires (a cannon, antlers), per sprite direction, in sprite px from the body
+   * center of the caster's frame. A beam charges there through the attack; a head leaves from there, read
+   * on the frame shown at the shot. Without it, the shot leaves from the caster's edge toward the target.
+   */
+  origin?: Record<Orientation, [number, number]>
   /** Fly straight at the target, without the arc and the random aim offset of the other types. */
   straight?: boolean
   /**
@@ -168,12 +175,12 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
       }
     }
 
-    // The projectile is made when the attack starts: a beam charges on its caster for the whole wind-up
-    // and flight, following it as it moves through its attack.
+    // The projectile is made when the attack starts: a charge plays on its caster through the wind-up (and
+    // a beam's unseen flight), following it as it moves through its attack.
     const launchPoint = { x: container.x, y: container.y }
     const group = (scene as { abilitiesVfxGroup?: Phaser.GameObjects.Group })
       .abilitiesVfxGroup
-    const chargeArt = art.beam?.charge
+    const chargeArt = art.charge
     const charge =
       chargeArt &&
       scene.add
@@ -329,6 +336,8 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
 
     container.once("launch", () => {
       if (art.beam) return
+      // The head takes over from the charge.
+      removeCharge()
       headArt = getHeadArt()
       playHead()
       head?.setRotation(-container.rotation)

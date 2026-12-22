@@ -77,7 +77,17 @@ import {
   GROUND_MOUND
 } from "./ground"
 import { ICE_FLAKE, ICE_IMPACT, ICE_LAUNCH, ICE_TRAIL } from "./ice"
-import { LIGHT_IMPACT, LIGHT_LAUNCH, LIGHT_ORB, LIGHT_TRAIL } from "./light"
+import {
+  LIGHT_IMPACT,
+  LIGHT_LAUNCH,
+  LIGHT_ORB,
+  LIGHT_TRAIL,
+  XERNEAS_RAINBOW_CHARGE,
+  XERNEAS_RAINBOW_IMPACT,
+  XERNEAS_RAINBOW_LAUNCH,
+  XERNEAS_RAINBOW_ORB,
+  XERNEAS_RAINBOW_TRAILS
+} from "./light"
 import {
   NORMAL_IMPACT,
   NORMAL_LAUNCH,
@@ -217,20 +227,18 @@ const projectileArts: Record<AutoAttackProjectile, PixelProjectileArt> = {
     trail: { art: FOSSIL_TRAIL, interval: 30, jitter: 3 }
   },
   [AutoAttackProjectile.GENESECT_LASER]: {
-    beam: {
-      charge: GENESECT_LASER_CHARGE,
-      art: GENESECT_LASER_BEAM,
-      // The mouth of the cannon on Genesect's helmet, steady through its Shoot pose.
-      origin: {
-        [Orientation.DOWN]: [0, -11],
-        [Orientation.DOWNRIGHT]: [5, -12],
-        [Orientation.RIGHT]: [7, -14],
-        [Orientation.UPRIGHT]: [8, -14],
-        [Orientation.UP]: [0, -14],
-        [Orientation.UPLEFT]: [-8, -14],
-        [Orientation.LEFT]: [-7, -14],
-        [Orientation.DOWNLEFT]: [-5, -12]
-      }
+    beam: { art: GENESECT_LASER_BEAM },
+    charge: GENESECT_LASER_CHARGE,
+    // The mouth of the cannon on Genesect's helmet, steady through its Shoot pose.
+    origin: {
+      [Orientation.DOWN]: [0, -11],
+      [Orientation.DOWNRIGHT]: [5, -12],
+      [Orientation.RIGHT]: [7, -14],
+      [Orientation.UPRIGHT]: [8, -14],
+      [Orientation.UP]: [0, -14],
+      [Orientation.UPLEFT]: [-8, -14],
+      [Orientation.LEFT]: [-7, -14],
+      [Orientation.DOWNLEFT]: [-5, -12]
     },
     launch: GENESECT_LASER_LAUNCH,
     impact: GENESECT_LASER_IMPACT,
@@ -317,6 +325,29 @@ const projectileArts: Record<AutoAttackProjectile, PixelProjectileArt> = {
     impact: WATER_IMPACT,
     // Fewer, heavier drops than the electric sparks.
     trail: { art: WATER_TRAIL, interval: 40, jitter: 3 }
+  },
+  [AutoAttackProjectile.XERNEAS_RAINBOW]: {
+    head: XERNEAS_RAINBOW_ORB,
+    launch: XERNEAS_RAINBOW_LAUNCH,
+    impact: XERNEAS_RAINBOW_IMPACT,
+    // Its antlers shine through the wind-up, until the orb leaves them.
+    charge: XERNEAS_RAINBOW_CHARGE,
+    // The LIGHT glints, each in the next antler color, one per frame: sparser, they read as scattered dots.
+    trail: { art: XERNEAS_RAINBOW_TRAILS, interval: 16, jitter: 4 },
+    // Light shines straight from the antlers: an arc read as a juggling ball.
+    straight: true,
+    // The middle of the colored antler segments in the lunge pose of its Attack (frames 3 to 8, the shot
+    // at frame 5).
+    origin: {
+      [Orientation.DOWN]: [0, -27],
+      [Orientation.DOWNRIGHT]: [3, -25],
+      [Orientation.RIGHT]: [-1, -27],
+      [Orientation.UPRIGHT]: [7, -25],
+      [Orientation.UP]: [0, -22],
+      [Orientation.UPLEFT]: [-7, -25],
+      [Orientation.LEFT]: [1, -27],
+      [Orientation.DOWNLEFT]: [-3, -25]
+    }
   }
 }
 
@@ -369,11 +400,11 @@ export function getAutoAttackProjectileWobble(
   )
 }
 
-/** Where a beam charges on its caster: see `PixelProjectileArt.beam`. */
-export function getAutoAttackProjectileBeamOrigin(
+/** The part of its caster that fires the projectile: see `PixelProjectileArt.origin`. */
+export function getAutoAttackProjectileOrigin(
   projectile: AutoAttackProjectile
 ) {
-  return projectileArts[projectile].beam?.origin
+  return projectileArts[projectile].origin
 }
 
 /** Whether the projectile travels along the ground, from the caster's feet to the target's. */
@@ -392,7 +423,7 @@ export function createAutoAttackProjectile(
   targetY: number,
   /** Screen px per art pixel, a whole number: see `getAutoAttackArtScale`. */
   scale = ART_SCALE,
-  /** For a beam, where it charges on the caster this frame. */
+  /** For a projectile with an `origin`, where that part of the caster is this frame. */
   chargePoint?: ChargePoint
 ): GameObjects.Container {
   const drawProjectile = getProjectileRenderer(projectile)
