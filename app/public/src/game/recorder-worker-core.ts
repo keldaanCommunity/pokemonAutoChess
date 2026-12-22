@@ -36,6 +36,7 @@ export interface ReplayFileInfo {
   bytes: number
   game: { version: string; assetsVersion: string } | null
   viewerUid: string | null
+  spectator?: boolean
   // pov final team + placement from the trailer footer; null on old/foreign files
   summary: ReplaySummary | null
 }
@@ -65,7 +66,7 @@ type RecorderInMessage =
   | { type: "download"; roomId: string; id: number }
   | { type: "list"; id: number }
   | { type: "delete"; roomId: string; id: number }
-  | { type: "config"; keep: number }
+  | { type: "config"; keep: number; keepSpectated: number }
   | { type: "close"; roomId?: string; summary?: ReplaySummary }
 
 // sealed recordings kept on a new-game prune (in-progress one always protected); overridden by "config"
@@ -88,6 +89,7 @@ function summariseEntry(e: RawReplayEntry): ReplayFileInfo {
       ? { version: meta.game.version, assetsVersion: meta.game.assetsVersion }
       : null,
     viewerUid: meta?.viewerUid ?? null,
+    spectator: meta?.spectator,
     summary: e.tail ? readReplayTrailer(e.tail) : null
   }
 }
@@ -98,6 +100,7 @@ const sortKey = (f: ReplayFileInfo): number =>
 
 export function createRecorderWorker(deps: WorkerDeps) {
   let keepRecent = DEFAULT_KEEP_RECENT
+  let keepSpectated = DEFAULT_KEEP_RECENT
   let current: {
     roomId: string
     handle: ReplayReadWriteHandle
@@ -130,7 +133,27 @@ export function createRecorderWorker(deps: WorkerDeps) {
       throw e
     }
     current = { roomId, handle, writer, lastBatchId: 0 }
-    if (deps.prune) await deps.prune(keepRecent, roomId)
+    await pruneOld(roomId)
+  }
+
+  // delete the oldest played and spectated recordings above their configured caps
+  async function pruneOld(protect: string) {
+    if (!deps.list || !deps.remove) return
+    const sealed = (await deps.list())
+      .map(summariseEntry)
+      .filter((f) => f.roomId !== protect)
+      .sort((a, b) => sortKey(b) - sortKey(a))
+    const old = [
+      ...sealed.filter((f) => !f.spectator).slice(keepRecent),
+      ...sealed.filter((f) => f.spectator).slice(keepSpectated)
+    ]
+    for (const f of old) {
+      try {
+        await deps.remove(f.roomId)
+      } catch {
+        // still being recorded in another tab
+      }
+    }
   }
 
   // on a quota error, delete the oldest recordings until the write fits or none are left
@@ -261,6 +284,7 @@ export function createRecorderWorker(deps: WorkerDeps) {
       case "config":
         // clamp to >= 1: 0 would prune away the game that just finished (active file protected separately)
         keepRecent = Math.max(1, Math.floor(msg.keep))
+        keepSpectated = Math.max(1, Math.floor(msg.keepSpectated))
         break
       case "list": {
         // enumerate stored recordings; always replies (even on failure) so the promise can't hang, empty is valid

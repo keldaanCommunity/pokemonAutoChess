@@ -29,6 +29,7 @@ export interface ReplayManifest {
   room: string
   viewerUid: string
   recordedAt: string
+  spectator?: boolean
   frames: ReplayFrame[]
   // POV final team + placement from the trailer footer; absent on old/foreign files
   summary?: ReplaySummary
@@ -134,6 +135,7 @@ export function encodeHeaderV1(manifest: {
   room: string
   viewerUid: string
   recordedAt: string
+  spectator?: boolean
 }): Uint8Array<ArrayBuffer> {
   const w = new ByteWriter()
   for (const c of MAGIC) w.u8(c)
@@ -144,7 +146,8 @@ export function encodeHeaderV1(manifest: {
     game: manifest.game,
     room: manifest.room,
     viewerUid: manifest.viewerUid,
-    recordedAt: manifest.recordedAt
+    recordedAt: manifest.recordedAt,
+    spectator: manifest.spectator
   }
   const metaBytes = te.encode(JSON.stringify(meta))
   w.u32(metaBytes.length)
@@ -159,6 +162,7 @@ export interface ReplayHeaderMeta {
   room: string
   viewerUid: string
   recordedAt: string
+  spectator?: boolean
 }
 
 // parse just the v1 header (no frames) for cheap listing from a small prefix; null on a bad header, callers fall back to filename + mtime
@@ -196,7 +200,7 @@ export interface ReplaySummary {
   rank?: number // final placement, 1 (winner) … 8
   team?: ReplaySummaryUnit[] // POV final board, for portrait thumbnails
   name?: string
-  gameMode?: GameMode // read at close: the header can be written before the first state sync
+  gameMode?: GameMode // read at close
 }
 
 // derive the POV's final placement for the trailer. player.rank (game-room.ts rankPlayers) is authoritative once the
