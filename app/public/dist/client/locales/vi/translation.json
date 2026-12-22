@@ -17,7 +17,7 @@
 		"regional": "Vùng miền"
 	},
 	"damage": {
-		"SPECIAL": "Sát thương đặc biệt",
+		"SPECIAL": "Sát thương phép",
 		"PHYSICAL": "Sát thương vật lý",
 		"TRUE": "Sát thương chuẩn"
 	},
@@ -1525,7 +1525,7 @@
 		"PP": "Mana",
 		"POWER_POINTS": "Mana (PP)",
 		"MAX_PP": "Mana tối đa",
-		"AP": "Sức mạnh kĩ năng",
+		"AP": "Sức Mạnh Phép Thuật",
 		"SHIELD": "Khiên"
 	},
 	"cancel": "Hủy bỏ",
@@ -1886,8 +1886,8 @@
 		"ICE": "Băng"
 	},
 	"status": {
-		"BURN": "Bỏng",
-		"POISONED": "Nhiễm Độc",
+		"BURN": "Thiêu Đốt",
+		"POISONED": "Trúng Độc",
 		"FREEZE": "Đóng Băng",
 		"PROTECT": "Bảo Vệ",
 		"SLEEP": "Ngủ",
