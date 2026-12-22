@@ -4841,7 +4841,7 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Shock,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.ELECTRIC,
+    projectile: AutoAttackProjectile.XURKITREE_SPARK,
     hitSprite: HitSprite.ELECTRIC
   },
   [Pkm.TANDEMAUS]: {

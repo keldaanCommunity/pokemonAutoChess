@@ -50,6 +50,7 @@
 - New visual animation for King's Shield (Honedge line)
 - New auto attack visual for Genesect
 - New auto attack visual for Xerneas
+- New auto attack visual for Xurkitree
 
 # Changes to Synergies
 
