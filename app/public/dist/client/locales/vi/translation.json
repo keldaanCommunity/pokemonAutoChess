@@ -17,7 +17,7 @@
 		"regional": "Vùng miền"
 	},
 	"damage": {
-		"SPECIAL": "Sát thương đặc biệt",
+		"SPECIAL": "Sát thương phép",
 		"PHYSICAL": "Sát thương vật lý",
 		"TRUE": "Sát thương chuẩn"
 	},
@@ -1513,19 +1513,19 @@
 		"ANGER_POINT": "Điểm chết"
 	},
 	"stat": {
-		"ATK": "Công",
-		"SPEED": "Tốc độ",
+		"ATK": "Tấn Công",
+		"SPEED": "Tốc Độ Đánh",
 		"CRIT_CHANCE": "Tỉ lệ chí mạng",
 		"CRIT_POWER": "Sát thương chí mạng",
-		"DEF": "Thủ",
-		"SPE_DEF": "Thủ đặc biệt",
+		"DEF": "Giáp",
+		"SPE_DEF": "Kháng Phép",
 		"HP": "Máu",
 		"HEALTH_POINTS": "Máu (HP)",
 		"RANGE": "Tầm đánh",
 		"PP": "Mana",
 		"POWER_POINTS": "Mana (PP)",
 		"MAX_PP": "Mana tối đa",
-		"AP": "Sức mạnh kĩ năng",
+		"AP": "Sức Mạnh Phép Thuật",
 		"SHIELD": "Khiên"
 	},
 	"cancel": "Hủy bỏ",
@@ -1886,8 +1886,8 @@
 		"ICE": "Băng"
 	},
 	"status": {
-		"BURN": "Bỏng",
-		"POISONED": "Nhiễm Độc",
+		"BURN": "Thiêu Đốt",
+		"POISONED": "Trúng Độc",
 		"FREEZE": "Đóng Băng",
 		"PROTECT": "Bảo Vệ",
 		"SLEEP": "Ngủ",
