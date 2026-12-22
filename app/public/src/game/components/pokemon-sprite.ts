@@ -68,7 +68,7 @@ import {
   bodyReferenceDirection,
   getSpriteBodyOffsetDisplacement
 } from "../body-offset-displacement"
-import { DEPTH } from "../depths"
+import { DEPTH, pokemonDepthAtY } from "../depths"
 import { getMeleeContactGap, getMeleeLungeOffset } from "../melee-lunge"
 import { type BodyPoint, getPokemonBodyOffset } from "../pokemon-body-offsets"
 import { isReplayRoom } from "../replay-room-id"
@@ -447,6 +447,18 @@ export default class PokemonSprite extends DraggableObject {
       isGameScene(scene) &&
       scene.spectate === false
     this.setDepth(DEPTH.POKEMON)
+
+    // Sort by y once moves and tweens of the frame are applied. A pokemon given another depth band
+    // (dragged, trooper) keeps it until it is set back to DEPTH.POKEMON.
+    const sortByY = () => {
+      if (Math.floor(this.depth) !== DEPTH.POKEMON) return
+      const depth = pokemonDepthAtY(this.y)
+      if (depth !== this.depth) this.setDepth(depth)
+    }
+    scene.events.on(Phaser.Scenes.Events.POST_UPDATE, sortByY)
+    this.once(Phaser.GameObjects.Events.DESTROY, () => {
+      scene.events.off(Phaser.Scenes.Events.POST_UPDATE, sortByY)
+    })
 
     // prevents persisting details between game transitions
     if (
@@ -1567,8 +1579,10 @@ export default class PokemonSprite extends DraggableObject {
     showPP?: boolean
   }) {
     if (!this.pokemon) return
+    this.lifebar?.destroy()
     this.lifebar = new Lifebar({
       scene,
+      owner: this,
       x: 0,
       y: 25,
       maxHP: this.pokemon.maxHP,
@@ -1581,7 +1595,6 @@ export default class PokemonSprite extends DraggableObject {
       showHP,
       showPP
     })
-    this.add(this.lifebar)
     this.lifebar.draw()
   }
 
@@ -2392,9 +2405,6 @@ export default class PokemonSprite extends DraggableObject {
         .setScale(0.3)
       this.cookingPot.setDepth(DEPTH.POKEMON_ITEM)
       this.add(this.cookingPot)
-      if (this.lifebar) {
-        this.bringToTop(this.lifebar)
-      }
     }
   }
 }

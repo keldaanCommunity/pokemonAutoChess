@@ -97,6 +97,7 @@
 - Fixed Palafin Hero gaining one more star each time it is resurrected, which doubled the damage of Jet Punch
 - Fixed Spark (Wattrel line) bouncing back to its first target, which hit it twice and stopped the spark after 2 bounces in a row of enemies instead of 4
 - Fixed the Z-Move picked after giving a Z-Ring going to another Pokemon holding a Z-Ring, or to the next Pokemon given the Z-Ring when the first one was sold before the pick
+- Fixed tall Pokemon such as Xerneas being drawn behind the Pokemon standing in the cell above them and its shadow
 
 # Misc
 
