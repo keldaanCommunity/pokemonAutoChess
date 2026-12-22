@@ -44,11 +44,12 @@
 - New visual animation for Surging Strikes (Urshifu Rapid Strike)
 - New visual animation for Bug Bite (Combee), showing the stolen berry being eaten
 - New visual animation for Fury Swipes (Teddiursa line): one claw swipe per hit
-- New visual animation for Pursuit (Larvitar line), which previously showed no effect, also when it chases a target that jumped away
-- New visual animation for Rock Head (Tyrunt line), which previously showed no effect
-- New visual animation for Dragon Pulse (Drampa, Mega Drampa), with a ring of blue flames on every enemy hit as the pulse reverberates
-- New visual animation for King's Shield (Honedge line), which previously showed no effect: a honeycomb bubble that follows the caster as it swaps places, leaving a ghostly trail
-
+- New visual animation for Pursuit (Larvitar line)
+- New visual animation for Rock Head (Tyrunt line)
+- New visual animation for Dragon Pulse (Drampa, Mega Drampa)
+- New visual animation for King's Shield (Honedge line)
+- New auto attack visual for Genesect
+- New auto attack visual for Xerneas
 
 # Changes to Synergies
 
@@ -96,6 +97,7 @@
 - Fixed Palafin Hero gaining one more star each time it is resurrected, which doubled the damage of Jet Punch
 - Fixed Spark (Wattrel line) bouncing back to its first target, which hit it twice and stopped the spark after 2 bounces in a row of enemies instead of 4
 - Fixed the Z-Move picked after giving a Z-Ring going to another Pokemon holding a Z-Ring, or to the next Pokemon given the Z-Ring when the first one was sold before the pick
+- Fixed tall Pokemon such as Xerneas being drawn behind the Pokemon standing in the cell above them and its shadow
 
 # Misc
 

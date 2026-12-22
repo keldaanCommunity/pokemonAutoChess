@@ -25,7 +25,7 @@ Auto-attacks are the most repeated effect on the board, up to ~20 projectiles in
 - **Readable in 2–3 frames at 100% zoom.** Silhouette plus 3–4 colors, with a dark outer shade for light maps. Sizes: head about 7×7 art px, impact about 13×13, launch about 7×7.
 - **White means "hit".** Reserve pure white for the target's hit flash and the impact core. Keep the flash light (`HIT_FLASH_ALPHA` 0.3, 50 ms): the impact art carries the hit. A launch cue uses the type color at its center, stays small, and plays just inside the edge of the caster's visible pixels: a white or centered burst reads as the caster being hit.
 - **The hit sprite matches the type.** A projectile draws its own impact; the `hitSprite` shows on melee hits and non-projectile damage. Every `HitSprite` is its type's pixel-art impact.
-- **Palette from the game first.** Sample the type's synergy icon and existing attack and ability sprites (dump frames to raw RGBA with ffmpeg, count opaque colors per folder), then preview the grids on a dark and a light background before wiring them.
+- **Palette from the game first.** Sample the type's synergy icon and existing attack and ability sprites (dump frames to raw RGBA with ffmpeg, count opaque colors per folder); for a family, sample its `Normal` frames, since its atlas also holds the shiny ones. Then preview the grids on a dark and a light background before wiring them.
 - **Each type moves its own way.** Types that share a hue differ in motion and shape; see [type-catalog.md](type-catalog.md).
 
 ## Workflow
@@ -35,7 +35,7 @@ Auto-attacks are the most repeated effect on the board, up to ~20 projectiles in
    - Read each member's attack animation (`attack` in `PokemonAnimations`, delays in `app/types/delays.json`).
    - Capture the current attack frame by frame in the viewer before judging it.
    - Bulbapedia species pages can inspire silhouette and palette; never copy art.
-2. **Propose and wait for approval.** Put the proposal in the question itself: the type base reused or changed, each beat (size in art px, palette, frame count and duration, motion), where the launch cue sits, what the impact and the melee `HitSprite` are, and which motion sets it apart from types of similar hue.
+2. **Propose and wait for approval.** Put the proposal in the question itself: the type base reused or changed, each beat (size in art px, palette, frame count and duration, motion), where the launch cue sits (for a family variant, on the part that fires when the reference shows one, such as a cannon, a mouth or antlers: that needs an `origin`, since the default launch sits level with the target), what the impact and the melee `HitSprite` are, and which motion sets it apart from types of similar hue.
 3. **Implement.**
    - Draw grids in ASCII first. Count columns: every row of every frame has the same width.
    - Keep the impact under ~200 ms. Never delay damage for a visual.
@@ -53,6 +53,7 @@ Auto-attacks are the most repeated effect on the board, up to ~20 projectiles in
 ## Checks and report
 
 - `npm run typecheck`, `./node_modules/.bin/biome check --write <files>`, `npx tsx --test app/public/src/game/components/auto-attack-projectiles/*.test.ts`, and `npm run check-auto-attack-range` when `projectile` assignments change.
+- Add no unit tests for display code (renderers, rasterizing, art geometry): verify it in the viewer.
 - Report code checks, viewer checks and battle checks separately, and say what was not verified, especially what only a real battle shows.
 
 ## Keeping this skill efficient

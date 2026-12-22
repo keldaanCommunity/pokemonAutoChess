@@ -68,8 +68,9 @@ import {
   bodyReferenceDirection,
   getSpriteBodyOffsetDisplacement
 } from "../body-offset-displacement"
-import { DEPTH } from "../depths"
+import { DEPTH, pokemonDepthAtY } from "../depths"
 import { getMeleeContactGap, getMeleeLungeOffset } from "../melee-lunge"
+import { type BodyPoint, getPokemonBodyOffset } from "../pokemon-body-offsets"
 import { isReplayRoom } from "../replay-room-id"
 import type { DebugScene } from "../scenes/debug-scene"
 import type GameScene from "../scenes/game-scene"
@@ -84,6 +85,7 @@ import {
   autoAttackProjectileTravelsUnderground,
   createAutoAttackProjectile,
   getAutoAttackArtScale,
+  getAutoAttackProjectileOrigin,
   getAutoAttackProjectileTelekinesis,
   getAutoAttackProjectileWobble
 } from "./auto-attack-projectiles"
@@ -446,6 +448,18 @@ export default class PokemonSprite extends DraggableObject {
       scene.spectate === false
     this.setDepth(DEPTH.POKEMON)
 
+    // Sort by y once moves and tweens of the frame are applied. A pokemon given another depth band
+    // (dragged, trooper) keeps it until it is set back to DEPTH.POKEMON.
+    const sortByY = () => {
+      if (Math.floor(this.depth) !== DEPTH.POKEMON) return
+      const depth = pokemonDepthAtY(this.y)
+      if (depth !== this.depth) this.setDepth(depth)
+    }
+    scene.events.on(Phaser.Scenes.Events.POST_UPDATE, sortByY)
+    this.once(Phaser.GameObjects.Events.DESTROY, () => {
+      scene.events.off(Phaser.Scenes.Events.POST_UPDATE, sortByY)
+    })
+
     // prevents persisting details between game transitions
     if (
       isGameScene(this.scene) &&
@@ -515,6 +529,53 @@ export default class PokemonSprite extends DraggableObject {
     return this.bodyContainer
       .getWorldTransformMatrix(bodyWorldMatrix, bodyParentMatrix)
       .transformPoint(0, 0, out)
+  }
+
+  /**
+   * Where the part that fires an auto attack (a cannon, antlers) is on this Pokemon this frame: `origin`
+   * gives, per sprite direction, the sprite px from the body center of the frame shown, placed in the
+   * world as the sprite draws it.
+   */
+  getAutoAttackOriginPoint(
+    origin: Record<Orientation, BodyPoint>,
+    out = { x: 0, y: 0 }
+  ) {
+    const source = this.sprite
+    const frameName = source?.frame.name
+    const body =
+      source?.active && typeof frameName === "string"
+        ? getPokemonBodyOffset(this.scene, source.texture.key, frameName)
+        : undefined
+    if (!body || typeof frameName !== "string") {
+      return this.getBodyWorldCenter(out)
+    }
+    const [dx, dy] =
+      origin[bodyReferenceDirection(frameName, this.orientation, true)]
+    // The middle of that source pixel, mirrored like a flipped sprite (see getVisibleWorldRect).
+    const x = body[0] + dx + 0.5
+    const y = body[1] + dy + 0.5
+    return source
+      .getWorldTransformMatrix(bodyWorldMatrix, bodyParentMatrix)
+      .transformPoint(
+        source.flipX
+          ? source.frame.realWidth - x - source.displayOriginX
+          : x - source.displayOriginX,
+        y - source.displayOriginY,
+        out
+      )
+  }
+
+  /**
+   * For a projectile fired from a part of this Pokemon, follows where that part is: a beam's charge every
+   * frame, a flying head at the shot. Once this Pokemon is gone, `out` is left as it was.
+   */
+  followAutoAttackOrigin(projectile: AutoAttackProjectile) {
+    const origin = getAutoAttackProjectileOrigin(projectile)
+    if (!origin) return
+    return (out: { x: number; y: number }) =>
+      this.active && this.sprite?.active
+        ? this.getAutoAttackOriginPoint(origin, out)
+        : out
   }
 
   /** Where the Pokemon stands on the ground: the middle of its visible shadow. */
@@ -590,13 +651,17 @@ export default class PokemonSprite extends DraggableObject {
     const aim = targetActive
       ? target.getBodyWorldCenter()
       : { x: fallbackX, y: fallbackY }
-    const launch = getAutoAttackLaunchPoint(
-      bodyCenter.x,
-      bodyCenter.y,
-      aim.x,
-      aim.y,
-      this.getVisibleWorldRect()
-    )
+    // A projectile fired from a part of the caster leaves from it.
+    const origin = getAutoAttackProjectileOrigin(projectile)
+    const launch = origin
+      ? this.getAutoAttackOriginPoint(origin)
+      : getAutoAttackLaunchPoint(
+          bodyCenter.x,
+          bodyCenter.y,
+          aim.x,
+          aim.y,
+          this.getVisibleWorldRect()
+        )
     // A straight or floating projectile aims at the body itself: no arc, no random offset.
     const straight = autoAttackProjectileFliesStraight(projectile)
     const wobble = getAutoAttackProjectileWobble(projectile, duration)
@@ -989,6 +1054,7 @@ export default class PokemonSprite extends DraggableObject {
       true,
       projectileDuration
     )
+    const followOrigin = this.followAutoAttackOrigin(projectile)
     const projectileSprite = createAutoAttackProjectile(
       scene,
       projectile,
@@ -996,7 +1062,8 @@ export default class PokemonSprite extends DraggableObject {
       launch.y,
       end.x,
       end.y,
-      this.getAutoAttackArtScale()
+      this.getAutoAttackArtScale(),
+      followOrigin
     )
     const incoming = targetPokemon?.registerIncomingProjectile(
       this.id,
@@ -1051,6 +1118,12 @@ export default class PokemonSprite extends DraggableObject {
         if (!projectileDestroyed) projectileSprite.destroy()
       },
       onStart: () => {
+        // The part that fires moves through the attack: the shot leaves from where it is now.
+        if (followOrigin) {
+          const start = followOrigin({ x: launch.x, y: launch.y })
+          flight.setStart(start.x, start.y)
+          followFlight(0)
+        }
         projectileSprite.setVisible(true)
         projectileSprite.emit("launch")
       }
@@ -1506,8 +1579,10 @@ export default class PokemonSprite extends DraggableObject {
     showPP?: boolean
   }) {
     if (!this.pokemon) return
+    this.lifebar?.destroy()
     this.lifebar = new Lifebar({
       scene,
+      owner: this,
       x: 0,
       y: 25,
       maxHP: this.pokemon.maxHP,
@@ -1520,7 +1595,6 @@ export default class PokemonSprite extends DraggableObject {
       showHP,
       showPP
     })
-    this.add(this.lifebar)
     this.lifebar.draw()
   }
 
@@ -2331,9 +2405,6 @@ export default class PokemonSprite extends DraggableObject {
         .setScale(0.3)
       this.cookingPot.setDepth(DEPTH.POKEMON_ITEM)
       this.add(this.cookingPot)
-      if (this.lifebar) {
-        this.bringToTop(this.lifebar)
-      }
     }
   }
 }

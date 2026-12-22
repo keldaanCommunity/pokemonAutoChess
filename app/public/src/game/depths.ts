@@ -68,3 +68,12 @@ export const DEPTH = {
   // 80-90: Draggedd elements
   DRAGGED_POKEMON: 80
 }
+
+/**
+ * Depth of a pokemon standing at scene y: the lower on screen, the more in front, so a tall
+ * sprite reaching into the cell above covers that pokemon and its shadow. Stays within
+ * [DEPTH.POKEMON, DEPTH.POKEMON + 1), below POKEMON_TROOPER_ON_TOP and POKEMON_ITEM.
+ */
+export function pokemonDepthAtY(y: number): number {
+  return DEPTH.POKEMON + Math.min(Math.max(y, 0), 9999) / 10000
+}

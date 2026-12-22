@@ -1,8 +1,17 @@
 import type { GameObjects } from "phaser"
 import Phaser from "phaser"
+import type { Orientation } from "../../../../../types/enum/Game"
 import { DEPTH } from "../../depths"
+import { alignPixelCenter } from "./art-scale"
 import { ART_SCALE, ensurePixelArt, playPixelEffect } from "./pixel-art"
 import type { PixelArt } from "./pixel-art-grid"
+import { playPixelBeam } from "./pixel-beam"
+
+/** Writes where the part that fires is on its caster this frame into `out`, and returns it. */
+export type ChargePoint = (out: { x: number; y: number }) => {
+  x: number
+  y: number
+}
 
 export type BoltAxes<T> = {
   horizontal: T
@@ -53,11 +62,31 @@ type PixelProjectileTrail = {
 export type PixelProjectileArt = {
   /**
    * Never rotated: rotating pixel art breaks its grid. Either symmetric (direction comes from the trail)
-   * or one art per exact grid axis, picked from the flight direction.
+   * or one art per exact grid axis, picked from the flight direction. None for a beam.
    */
-  head: PixelArt | BoltAxes<PixelArt>
+  head?: PixelArt | BoltAxes<PixelArt>
+  /** Plays at the launch point when the head flies off, or when a beam fires. */
   launch: PixelArt
   impact: PixelArt
+  /**
+   * An instant beam instead of a flying head: the projectile flies unseen; on arrival, dodged or not,
+   * `art` is drawn at once from the charge to where the projectile landed (see `playPixelBeam`) and
+   * `launch` flashes at its start.
+   */
+  beam?: {
+    art: PixelArt
+  }
+  /**
+   * Loops on `origin` from the start of the attack, following the pose through the wind-up: until the
+   * shot for a head, until the beam fires for a beam.
+   */
+  charge?: PixelArt
+  /**
+   * The part of the caster that fires (a cannon, antlers), per sprite direction, in sprite px from the body
+   * center of the caster's frame. A beam charges there through the attack; a head leaves from there, read
+   * on the frame shown at the shot. Without it, the shot leaves from the caster's edge toward the target.
+   */
+  origin?: Record<Orientation, [number, number]>
   /** Fly straight at the target, without the arc and the random aim offset of the other types. */
   straight?: boolean
   /**
@@ -120,7 +149,8 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
     projectile: GameObjects.Graphics,
     container: GameObjects.Container,
     scene: Phaser.Scene,
-    scale = ART_SCALE
+    scale = ART_SCALE,
+    chargePoint?: ChargePoint
   ) => {
     projectile.setVisible(false)
     const growth = scale / ART_SCALE
@@ -130,16 +160,49 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
 
     const headArts = art.head
     const getHeadArt = () =>
-      isPixelArt(headArts)
+      headArts &&
+      (isPixelArt(headArts)
         ? headArts
-        : headArts[getAngleAxis(container.rotation)]
+        : headArts[getAngleAxis(container.rotation)])
     let headArt = getHeadArt()
-    const head = scene.add
-      .sprite(0, 0, ensurePixelArt(scene, headArt), 0)
-      .setScale(scale)
-    container.add(head)
-    const playHead = () =>
-      head.anims.play({ key: ensurePixelArt(scene, headArt), repeat: -1 })
+    const head =
+      headArt &&
+      scene.add.sprite(0, 0, ensurePixelArt(scene, headArt), 0).setScale(scale)
+    if (head) container.add(head)
+    const playHead = () => {
+      if (head && headArt) {
+        head.anims.play({ key: ensurePixelArt(scene, headArt), repeat: -1 })
+      }
+    }
+
+    // The projectile is made when the attack starts: a charge plays on its caster through the wind-up (and
+    // a beam's unseen flight), following it as it moves through its attack.
+    const launchPoint = { x: container.x, y: container.y }
+    const group = (scene as { abilitiesVfxGroup?: Phaser.GameObjects.Group })
+      .abilitiesVfxGroup
+    const chargeArt = art.charge
+    const charge =
+      chargeArt &&
+      scene.add
+        .sprite(0, 0, ensurePixelArt(scene, chargeArt), 0)
+        .setScale(scale)
+        .setDepth(DEPTH.PROJECTILE)
+        .play({ key: ensurePixelArt(scene, chargeArt), repeat: -1 })
+    if (charge) group?.add(charge)
+    const followCaster = () => {
+      if (!charge?.active || !chargeArt) return
+      chargePoint?.(launchPoint)
+      charge.setPosition(
+        alignPixelCenter(launchPoint.x, chargeArt.frames[0][0].length, scale),
+        alignPixelCenter(launchPoint.y, chargeArt.frames[0].length, scale)
+      )
+    }
+    followCaster()
+    if (charge) scene.events.on(Phaser.Scenes.Events.UPDATE, followCaster)
+    const removeCharge = () => {
+      scene.events.off(Phaser.Scenes.Events.UPDATE, followCaster)
+      if (charge?.active) charge.destroy()
+    }
 
     let lastTrailAt = -Infinity
     let trailSide = 1
@@ -238,7 +301,7 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
     const update = () => {
       if (!container.active) return
       // The container follows the curve's tangent; the pixel art must stay upright.
-      head.setRotation(-container.rotation)
+      head?.setRotation(-container.rotation)
       const nextHeadArt = getHeadArt()
       if (nextHeadArt !== headArt) {
         headArt = nextHeadArt
@@ -272,9 +335,12 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
     const stop = () => scene.events.off(Phaser.Scenes.Events.UPDATE, update)
 
     container.once("launch", () => {
+      if (art.beam) return
+      // The head takes over from the charge.
+      removeCharge()
       headArt = getHeadArt()
       playHead()
-      head.setRotation(-container.rotation)
+      head?.setRotation(-container.rotation)
       boltEnd.x = container.x
       boltEnd.y = container.y
       lastPosition.x = container.x
@@ -291,7 +357,31 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
       )
       scene.events.on(Phaser.Scenes.Events.UPDATE, update)
     })
-    container.once("arrive", stop)
+    container.once("arrive", () => {
+      stop()
+      if (!art.beam) return
+      removeCharge()
+      playPixelBeam(
+        scene,
+        art.beam.art,
+        launchPoint.x,
+        launchPoint.y,
+        container.x,
+        container.y,
+        trailDepth,
+        scale
+      )
+      playPixelEffect(
+        scene,
+        art.launch,
+        launchPoint.x,
+        launchPoint.y,
+        DEPTH.PROJECTILE,
+        0,
+        0,
+        scale
+      )
+    })
     container.once("impact", () => {
       playPixelEffect(
         scene,
@@ -304,6 +394,9 @@ export function createPixelProjectileRenderer(art: PixelProjectileArt) {
         scale
       )
     })
-    container.once(Phaser.GameObjects.Events.DESTROY, stop)
+    container.once(Phaser.GameObjects.Events.DESTROY, () => {
+      stop()
+      removeCharge()
+    })
   }
 }

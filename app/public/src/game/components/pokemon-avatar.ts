@@ -206,6 +206,7 @@ export default class PokemonAvatar extends PokemonSprite {
   drawLifebar() {
     this.lifebar = new LifeBar({
       scene: this.scene,
+      owner: this,
       x: 0,
       y: 0,
       maxHP: 100,
@@ -216,7 +217,6 @@ export default class PokemonAvatar extends PokemonSprite {
       showHP: true,
       showPP: false
     })
-    this.add(this.lifebar)
     this.lifebar.draw()
   }
 

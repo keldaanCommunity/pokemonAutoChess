@@ -117,6 +117,9 @@ export class DebugScene extends Phaser.Scene {
     shootTime: number
     travelTime: number
     flight: HomingProjectileFlight
+    /** Where the part of the caster that fires is, read at the shot; see `followAutoAttackOrigin`. */
+    followOrigin?: (out: { x: number; y: number }) => { x: number; y: number }
+    launch: { x: number; y: number }
     launched: boolean
     impactShown: boolean
   }
@@ -965,6 +968,7 @@ export class DebugScene extends Phaser.Scene {
       false,
       flightDuration
     )
+    const followOrigin = sprite.followAutoAttackOrigin(projectile)
     const effect = createAutoAttackProjectile(
       this,
       projectile,
@@ -972,7 +976,8 @@ export class DebugScene extends Phaser.Scene {
       launch.y,
       end.x,
       end.y,
-      sprite.getAutoAttackArtScale()
+      sprite.getAutoAttackArtScale(),
+      followOrigin
     )
     this.abilitiesVfxGroup?.add(effect)
     effect.setRotation(flight.angle)
@@ -981,6 +986,8 @@ export class DebugScene extends Phaser.Scene {
       shootTime: Math.max(0, delayBeforeShoot - 20),
       travelTime: flightDuration,
       flight,
+      followOrigin,
+      launch,
       launched: false,
       impactShown: false
     }
@@ -992,6 +999,14 @@ export class DebugScene extends Phaser.Scene {
     if (!effect || !caster || elapsed < effect.shootTime) return
     if (!effect.launched) {
       effect.launched = true
+      // As in battle: the part that fires moves through the attack, the shot leaves from where it is now.
+      if (effect.followOrigin) {
+        const start = effect.followOrigin({ ...effect.launch })
+        const { position, angle } = effect.flight
+          .setStart(start.x, start.y)
+          .update(0)
+        effect.sprite.setPosition(position.x, position.y).setRotation(angle)
+      }
       effect.sprite.setVisible(true)
       effect.sprite.emit("launch")
     }

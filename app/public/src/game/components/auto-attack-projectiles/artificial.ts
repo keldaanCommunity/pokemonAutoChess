@@ -7,6 +7,9 @@ import type { BoltAxes, BoltTrailArt } from "./pixel-projectile"
  * Artificial is precise: the only straight flight, a dash that never wobbles or blinks, regular gaps
  * (the opposite of electric's irregular crackle). The greys and navy are the ARTIFICIAL synergy icon's;
  * cyan is the laser. The icon's gear is not used: STEEL already shoots a gear.
+ * Genesect's variant (GENESECT_LASER) fires the magenta laser of its card: lock-on brackets close on a
+ * charge for the whole wind-up, then an instant beam strikes as the shot lands and narrows into the base's
+ * dotted line.
  */
 const ARTIFICIAL_PALETTE = {
   W: "#ffffff",
@@ -264,4 +267,107 @@ export const ARTIFICIAL_IMPACT: PixelArt = {
       "......B......"
     ]
   ]
+}
+
+/** Genesect's card laser: a magenta beam with a white core, outlined with Genesect's own dark purple. */
+const GENESECT_LASER_PALETTE = {
+  W: "#ffffff",
+  C: "#ff5ce0",
+  B: "#b23fd9",
+  G: "#ffc8f6",
+  N: "#482e59"
+}
+
+/**
+ * Held on the launch point from the start of the attack until the beam fires: lock-on brackets close on a
+ * magenta core, which swells as they reach it, again and again. Its pale center is the beam's core, not
+ * white (which reads as the caster being hit).
+ */
+export const GENESECT_LASER_CHARGE: PixelArt = {
+  key: "auto-attack/genesect-laser/charge",
+  palette: GENESECT_LASER_PALETTE,
+  frameDuration: 45,
+  frames: [
+    [
+      "BB.......BB",
+      "B.........B",
+      "...........",
+      "....CCC....",
+      "...CCGCC...",
+      "...CGGGC...",
+      "...CCGCC...",
+      "....CCC....",
+      "...........",
+      "B.........B",
+      "BB.......BB"
+    ],
+    [
+      "...........",
+      ".CC.....CC.",
+      ".C.......C.",
+      "....CCC....",
+      "...CCGCC...",
+      "...CGGGC...",
+      "...CCGCC...",
+      "....CCC....",
+      ".C.......C.",
+      ".CC.....CC.",
+      "..........."
+    ],
+    [
+      "...........",
+      "...........",
+      "..CC...CC..",
+      "..C.CCC.C..",
+      "...CCGCC...",
+      "...CGGGC...",
+      "...CCGCC...",
+      "..C.CCC.C..",
+      "..CC...CC..",
+      "...........",
+      "..........."
+    ],
+    [
+      "...........",
+      "...........",
+      "....CCC....",
+      "...CCCCC...",
+      "..CCCGCCC..",
+      "..CCGGGCC..",
+      "..CCCGCCC..",
+      "...CCCCC...",
+      "....CCC....",
+      "...........",
+      "..........."
+    ]
+  ]
+}
+
+/**
+ * The beam's cross-section, drawn at once from the charge to the target: a wide pale flash edged in
+ * magenta, which cools to violet as it narrows to one px, then breaks into the base's dotted line.
+ */
+export const GENESECT_LASER_BEAM: PixelArt = {
+  key: "auto-attack/genesect-laser/beam",
+  palette: GENESECT_LASER_PALETTE,
+  frameDuration: 35,
+  frames: [
+    ["CC", "GG", "GG", "GG", "CC"],
+    ["BB", "CC", "GG", "CC", "BB"],
+    ["..", "BB", "CC", "BB", ".."],
+    ["..", "..", "BB", "..", ".."],
+    ["..", "..", "N.", "..", ".."]
+  ]
+}
+
+export const GENESECT_LASER_LAUNCH: PixelArt = {
+  ...ARTIFICIAL_LAUNCH,
+  key: "auto-attack/genesect-laser/launch",
+  palette: GENESECT_LASER_PALETTE
+}
+
+export const GENESECT_LASER_IMPACT: PixelArt = {
+  ...ARTIFICIAL_IMPACT,
+  key: "auto-attack/genesect-laser/impact",
+  palette: GENESECT_LASER_PALETTE
 }
