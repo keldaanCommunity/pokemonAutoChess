@@ -111,6 +111,7 @@ import {
   icicleCrashAnimation,
   ironHeadAnimation,
   judgementAnimation,
+  kingShieldAnimation,
   leechLifeAnimation,
   lunarBlessingAnimation,
   lusterPurgeAnimation,
@@ -794,6 +795,7 @@ export const AbilitiesAnimations: {
     }
   }),
   [Ability.JUDGEMENT]: judgementAnimation,
+  [Ability.KING_SHIELD]: kingShieldAnimation,
   [Ability.DIVE]: onCaster({ scale: 3, depth: DEPTH.ABILITY_BELOW_POKEMON }),
   [Ability.SMOKE_SCREEN]: onTargetScale3,
   [Ability.BARB_BARRAGE]: onTargetScale2,

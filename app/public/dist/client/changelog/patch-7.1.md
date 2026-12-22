@@ -47,6 +47,7 @@
 - New visual animation for Pursuit (Larvitar line), which previously showed no effect, also when it chases a target that jumped away
 - New visual animation for Rock Head (Tyrunt line), which previously showed no effect
 - New visual animation for Dragon Pulse (Drampa, Mega Drampa), with a ring of blue flames on every enemy hit as the pulse reverberates
+- New visual animation for King's Shield (Honedge line), which previously showed no effect: a honeycomb bubble that follows the caster as it swaps places, leaving a ghostly trail
 
 
 # Changes to Synergies
