@@ -9,7 +9,7 @@ How to open, set up, seek and capture the viewer at `http://localhost:9000/sprit
 - Never call `page.setViewportSize` in the MCP browser: the user shares that window, and the emulated size leaves a grey band beside the page that survives refreshes. Capture at the window's size and read crop coordinates from the canvas `boundingBox()`.
 - If `#preview-ready` never appears after a reload, check `page.url()`: the tab can fall back to `about:blank`; `goto` the viewer again.
 - `net::ERR_ABORTED` on `goto` usually means the dev server is down. Probe with `Invoke-WebRequest http://localhost:9000/sprite-viewer -UseBasicParsing` and ask the user to run `npm run dev`; never start it yourself (it boots shared services, see [verification.md](verification.md#preview-procedure)).
-- The run-code sandbox has no `require` (no `fs`); `screenshot({ path })` creates missing folders.
+- The run-code sandbox has no `require` (no `fs`), and its `filename` parameter refuses files outside the repo: pass scripts inline through `code`; `screenshot({ path })` creates missing folders.
 
 ## Served bundle
 
@@ -33,5 +33,5 @@ How to open, set up, seek and capture the viewer at `http://localhost:9000/sprit
 - **Fit board** is on by default; confirm `#preview-zoom-level` reads 100% (a shared page can keep an old zoom). Even at 100%, a small window shrinks the canvas below its 864×912 backing and element screenshots come out resampled: for pixel-grid checks, set the canvas's inline `width`/`height` to `864px`/`912px` (`maxWidth`/`maxHeight` `none`) around the captures, then clear them. Zoom with `#preview-zoom-in/-out` only to diagnose, and make sure a zoomed stage still shows the whole effect.
 - Effects using browser timers outside the Phaser clock may not match the elapsed time.
 - `#preview-elapsed` runs about one 60 Hz frame ahead of a cast tween's clock: a contact at 90 ms first shows at 117 ms. To check which caster frame shows, read `pokemonSprite.sprite.anims.currentFrame` through the `DebugSceneContainer` fiber ref ([viewer-scenarios.md](viewer-scenarios.md#movement)) rather than judging crops of a moving sprite.
-- When done, resume with `getByRole('button', { name: 'Resume', exact: true }).press('Enter')` while **Ability** is still selected, then press `#preview-replay`, so the page is left playing on the reworked Pokemon. Delete the capture folder by its absolute path.
+- When done, resume with `getByRole('button', { name: 'Resume', exact: true }).press('Enter')` while **Ability** is still selected, check `#preview-loop` (off after a reload, and the preview then stops at its end), then press `#preview-replay`, so the page is left playing on the reworked Pokemon. Delete the capture folder by its absolute path.
 - Console noise `WebGL: INVALID_VALUE: texImage2D: bad image data` and a single 404 are pre-existing.

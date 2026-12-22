@@ -9,9 +9,9 @@ Rules for every effect: readability, sizes, palettes, ground perspective, resizi
 - Details at a caster's feet hide behind the sprite, and shapes in the background's or the Pokemon's own hue or luminance vanish (a gold pop on Combee, violet bubbles on grey ground). Move them toward the footprint's edge and give them a dark outline, a light highlight or a contrasting tone before enlarging them.
 - Scale detail to on-screen time: a fast projectile needs a clear silhouette and a few high-contrast cues, not filaments.
 - When particles mix two materials, give each a random mix value over 0–1 and interpolate fill, outline, highlight and alpha with `interpolateColor`; intermediate tones (murky water) read better than two fixed variants.
-- Low-alpha warm fills (a gold or orange disc or halo) over grey or dark ground read as a muddy stain, and thin strokes fading linearly turn into brown dashes, as do dark outlines fading with their gold fill. Prefer opaque cores or a stroke, fade halos with a steep (cubic) falloff, keep streaks opaque for most of their life before a short fade, fade outlines at alpha squared, and thin a crescent out rather than fading it. Thin dark-red strokes on dark ground read as legs or tentacles: give ground cracks an outline at least 10 px wide, taper them, and retract them before they cool to dark red.
+- Low-alpha warm fills (a gold or orange disc or halo) over grey or dark ground read as a muddy stain, and thin strokes fading linearly turn into brown dashes, as do dark outlines fading with their gold fill. Prefer opaque cores or a stroke, fade halos with a steep (cubic) falloff, keep streaks opaque for most of their life before a short fade, fade outlines at alpha squared, and thin a crescent out, or open a disc into a ring from its center, rather than fading it. Thin dark-red strokes on dark ground read as legs or tentacles: give ground cracks an outline at least 10 px wide, taper them, and retract them before they cool to dark red.
 - Judge proportions against the reference and the Pokemon at normal scale, not against the old effect. Skip per-target cues that status visuals would hide.
-- A brief FILL tint of the target in the move's main color sells contact or a status cheaply (`addPokemonTintOverlay`; contact: peak about 0.5 within 60 ms, gone by about 280 ms; soaked: peak 0.5, short hold). Raise the peak to about 0.7 when the tint's hue is far from the sprite's: orange over green reads olive at 0.5.
+- A brief FILL tint of the target in the move's main color sells contact or a status cheaply (`addPokemonTintOverlay`; contact: peak about 0.5 within 60 ms, gone by about 280 ms; soaked: peak 0.5, short hold). Check it against every user's sprite before proposing a peak: a hue far from the sprite's needs about 0.7 (orange or gold over green reads olive at 0.5).
 
 ## Assets and palettes
 
@@ -42,6 +42,6 @@ Rules for every effect: readability, sizes, palettes, ground perspective, resizi
 
 - `Graphics.fillPoints` and `strokePoints` need `Phaser.Math.Vector2[]` (import `Phaser` as a value), not plain objects, or typecheck fails.
 - Set `lineStyle` before adding points to a variable-width path: the WebGL renderer records widths as points are added.
-- The game uses `pixelArt: true`: stacked alpha strips show as steps. Use `fillGradientStyle` with per-corner alpha in WebGL and a flat lower-alpha fallback for `Phaser.CANVAS` (`geomancy.ts`).
+- The game uses `pixelArt: true`: stacked alpha strips show as steps, and a taper thinner than about 2 px breaks into dashes, so end the shape there. Use `fillGradientStyle` with per-corner alpha in WebGL and a flat lower-alpha fallback for `Phaser.CANVAS` (`geomancy.ts`).
 - `BlendModes.ADD` on every layer washes saturated colors to white on light maps; draw bodies in normal blend and keep ADD for a thin core or leading edge.
 - A crescent is a polygon of an outer arc and an offset inner arc; keep its halo near 0.12 alpha or it reads as a bubble.

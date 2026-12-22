@@ -11,7 +11,7 @@ What to check after implementing. How to drive the viewer is in [viewer.md](view
 
 ## Tooling on this machine
 
-- `python` has no PIL: inspect images with `ffmpeg`/`ffprobe`; count opaque colors with `ffmpeg -i f.png -f rawvideo -pix_fmt rgba - | od -An -tx1 -v -w4 | awk '$4!="00"{print $1$2$3}' | sort | uniq -c | sort -rn`. Scripted multi-replacement edits work with `open(..., newline='')` to keep LF; assert each old text occurs once.
+- `python` has Pillow: use it to crop atlas frames, count opaque colors and tile sheets, and keep `ffmpeg`/`ffprobe` for video. Scripted multi-replacement edits work with `open(..., newline='')` to keep LF; assert each old text occurs once.
 - A long ffmpeg filter graph goes in a file read with `-/filter_complex <file>`; this ffmpeg rejects `-filter_complex_script`.
 - Keep `app/public/dist` out of searches (Grep tool with a `!**/dist/**` glob); its bundles turn a recursive grep into minutes of output.
 - Put generated files in a new scratchpad subfolder per run and delete it by absolute path; a relative glob such as `rm -rf cap/*` is blocked by the safety check.
@@ -24,7 +24,7 @@ What to check after implementing. How to drive the viewer is in [viewer.md](view
 4. Seek and capture each phase: start, mid-progress, contact or recovery, fade, and one frame after completion with nothing left. For sprite-backed layers, also check emergence, full silhouette and frame transitions.
 5. Judge at 100% zoom. Name each layer that does not read at that size and fix it before showing the user (see the minimum sizes in [visual-basics.md](visual-basics.md#readability)).
 6. Test the representative, dense and empty payloads, an absent field and the default preset's payload (what the user sees first); center and edge casts; both flipped views; and a horizontal and a diagonal aim for directional effects. For team cues, include the caster cell when the server does.
-7. Clear the ability group mid-cast without seeking or replaying (both start a new cast) and confirm nothing reappears; report it as not done if the scene is unreachable.
+7. Clear the ability group mid-cast and confirm nothing reappears. In one `page.evaluate`, reach the scene ([viewer-scenarios.md](viewer-scenarios.md#movement)), click `#preview-replay`, wait until `abilitiesVfxGroup.getLength()` is above 0 mid-cast, call `clear(true, true)`, then count the scene's `Graphics` and the caster container's children right away and 250 ms later. The mid-cast count must differ from the idle one: a stopped preview passes silently. Report it as not done if the scene is unreachable.
 8. After extracting or changing a shared helper, preview every consumer.
 9. Leave the viewer playing the reworked Pokemon's fullest scenario and delete temporary frames.
 
