@@ -35,7 +35,7 @@ Rules for every effect: readability, sizes, palettes, ground perspective, resizi
 - Lengthen one role by extending its own phase window, not a shared timeline that would retime contacts. A whole-effect slowdown scales all visual windows without moving the start or gameplay. Treat rise, hold, fade and total as separate intervals: slowing an expansion lengthens its rise and moves fade and total with it.
 - Apply a speed multiplier to the layer's own duration or angular velocity; accelerate a rotating contour and its highlights together. Keep cleanup and preview duration past the last staggered particle's delay plus lifetime.
 - For a weapon length or width change, scale the blade in its local axes and keep grip and guard in an unscaled layer so the pivot stays put.
-- If the user cites a viewer timestamp as the size reference, capture that frame first and measure rendered width and height; elapsed preview time is not local tween progress when movement waits precede the cast.
+- Quote sizes measured on a capture, not read from constants (a `width` can be a half width, a container can be scaled). If the user cites a viewer timestamp as the size reference, measure that frame first; elapsed preview time is not local tween progress when movement waits precede the cast.
 - Alpha is capped at 1: when a layer is already opaque, raise visibility through size, contrast or hold instead.
 
 ## Phaser drawing pitfalls

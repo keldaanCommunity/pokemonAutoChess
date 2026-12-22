@@ -49,7 +49,8 @@
 - New visual animation for Dragon Pulse (Drampa, Mega Drampa)
 - New visual animation for King's Shield (Honedge line)
 - New visual animation for Quiver Dance (Burmy line)
-- New visual animation for Terrain Pulse (Smoliv line): every ally with a field pulses in its color, those that just received it slightly later
+- New visual animation for Terrain Pulse (Smoliv line)
+- New visual animation for Snipe Shot (Sobble line)
 - New auto attack visual for Genesect
 - New auto attack visual for Xerneas
 - New auto attack visual for Xurkitree
