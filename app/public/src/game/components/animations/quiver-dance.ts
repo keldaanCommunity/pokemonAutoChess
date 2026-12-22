@@ -28,6 +28,10 @@ const SPIN_SPEED = (Math.PI * 2) / SPIN_PERIOD
 const FOLLOW_SMOOTHING = 130
 const BURST_FOLLOW_SMOOTHING = 35
 
+// Size of the whole effect by caster stars; the last one covers higher stars,
+// so the rings never reach far enough past the cell to suggest an area.
+const SCALE_BY_STARS = [0.7, 1]
+
 const POLLEN_COUNT = 22
 const POLLEN_LAST_START = 220
 const DUST_COUNT = 5
@@ -195,14 +199,19 @@ export const quiverDanceAnimation: AbilityAnimation = ({
   const fallback = { x: cellX, y: cellY }
   const caster = findPokemonAt(pokemonsOnBoard, positionX, positionY)
   const tint = addPokemonTintOverlay(scene, caster, BODY_GOLD)
+  const stars = caster?.pokemon?.stars ?? SCALE_BY_STARS.length
+  const scale = SCALE_BY_STARS[stars - 1] ?? 1
+  // Specks keep their readable pixel size: a smaller effect has fewer of them.
+  const pollenCount = Math.round(POLLEN_COUNT * scale)
+  const flakeCount = Math.round(FLAKE_COUNT * scale)
 
-  const pollen = Array.from({ length: POLLEN_COUNT }, (_, index) => ({
-    start: (index / POLLEN_COUNT) * POLLEN_LAST_START,
+  const pollen = Array.from({ length: pollenCount }, (_, index) => ({
+    start: (index / pollenCount) * POLLEN_LAST_START,
     lifetime: random(320, 440),
     angle: index * 2.4,
     speed: SPIN_SPEED * random(0.75, 1),
-    radius: random(26, 36),
-    spread: random(12, 24),
+    radius: random(26, 36) * scale,
+    spread: random(12, 24) * scale,
     rise: random(0.7, 1.6),
     long: index % 3 !== 0,
     color: POLLEN_COLORS[index % POLLEN_COLORS.length]
@@ -214,11 +223,11 @@ export const quiverDanceAnimation: AbilityAnimation = ({
   }))
   const blades = BLADE_ANGLES.map((degrees, index) => {
     const angle = Phaser.Math.DegToRad(degrees + random(-5, 5))
-    const length = random(64, 82)
+    const length = random(64, 82) * scale
     const dx = Math.sin(angle)
     const dy = -Math.cos(angle)
     const front = Math.abs(degrees) > BLADE_FRONT_ANGLE
-    const base = { x: dx * 28, y: front ? 10 : -8 }
+    const base = { x: dx * 28 * scale, y: (front ? 10 : -8) * scale }
     return {
       delay: BURST + 10 + ((index * 5) % BLADE_ANGLES.length) * 14,
       front,
@@ -232,18 +241,19 @@ export const quiverDanceAnimation: AbilityAnimation = ({
       end: { x: base.x + dx * length, y: base.y + dy * length }
     }
   })
-  const flakes = Array.from({ length: FLAKE_COUNT }, (_, index) => ({
+  const flakes = Array.from({ length: flakeCount }, (_, index) => ({
     start: 380 + index * 20,
-    dx: (index % 2 === 0 ? -1 : 1) * random(12, 44),
-    bottom: random(6, 26),
-    rise: random(34, 56),
+    dx: (index % 2 === 0 ? -1 : 1) * random(12, 44) * scale,
+    bottom: random(6, 26) * scale,
+    rise: random(34, 56) * scale,
     phase: random(0, Math.PI * 2),
     front: index % 3 !== 0,
     color: FLAKE_COLORS[index % FLAKE_COLORS.length]
   }))
 
   const rest = getPokemonAnchors(caster, fallback)
-  const bodyHeight = Phaser.Math.Clamp(rest.y - rest.top, 44, 80)
+  // Height the effect climbs along the body.
+  const height = Phaser.Math.Clamp(rest.y - rest.top, 44, 80) * scale
   const center = { x: rest.x, y: rest.y }
   let lastElapsed = 0
 
@@ -259,7 +269,7 @@ export const quiverDanceAnimation: AbilityAnimation = ({
     onUpdate: (elapsed) => {
       const shadow = getPokemonAnchors(caster, fallback)
       const smoothing =
-        elapsed < BURST ? FOLLOW_SMOOTHING : BURST_FOLLOW_SMOOTHING
+        elapsed < BURST ? FOLLOW_SMOOTHING * scale : BURST_FOLLOW_SMOOTHING
       const follow =
         1 - Math.exp(-Math.max(0, elapsed - lastElapsed) / smoothing)
       center.x += (shadow.x - center.x) * follow
@@ -278,16 +288,15 @@ export const quiverDanceAnimation: AbilityAnimation = ({
         const progress = (elapsed - puff.start) / DUST_LIFETIME
         if (progress <= 0 || progress >= 1) continue
         const angle = puff.angle + elapsed * SPIN_SPEED * 0.6
-        const radius = 26 + 18 * progress
+        const radius = (26 + 18 * progress) * scale
         // Shrinks away instead of fading, which turns khaki on grey ground.
-        const size = Math.sin(Math.PI * progress ** 0.6)
+        const size = scale * Math.sin(Math.PI * progress ** 0.6)
         drawSmokeCloud(
           back,
           center.x + Math.cos(angle) * radius,
           center.y +
             Math.sin(angle) * radius * GROUND_EFFECT_HEIGHT_RATIO -
-            8 -
-            16 * progress,
+            (8 + 16 * progress) * scale,
           13 * size,
           9 * size,
           DUST,
@@ -298,14 +307,14 @@ export const quiverDanceAnimation: AbilityAnimation = ({
 
       const burst = (elapsed - BURST) / BURST_LIFETIME
       if (burst > 0 && burst < 1) {
-        const outer = BURST_RADIUS * Cubic.Out(clamp01(burst * 2.6))
+        const outer = BURST_RADIUS * scale * Cubic.Out(clamp01(burst * 2.6))
         // The disc opens from its center instead of fading to a stain.
         const hole = clamp01((burst - 0.15) / 0.85)
-        for (const [scale, color] of [
+        for (const [share, color] of [
           [1, LEMON],
           [0.72, LEMON_CORE]
         ]) {
-          const edge = outer * scale
+          const edge = outer * share
           const inner = Math.min(edge, outer * hole)
           fillBand(
             () => ground,
@@ -335,9 +344,9 @@ export const quiverDanceAnimation: AbilityAnimation = ({
           SPIN_SPEED *
             (Math.min(elapsed, BURST) + 0.55 * Math.max(0, elapsed - BURST))
         const span = Math.PI * (1.25 * clamp01(age / 180) + 0.35 * open)
-        const width = (8 + 2 * open) * clamp01(age / 100) * (1 - thin)
+        const width = (8 + 2 * open) * scale * clamp01(age / 100) * (1 - thin)
         if (elapsed > BURST && width < RIBBON_MIN_WIDTH) continue
-        const lift = ribbon.height * bodyHeight * (1 - drop)
+        const lift = ribbon.height * height * (1 - drop)
         const layerAt = (sine: number) =>
           lift < 6 ? ground : sine < 0 ? back : front
         for (const [extra, share, color] of [
@@ -348,8 +357,8 @@ export const quiverDanceAnimation: AbilityAnimation = ({
           fillBand(
             layerAt,
             { x: center.x, y: center.y - lift },
-            Phaser.Math.Linear(ribbon.radius, ribbon.ring, open),
-            ribbon.tilt * (1 - drop),
+            Phaser.Math.Linear(ribbon.radius, ribbon.ring, open) * scale,
+            ribbon.tilt * scale * (1 - drop),
             head - span,
             head,
             color,
@@ -372,7 +381,7 @@ export const quiverDanceAnimation: AbilityAnimation = ({
           center.x + Math.cos(angle) * radius,
           center.y +
             sine * radius * GROUND_EFFECT_HEIGHT_RATIO -
-            grain.rise * bodyHeight * progress,
+            grain.rise * height * progress,
           grain.long ? 6 : 4,
           4,
           grain.color,
@@ -397,7 +406,7 @@ export const quiverDanceAnimation: AbilityAnimation = ({
           control: place(blade.control),
           end: place(blade.end)
         }
-        const width = BLADE_WIDTH * (1 - 0.5 * tail)
+        const width = BLADE_WIDTH * scale * (1 - 0.5 * tail)
         const layer = blade.front ? front : back
         fillBlade(layer, curve, tail, head, width, blade.green ? GREEN : GOLD)
         fillBlade(
@@ -430,10 +439,10 @@ export const quiverDanceAnimation: AbilityAnimation = ({
       for (const star of STARS) {
         const progress = (elapsed - star.start) / STAR_LIFETIME
         if (progress <= 0 || progress >= 1) continue
-        const size = star.size * Math.sin(Math.PI * progress) ** 0.6
-        const x = center.x + star.dx
-        const y = center.y - star.height * bodyHeight - 6 * progress
-        drawFourPointStar(front, x, y, size + 3, GOLD, 1)
+        const size = star.size * scale * Math.sin(Math.PI * progress) ** 0.6
+        const x = center.x + star.dx * scale
+        const y = center.y - star.height * height - 6 * progress
+        drawFourPointStar(front, x, y, size + 3 * scale, GOLD, 1)
         drawFourPointStar(front, x, y, size, WHITE, 1)
       }
     }
