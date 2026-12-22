@@ -1989,7 +1989,21 @@
 		"ROCK": "Đá",
 		"GHOST": "Ma",
 		"FAIRY": "Tiên",
-		"ICE": "Băng"
+		"ICE": "Băng",
+		"FIELD": "Đồng Ruộng",
+		"MONSTER": "Quái Vật",
+		"HUMAN": "Con Người",
+		"AQUATIC": "Thủy Sinh",
+		"FLORA": "Thực Vật",
+		"FOSSIL": "Hóa Thạch",
+		"SOUND": "Âm Thanh",
+		"ARTIFICIAL": "Nhân Tạo",
+		"BABY": "Em Bé",
+		"LIGHT": "Ánh Sáng",
+		"WILD": "Hoang Dã",
+		"AMORPHOUS": "Vô Định Hình",
+		"GOURMET": "Ẩm Thực",
+		"STELLAR": "Tinh Tú"
 	},
 	"status": {
 		"BURN": "Thiêu Đốt",
@@ -1998,6 +2012,24 @@
 		"PROTECT": "Bảo Vệ",
 		"SLEEP": "Ngủ",
 		"CONFUSION": "Hỗn Loạn",
-		"PARALYSIS": "Tê Liệt"
+		"PARALYSIS": "Tê Liệt",
+		"SILENCE": "Câm Lặng",
+		"FATIGUE": "Mệt Mỏi",
+		"WOUND": "Vết Thương",
+		"RAGE": "Cuồng Nộ",
+		"RESURRECTION": "Hồi Sinh",
+		"POKERUS": "Pokerus",
+		"POSSESSED": "Bị Chiếm Hữu",
+		"LOCKED": "Phong Tỏa",
+		"BLINDED": "Hoa Mắt",
+		"ARMOR_BREAK": "Phá Giáp",
+		"CHARM": "Mê Hoặc",
+		"FLINCH": "Chùn Bước",
+		"CURSE": "Lời Nguyền",
+		"SAFEGUARD": "Bảo Hộ",
+		"ELECTRIC_FIELD": "Trường Điện",
+		"PSYCHIC_FIELD": "Trường Siêu Linh",
+		"GRASS_FIELD": "Trường Cỏ",
+		"FAIRY_FIELD": "Trường Tiên"
 	}
 }
