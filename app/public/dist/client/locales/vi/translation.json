@@ -1513,12 +1513,12 @@
 		"ANGER_POINT": "Điểm chết"
 	},
 	"stat": {
-		"ATK": "Công",
+		"ATK": "Tấn Công",
 		"SPEED": "Tốc độ",
 		"CRIT_CHANCE": "Tỉ lệ chí mạng",
 		"CRIT_POWER": "Sát thương chí mạng",
-		"DEF": "Thủ",
-		"SPE_DEF": "Thủ đặc biệt",
+		"DEF": "Giáp",
+		"SPE_DEF": "Kháng Phép",
 		"HP": "Máu",
 		"HEALTH_POINTS": "Máu (HP)",
 		"RANGE": "Tầm đánh",
