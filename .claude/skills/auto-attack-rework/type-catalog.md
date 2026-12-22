@@ -16,7 +16,7 @@ Every `AutoAttackProjectile` has a base (launch, flight, trail, impact) shared b
 Flight options (`straight`, `wobble`, `telekinesis`, `underground`, `helix`, `bolt`) are described in [pipeline.md](pipeline.md#renderers-and-flights).
 
 - **Electric zaps.** A ball of electricity whose two arcs turn a quarter per frame, a short lightning `bolt` crackling behind it (random piece variants, random flicker phase, gaps and forks so it never reads as a chain). Three bolts strike the impact.
-- **Artificial is precise.** `straight`; a laser bolt picked per exact grid axis instead of rotated; an even dotted `bolt` line, regular on purpose as the opposite of electric. Lock-on brackets close on the target, which derezzes into blocks. Icon greys and navy with a cyan laser; no gear (steel's).
+- **Artificial is precise.** `straight`; a laser bolt picked per exact grid axis instead of rotated; an even dotted `bolt` line, regular on purpose as the opposite of electric. Lock-on brackets close on the target, which derezzes into blocks. Icon greys and navy with a cyan laser; no gear (steel's). Genesect's `GENESECT_LASER` (its card's magenta, its own dark purple): brackets close on a charge at its helmet cannon's mouth for the whole wind-up, then an instant `beam` strikes on arrival and cools into the dotted line.
 - **Light glows.** A pulsing orb (the former electric attack, kept because players read it as light), glints alternating sideways every 28 ms, a starburst impact.
 - **Water falls.** Drops drip down as they fade. Exact 4-color ramp shared by the WATER atlas sprites and Liquidation: `#ffffff`, `#8cdeff`, `#189ce7`, `#0063b5`.
 - **Fire rises.** Flame tongues and embers always go up, whatever the flight direction.
@@ -49,4 +49,5 @@ Flight options (`straight`, `wobble`, `telekinesis`, `underground`, `helix`, `bo
 - Dragon: a knot orbiting along a slowly precessing ring (too subtle at 100%).
 - Gourmet: a cream-topped Poke Puff (did not read as food).
 - Psychic, sound: an arc flight (reads as gravity).
+- Genesect: a beam held behind a flying tip (the user wanted a charge, then an instant beam).
 - Art scale: a fixed ATK threshold, or doubling the scale per tier (see [pipeline.md](pipeline.md#art-scale)).

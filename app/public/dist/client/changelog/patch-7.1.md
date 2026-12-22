@@ -48,6 +48,7 @@
 - New visual animation for Rock Head (Tyrunt line), which previously showed no effect
 - New visual animation for Dragon Pulse (Drampa, Mega Drampa), with a ring of blue flames on every enemy hit as the pulse reverberates
 - New visual animation for King's Shield (Honedge line), which previously showed no effect: a honeycomb bubble that follows the caster as it swaps places, leaving a ghostly trail
+- New auto attack visual for Genesect: it charges its laser at the cannon on its helmet, then strikes with an instant magenta beam
 
 
 # Changes to Synergies

@@ -1,6 +1,7 @@
 import type Phaser from "phaser"
 import type { GameObjects } from "phaser"
 import { AutoAttackProjectile } from "../../../../../types/Animation"
+import { Orientation } from "../../../../../types/enum/Game"
 import { DEPTH } from "../../depths"
 import {
   AMORPHOUS_CELL,
@@ -13,7 +14,11 @@ import {
   ARTIFICIAL_DOTTED_LINE,
   ARTIFICIAL_IMPACT,
   ARTIFICIAL_LASER,
-  ARTIFICIAL_LAUNCH
+  ARTIFICIAL_LAUNCH,
+  GENESECT_LASER_BEAM,
+  GENESECT_LASER_CHARGE,
+  GENESECT_LASER_IMPACT,
+  GENESECT_LASER_LAUNCH
 } from "./artificial"
 import { BUG_BEE, BUG_IMPACT, BUG_LAUNCH, BUG_TRAIL } from "./bug"
 import { DARK_IMPACT, DARK_LAUNCH, DARK_ORB, DARK_TRAIL } from "./dark"
@@ -80,6 +85,7 @@ import {
   NORMAL_TRAIL
 } from "./normal"
 import {
+  type ChargePoint,
   createPixelProjectileRenderer,
   type PixelProjectileArt
 } from "./pixel-projectile"
@@ -107,7 +113,8 @@ type ProjectileRenderer = (
   projectile: GameObjects.Graphics,
   container: GameObjects.Container,
   scene: Phaser.Scene,
-  scale: number
+  scale: number,
+  chargePoint?: ChargePoint
 ) => void
 
 /** Every projectile draws its own launch, flight and impact, so no generic hit is added. */
@@ -208,6 +215,26 @@ const projectileArts: Record<AutoAttackProjectile, PixelProjectileArt> = {
     launch: FOSSIL_LAUNCH,
     impact: FOSSIL_IMPACT,
     trail: { art: FOSSIL_TRAIL, interval: 30, jitter: 3 }
+  },
+  [AutoAttackProjectile.GENESECT_LASER]: {
+    beam: {
+      charge: GENESECT_LASER_CHARGE,
+      art: GENESECT_LASER_BEAM,
+      // The mouth of the cannon on Genesect's helmet, steady through its Shoot pose.
+      origin: {
+        [Orientation.DOWN]: [0, -11],
+        [Orientation.DOWNRIGHT]: [5, -12],
+        [Orientation.RIGHT]: [7, -14],
+        [Orientation.UPRIGHT]: [8, -14],
+        [Orientation.UP]: [0, -14],
+        [Orientation.UPLEFT]: [-8, -14],
+        [Orientation.LEFT]: [-7, -14],
+        [Orientation.DOWNLEFT]: [-5, -12]
+      }
+    },
+    launch: GENESECT_LASER_LAUNCH,
+    impact: GENESECT_LASER_IMPACT,
+    straight: true
   },
   [AutoAttackProjectile.GHOST]: {
     head: GHOST_SOUL,
@@ -342,6 +369,13 @@ export function getAutoAttackProjectileWobble(
   )
 }
 
+/** Where a beam charges on its caster: see `PixelProjectileArt.beam`. */
+export function getAutoAttackProjectileBeamOrigin(
+  projectile: AutoAttackProjectile
+) {
+  return projectileArts[projectile].beam?.origin
+}
+
 /** Whether the projectile travels along the ground, from the caster's feet to the target's. */
 export function autoAttackProjectileTravelsUnderground(
   projectile: AutoAttackProjectile
@@ -357,7 +391,9 @@ export function createAutoAttackProjectile(
   targetX: number,
   targetY: number,
   /** Screen px per art pixel, a whole number: see `getAutoAttackArtScale`. */
-  scale = ART_SCALE
+  scale = ART_SCALE,
+  /** For a beam, where it charges on the caster this frame. */
+  chargePoint?: ChargePoint
 ): GameObjects.Container {
   const drawProjectile = getProjectileRenderer(projectile)
 
@@ -374,6 +410,6 @@ export function createAutoAttackProjectile(
   const graphics = scene.add.graphics()
   container.add(graphics)
 
-  drawProjectile(graphics, container, scene, scale)
+  drawProjectile(graphics, container, scene, scale, chargePoint)
   return container
 }

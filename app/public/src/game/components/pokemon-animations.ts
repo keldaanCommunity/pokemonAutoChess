@@ -2739,7 +2739,7 @@ export const PokemonAnimations: {
     attack: AnimationType.Shoot,
     ability: AnimationType.Charge,
     emote: AnimationType.Shoot,
-    projectile: AutoAttackProjectile.ARTIFICIAL
+    projectile: AutoAttackProjectile.GENESECT_LASER
   },
   [Pkm.RELICANTH]: {
     attack: AnimationType.Attack,

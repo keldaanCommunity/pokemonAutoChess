@@ -972,7 +972,8 @@ export class DebugScene extends Phaser.Scene {
       launch.y,
       end.x,
       end.y,
-      sprite.getAutoAttackArtScale()
+      sprite.getAutoAttackArtScale(),
+      sprite.followAutoAttackCharge(projectile)
     )
     this.abilitiesVfxGroup?.add(effect)
     effect.setRotation(flight.angle)

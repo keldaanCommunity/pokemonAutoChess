@@ -270,6 +270,7 @@ export enum AutoAttackProjectile {
   FLORA = "FLORA",
   FLYING = "FLYING",
   FOSSIL = "FOSSIL",
+  GENESECT_LASER = "GENESECT_LASER",
   GHOST = "GHOST",
   GOURMET = "GOURMET",
   GRASS = "GRASS",

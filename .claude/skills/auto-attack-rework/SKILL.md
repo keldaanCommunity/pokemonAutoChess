@@ -35,7 +35,7 @@ Auto-attacks are the most repeated effect on the board, up to ~20 projectiles in
    - Read each member's attack animation (`attack` in `PokemonAnimations`, delays in `app/types/delays.json`).
    - Capture the current attack frame by frame in the viewer before judging it.
    - Bulbapedia species pages can inspire silhouette and palette; never copy art.
-2. **Propose and wait for approval.** Put the proposal in the question itself: the type base reused or changed, each beat (size in art px, palette, frame count and duration, motion), where the launch cue sits, what the impact and the melee `HitSprite` are, and which motion sets it apart from types of similar hue.
+2. **Propose and wait for approval.** Put the proposal in the question itself: the type base reused or changed, each beat (size in art px, palette, frame count and duration, motion), where the launch cue sits (for a family variant, on the part that fires when the reference shows one, such as a cannon or a mouth), what the impact and the melee `HitSprite` are, and which motion sets it apart from types of similar hue.
 3. **Implement.**
    - Draw grids in ASCII first. Count columns: every row of every frame has the same width.
    - Keep the impact under ~200 ms. Never delay damage for a visual.
@@ -53,6 +53,7 @@ Auto-attacks are the most repeated effect on the board, up to ~20 projectiles in
 ## Checks and report
 
 - `npm run typecheck`, `./node_modules/.bin/biome check --write <files>`, `npx tsx --test app/public/src/game/components/auto-attack-projectiles/*.test.ts`, and `npm run check-auto-attack-range` when `projectile` assignments change.
+- Add no unit tests for display code (renderers, rasterizing, art geometry): verify it in the viewer.
 - Report code checks, viewer checks and battle checks separately, and say what was not verified, especially what only a real battle shows.
 
 ## Keeping this skill efficient

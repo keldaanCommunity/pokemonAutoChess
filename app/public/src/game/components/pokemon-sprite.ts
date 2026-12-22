@@ -70,6 +70,7 @@ import {
 } from "../body-offset-displacement"
 import { DEPTH } from "../depths"
 import { getMeleeContactGap, getMeleeLungeOffset } from "../melee-lunge"
+import { type BodyPoint, getPokemonBodyOffset } from "../pokemon-body-offsets"
 import { isReplayRoom } from "../replay-room-id"
 import type { DebugScene } from "../scenes/debug-scene"
 import type GameScene from "../scenes/game-scene"
@@ -84,6 +85,7 @@ import {
   autoAttackProjectileTravelsUnderground,
   createAutoAttackProjectile,
   getAutoAttackArtScale,
+  getAutoAttackProjectileBeamOrigin,
   getAutoAttackProjectileTelekinesis,
   getAutoAttackProjectileWobble
 } from "./auto-attack-projectiles"
@@ -517,6 +519,52 @@ export default class PokemonSprite extends DraggableObject {
       .transformPoint(0, 0, out)
   }
 
+  /**
+   * Where a beam charges on this Pokemon this frame: `origin` gives, per sprite direction, the sprite px
+   * from the body center of the frame shown, placed in the world as the sprite draws it.
+   */
+  getBeamChargePoint(
+    origin: Record<Orientation, BodyPoint>,
+    out = { x: 0, y: 0 }
+  ) {
+    const source = this.sprite
+    const frameName = source?.frame.name
+    const body =
+      source?.active && typeof frameName === "string"
+        ? getPokemonBodyOffset(this.scene, source.texture.key, frameName)
+        : undefined
+    if (!body || typeof frameName !== "string") {
+      return this.getBodyWorldCenter(out)
+    }
+    const [dx, dy] =
+      origin[bodyReferenceDirection(frameName, this.orientation, true)]
+    // The middle of that source pixel, mirrored like a flipped sprite (see getVisibleWorldRect).
+    const x = body[0] + dx + 0.5
+    const y = body[1] + dy + 0.5
+    return source
+      .getWorldTransformMatrix(bodyWorldMatrix, bodyParentMatrix)
+      .transformPoint(
+        source.flipX
+          ? source.frame.realWidth - x - source.displayOriginX
+          : x - source.displayOriginX,
+        y - source.displayOriginY,
+        out
+      )
+  }
+
+  /**
+   * For a beam, follows where it charges on this Pokemon, for the renderer to call every frame; once this
+   * Pokemon is gone, the charge stays where it was.
+   */
+  followAutoAttackCharge(projectile: AutoAttackProjectile) {
+    const origin = getAutoAttackProjectileBeamOrigin(projectile)
+    if (!origin) return
+    return (out: { x: number; y: number }) =>
+      this.active && this.sprite?.active
+        ? this.getBeamChargePoint(origin, out)
+        : out
+  }
+
   /** Where the Pokemon stands on the ground: the middle of its visible shadow. */
   getGroundWorldPoint(out?: { x: number; y: number }) {
     const local =
@@ -590,13 +638,17 @@ export default class PokemonSprite extends DraggableObject {
     const aim = targetActive
       ? target.getBodyWorldCenter()
       : { x: fallbackX, y: fallbackY }
-    const launch = getAutoAttackLaunchPoint(
-      bodyCenter.x,
-      bodyCenter.y,
-      aim.x,
-      aim.y,
-      this.getVisibleWorldRect()
-    )
+    // A beam leaves from where it charges on the caster.
+    const beamOrigin = getAutoAttackProjectileBeamOrigin(projectile)
+    const launch = beamOrigin
+      ? this.getBeamChargePoint(beamOrigin)
+      : getAutoAttackLaunchPoint(
+          bodyCenter.x,
+          bodyCenter.y,
+          aim.x,
+          aim.y,
+          this.getVisibleWorldRect()
+        )
     // A straight or floating projectile aims at the body itself: no arc, no random offset.
     const straight = autoAttackProjectileFliesStraight(projectile)
     const wobble = getAutoAttackProjectileWobble(projectile, duration)
@@ -996,7 +1048,8 @@ export default class PokemonSprite extends DraggableObject {
       launch.y,
       end.x,
       end.y,
-      this.getAutoAttackArtScale()
+      this.getAutoAttackArtScale(),
+      this.followAutoAttackCharge(projectile)
     )
     const incoming = targetPokemon?.registerIncomingProjectile(
       this.id,
