@@ -1514,7 +1514,7 @@
 	},
 	"stat": {
 		"ATK": "Tấn Công",
-		"SPEED": "Tốc độ",
+		"SPEED": "Tốc Độ Đánh",
 		"CRIT_CHANCE": "Tỉ lệ chí mạng",
 		"CRIT_POWER": "Sát thương chí mạng",
 		"DEF": "Giáp",
