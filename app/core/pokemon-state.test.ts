@@ -6,6 +6,7 @@ import { Ability } from "../types/enum/Ability"
 import { AttackType, Team } from "../types/enum/Game"
 import { Item } from "../types/enum/Item"
 import { Pkm } from "../types/enum/Pokemon"
+import type { DamageMessage } from "../types/interfaces/DamageMessage"
 import { AbilityStrategies } from "./abilities/abilities"
 import { PokemonEntity } from "./pokemon-entity"
 import { createTestBattle, noDamage } from "./test-helpers"
@@ -88,6 +89,88 @@ for (const ability of [Ability.TELEPORT, Ability.SHADOW_PUNCH]) {
     assert.equal(abilityDamage([], 2), 1.8 * base)
   })
 }
+
+test("everything an attacker deals to a target in an update is one damage message, which says if there is a critical hit", () => {
+  const damageMessages = (options: {
+    critChance?: number
+    items?: Item[]
+    dodge?: number
+  }) => {
+    const battle = createTestBattle()
+    const target = battle.spawn(Pkm.SNORLAX, 3, 2, Team.RED_TEAM, {
+      items: options.items
+    })
+    target.hp = 1000 // survives all the attacks
+    target.dodge = options.dodge ?? 0
+    const [attacker, other] = [2, 4].map((x) => {
+      const unit = battle.spawn(Pkm.MAGIKARP, x, 1, Team.BLUE_TEAM, {
+        items: [Item.RED_ORB] // part of the damage as TRUE
+      })
+      unit.atk = 40
+      unit.critChance = 0
+      return unit
+    })
+    attacker.critChance = options.critChance ?? 0
+    /** The messages of an update in which these actions happen. */
+    const update = (...actions: (() => void)[]) => {
+      actions.forEach((action) => action())
+      battle.simulation.update(0)
+      return battle.broadcasts
+        .splice(0)
+        .filter((b) => b.type === Transfer.POKEMON_DAMAGE)
+        .map((b) => b.data as DamageMessage)
+        .map((message) => ({
+          from: message.attackerId === attacker.id ? "attacker" : "other",
+          types: [
+            message.physicalDamage,
+            message.specialDamage,
+            message.trueDamage
+          ].map((amount) => amount > 0),
+          crit: message.crit,
+          autoAttack: message.autoAttack
+        }))
+    }
+    const attack = (unit: PokemonEntity) => () =>
+      unit.state.attack(unit, battle.board, target)
+    const ability = (crit: boolean) => () =>
+      target.handleSpecialDamage(
+        20,
+        battle.board,
+        AttackType.SPECIAL,
+        attacker,
+        crit
+      )
+    return {
+      attack: update(attack(attacker)),
+      ability: update(ability(attacker.critChance > 0)),
+      all: update(attack(attacker), attack(other), ability(false)),
+      nothing: update()
+    }
+  }
+  const from = (
+    author: string,
+    types: boolean[],
+    crit: boolean,
+    autoAttack: boolean
+  ) => ({ from: author, types, crit, autoAttack })
+  const expected = (crit: boolean) => ({
+    attack: [from("attacker", [true, false, true], crit, true)],
+    ability: [from("attacker", [false, true, false], crit, false)],
+    all: [
+      from("attacker", [true, true, true], crit, true),
+      from("other", [true, false, true], false, true)
+    ],
+    nothing: []
+  })
+
+  assert.deepEqual(damageMessages({}), expected(false))
+  assert.deepEqual(damageMessages({ critChance: 100 }), expected(true))
+  assert.deepEqual(
+    damageMessages({ critChance: 100, items: [Item.ROCKY_HELMET] }),
+    expected(false)
+  )
+  assert.deepEqual(damageMessages({ critChance: 100, dodge: 1 }).attack, [])
+})
 
 test("the TRUE part of a critical attack ignores Rocky Helmet (f68305edb)", (t) => {
   const attackDamage = (critChance: number) => {

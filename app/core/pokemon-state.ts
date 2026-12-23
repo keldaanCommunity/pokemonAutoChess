@@ -73,6 +73,7 @@ export default abstract class PokemonState {
       const crit = chance(critChance, pokemon)
 
       let critReductionFactor = 1.0
+      let isCrit = false // whether the client shows a critical hit
 
       const nbBlackAugurite = target.player
         ? count(target.player.items, Item.BLACK_AUGURITE)
@@ -97,6 +98,7 @@ export default abstract class PokemonState {
 
         if (!hasCritNegation) {
           target.count.crit++
+          isCrit = true
         }
       }
 
@@ -211,47 +213,36 @@ export default abstract class PokemonState {
         target.status.triggerArmorReduction(2000, target)
       }
 
-      if (physicalDamage > 0) {
-        // Apply attack physical damage
-        const { takenDamage, death } = target.handleDamage({
-          damage: physicalDamage,
-          board,
-          attackType: AttackType.PHYSICAL,
-          attacker: pokemon,
-          shouldTargetGainMana: true,
-          isAutoAttack: true
-        })
-        totalTakenDamage += takenDamage
-        if (death) hasAttackKilled = true
-      }
-
-      if (specialDamage > 0) {
-        // Apply special damage
-        const { takenDamage, death } = target.handleSpecialDamage(
-          specialDamage,
-          board,
-          AttackType.SPECIAL,
-          pokemon,
-          false,
-          false,
-          true
-        )
-        totalTakenDamage += takenDamage
-        if (death) hasAttackKilled = true
-      }
-
-      if (trueDamage > 0) {
-        // Apply true damage
-        const { takenDamage, death } = target.handleDamage({
-          damage: trueDamage,
-          board,
-          attackType: AttackType.TRUE,
-          attacker: pokemon,
-          shouldTargetGainMana: true,
-          isAutoAttack: true
-        })
-        totalTakenDamage += takenDamage
-        if (death) hasAttackKilled = true
+      const damageByType: [AttackType, number][] = [
+        [AttackType.PHYSICAL, physicalDamage],
+        [AttackType.SPECIAL, specialDamage],
+        [AttackType.TRUE, trueDamage]
+      ]
+      for (const [type, amount] of damageByType) {
+        if (amount > 0) {
+          const { takenDamage, death } =
+            type === AttackType.SPECIAL
+              ? target.handleSpecialDamage(
+                  amount,
+                  board,
+                  type,
+                  pokemon,
+                  false,
+                  false,
+                  { isCrit }
+                )
+              : target.handleDamage({
+                  damage: amount,
+                  board,
+                  attackType: type,
+                  attacker: pokemon,
+                  shouldTargetGainMana: true,
+                  isAutoAttack: true,
+                  isCrit
+                })
+          totalTakenDamage += takenDamage
+          if (death) hasAttackKilled = true
+        }
       }
 
       // consumed only once the damage is dealt, so that canDodge() still sees it
@@ -436,7 +427,8 @@ export default abstract class PokemonState {
     effect,
     shouldTargetGainMana,
     isRetaliation = false,
-    isAutoAttack = false
+    isAutoAttack = false,
+    isCrit = false
   }: {
     target: PokemonEntity
     damage: number
@@ -448,6 +440,8 @@ export default abstract class PokemonState {
     isRetaliation?: boolean
     /** Damage of the auto attack itself, so the client can tie it to the projectile it animates. */
     isAutoAttack?: boolean
+    /** For display only: `damage` already includes the bonus of the critical hit. */
+    isCrit?: boolean
   }): { death: boolean; takenDamage: number } {
     let death = false
     let takenDamage = 0
@@ -724,7 +718,8 @@ export default abstract class PokemonState {
             attacker,
             shouldTargetGainMana,
             isRetaliation,
-            isAutoAttack
+            isAutoAttack,
+            isCrit
           })
         }
       }
@@ -793,21 +788,13 @@ export default abstract class PokemonState {
         }
 
         if (attacker || effect) {
-          pokemon.simulation.broadcastToSpectators(Transfer.POKEMON_DAMAGE, {
-            index: attacker ? attacker.index : effect!,
-            type: attackType,
+          pokemon.simulation.reportDamage({
+            source: attacker ?? effect!,
+            target: pokemon,
+            attackType,
             amount: Math.round(takenDamage),
-            x: pokemon.positionX,
-            y: pokemon.positionY,
-            id: pokemon.simulation.id,
-            targetId: pokemon.id,
-            ...(attacker
-              ? {
-                  attackerId: attacker.id,
-                  attackerOrientation: attacker.orientation
-                }
-              : {}),
-            ...(isAutoAttack ? { autoAttack: true } : {})
+            isAutoAttack,
+            isCrit
           })
         }
       }

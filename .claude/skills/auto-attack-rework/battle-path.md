@@ -10,13 +10,13 @@ How a shot is launched, matched to its damage and cleaned up, and how to debug i
 
 ## Targeting (`battle-manager.ts`)
 
-On `attackCount`, the target sprite is `pokemonSprites.get(pokemon.targetEntityId)`, the target cell only a fallback. The server sets the id with `targetX/Y`, and the projectile keeps the sprite reference if the target moves. At launch it calls `target.registerIncomingProjectile(attackerId, attackerIndex, arrivesAt)`.
+On `attackCount`, the target sprite is `pokemonSprites.get(pokemon.targetEntityId)`, the target cell only a fallback. The server sets the id with `targetX/Y`, and the projectile keeps the sprite reference if the target moves. At launch it calls `target.registerIncomingProjectile(attackerId, arrivesAt)`.
 
 ## Damage matching
 
-- The server's `POKEMON_DAMAGE` carries `targetId`, `attackerId` and `autoAttack: true` for auto-attack damage only (`handleDamage`'s `isAutoAttack`, `handleSpecialDamage`'s last parameter).
+- The server sends one `POKEMON_DAMAGE` (`DamageMessage`) per attacker and target at the end of each simulation update: `simulation.reportDamage` adds up the physical, special and true damage, `broadcastDamage` sends it. `autoAttack` is true when an auto attack is part of it (`handleDamage`'s `isAutoAttack`, `handleSpecialDamage`'s last parameter), `crit` when a critical hit is.
 - `game-container.handleDisplayDamage` calls `battle.claimProjectileDamage` before the `showDamageNumbers` check, so projectiles resolve with numbers hidden; `displayDamage` then skips the generic hit when a projectile owns the damage.
-- `claimDamageForProjectile` matches by attacker id (species index for old replays), takes the earliest unresolved projectile from 400 ms early to 150 ms late, and joins the physical, special and true damage of one attack (same tick) to one projectile. Ability damage never matches.
+- `claimDamageForProjectile` matches by attacker id and takes the earliest unresolved projectile from 400 ms early to 150 ms late. A message with ability damage only never matches.
 - Add focused tests when changing trajectory or matching logic.
 
 ## Sprite viewer mirror

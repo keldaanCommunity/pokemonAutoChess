@@ -16,7 +16,6 @@ import type { IBoardEvent, IPokemonEntity } from "../../../../types"
 import { Ability } from "../../../../types/enum/Ability"
 import { EffectEnum, EnvironmentalEffects } from "../../../../types/enum/Effect"
 import {
-  AttackType,
   HealType,
   type Orientation,
   PokemonActionState,
@@ -28,6 +27,7 @@ import { Item } from "../../../../types/enum/Item"
 import { Passive } from "../../../../types/enum/Passive"
 import { Pkm, PkmByIndex } from "../../../../types/enum/Pokemon"
 import type { NonFunctionPropNames } from "../../../../types/HelperTypes"
+import type { DamageMessage } from "../../../../types/interfaces/DamageMessage"
 import { isIn } from "../../../../utils/array"
 import { isOnBench } from "../../../../utils/board"
 import { max } from "../../../../utils/number"
@@ -45,23 +45,6 @@ import {
   PokemonAnimations
 } from "./pokemon-animations"
 import PokemonSprite, { isEntity } from "./pokemon-sprite"
-
-/** Transfer.POKEMON_DAMAGE. Old replays lack the ids and the autoAttack flag. */
-export type DamageMessage = {
-  x: number
-  y: number
-  amount: number
-  type: AttackType
-  /** Attacker species, or the effect that dealt the damage. */
-  index: string
-  /** Simulation id. */
-  id: string
-  targetId?: string
-  attackerId?: string
-  attackerOrientation?: Orientation
-  /** Set only on the damage of an auto attack. */
-  autoAttack?: boolean
-}
 
 export default class BattleManager {
   group: GameObjects.Group
@@ -462,11 +445,7 @@ export default class BattleManager {
       this.pokemonSprites.has(pokemon.id)
     ) {
       const pkm = this.pokemonSprites.get(pokemon.id)!
-      if (field == "crit") {
-        if (value != 0) {
-          this.displayCriticalHit(pkm.x, pkm.y)
-        }
-      } else if (field == "dodgeCount") {
+      if (field == "dodgeCount") {
         if (value != 0) {
           this.displayDodge(pkm.x, pkm.y)
         }
@@ -785,38 +764,6 @@ export default class BattleManager {
     }
     const crit = this.scene.add.existing(
       new GameObjects.Text(this.scene, x - 40, y - 50, "DODGE !", textStyle)
-    )
-    crit.setDepth(DEPTH.TEXT)
-    this.scene.add.tween({
-      targets: [crit],
-      ease: "Linear",
-      duration: 1000,
-      delay: 0,
-      alpha: {
-        getStart: () => 1,
-        getEnd: () => 0
-      },
-      y: {
-        getStart: () => y - 50,
-        getEnd: () => y - 110
-      },
-      onComplete: () => {
-        crit.destroy()
-      }
-    })
-  }
-
-  displayCriticalHit(x: number, y: number) {
-    const textStyle = {
-      fontSize: "25px",
-      fontFamily: "Verdana",
-      color: "#FF0000",
-      align: "center",
-      strokeThickness: 2,
-      stroke: "#000"
-    }
-    const crit = this.scene.add.existing(
-      new GameObjects.Text(this.scene, x - 25, y - 50, "CRIT !", textStyle)
     )
     crit.setDepth(DEPTH.TEXT)
     this.scene.add.tween({
@@ -1252,20 +1199,6 @@ export default class BattleManager {
     )
   }
 
-  private findTargetPokemon({
-    x,
-    y,
-    targetId
-  }: Pick<DamageMessage, "x" | "y" | "targetId">) {
-    const byId = targetId ? this.pokemonSprites.get(targetId) : undefined
-    if (byId) return byId
-    for (const pokemonSprite of this.pokemonSprites.values()) {
-      if (pokemonSprite.positionX === x && pokemonSprite.positionY === y) {
-        return pokemonSprite
-      }
-    }
-  }
-
   /** Whether a unit fights for the watched player: the units with a green life bar. */
   private isAlly({ pokemon }: PokemonSprite) {
     return (
@@ -1282,8 +1215,9 @@ export default class BattleManager {
   claimProjectileDamage(message: DamageMessage) {
     if (this.simulation?.id !== message.id) return false
     return (
-      this.findTargetPokemon(message)?.claimDamageForProjectile(message) ??
-      false
+      this.pokemonSprites
+        .get(message.targetId)
+        ?.claimDamageForProjectile(message) ?? false
     )
   }
 
@@ -1292,28 +1226,22 @@ export default class BattleManager {
     ownedByProjectile = false,
     showNumber = true
   ) {
-    const { x, y, amount, type, index, id, attackerOrientation } = message
+    const { x, y, index, id, attackerOrientation } = message
     if (this.simulation?.id === id) {
       const coordinates = transformEntityCoordinates(x, y, this.flip)
-      const color =
-        type === AttackType.PHYSICAL
-          ? "#e76e55" // should be the same than var(--color-physical) but phaser cant use css variables
-          : type === AttackType.SPECIAL
-            ? "#5f9ff9" // should be the same than var(--color-special) but phaser cant use css variables
-            : "#f7d51d" // should be the same than var(--color-true) but phaser cant use css variables
       // board effect damage has no attacker, so it shows its own icon instead of a portrait
       const isEffectIcon = isIn(EnvironmentalEffects, index)
       const textureKey = isEffectIcon ? `effect-${index}` : `portrait-${index}`
 
-      const victim = this.findTargetPokemon(message)
+      const victim = this.pokemonSprites.get(message.targetId)
       // Numbers of both teams hide the fight: damage shows on enemies only, heals and shields on allies only.
       if (showNumber && !(victim && this.isAlly(victim))) {
         displayDamageNumber(this.scene, {
           x: coordinates[0],
           y: coordinates[1],
           target: victim,
-          amount,
-          color,
+          damage: message,
+          crit: message.crit,
           textureKey,
           isEffectIcon
         })
@@ -1358,11 +1286,10 @@ export default class BattleManager {
     y: number
     index: string
     amount: number
-    /** Missing in old replays. */
-    targetId?: string
+    targetId: string
   }) {
     if (this.simulation?.id === id) {
-      const target = this.findTargetPokemon({ x, y, targetId })
+      const target = this.pokemonSprites.get(targetId)
       if (target && !this.isAlly(target)) return
       const coordinates = transformEntityCoordinates(x, y, this.flip)
       const color = type === HealType.HEAL ? "#92cc41" : "#8d8d8d"

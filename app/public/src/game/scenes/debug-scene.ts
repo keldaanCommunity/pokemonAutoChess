@@ -1037,8 +1037,8 @@ export class DebugScene extends Phaser.Scene {
       x: target.x,
       y: target.y,
       target,
-      amount,
-      color: "#e76e55",
+      damage: { physicalDamage: amount, specialDamage: 0, trueDamage: 0 },
+      crit: false,
       textureKey: `portrait-${caster.pokemon.index}`
     })
     if (!popup) return

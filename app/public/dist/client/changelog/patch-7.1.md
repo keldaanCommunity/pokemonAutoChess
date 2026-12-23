@@ -73,6 +73,7 @@
 - During fights, damage numbers are now shown only on enemy Pokemon, and heal and shield numbers only on your own, so the board is easier to read
 - Damage and heal numbers now pop with the hit, then shrink and disappear in 0.7 seconds instead of 2.3, so they no longer pile up over the fight
 - Damage, heal and shield numbers now appear above the Pokemon that receives them instead of next to its neighbor, and successive damage numbers go left and right in turn so they do not cover each other
+- An attack now shows a single damage number, in the color of its main damage type. A critical hit shows a bigger number with the critical hit icon, which replaces the "CRIT !" text
 
 # Bugfix
 

@@ -50,6 +50,7 @@ import { Item } from "../../../../types/enum/Item"
 import { Passive } from "../../../../types/enum/Passive"
 import { Pkm, PkmByIndex } from "../../../../types/enum/Pokemon"
 import { Synergy } from "../../../../types/enum/Synergy"
+import type { DamageMessage } from "../../../../types/interfaces/DamageMessage"
 import { min } from "../../../../utils/number"
 import {
   OrientationArray,
@@ -113,8 +114,6 @@ const MELEE_LUNGE_IMPACT_HOLD = 40
 const PROJECTILE_DAMAGE_MATCH_WINDOW = 400
 /** How long an arrived projectile waits for its damage before it counts as dodged and draws nothing. */
 const PROJECTILE_DAMAGE_GRACE = 150
-/** Physical, special and true damage of one attack come in the same tick: they share one projectile. */
-const SAME_ATTACK_DAMAGE_WINDOW = 30
 const HIT_FLASH_DURATION = 50
 // A light touch: at 0.55 the whole sprite read as blown out, which competed with the impact art.
 const HIT_FLASH_ALPHA = 0.3
@@ -169,11 +168,9 @@ function addProjectileFlightTween(
 }
 
 export type IncomingProjectile = {
-  /** Missing only when matching damage from an old replay, which carries no attacker id. */
   attackerId: string
-  attackerIndex: string
   arrivesAt: number
-  damagedAt?: number
+  damaged?: boolean
   dodged?: boolean
   onDamage?: () => void
 }
@@ -188,7 +185,7 @@ function resolveProjectileArrival(
   onHit: () => void,
   onMiss: () => void
 ) {
-  if (!incoming || incoming.damagedAt !== undefined) {
+  if (!incoming || incoming.damaged) {
     onHit()
     return
   }
@@ -721,7 +718,6 @@ export default class PokemonSprite extends DraggableObject {
 
   registerIncomingProjectile(
     attackerId: string,
-    attackerIndex: string,
     arrivesAt: number
   ): IncomingProjectile | undefined {
     if (!this.scene) return
@@ -729,7 +725,7 @@ export default class PokemonSprite extends DraggableObject {
     this.incomingProjectiles = this.incomingProjectiles.filter(
       (incoming) => incoming.arrivesAt > now - 1000
     )
-    const incoming = { attackerId, attackerIndex, arrivesAt }
+    const incoming = { attackerId, arrivesAt }
     this.incomingProjectiles.push(incoming)
     return incoming
   }
@@ -738,33 +734,15 @@ export default class PokemonSprite extends DraggableObject {
    * True when this damage is a projectile's: its arrival draws the hit, and a projectile waiting for it
    * draws it now. Only auto attack damage matches, so an ability's damage never hides a projectile's dodge.
    */
-  claimDamageForProjectile(message: {
-    index: string
-    attackerId?: string
-    autoAttack?: boolean
-  }) {
+  claimDamageForProjectile({ attackerId, autoAttack }: DamageMessage) {
     // A sprite still listed while being destroyed has no scene left.
-    if (!this.scene) return false
-    // Old replays carry no attacker id: match the species and take any damage.
-    const legacy = message.attackerId === undefined
-    if (!legacy && !message.autoAttack) return false
+    if (!this.scene || !autoAttack) return false
     const now = this.scene.time.now
-    const fromAttacker = (incoming: IncomingProjectile) =>
-      legacy
-        ? incoming.attackerIndex === message.index
-        : incoming.attackerId === message.attackerId
-    const sameAttack = this.incomingProjectiles.find(
-      (incoming) =>
-        fromAttacker(incoming) &&
-        incoming.damagedAt !== undefined &&
-        now - incoming.damagedAt <= SAME_ATTACK_DAMAGE_WINDOW
-    )
-    if (sameAttack) return true
     let match: IncomingProjectile | undefined
     for (const incoming of this.incomingProjectiles) {
       if (
-        fromAttacker(incoming) &&
-        incoming.damagedAt === undefined &&
+        incoming.attackerId === attackerId &&
+        !incoming.damaged &&
         !incoming.dodged &&
         incoming.arrivesAt - now <= PROJECTILE_DAMAGE_MATCH_WINDOW &&
         now - incoming.arrivesAt <= PROJECTILE_DAMAGE_GRACE &&
@@ -774,7 +752,7 @@ export default class PokemonSprite extends DraggableObject {
       }
     }
     if (!match) return false
-    match.damagedAt = now
+    match.damaged = true
     match.onDamage?.()
     return true
   }
@@ -1067,7 +1045,6 @@ export default class PokemonSprite extends DraggableObject {
     )
     const incoming = targetPokemon?.registerIncomingProjectile(
       this.id,
-      this.pokemon.index,
       scene.time.now +
         delayBeforeShoot -
         LATENCY_COMPENSATION +

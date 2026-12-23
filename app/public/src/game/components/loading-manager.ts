@@ -14,6 +14,7 @@ import { schemaValues } from "../../../../utils/schemas"
 import atlas from "../../assets/atlas.json"
 import { preloadMusic } from "../../pages/utils/audio"
 import GameScene from "../scenes/game-scene"
+import { CRIT_ICON } from "./damage-number"
 import { loadCompressedAtlas } from "./pokemon-sprite"
 
 export default class LoadingManager {
@@ -84,6 +85,7 @@ export default class LoadingManager {
     )
 
     scene.load.image("money", "/assets/icons/money.svg")
+    scene.load.image(CRIT_ICON, "/assets/icons/CRIT_POWER.png")
     scene.load.image("arrowDown", "/assets/ui/arrowDown.png")
 
     // icons for the damage numbers board effects put on screen.

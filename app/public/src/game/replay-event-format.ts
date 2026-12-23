@@ -9,6 +9,7 @@ import { EnvironmentalEffects } from "../../../types/enum/Effect"
 import { AttackType, HealType, Stat } from "../../../types/enum/Game"
 import { PkmByIndex } from "../../../types/enum/Pokemon"
 import { Status } from "../../../types/enum/Status"
+import type { DamageMessage } from "../../../types/interfaces/DamageMessage"
 import { getRankLabel } from "../../../types/strings/Strings"
 import { isIn } from "../../../utils/array"
 import { statusName } from "./replay-combat-scan"
@@ -58,8 +59,8 @@ const effectLabel = (t: TFunction, v: string): string =>
 const ruleName = (t: TFunction, v: string): string =>
   typedT(t)(`scribble.${v}`, { defaultValue: prettyName(v) })
 // AttackType (numeric enum) reverse-lookup into the damage.* locale keys ("physical damage", …), so a reorder tracks automatically
-const damageType = (t: TFunction, n: number | undefined): string =>
-  typedT(t)(`damage.${AttackType[n ?? AttackType.PHYSICAL] ?? "PHYSICAL"}`)
+const damageType = (t: TFunction, type: AttackType): string =>
+  typedT(t)(`damage.${AttackType[type]}`)
 
 // camelCase status field to the game's Status enum value (also its status.* label key); typed to Status so a renamed
 // member fails tsc. names diverge from fields (armorReduction is ARMOR_BREAK, poisonStacks is POISONED, enraged is
@@ -418,25 +419,31 @@ export function formatMessageRow(
         })
       }
       case Transfer.POKEMON_DAMAGE: {
-        const o = p as {
-          index?: string
-          amount?: number
-          type?: number
-          x?: number
-          y?: number
-        }
+        const o = p as unknown as DamageMessage
         const src = isIn(EnvironmentalEffects, o.index)
           ? t(`effect.${o.index}`)
-          : o?.index
-            ? pkmName(t, PkmByIndex[o.index])
-            : "?"
+          : pkmName(t, PkmByIndex[o.index])
         const target = info?.target
           ? pkmName(t, info.target)
-          : `(${o?.x},${o?.y})`
+          : `(${o.x},${o.y})`
+        const parts = (
+          [
+            [AttackType.PHYSICAL, o.physicalDamage],
+            [AttackType.SPECIAL, o.specialDamage],
+            [AttackType.TRUE, o.trueDamage]
+          ] as const
+        ).filter(([, amount]) => amount > 0)
         return t(`${ROW_KEY}.dmg`, {
           src,
-          amount: o?.amount ?? "?",
-          type: damageType(t, o?.type),
+          amount: parts.reduce((total, [, amount]) => total + amount, 0),
+          // an attack of several types gives the part of each one
+          type: parts
+            .map(([type, amount]) =>
+              parts.length > 1
+                ? `${damageType(t, type)} (${amount})`
+                : damageType(t, type)
+            )
+            .join(" + "),
           target
         })
       }

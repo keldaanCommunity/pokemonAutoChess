@@ -348,6 +348,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     shouldTargetGainMana: boolean
     isRetaliation?: boolean
     isAutoAttack?: boolean
+    isCrit?: boolean
   }) {
     return this.state.handleDamage({ target: this, ...params })
   }
@@ -359,7 +360,8 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
     attacker: PokemonEntity | null,
     crit: boolean,
     apBoost = true,
-    isAutoAttack = false
+    /** Set for the special damage of an auto attack, which already includes its critical hit. */
+    autoAttack?: { isCrit: boolean }
   ): { death: boolean; takenDamage: number } {
     if (
       this.status.protect ||
@@ -416,6 +418,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
         specialDamage *=
           1 + EffectConfigs.STRANGE_STEAM.damageBonusPercent / 100
       }
+      let isCrit = autoAttack?.isCrit ?? false
       if (crit && attacker) {
         let critReductionFactor = 1.0
         const hasCritNegation =
@@ -424,6 +427,7 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
         if (hasCritNegation) {
           critReductionFactor = 0
         } else {
+          isCrit = true
           this.count.crit++
         }
 
@@ -446,7 +450,8 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
         attackType,
         attacker,
         shouldTargetGainMana: true,
-        isAutoAttack
+        isAutoAttack: autoAttack !== undefined,
+        isCrit
       })
 
       if (
