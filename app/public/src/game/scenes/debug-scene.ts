@@ -1162,7 +1162,7 @@ export class DebugScene extends Phaser.Scene {
         targetX: caster.targetX ?? -1,
         targetY: caster.targetY ?? -1,
         flip: caster.flip,
-        ap: 0,
+        ap: this.abilityPreview?.ap ?? 0,
         data:
           (this.abilityPreview?.ability ?? caster.pokemon.skill) ===
           Ability.AQUA_RING

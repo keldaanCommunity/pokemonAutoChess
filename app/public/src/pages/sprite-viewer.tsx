@@ -24,7 +24,9 @@ import {
   DEFAULT_SCENARIO,
   EXTRA_PREVIEW_STATUSES,
   isPreviewStatus,
+  MAX_PREVIEW_AP,
   MAX_PREVIEW_ATK,
+  MIN_PREVIEW_AP,
   PREVIEW_ANIMATIONS,
   previewScenarioUrl,
   readPreviewScenario
@@ -45,6 +47,7 @@ export function SpriteDebug() {
   const [pkm, setPkm] = useState(scenario.pokemon)
   const [speed, setSpeed] = useState<number | undefined>(scenario.speed)
   const [atk, setAtk] = useState<number | undefined>(scenario.atk)
+  const [ap, setAp] = useState<number | undefined>(scenario.ap)
   const defaultAtk = useMemo(
     () => PokemonFactory.createPokemonFromName(pkm).atk,
     [pkm]
@@ -108,9 +111,10 @@ export function SpriteDebug() {
       dash,
       flip,
       data: payload,
+      ap,
       ability: hyperBeam ? Ability.HYPER_BEAM : undefined
     }),
-    [caster, target, dash, flip, payload, hyperBeam]
+    [caster, target, dash, flip, payload, ap, hyperBeam]
   )
   const payloadDirty = payloadText !== JSON.stringify(payload, null, 2)
   const shareUrl = useMemo(
@@ -122,6 +126,7 @@ export function SpriteDebug() {
         shiny,
         speed,
         atk,
+        ap,
         status,
         caster,
         targetMode,
@@ -146,6 +151,7 @@ export function SpriteDebug() {
       pkm,
       speed,
       atk,
+      ap,
       shiny,
       status,
       targetMode,
@@ -275,6 +281,7 @@ export function SpriteDebug() {
                   setPkm(pkm)
                   setSpeed(undefined)
                   setAtk(undefined)
+                  setAp(undefined)
                 }
               }}
             />
@@ -318,6 +325,30 @@ export function SpriteDebug() {
                 const value = Number(rawValue)
                 if (Number.isFinite(value)) {
                   setAtk(Math.max(0, Math.min(MAX_PREVIEW_ATK, value)))
+                }
+              }}
+            />
+            <label htmlFor="preview-ap">AP</label>
+            <input
+              id="preview-ap"
+              type="number"
+              min={MIN_PREVIEW_AP}
+              max={MAX_PREVIEW_AP}
+              step={10}
+              value={ap ?? 0}
+              aria-label="AP override"
+              title="Sent to the ability animation, like the caster's AP in battle"
+              onChange={(event) => {
+                const rawValue = event.currentTarget.value
+                if (rawValue === "") {
+                  setAp(undefined)
+                  return
+                }
+                const value = Number(rawValue)
+                if (Number.isFinite(value)) {
+                  setAp(
+                    Math.max(MIN_PREVIEW_AP, Math.min(MAX_PREVIEW_AP, value))
+                  )
                 }
               }}
             />

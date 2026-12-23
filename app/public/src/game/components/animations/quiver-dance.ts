@@ -12,7 +12,7 @@ import {
   GROUND_EFFECT_HEIGHT_RATIO,
   getPokemonAnchors,
   getQuadraticBezierPoint,
-  getStarScale,
+  getScalingFactor,
   syncPokemonTintOverlay
 } from "./helpers"
 
@@ -190,13 +190,14 @@ export const quiverDanceAnimation: AbilityAnimation = ({
   positionX,
   positionY,
   flip,
-  delay
+  delay,
+  ap
 }) => {
   const [cellX, cellY] = transformEntityCoordinates(positionX, positionY, flip)
   const fallback = { x: cellX, y: cellY }
   const caster = findPokemonAt(pokemonsOnBoard, positionX, positionY)
   const tint = addPokemonTintOverlay(scene, caster, BODY_GOLD)
-  const scale = getStarScale(caster)
+  const scale = getScalingFactor(caster, ap)
   // Specks keep their readable pixel size: a smaller effect has fewer of them.
   const pollenCount = Math.round(POLLEN_COUNT * scale)
   const flakeCount = Math.round(FLAKE_COUNT * scale)

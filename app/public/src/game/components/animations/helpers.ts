@@ -1038,15 +1038,23 @@ export function findPokemonAt(
   )
 }
 
-const SCALE_BY_STARS = [0.7, 1]
+const FULL_SIZE_STARS = 3
 
 /**
- * Size of a COMMON line's effect from its caster's stars: reduced at 1 star,
- * full size (1) from 2 stars or without a sprite.
+ * Size of an effect from its caster's stars and AP: the square root of a power
+ * that doubles with each star and grows with AP, so the area of the effect
+ * follows the power. Capped at 1, the size of a 3-star caster without AP (also
+ * used without a sprite). AP can go down to -100, so its part is floored to
+ * keep the effect visible.
  */
-export function getStarScale(caster: PokemonSprite | undefined) {
-  const stars = caster?.pokemon?.stars ?? SCALE_BY_STARS.length
-  return SCALE_BY_STARS[stars - 1] ?? 1
+export function getScalingFactor(
+  caster: PokemonSprite | undefined,
+  ap: number
+) {
+  const starLevel = caster?.pokemon?.stars ?? FULL_SIZE_STARS
+  const power =
+    2 ** (starLevel - FULL_SIZE_STARS) * Math.max(0.25, 1 + ap / 100)
+  return Math.min(1, Math.sqrt(power))
 }
 
 /** World center of a Pokemon's visible shadow, or `fallback` when it has none. */

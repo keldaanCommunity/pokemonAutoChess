@@ -13,6 +13,7 @@ import {
   findPokemonAt,
   getImpactCells,
   getPokemonAnchors,
+  getScalingFactor,
   getSpriteFrameTimes,
   isBoardCell,
   syncPokemonTintOverlay
@@ -34,8 +35,7 @@ const TWEEN_LAG = 1000 / 60
 // Without a known sprite: firing time in ms.
 const DEFAULT_FIRE = 200
 
-// Sizes, here and in the flash, are those of a 3-star caster.
-const STAR_SCALES = [0.5, 0.7, 1]
+// Sizes, here and in the flash, are those of a 3-star caster: the largest ones.
 const BOLT_LENGTH = 122
 const BOLT_HALF = 19
 const WAKE_STEP = 20
@@ -428,7 +428,7 @@ function drawBolt(
 
 export const snipeShotAnimation: AbilityAnimation = (args) => {
   const { scene, pokemonsOnBoard, positionX, positionY, flip, delay } = args
-  const { targetX, targetY, data } = args
+  const { targetX, targetY, ap, data } = args
   if (
     !isBoardCell(targetX, targetY) ||
     (targetX === positionX && targetY === positionY)
@@ -447,8 +447,7 @@ export const snipeShotAnimation: AbilityAnimation = (args) => {
   }
 
   const caster = findPokemonAt(pokemonsOnBoard, positionX, positionY)
-  const stars = caster?.pokemon?.stars ?? STAR_SCALES.length
-  const scale = STAR_SCALES[Phaser.Math.Clamp(stars, 1, STAR_SCALES.length) - 1]
+  const scale = getScalingFactor(caster, ap)
   const shooter = getShooter(caster)
   const [pose] = shooter
     ? getSpriteFrameTimes(

@@ -11,7 +11,7 @@ import {
   GROUND_EFFECT_HEIGHT_RATIO,
   getImpactCells,
   getPokemonAnchors,
-  getStarScale,
+  getScalingFactor,
   syncPokemonTintOverlay
 } from "./helpers"
 
@@ -331,6 +331,7 @@ export const terrainPulseAnimation: AbilityAnimation = ({
   positionY,
   flip,
   delay,
+  ap,
   data
 }) => {
   const cells: { x: number; y: number; field?: string; spread?: boolean }[] =
@@ -341,7 +342,7 @@ export const terrainPulseAnimation: AbilityAnimation = ({
 
   const caster = findPokemonAt(pokemonsOnBoard, positionX, positionY)
   // Motifs keep their readable pixel size: a smaller effect has fewer of them.
-  const scale = getStarScale(caster)
+  const scale = getScalingFactor(caster, ap)
   const columnCount = Math.round((CURTAIN_RADIUS * scale * 2) / COLUMN_WIDTH)
   const curtainRadius = (columnCount * COLUMN_WIDTH) / 2
 
