@@ -21,7 +21,7 @@ On `attackCount`, the target sprite is `pokemonSprites.get(pokemon.targetEntityI
 
 ## Sprite viewer mirror
 
-`debug-scene.ts` reimplements the flight in `updateAttackEffect` and the damage tick in `displayDamageTick`. Mirror every battle-path change there, including hiding the projectile and emitting `arrive` then `impact`. The viewer has no server damage: every shot hits, so dodges need a real battle.
+`debug-scene.ts` reimplements the flight in `updateAttackEffect` and the damage tick in `displayDamageTick` (the number itself is shared: `damage-number.ts`). Mirror every battle-path change there, including hiding the projectile and emitting `arrive` then `impact`. The viewer has no server damage: every shot hits, so dodges need a real battle.
 
 ## What only a real battle shows
 

@@ -39,6 +39,7 @@ import type AnimationManager from "../animation-manager"
 import { DEPTH } from "../depths"
 import type GameScene from "../scenes/game-scene"
 import { displayAbility, displayHit } from "./abilities-animations"
+import { displayDamageNumber, displayHealNumber } from "./damage-number"
 import {
   DEFAULT_POKEMON_ANIMATION_CONFIG,
   PokemonAnimations
@@ -1307,7 +1308,15 @@ export default class BattleManager {
       const victim = this.findTargetPokemon(message)
       // Numbers of both teams hide the fight: damage shows on enemies only, heals and shields on allies only.
       if (showNumber && !(victim && this.isAlly(victim))) {
-        this.displayTween(color, coordinates, textureKey, amount, isEffectIcon)
+        displayDamageNumber(this.scene, {
+          x: coordinates[0],
+          y: coordinates[1],
+          target: victim,
+          amount,
+          color,
+          textureKey,
+          isEffectIcon
+        })
       }
       // A ranged auto attack draws its hit where the projectile lands.
       if (ownedByProjectile) return
@@ -1360,98 +1369,14 @@ export default class BattleManager {
       // board effect damage has no caster, so it shows its own icon instead of a portrait
       const isEffectIcon = isIn(EnvironmentalEffects, index)
       const textureKey = isEffectIcon ? `effect-${index}` : `portrait-${index}`
-      this.displayTween(color, coordinates, textureKey, amount)
+      displayHealNumber(this.scene, {
+        x: coordinates[0],
+        y: coordinates[1],
+        amount,
+        color,
+        textureKey
+      })
     }
-  }
-
-  displayTween(
-    color: string,
-    coordinates: number[],
-    textureKey: string,
-    amount: number,
-    isBoardEffectIcon = false
-  ) {
-    if (!this.scene.sys.displayList) return // prevents an exception
-    const fontSize =
-      amount < 10
-        ? "20px"
-        : amount < 20
-          ? "25px"
-          : amount < 30
-            ? "30px"
-            : amount < 50
-              ? "35px"
-              : "40px"
-    const textStyle = {
-      fontSize: fontSize,
-      fontFamily: "Verdana",
-      color: color,
-      align: "center",
-      strokeThickness: 2,
-      stroke: "#000"
-    }
-    const dy = Math.round(50 * (Math.random() - 0.5))
-
-    const text = this.scene.add.existing(
-      new GameObjects.Text(this.scene, 25, 0, amount.toFixed(0), textStyle)
-    )
-    const children: GameObjects.GameObject[] = []
-
-    if (this.scene.textures.exists(textureKey)) {
-      const image = this.scene.add.existing(
-        new GameObjects.Image(this.scene, 0, 0, textureKey).setOrigin(0, 0)
-      )
-      if (isBoardEffectIcon) {
-        // effect icons are monochrome svgs that rasterize much larger than a
-        // portrait, so clamp the size and recolor them to match the damage type
-        image
-          .setDisplaySize(24, 24)
-          .setTint(Number.parseInt(color.slice(1), 16))
-          .setTintMode(Phaser.TintModes.FILL)
-      } else {
-        image.setScale(0.5, 0.5)
-      }
-      children.push(image)
-    }
-    children.push(text)
-
-    // A container ignores its children's depths and draws them in order: only its own depth counts.
-    const container = this.scene.add.existing(
-      new GameObjects.Container(
-        this.scene,
-        coordinates[0] + 30,
-        coordinates[1] + dy,
-        children
-      )
-    )
-    container.setDepth(DEPTH.DAMAGE_TEXT)
-
-    this.scene.add.tween({
-      targets: [container],
-      ease: "linear",
-      duration: 1500,
-      delay: 0,
-      x: {
-        getStart: () => container.x,
-        getEnd: () => container.x + Math.random() * 50
-      },
-      y: {
-        getStart: () => container.y,
-        getEnd: () => container.y + Math.random() * 50
-      },
-      scale: {
-        getStart: () => 1,
-        getEnd: () => 0.5
-      },
-      alpha: {
-        getStart: () => 1,
-        getEnd: () => 0,
-        delay: 800
-      },
-      onComplete: () => {
-        container.destroy()
-      }
-    })
   }
 
   setSimulation(simulation: Simulation) {

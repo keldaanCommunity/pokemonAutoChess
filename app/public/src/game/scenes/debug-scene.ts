@@ -64,6 +64,7 @@ import { MIST_BALL_RETURN_IMPACT_DURATION } from "../components/animations/mist-
 import { STORED_POWER_TIMING } from "../components/animations/stored-power"
 import { createAutoAttackProjectile } from "../components/auto-attack-projectiles"
 import type { HomingProjectileFlight } from "../components/auto-attack-projectiles/trajectory"
+import { displayDamageNumber } from "../components/damage-number"
 import LoadingManager from "../components/loading-manager"
 import { applyMapColorAdjust } from "../components/map-color-adjust"
 import {
@@ -1032,55 +1033,16 @@ export class DebugScene extends Phaser.Scene {
 
     this.clearDamageTick()
     const amount = Math.max(1, Math.round(caster.pokemon.atk))
-    const color = "#e76e55"
-    const fontSize =
-      amount < 10
-        ? "20px"
-        : amount < 20
-          ? "25px"
-          : amount < 30
-            ? "30px"
-            : amount < 50
-              ? "35px"
-              : "40px"
-    const text = this.add
-      .text(25, 0, amount.toFixed(0), {
-        fontSize,
-        fontFamily: "Verdana",
-        color,
-        align: "center",
-        strokeThickness: 2,
-        stroke: "#000"
-      })
-      .setDepth(DEPTH.DAMAGE_TEXT)
-    const children: Phaser.GameObjects.GameObject[] = [text]
-    const textureKey = `portrait-${caster.pokemon.index}`
-    if (this.textures.exists(textureKey)) {
-      children.push(
-        this.add
-          .image(0, 0, textureKey)
-          .setOrigin(0, 0)
-          .setScale(0.5)
-          .setDepth(DEPTH.DAMAGE_PORTRAIT)
-      )
-    }
-
-    const popup = this.add.container(
-      target.x + 30,
-      target.y + Math.round(50 * (Math.random() - 0.5)),
-      children
-    )
-    this.abilitiesVfxGroup?.add(popup)
-    this.tweens.add({
-      targets: popup,
-      ease: "Linear",
-      duration: 1500,
-      x: popup.x + Math.random() * 50,
-      y: popup.y + Math.random() * 50,
-      scale: 0.5,
-      alpha: { value: 0, delay: 800 },
-      onComplete: () => popup.destroy()
+    const popup = displayDamageNumber(this, {
+      x: target.x,
+      y: target.y,
+      target,
+      amount,
+      color: "#e76e55",
+      textureKey: `portrait-${caster.pokemon.index}`
     })
+    if (!popup) return
+    this.abilitiesVfxGroup?.add(popup)
 
     target.flashHit()
     if (projectileImpact) {
