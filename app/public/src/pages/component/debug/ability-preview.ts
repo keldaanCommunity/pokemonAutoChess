@@ -16,6 +16,7 @@ export type AbilityPreviewOptions = {
   dash?: PreviewCell | null
   flip: boolean
   data: AbilityPreviewData
+  ap?: number
   ability?: Ability
 }
 

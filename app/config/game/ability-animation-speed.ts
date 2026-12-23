@@ -12,6 +12,8 @@ export const AbilityAnimationBaseTimeScale: Partial<Record<Ability, number>> = {
   [Ability.FELL_STINGER]: 2.2,
   // Brings the arm extension (Shoot frame 3) and the beam to ~265 ms.
   [Ability.FLEUR_CANNON]: 1.25,
+  // Brings the firing pose of the Sobble line to ~200 ms.
+  [Ability.SNIPE_SHOT]: 1.5,
   // Brings the sprite's three strikes in step with the 0/200/400 ms hits.
   [Ability.SURGING_STRIKES]: 2.3,
   // Lands the sprite's punch (frame 4) on the 280 ms visual contact.

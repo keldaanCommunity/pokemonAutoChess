@@ -38,7 +38,11 @@ import {
   ELECTRIC_BOLT,
   ELECTRIC_IMPACT,
   ELECTRIC_LAUNCH,
-  ELECTRIC_SPARK
+  ELECTRIC_SPARK,
+  XURKITREE_SPARK_BALL,
+  XURKITREE_SPARK_BOLT,
+  XURKITREE_SPARK_IMPACT,
+  XURKITREE_SPARK_LAUNCH
 } from "./electric"
 import { FAIRY_HEART, FAIRY_IMPACT, FAIRY_LAUNCH, FAIRY_TRAIL } from "./fairy"
 import {
@@ -347,6 +351,26 @@ const projectileArts: Record<AutoAttackProjectile, PixelProjectileArt> = {
       [Orientation.UPLEFT]: [-7, -25],
       [Orientation.LEFT]: [1, -27],
       [Orientation.DOWNLEFT]: [-3, -25]
+    }
+  },
+  [AutoAttackProjectile.XURKITREE_SPARK]: {
+    head: XURKITREE_SPARK_BALL,
+    bolt: XURKITREE_SPARK_BOLT,
+    launch: XURKITREE_SPARK_LAUNCH,
+    impact: XURKITREE_SPARK_IMPACT,
+    // A discharge has no weight: on the arc, the ball hung in the air and dropped onto the target.
+    straight: true,
+    // The middle of its head once it lunges, a frame after the shot: read from its body in the wind-up pose
+    // still shown at the shot (frame 3 of its Shoot), since a ball left where its head was floats behind it.
+    origin: {
+      [Orientation.DOWN]: [1, 7],
+      [Orientation.DOWNRIGHT]: [8, 3],
+      [Orientation.RIGHT]: [12, -1],
+      [Orientation.UPRIGHT]: [10, -4],
+      [Orientation.UP]: [-1, -9],
+      [Orientation.UPLEFT]: [-10, -4],
+      [Orientation.LEFT]: [-12, -1],
+      [Orientation.DOWNLEFT]: [-8, 3]
     }
   }
 }
