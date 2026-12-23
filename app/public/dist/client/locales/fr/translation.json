@@ -2614,7 +2614,7 @@
 		"TILLER": "Gagne de +{{defensePerDepth}} à +{{maxDefense}} DEF et SPE_DEF et +{{attackAtMaxDepth}} ATK à profondeur max",
 		"DIGGER": "Gagne de +{{defensePerDepth}} à +{{maxDefense}} DEF et SPE_DEF et +{{attackAtMaxDepth}} ATK à profondeur max",
 		"DRILLER": "Gagne de +{{defensePerDepth}} à +{{maxDefense}} DEF et SPE_DEF et +{{attackAtMaxDepth}} ATK à profondeur max",
-		"DEEP_MINER": "Gagne +{{defensePerFullRow}} DEF et SPE_DEF pour chaque rangée totalement creusée sur votre terrain et +{{attackAtFullBoard}} ATK lorsque tout le plateau est entièrement creusé",
+		"DEEP_MINER": "Gagne de +{{defensePerDepth}} à +{{maxDefense}} DEF et SPE_DEF, +{{defensePerFullRow}} DEF et SPE_DEF supplémentaires si l'unité commence dans une rangée entièrement creusée, +{{attackAtMaxDepth}} ATK à profondeur maximale et +{{attackAtFullBoard}} ATK supplémentaires lorsque votre plateau est entièrement creusé.",
 		"POISONOUS": "{{poisonChance}}% de chance d'infliger POISONED",
 		"VENOMOUS": "{{poisonChance}}% de chance d'infliger POISONED. Cumuls max de POISONED +{{maxStacksBonus}}",
 		"TOXIC": "{{poisonChance}}% de chance d'infliger POISONED. Cumuls max de POISONED +{{maxStacksBonus}}",

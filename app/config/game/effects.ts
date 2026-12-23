@@ -102,7 +102,14 @@ export const EffectConfigs = {
       GROUND_DEF_BUFF_PER_SYNERGY_TIER[3] * SynergyConfigs.GROUND.maxDepth,
     attackAtMaxDepth: GROUND_ATK_BUFF_PER_SYNERGY_TIER[3]
   },
-  [EffectEnum.DEEP_MINER]: { defensePerFullRow: 5, attackAtFullBoard: 8 },
+  [EffectEnum.DEEP_MINER]: {
+    defensePerDepth: GROUND_DEF_BUFF_PER_SYNERGY_TIER[4],
+    maxDefense:
+      GROUND_DEF_BUFF_PER_SYNERGY_TIER[4] * SynergyConfigs.GROUND.maxDepth,
+    defensePerFullRow: 5,
+    attackAtMaxDepth: GROUND_ATK_BUFF_PER_SYNERGY_TIER[4],
+    attackAtFullBoard: 5
+  },
   [EffectEnum.POISONOUS]: { poisonChance: { value: 30, luckScaling: true } },
   [EffectEnum.VENOMOUS]: {
     poisonChance: { value: 60, luckScaling: true },

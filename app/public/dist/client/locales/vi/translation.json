@@ -1645,7 +1645,7 @@
 		"ACROBATICS": "Gây [20,40,80,160,SP] SPECIAL và di chuyển đến một ô cách xa mục tiêu. Di chuyển xa hơn nếu không cầm bất kỳ vật phẩm nào",
 		"ABSORB": "Gây [30,60,120,240,SP] SPECIAL lên mục tiêu và hồi [3,6,12,24,SP] HP cho Pokémon đồng minh ADJACENT.",
 		"TOXIC_SPORE": "Rải 3 bào tử quanh kẻ địch gần nhất chưa bị POISONED. Sau 2 giây, chúng nổ trên các kẻ địch ADJACENT gần đó, gây [10,20,40,80,SP] SPECIAL và gây POISONED trong 3 giây.",
-		"ROLLOUT": "Tăng [2,5,10,20,SP] DEF của bản thân, sau đó gây [200,SP]% DEF của bản thân dưới dạng SPECIAL lên mục tiêu.",
+		"ROLLOUT": "Tăng [3,6,10,20,SP] DEF của bản thân, sau đó gây [200,SP]% DEF của bản thân dưới dạng SPECIAL lên mục tiêu.",
 		"ICE_BALL": "Tăng SPE_DEF của bản thân thêm 10 rồi gây SPECIAL bằng [10,20,30,60,SP] + [50,100,150,300,SP]% SPE_DEF của bản thân.",
 		"THRASH": "Tăng ATK thêm [100,100,120,150,SP]% BASE ATK và khiến bản thân bị CONFUSION trong 3 giây.",
 		"SOLAR_BEAM": "Gây [25,50,100,200,SP] SPECIAL lên tất cả Pokémon địch đứng thành hàng phía sau mục tiêu và BURN chúng trong 3 giây. Nếu Pokémon đứng dưới ánh đèn sân khấu hoặc thời tiết là ZENITH, gây thêm 30% sát thương và hồi 20 PP.",
@@ -2037,6 +2037,9 @@
 		"TERASTAL": "Terastal",
 		"TERA_RAID": "Đột Kích Tera",
 		"TERASTAL_FESTIVAL": "Lễ Hội Terastal"
+	},
+	"effect_description": {
+		"DEEP_MINER": "Nhận từ +{{defensePerDepth}} đến +{{maxDefense}} DEF và SPE_DEF, thêm +{{defensePerFullRow}} DEF và SPE_DEF nếu bắt đầu ở hàng đã đào hoàn toàn, +{{attackAtMaxDepth}} ATK khi đạt độ sâu tối đa và thêm +{{attackAtFullBoard}} ATK khi toàn bộ bàn đấu được đào hoàn toàn."
 	},
 	"stat": {
 		"ATK": "Tấn Công",

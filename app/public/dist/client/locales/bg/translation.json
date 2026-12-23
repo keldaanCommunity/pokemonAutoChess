@@ -1749,7 +1749,8 @@
 		"PSYCHIC_TERRAIN": "Увеличете нанесените щети с {{damageBonusPercent}}% (само психически)",
 		"ELECTRIC_TERRAIN": "Увеличете нанесените щети с {{damageBonusPercent}}% (само електрически)",
 		"MISTY_TERRAIN": "Увеличете нанесените щети с {{damageBonusPercent}}% (само за феите)",
-		"AURA": "+{{abilityPower}} AP. Unown се появява на всеки {{shopInterval}} магазина."
+		"AURA": "+{{abilityPower}} AP. Unown се появява на всеки {{shopInterval}} магазина.",
+		"DEEP_MINER": "Получава от +{{defensePerDepth}} до +{{maxDefense}} DEF и SPE_DEF, още +{{defensePerFullRow}} DEF и SPE_DEF, ако започне в напълно изкопан ред, +{{attackAtMaxDepth}} ATK при максимална дълбочина и още +{{attackAtFullBoard}} ATK, когато цялото поле е изкопано."
 	},
 	"item": {
 		"FOSSIL_STONE": "Фосил Стоун",

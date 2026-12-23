@@ -2368,7 +2368,7 @@
 		"TILLER": "Erhalte von +{{defensePerDepth}} zu +{{maxDefense}} DEF und SPE_DEF, zusätzlich +{{attackAtMaxDepth}} ATK bei maximaler Tiefe.",
 		"DIGGER": "Erhalte von +{{defensePerDepth}} zu +{{maxDefense}} DEF und SPE_DEF, zusätzlich +{{attackAtMaxDepth}} ATK bei maximaler Tiefe.",
 		"DRILLER": "Erhalte von +{{defensePerDepth}} zu +{{maxDefense}} DEF und SPE_DEF, zusätlich +{{attackAtMaxDepth}} ATK bei maximaler Tiefe.",
-		"DEEP_MINER": "Erhalte +{{defensePerFullRow}} extra DEF und SPE_DEF für jede komplett ausgegrabene Reihe auf deinem Feld und +{{attackAtFullBoard}} ATK wenn deine Hälte des Feldes komplett ausgegraben ist.",
+		"DEEP_MINER": "Erhalte von +{{defensePerDepth}} bis +{{maxDefense}} DEF und SPE_DEF, zusätzlich +{{defensePerFullRow}} DEF und SPE_DEF, wenn du in einer vollständig ausgegrabenen Reihe startest, +{{attackAtMaxDepth}} ATK bei maximaler Tiefe und weitere +{{attackAtFullBoard}} ATK, wenn dein Spielfeld vollständig ausgegraben ist.",
 		"POISONOUS": "Angriffe haben {{poisonChance}}% Chance auf POISONED",
 		"VENOMOUS": "Angriffe haben {{poisonChance}}% Chance auf POISONED. Max. Stapel von POISONED +{{maxStacksBonus}}",
 		"TOXIC": "Angriffe haben {{poisonChance}}% Chance auf POISONED. Max. Stapel von POISONED +{{maxStacksBonus}}",

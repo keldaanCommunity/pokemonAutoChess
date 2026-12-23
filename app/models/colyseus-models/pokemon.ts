@@ -12068,7 +12068,7 @@ export class Wiglett extends Pokemon {
   speed = 55
   def = 6
   speDef = 4
-  maxPP = 100
+  maxPP = 70
   range = 1
   skill = Ability.TRIPLE_DIVE
   additional = true
@@ -12083,7 +12083,7 @@ export class Wugtrio extends Pokemon {
   speed = 55
   def = 8
   speDef = 8
-  maxPP = 100
+  maxPP = 70
   range = 1
   skill = Ability.TRIPLE_DIVE
   additional = true

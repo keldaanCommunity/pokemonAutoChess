@@ -150,15 +150,21 @@ export class GroundHoleEffect extends OnSpawnEffect {
         holeLevel === maxDepth
           ? GROUND_ATK_BUFF_PER_SYNERGY_TIER[synergyTier]
           : 0
-      if (synergyTier === 4) {
-        const nbFullyDugRows = [0, 8, 16].reduce((count, startIdx) => {
-          const row = player?.groundHoles.slice(startIdx, startIdx + 8) ?? []
-          return count + (row.every((hole) => hole === maxDepth) ? 1 : 0)
-        }, 0)
-        defBuff += nbFullyDugRows * EffectConfigs.DEEP_MINER.defensePerFullRow
-        if (nbFullyDugRows === 3) {
+      if (synergyTier === 4 && player) {
+        const rowStart = y * BOARD_WIDTH
+        const row = player.groundHoles.slice(rowStart, rowStart + BOARD_WIDTH)
+        if (
+          row.length === BOARD_WIDTH &&
+          row.every((hole) => hole === maxDepth)
+        ) {
+          defBuff += EffectConfigs.DEEP_MINER.defensePerFullRow
+        }
+        if (
+          player.groundHoles.length === BOARD_WIDTH * BOARD_HEIGHT &&
+          player.groundHoles.every((hole) => hole === maxDepth)
+        ) {
           atkBuff += EffectConfigs.DEEP_MINER.attackAtFullBoard
-          player?.titles.add(Title.MOLE)
+          player.titles.add(Title.MOLE)
         }
       }
 

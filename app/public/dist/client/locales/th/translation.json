@@ -427,7 +427,8 @@
 		"SHAPELESS": "เพื่อนร่วมทีมจะได้รับ {{speedPerSynergy}} SPEED และ {{hpPerSynergy}} HP ตามจำนวนผสานประเภทที่ไม่ซ้ำกัน",
 		"ETHEREAL": "เพื่อนร่วมทีมจะได้รับ {{speedPerSynergy}} SPEED และ {{hpPerSynergy}} HP ตามจำนวนผสานประเภทที่ไม่ซ้ำกัน",
 		"AURA": "+{{abilityPower}} AP. Unown จะปรากฏทุกๆ {{shopInterval}} ร้านค้า.",
-		"TRANSCENDENCE": "+{{abilityPower}} AP รับร้านค้า Unown และรีโรลร้านค้าฟรีหลังการต่อสู้ทุกครั้ง และทุกๆการรีโรลร้านค้า {{rerollInterval}} ครั้ง"
+		"TRANSCENDENCE": "+{{abilityPower}} AP รับร้านค้า Unown และรีโรลร้านค้าฟรีหลังการต่อสู้ทุกครั้ง และทุกๆการรีโรลร้านค้า {{rerollInterval}} ครั้ง",
+		"DEEP_MINER": "ได้รับ DEF และ SPE_DEF ตั้งแต่ +{{defensePerDepth}} ถึง +{{maxDefense}}; ได้รับ DEF และ SPE_DEF เพิ่มอีก +{{defensePerFullRow}} หากเริ่มต้นในแถวที่ขุดเต็มแล้ว, ได้รับ ATK +{{attackAtMaxDepth}} เมื่อขุดลึกสุด และได้รับ ATK เพิ่มอีก +{{attackAtFullBoard}} เมื่อขุดทั้งกระดานเต็มแล้ว"
 	},
 	"item_description": {
 		"FOSSIL_STONE": "ฟอสซิลของสิ่งมีชีวิตจากโบราณกาล",

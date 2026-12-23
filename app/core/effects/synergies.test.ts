@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
+  BOARD_HEIGHT,
   BOARD_WIDTH,
   GROUND_ATK_BUFF_PER_SYNERGY_TIER,
   GROUND_DEF_BUFF_PER_SYNERGY_TIER,
@@ -20,6 +21,7 @@ import {
 import { OnStageStartEffect } from "./effect"
 import {
   electricTripleAttackEffect,
+  GroundHoleEffect,
   MonsterKillEffect,
   SoundCryEffect,
   SynergyEffects
@@ -98,6 +100,40 @@ test("a red Ground unit gets the bonus of its hole, at the start and after a res
   geodude.resurrect()
 
   assert.deepEqual(bonus(), expected, "after a resurrection")
+})
+
+test("Ground 8 Deep Miner buffs depth, its starting row, and a fully dug board", () => {
+  const maxDepth = SynergyConfigs.GROUND.maxDepth
+  const buffForHoles = (holes: number[]) => {
+    const battle = createTestBattle()
+    const unit = battle.spawn(Pkm.GEODUDE, 2, 1, Team.BLUE_TEAM)
+    battle.bluePlayer.groundHoles.splice(
+      0,
+      battle.bluePlayer.groundHoles.length,
+      ...holes
+    )
+    new GroundHoleEffect(EffectEnum.DEEP_MINER).apply({
+      entity: unit,
+      player: battle.bluePlayer
+    })
+    return [
+      unit.atk - unit.baseAtk,
+      unit.def - unit.baseDef,
+      unit.speDef - unit.baseSpeDef
+    ]
+  }
+
+  const ownRowDug = new Array(BOARD_WIDTH * BOARD_HEIGHT).fill(0)
+  ownRowDug.fill(maxDepth, BOARD_WIDTH, BOARD_WIDTH * 2)
+  assert.deepEqual(buffForHoles(ownRowDug), [10, 25, 25])
+
+  const anotherRowDug = new Array(BOARD_WIDTH * BOARD_HEIGHT).fill(0)
+  anotherRowDug.fill(maxDepth, 0, BOARD_WIDTH)
+  anotherRowDug[BOARD_WIDTH + 2] = maxDepth
+  assert.deepEqual(buffForHoles(anotherRowDug), [10, 20, 20])
+
+  const wholeBoardDug = new Array(BOARD_WIDTH * BOARD_HEIGHT).fill(maxDepth)
+  assert.deepEqual(buffForHoles(wholeBoardDug), [15, 25, 25])
 })
 
 test("Fossil gives a shield based on the base max HP, whatever the max HP buffs (492e0c961)", (t) => {

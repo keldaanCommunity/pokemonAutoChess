@@ -2358,7 +2358,7 @@
 		"TILLER": "Guadagna dai +{{defensePerDepth}} ai +{{maxDefense}} DEF e SPE_DEF e +{{attackAtMaxDepth}} di ATK a profondità massima.",
 		"DIGGER": "Guadagna dai +{{defensePerDepth}} ai +{{maxDefense}} DEF e SPE_DEF e +{{attackAtMaxDepth}} di ATK a profondità massima.",
 		"DRILLER": "Guadagna dai +{{defensePerDepth}} ai +{{maxDefense}} DEF e SPE_DEF e +{{attackAtMaxDepth}} di ATK a profondità massima.",
-		"DEEP_MINER": "Guadagna {{defensePerFullRow}} DEF e SPE_DEF extra per ogni riga scavata fino a fondo e +{{attackAtFullBoard}} di ATK quando la tua metà della scacchiera è scavata fino a fondo.",
+		"DEEP_MINER": "Ottieni da +{{defensePerDepth}} a +{{maxDefense}} DEF e SPE_DEF, +{{defensePerFullRow}} DEF e SPE_DEF aggiuntivi se inizi in una riga completamente scavata, +{{attackAtMaxDepth}} ATK alla profondità massima e altri +{{attackAtFullBoard}} ATK quando tutto il tabellone è scavato.",
 		"POISONOUS": "{{poisonChance}}% di possibilità di infliggere POISONED.",
 		"VENOMOUS": "{{poisonChance}}% di possibilità di infliggere POISONED. L'effetto cumulativo massimo di POISONED aumenta di {{maxStacksBonus}}.",
 		"TOXIC": "{{poisonChance}}% di possibilità di infliggere POISONED. L'effetto cumulativo massimo di POISONED aumenta di {{maxStacksBonus}}.",

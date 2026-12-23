@@ -2554,7 +2554,7 @@
 		"TILLER": "Gana desde +{{defensePerDepth}} a +{{maxDefense}} DEF y SPE_DEF. Gana +{{attackAtMaxDepth}} ATK a máxima profundidad.",
 		"DIGGER": "Gana desde +{{defensePerDepth}} a +{{maxDefense}} DEF y SPE_DEF. Gana +{{attackAtMaxDepth}} ATK a máxima profundidad.",
 		"DRILLER": "Gana desde +{{defensePerDepth}} a +{{maxDefense}} DEF y SPE_DEF. Gana +{{attackAtMaxDepth}} ATK a máxima profundidad.",
-		"DEEP_MINER": "Gana {{defensePerFullRow}} de DEF y de SPE_DEF adicionales por cada fila totalmente excavada. Gana +{{attackAtFullBoard}} ATK cuando al menos la mitad de tu tablero está totalmente excavado.",
+		"DEEP_MINER": "Obtén de +{{defensePerDepth}} a +{{maxDefense}} DEF y SPE_DEF, +{{defensePerFullRow}} DEF y SPE_DEF adicionales si comienzas en una fila totalmente excavada, +{{attackAtMaxDepth}} ATK a máxima profundidad y +{{attackAtFullBoard}} ATK adicionales cuando todo tu tablero esté totalmente excavado.",
 		"POISONOUS": "{{poisonChance}}% de probabilidad de POISONED",
 		"VENOMOUS": "{{poisonChance}}% de probabilidad de causar POISONED. Máximo de acumulaciones de POISONED +{{maxStacksBonus}}",
 		"TOXIC": "{{poisonChance}}% de probabilidad de causar POISONED. Máximo de acumulaciones de POISONED +{{maxStacksBonus}}",

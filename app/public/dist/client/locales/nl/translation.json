@@ -1251,7 +1251,8 @@
 		"ELECTRIC_TERRAIN": "Verhoog toegebrachte schade met {{damageBonusPercent}}% (alleen elektrisch)",
 		"MISTY_TERRAIN": "Verhoog toegebrachte schade met {{damageBonusPercent}}% (alleen Fairy)",
 		"AURA": "+{{abilityPower}} AP. Elke {{shopInterval}} winkels verschijnt er een Unown.",
-		"TRANSCENDENCE": "+{{abilityPower}} AP. Krijg na elk gevecht en elke {{rerollInterval}} winkelverversingen een Unown-winkel en een gratis winkelverversing."
+		"TRANSCENDENCE": "+{{abilityPower}} AP. Krijg na elk gevecht en elke {{rerollInterval}} winkelverversingen een Unown-winkel en een gratis winkelverversing.",
+		"DEEP_MINER": "Krijg van +{{defensePerDepth}} tot +{{maxDefense}} DEF en SPE_DEF, nog eens +{{defensePerFullRow}} DEF en SPE_DEF als je begint in een volledig uitgegraven rij, +{{attackAtMaxDepth}} ATK op maximale diepte en nog eens +{{attackAtFullBoard}} ATK wanneer je hele bord is uitgegraven."
 	},
 	"item": {
 		"FOSSIL_STONE": "Fossiele steen",

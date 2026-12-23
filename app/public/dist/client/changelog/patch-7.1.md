@@ -13,6 +13,8 @@
 - Minior no longer gets +5 SPEED on each attack. Shields Down now reduce DEF by 10 and raise SPEED by 30, while Shields Up does the opposite.
 - Buff Nidorino: DEF/SPE_DEF: 4/4 → 5/5
 - Buff Horn Attack (Nidoran Male): 300/400/500/1000 → 500/500/500/1000% of ATK
+- Buff Wiglett line: PP 100 → 70
+- Buff Rollout (Sandshrew): DEF buff 2/5/10 → 3/6/10
 
 # Animations
 
@@ -56,6 +58,8 @@
 - New auto attack visual for Xurkitree
 
 # Changes to Synergies
+
+- Change Ground 8: Gain from +4 to +20 DEF and SPE_DEF, +5 extra DEF and SPE_DEF if starting in a fully dug row, +10 ATK at max depth, and +5 extra ATK when your board is fully dug
 
 # Changes to Items
 

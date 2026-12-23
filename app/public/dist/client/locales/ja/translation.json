@@ -2091,7 +2091,8 @@
 		"ELECTRIC_TERRAIN": "与ダメージ{{damageBonusPercent}}%アップ(電気のみ)",
 		"MISTY_TERRAIN": "与ダメージ{{damageBonusPercent}}%アップ(妖精のみ)",
 		"AURA": "+{{abilityPower}} AP。{{shopInterval}}店舗ごとにアンノーンが出現します。",
-		"TRANSCENDENCE": "+{{abilityPower}} AP。各戦闘後と、ショップを{{rerollInterval}}回更新するごとに、アンノーンショップと無料のショップ更新を獲得します。"
+		"TRANSCENDENCE": "+{{abilityPower}} AP。各戦闘後と、ショップを{{rerollInterval}}回更新するごとに、アンノーンショップと無料のショップ更新を獲得します。",
+		"DEEP_MINER": "深さに応じてDEFとSPE_DEFが+{{defensePerDepth}}～+{{maxDefense}}。完全に掘られた列から開始するとさらに+{{defensePerFullRow}}、最大深度でATK+{{attackAtMaxDepth}}、盤面全体が掘り尽くされるとさらにATK+{{attackAtFullBoard}}。"
 	},
 	"item": {
 		"FOSSIL_STONE": "化石石",
