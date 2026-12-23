@@ -21,7 +21,8 @@ import {
   type Orientation,
   PokemonActionState,
   PokemonTint,
-  Stat
+  Stat,
+  Team
 } from "../../../../types/enum/Game"
 import { Item } from "../../../../types/enum/Item"
 import { Passive } from "../../../../types/enum/Passive"
@@ -42,7 +43,7 @@ import {
   DEFAULT_POKEMON_ANIMATION_CONFIG,
   PokemonAnimations
 } from "./pokemon-animations"
-import PokemonSprite from "./pokemon-sprite"
+import PokemonSprite, { isEntity } from "./pokemon-sprite"
 
 /** Transfer.POKEMON_DAMAGE. Old replays lack the ids and the autoAttack flag. */
 export type DamageMessage = {
@@ -1250,7 +1251,7 @@ export default class BattleManager {
     )
   }
 
-  private findDamagedPokemon({
+  private findTargetPokemon({
     x,
     y,
     targetId
@@ -1264,6 +1265,14 @@ export default class BattleManager {
     }
   }
 
+  /** Whether a unit fights for the watched player: the units with a green life bar. */
+  private isAlly({ pokemon }: PokemonSprite) {
+    return (
+      isEntity(pokemon) &&
+      pokemon.team === (this.flip ? Team.RED_TEAM : Team.BLUE_TEAM)
+    )
+  }
+
   /**
    * Ties an auto attack's damage to the projectile animating it, so the projectile's arrival draws the hit
    * (and a projectile whose damage never comes, a dodge, draws none). Runs even when damage numbers are hidden.
@@ -1272,7 +1281,7 @@ export default class BattleManager {
   claimProjectileDamage(message: DamageMessage) {
     if (this.simulation?.id !== message.id) return false
     return (
-      this.findDamagedPokemon(message)?.claimDamageForProjectile(message) ??
+      this.findTargetPokemon(message)?.claimDamageForProjectile(message) ??
       false
     )
   }
@@ -1295,12 +1304,13 @@ export default class BattleManager {
       const isEffectIcon = isIn(EnvironmentalEffects, index)
       const textureKey = isEffectIcon ? `effect-${index}` : `portrait-${index}`
 
-      if (showNumber) {
+      const victim = this.findTargetPokemon(message)
+      // Numbers of both teams hide the fight: damage shows on enemies only, heals and shields on allies only.
+      if (showNumber && !(victim && this.isAlly(victim))) {
         this.displayTween(color, coordinates, textureKey, amount, isEffectIcon)
       }
       // A ranged auto attack draws its hit where the projectile lands.
       if (ownedByProjectile) return
-      const victim = this.findDamagedPokemon(message)
       if (message.autoAttack) victim?.flashHit()
       // An auto attack's hit grows with its attacker's ATK, like its projectile; ability hits do not.
       const attacker =
@@ -1330,7 +1340,8 @@ export default class BattleManager {
     amount,
     type,
     index,
-    id
+    id,
+    targetId
   }: {
     type: HealType
     id: string
@@ -1338,8 +1349,12 @@ export default class BattleManager {
     y: number
     index: string
     amount: number
+    /** Missing in old replays. */
+    targetId?: string
   }) {
     if (this.simulation?.id === id) {
+      const target = this.findTargetPokemon({ x, y, targetId })
+      if (target && !this.isAlly(target)) return
       const coordinates = transformEntityCoordinates(x, y, this.flip)
       const color = type === HealType.HEAL ? "#92cc41" : "#8d8d8d"
       // board effect damage has no caster, so it shows its own icon instead of a portrait

@@ -348,7 +348,8 @@ export default abstract class PokemonState {
             amount: Math.round(healReceived),
             x: pokemon.positionX,
             y: pokemon.positionY,
-            id: pokemon.simulation.id
+            id: pokemon.simulation.id,
+            targetId: pokemon.id
           })
         }
         if (caster) {
@@ -399,7 +400,8 @@ export default abstract class PokemonState {
             amount: Math.round(shield),
             x: pokemon.positionX,
             y: pokemon.positionY,
-            id: pokemon.simulation.id
+            id: pokemon.simulation.id,
+            targetId: pokemon.id
           })
         }
         caster.shieldDone += shield
