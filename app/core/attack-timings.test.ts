@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import delays from "../types/delays.json"
+import delays from "../public/src/assets/pokemons/delays.json"
 import {
   getAttackAnimDuration,
   getAttackAnimTicks,

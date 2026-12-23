@@ -6,7 +6,7 @@ import fse, { ensureDir } from "fs-extra"
 import gracefulFs from "graceful-fs"
 import { Jimp } from "jimp"
 import { createInterface } from "readline"
-import { PokemonCredits } from "../app/core/credits"
+import type { PokemonCredits } from "../app/core/credits"
 import {
   DEFAULT_POKEMON_ANIMATION_CONFIG,
   PokemonAnimations
@@ -194,7 +194,10 @@ class SpriteSheetProcessor {
 
   loadDelaysFile() {
     try {
-      const rawdata = fs.readFileSync("../app/types/delays.json", "utf8")
+      const rawdata = fs.readFileSync(
+        "../app/public/src/assets/pokemons/delays.json",
+        "utf8"
+      )
       Object.assign(this.delays, JSON.parse(rawdata))
       logger.debug(
         `Loaded delays file, ${
@@ -523,9 +526,13 @@ function moveFiles(spriteCollabPath: string, pkmIndex: string) {
     }
   )
 
-  fse.copySync(`sheets/delays.json`, `../app/types/delays.json`, {
-    overwrite: true
-  })
+  fse.copySync(
+    `sheets/delays.json`,
+    `../app/public/src/assets/pokemons/delays.json`,
+    {
+      overwrite: true
+    }
+  )
 
   moveSheet(pkmIndex)
   movePortrait(spriteCollabPath, pkmIndex)
@@ -779,9 +786,13 @@ function moveAllFiles(spriteCollabPath: string, packedIndices: Set<string>) {
     }
   )
 
-  fse.copySync(`sheets/delays.json`, `../app/types/delays.json`, {
-    overwrite: true
-  })
+  fse.copySync(
+    `sheets/delays.json`,
+    `../app/public/src/assets/pokemons/delays.json`,
+    {
+      overwrite: true
+    }
+  )
 
   // Move all individual Pokemon files
   Object.values(PkmIndex).forEach((index) => {
@@ -982,16 +993,16 @@ if (require.main === module) {
 }
 
 export {
+  executeCommand,
+  getAvailablePokemonIndices,
   main,
-  SpriteSheetProcessor,
-  minifySheet,
   minifyAllSheets,
-  moveFiles,
+  minifySheet,
   moveAllFiles,
-  updateEmotionsAndCredits,
+  moveFiles,
+  promptUser,
   runTexturePacker,
   runTexturePackerForAll,
-  executeCommand,
-  promptUser,
-  getAvailablePokemonIndices
+  SpriteSheetProcessor,
+  updateEmotionsAndCredits
 }

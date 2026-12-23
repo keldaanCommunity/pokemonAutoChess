@@ -1,7 +1,7 @@
 import { BASE_PROJECTILE_SPEED } from "../config"
 import { StatusConfigs } from "../config/game/statuses"
+import delays from "../public/src/assets/pokemons/delays.json"
 import type { IPokemonEntity } from "../types"
-import delays from "../types/delays.json"
 import { distanceC } from "../utils/distance"
 
 /** Ticks per second of the SpriteCollab animation durations. */

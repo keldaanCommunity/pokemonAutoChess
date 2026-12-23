@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Recomputes app/types/delays.json (attack timings) from a SpriteCollab checkout, without
+ * Recomputes app/public/src/assets/pokemons/delays.json (attack timings) from a SpriteCollab checkout, without
  * splitting or packing any sprite. Pokémon whose sprite folder is missing keep their entry.
  *
  * Usage: npm run update-delays -- <SpriteCollab path>
@@ -17,7 +17,10 @@ import { expandHomeDir } from "../app/utils/path"
 import { computeAttackDelay } from "./attack-hit-frame"
 import { spriteVariantPath } from "./sprite-offsets"
 
-const DELAYS_PATH = path.join(__dirname, "..", "app", "types", "delays.json")
+const DELAYS_PATH = path.join(
+  __dirname,
+  "../app/public/src/assets/pokemons/delays.json"
+)
 
 export function updateDelays(spriteCollabPath: string) {
   const delays: Record<string, { d: number; t: number }> = JSON.parse(

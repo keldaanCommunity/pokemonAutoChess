@@ -15,8 +15,7 @@
       "!**/app/public/dist/client/locales/**/translation.json",
       "!**/app/public/dist/client/esbuild.meta.json",
       "!**/app/public/dist/client/sw.js",
-      "!**/app/models/precomputed/*.json",
-      "!**/app/types/delays.json"
+      "!**/app/models/precomputed/*.json"
     ],
     "maxSize": 10000000
   },
@@ -114,7 +113,10 @@
         "useIterableCallbackReturn": "off"
       }
     },
-    "includes": ["**", "!**/app/public/dist/**/*.js"]
+    "includes": [
+      "**",
+      "!**/app/public/dist/**/*.js"
+    ]
   },
   "javascript": {
     "formatter": {
@@ -131,7 +133,12 @@
   },
   "overrides": [
     {
-      "includes": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
+      "includes": [
+        "**/*.ts",
+        "**/*.tsx",
+        "**/*.mts",
+        "**/*.cts"
+      ],
       "linter": {
         "rules": {
           "correctness": {

@@ -32,7 +32,7 @@ Auto-attacks are the most repeated effect on the board, up to ~20 projectiles in
 
 1. **Understand.**
    - Resolve the name to its `Pkm` key and full family (`app/types/enum/Pokemon.ts`, `app/models/precomputed/`), cross-checked against `PokemonAnimations`. One family shares one `projectile`; reworking a type changes every Pokemon that uses it.
-   - Read each member's attack animation (`attack` in `PokemonAnimations`, delays in `app/types/delays.json`).
+   - Read each member's attack animation (`attack` in `PokemonAnimations`, delays in `app/public/src/assets/pokemons/delays.json`).
    - Capture the current attack frame by frame in the viewer before judging it.
    - Bulbapedia species pages can inspire silhouette and palette; never copy art.
 2. **Propose and wait for approval.** Put the proposal in the question itself: the type base reused or changed, each beat (size in art px, palette, frame count and duration, motion), where the launch cue sits (for a family variant, on the part that fires when the reference shows one, such as a cannon, a mouth or antlers: that needs an `origin`, since the default launch sits level with the target), what the impact and the melee `HitSprite` are, and which motion sets it apart from types of similar hue.
