@@ -1395,8 +1395,7 @@ export default class BattleManager {
     const text = this.scene.add.existing(
       new GameObjects.Text(this.scene, 25, 0, amount.toFixed(0), textStyle)
     )
-    text.setDepth(DEPTH.DAMAGE_TEXT)
-    const children: GameObjects.GameObject[] = [text]
+    const children: GameObjects.GameObject[] = []
 
     if (this.scene.textures.exists(textureKey)) {
       const image = this.scene.add.existing(
@@ -1412,10 +1411,11 @@ export default class BattleManager {
       } else {
         image.setScale(0.5, 0.5)
       }
-      image.setDepth(DEPTH.DAMAGE_PORTRAIT)
       children.push(image)
     }
+    children.push(text)
 
+    // A container ignores its children's depths and draws them in order: only its own depth counts.
     const container = this.scene.add.existing(
       new GameObjects.Container(
         this.scene,
@@ -1424,6 +1424,7 @@ export default class BattleManager {
         children
       )
     )
+    container.setDepth(DEPTH.DAMAGE_TEXT)
 
     this.scene.add.tween({
       targets: [container],

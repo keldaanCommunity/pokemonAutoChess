@@ -104,6 +104,7 @@
 - Fixed the Z-Move picked after giving a Z-Ring going to another Pokemon holding a Z-Ring, or to the next Pokemon given the Z-Ring when the first one was sold before the pick
 - Fixed tall Pokemon such as Xerneas being drawn behind the Pokemon standing in the cell above them and its shadow
 - Fixed Never-Ending Nightmare (Ghostium Z) being able to crit by default
+- Fixed damage and heal numbers being drawn behind the Pokemon and their life bars
 
 # Misc
 
