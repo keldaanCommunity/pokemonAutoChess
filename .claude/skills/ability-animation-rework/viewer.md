@@ -36,3 +36,18 @@ How to open, set up, seek and capture the viewer at `http://localhost:9000/sprit
 - `#preview-elapsed` runs about one 60 Hz frame ahead of a cast tween's clock: a contact at 90 ms first shows at 117 ms. To check which caster frame shows, read `pokemonSprite.sprite.anims.currentFrame` through the `DebugSceneContainer` fiber ref ([viewer-scenarios.md](viewer-scenarios.md#movement)) rather than judging crops of a moving sprite.
 - When done, resume with `getByRole('button', { name: 'Resume', exact: true }).press('Enter')` while **Ability** is still selected, check `#preview-loop` (off after a reload, and the preview then stops at its end), then press `#preview-replay`, so the page is left playing on the reworked Pokemon. Delete the capture folder by its absolute path.
 - Console noise `WebGL: INVALID_VALUE: texImage2D: bad image data` and a single 404 are pre-existing.
+
+## Recording a video
+
+To present an ability, record it with [scripts/record-ability.mjs](scripts/record-ability.mjs) instead of filming the window: one cast per Pokemon, one after the other on the same map, in a 60 fps mp4 cropped to the units. It needs the dev server and ffmpeg, and runs its own headless Chrome, so the user's tab is not touched.
+
+```sh
+node .claude/skills/ability-animation-rework/scripts/record-ability.mjs --pokemon "SOBBLE,DRIZZILE,INTELEON" --caster "1,3" --target "6,3" --targets "3,3;4,3;5,3;6,3" --out "snipe-shot.mp4"
+```
+
+- Quote every list: PowerShell splits on `,` and `;`.
+- **Keep it at 100% zoom**: the file has the game's own pixels. Never enlarge it.
+- For any other setup (payload fields such as `allies`, status, speed, weather, flip), configure the viewer and pass its share link: `--link "<#preview-share-url>"`. The other options override it, so one link can record a whole family with `--pokemon`.
+- Other options: `--orientation` (default `2`, right), `--map` (default `BarrenValley`), `--lead` and `--seconds` per cast (default 0.6 and 2.1: raise it for long abilities), `--size 664x216` when an effect leaves the automatic crop, `--force` to replace a file.
+- Check it before delivering: tile a few frames of each cast. A cast with no effect on the units usually means the wrong payload field.
+- It advances the game loop itself, one 60 Hz frame at a time, so no frame is dropped: it shows exact timings, but says nothing about performance.
