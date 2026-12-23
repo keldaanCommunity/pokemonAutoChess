@@ -9,7 +9,7 @@ How to open, set up, seek and capture the viewer at `http://localhost:9000/sprit
 - Never call `page.setViewportSize` in the MCP browser: the user shares that window, and the emulated size leaves a grey band beside the page that survives refreshes. Capture at the window's size and read crop coordinates from the canvas `boundingBox()`.
 - If `#preview-ready` never appears after a reload, check `page.url()`: the tab can fall back to `about:blank`; `goto` the viewer again.
 - `net::ERR_ABORTED` on `goto` usually means the dev server is down. Probe with `Invoke-WebRequest http://localhost:9000/sprite-viewer -UseBasicParsing` and ask the user to run `npm run dev`; never start it yourself (it boots shared services, see [verification.md](verification.md#preview-procedure)).
-- The run-code sandbox has no `require` (no `fs`); `screenshot({ path })` creates missing folders.
+- The run-code sandbox has no `require` (no `fs`), and its `filename` parameter refuses files outside the repo: pass scripts inline through `code`; `screenshot({ path })` creates missing folders.
 
 ## Served bundle
 
@@ -17,13 +17,14 @@ How to open, set up, seek and capture the viewer at `http://localhost:9000/sprit
 
 ## Setup
 
+- Load a whole scenario in one `goto` instead of setting the controls: `/sprite-viewer?preview=` + `encodeURIComponent(JSON.stringify(scenario))`, with every field of `PreviewScenario` (`preview-scenario.ts`) that has no `?`: `{ pokemon, orientation: "7", animation: "Ability", shiny: false, caster, targetMode: "none", customTarget, flip: false, map: "BarrenValley", weather: "NEUTRAL", data }`, plus `speed`, `status` or `dash` when needed. Reload that link after each rebuild. Only `#preview-loop` is not restored. The controls below are for changes within a page.
 - Select the Pokemon by option value, its `Pkm` key: `page.selectOption('select >> nth=0', 'DELPHOX')`. Labels follow the user's language and several Pokemon share one label (`Arceus`). List values with `locator('option').evaluateAll(o => o.map(x => x.value + '|' + x.textContent))`.
 - Then `#sprite-viewer-anim-type` → `Ability`, `#preview-map` → a dungeon id such as `BarrenValley`, and `#preview-flip` (read `isChecked()` before toggling with `press('Space')`).
 - `#sprite-viewer-orientation` sets the caster's facing (`Orientation` `"0"`–`"7"`). The viewer never turns the caster toward the target: set the facing yourself when the effect depends on it.
 - Positions are `<select>`s: `#preview-caster-x/-y`, `#preview-target-mode` (`Custom`, `Auto`, `None`), `#preview-target-x/-y`. Set positions before applying a preset, and reapply it after moving units. Presets: `#preview-preset-target`, `-adjacent` (centered on the target), `-enemies` (centered on the caster), `-allies`, `-none`. Presets do not change the aim point. `#preview-speed` overrides the caster's speed (0–300): use it to check speed-scaled caster animations and timings at high speed (300).
 - The default target is adjacent to the caster, which hides travel: for traveling effects use caster `(2, 1)` and a **Custom** target such as `(4, 3)` or `(5, 4)`.
 - Custom payload: open **Ability data (JSON)** only if `#preview-payload` is hidden (clicking an open panel closes it), fill `#preview-payload`, press `#preview-apply`, and confirm in `#preview-applied-data`.
-- Wait for `#preview-ready[data-ready="true"]` before seeking or replaying. A reload restores a `?preview=` scenario from the URL or resets everything: set every control you rely on again. `#preview-share` then `#preview-share-url` gives a link that restores map, flip, coordinates and applied JSON.
+- Wait for `#preview-ready[data-ready="true"]` before seeking or replaying. Without `?preview=` in the URL, a reload resets everything. `#preview-share` then `#preview-share-url` gives the link of the current setup.
 - Press buttons with `locator.press('Enter')` when clicks miss.
 
 ## Seeking and capturing
@@ -33,5 +34,5 @@ How to open, set up, seek and capture the viewer at `http://localhost:9000/sprit
 - **Fit board** is on by default; confirm `#preview-zoom-level` reads 100% (a shared page can keep an old zoom). Even at 100%, a small window shrinks the canvas below its 864×912 backing and element screenshots come out resampled: for pixel-grid checks, set the canvas's inline `width`/`height` to `864px`/`912px` (`maxWidth`/`maxHeight` `none`) around the captures, then clear them. Zoom with `#preview-zoom-in/-out` only to diagnose, and make sure a zoomed stage still shows the whole effect.
 - Effects using browser timers outside the Phaser clock may not match the elapsed time.
 - `#preview-elapsed` runs about one 60 Hz frame ahead of a cast tween's clock: a contact at 90 ms first shows at 117 ms. To check which caster frame shows, read `pokemonSprite.sprite.anims.currentFrame` through the `DebugSceneContainer` fiber ref ([viewer-scenarios.md](viewer-scenarios.md#movement)) rather than judging crops of a moving sprite.
-- When done, resume with `getByRole('button', { name: 'Resume', exact: true }).press('Enter')` while **Ability** is still selected, then press `#preview-replay`, so the page is left playing on the reworked Pokemon. Delete the capture folder by its absolute path.
+- When done, resume with `getByRole('button', { name: 'Resume', exact: true }).press('Enter')` while **Ability** is still selected, check `#preview-loop` (off after a reload, and the preview then stops at its end), then press `#preview-replay`, so the page is left playing on the reworked Pokemon. Delete the capture folder by its absolute path.
 - Console noise `WebGL: INVALID_VALUE: texImage2D: bad image data` and a single 404 are pre-existing.

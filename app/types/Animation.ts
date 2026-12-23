@@ -284,7 +284,8 @@ export enum AutoAttackProjectile {
   SOUND = "SOUND",
   STEEL = "STEEL",
   WATER = "WATER",
-  XERNEAS_RAINBOW = "XERNEAS_RAINBOW"
+  XERNEAS_RAINBOW = "XERNEAS_RAINBOW",
+  XURKITREE_SPARK = "XURKITREE_SPARK"
 }
 
 export enum HitSprite {

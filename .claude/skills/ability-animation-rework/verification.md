@@ -6,12 +6,12 @@ What to check after implementing. How to drive the viewer is in [viewer.md](view
 
 - Run `./node_modules/.bin/biome check --write <changed files>` and `./node_modules/.bin/tsc --noEmit`, not `npx` (it can stall on a registry check). The "configuration schema version does not match" notice is noise. `--write` reformats: run `git diff --stat` to confirm only your lines changed and re-read a file before editing it again.
 - If typecheck fails, separate diagnostics in changed code from baseline errors and report the latter's location.
-- No new automated tests for animation reworks unless asked. When broadcasts or shared timing change, a focused in-memory strategy check can confirm phase counts, payloads and unchanged damage or resource gains: moving targets and current occupants for delayed area attacks; transfer, blocked loss or gain and caps for resource steals; no early damage and copied ability keys for approved delays; endpoints and ordered cells against the original for geometry refactors.
+- No new automated tests for animation reworks unless asked. When the strategy file changes, run `npm test` (a hand-made file list must exclude `node_modules`) and, from a scratchpad script, cast the version of `git show HEAD:<file>` and the new one in the same `createTestBattle` under `seededRandom`: same unit states, one event, the expected payload. When broadcasts or shared timing change, a focused in-memory strategy check can confirm phase counts, payloads and unchanged damage or resource gains: moving targets and current occupants for delayed area attacks; transfer, blocked loss or gain and caps for resource steals; no early damage and copied ability keys for approved delays; endpoints and ordered cells against the original for geometry refactors.
 - If the index has staged changes or a rebase is involved, preserve it and report anything left unstaged or untracked.
 
 ## Tooling on this machine
 
-- `python` has no PIL: inspect images with `ffmpeg`/`ffprobe`; count opaque colors with `ffmpeg -i f.png -f rawvideo -pix_fmt rgba - | od -An -tx1 -v -w4 | awk '$4!="00"{print $1$2$3}' | sort | uniq -c | sort -rn`. Scripted multi-replacement edits work with `open(..., newline='')` to keep LF; assert each old text occurs once.
+- `python` has Pillow: use it to crop atlas frames, count opaque colors and tile sheets, and keep `ffmpeg`/`ffprobe` for video. Scripted multi-replacement edits work with `open(..., newline='')` to keep LF; assert each old text occurs once.
 - A long ffmpeg filter graph goes in a file read with `-/filter_complex <file>`; this ffmpeg rejects `-filter_complex_script`.
 - Keep `app/public/dist` out of searches (Grep tool with a `!**/dist/**` glob); its bundles turn a recursive grep into minutes of output.
 - Put generated files in a new scratchpad subfolder per run and delete it by absolute path; a relative glob such as `rm -rf cap/*` is blocked by the safety check.
@@ -24,7 +24,7 @@ What to check after implementing. How to drive the viewer is in [viewer.md](view
 4. Seek and capture each phase: start, mid-progress, contact or recovery, fade, and one frame after completion with nothing left. For sprite-backed layers, also check emergence, full silhouette and frame transitions.
 5. Judge at 100% zoom. Name each layer that does not read at that size and fix it before showing the user (see the minimum sizes in [visual-basics.md](visual-basics.md#readability)).
 6. Test the representative, dense and empty payloads, an absent field and the default preset's payload (what the user sees first); center and edge casts; both flipped views; and a horizontal and a diagonal aim for directional effects. For team cues, include the caster cell when the server does.
-7. Clear the ability group mid-cast without seeking or replaying (both start a new cast) and confirm nothing reappears; report it as not done if the scene is unreachable.
+7. Clear the ability group mid-cast and confirm nothing reappears. In one `page.evaluate`, reach the scene ([viewer-scenarios.md](viewer-scenarios.md#movement)), click `#preview-replay`, wait until `abilitiesVfxGroup.getLength()` is above 0 mid-cast, call `clear(true, true)`, then count the scene's `Graphics` and the caster container's children right away and 250 ms later. The mid-cast count must differ from the idle one: a stopped preview passes silently. Report it as not done if the scene is unreachable.
 8. After extracting or changing a shared helper, preview every consumer.
 9. Leave the viewer playing the reworked Pokemon's fullest scenario and delete temporary frames.
 

@@ -14,6 +14,13 @@ export class SnipeShotStrategy extends AbilityStrategy {
     const damage = [40, 80, 160, 320][pokemon.stars - 1] ?? 320
     const farthestTarget =
       pokemon.state.getFarthestTarget(pokemon, board) ?? target
+    pokemon.orientation = board.orientation(
+      pokemon.positionX,
+      pokemon.positionY,
+      farthestTarget.positionX,
+      farthestTarget.positionY,
+      pokemon
+    )
     super.process(pokemon, board, farthestTarget, crit, true)
     const targetsHit: Set<PokemonEntity> = new Set()
 
