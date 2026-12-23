@@ -42,7 +42,6 @@ export const DEPTH = {
   ITEM_FOUND: 53,
   TEXT_MINOR: 54,
   TEXT: 55,
-  TEXT_MAJOR: 56,
   INDICATOR: 57,
 
   // 61-70: HUD / Popup

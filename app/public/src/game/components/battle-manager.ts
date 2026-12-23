@@ -1,4 +1,4 @@
-import Phaser, { GameObjects } from "phaser"
+import Phaser, { type GameObjects } from "phaser"
 import {
   BOARD_HEIGHT,
   BOARD_WIDTH,
@@ -38,12 +38,26 @@ import type AnimationManager from "../animation-manager"
 import { DEPTH } from "../depths"
 import type GameScene from "../scenes/game-scene"
 import { displayAbility, displayHit } from "./abilities-animations"
-import { displayDamageNumber, displayHealNumber } from "./damage-number"
+import {
+  displayCombatText,
+  displayDamageNumber,
+  displayHealNumber
+} from "./damage-number"
 import {
   DEFAULT_POKEMON_ANIMATION_CONFIG,
   PokemonAnimations
 } from "./pokemon-animations"
 import PokemonSprite, { isEntity } from "./pokemon-sprite"
+
+/** Texts shown on a unit each time one of its counts goes up. */
+const COUNT_TEXTS: Partial<
+  Record<NonFunctionPropNames<Count>, { label: string; color: string }>
+> = {
+  dodgeCount: { label: "DODGE!", color: "#ffffff" },
+  spellBlockedCount: { label: "BLOCK!", color: "#35b6e6" },
+  manaBurnCount: { label: "BURN!", color: "#c07dff" },
+  tripleAttackCount: { label: "ZAP!", color: "#ffff00" }
+}
 
 export default class BattleManager {
   group: GameObjects.Group
@@ -444,9 +458,10 @@ export default class BattleManager {
       this.pokemonSprites.has(pokemon.id)
     ) {
       const pkm = this.pokemonSprites.get(pokemon.id)!
-      if (field == "dodgeCount") {
-        if (value != 0) {
-          this.displayDodge(pkm.x, pkm.y)
+      const text = COUNT_TEXTS[field]
+      if (text) {
+        if (value !== 0) {
+          displayCombatText(this.scene, { x: pkm.x, y: pkm.y, ...text })
         }
       } else if (field == "ult") {
         if (value != 0) {
@@ -468,14 +483,6 @@ export default class BattleManager {
       } else if (field === "starDustCount") {
         if (value !== 0) {
           this.displayAbilityOnPokemon("STAR_DUST", pkm)
-        }
-      } else if (field === "spellBlockedCount") {
-        if (value != 0) {
-          this.displayBlockedSpell(pkm.x, pkm.y)
-        }
-      } else if (field === "manaBurnCount") {
-        if (value != 0) {
-          this.displayManaBurn(pkm.x, pkm.y)
         }
       } else if (field === "moneyCount") {
         if (value > 0) {
@@ -525,10 +532,6 @@ export default class BattleManager {
               targetPokemon
             )
           }
-        }
-      } else if (field === "tripleAttackCount") {
-        if (value !== 0) {
-          this.displayTripleAttack(pkm.x, pkm.y)
         }
       } else if (field === "upgradeCount") {
         pkm.itemsContainer.updateCount(Item.UPGRADE, value)
@@ -750,134 +753,6 @@ export default class BattleManager {
         pkmSprite.detail.updatePokemon(pkmSprite.pokemon)
       }
     }
-  }
-
-  displayDodge(x: number, y: number) {
-    const textStyle = {
-      fontSize: "25px",
-      fontFamily: "Verdana",
-      color: "#FFFFFF",
-      align: "center",
-      strokeThickness: 2,
-      stroke: "#000"
-    }
-    const crit = this.scene.add.existing(
-      new GameObjects.Text(this.scene, x - 40, y - 50, "DODGE !", textStyle)
-    )
-    crit.setDepth(DEPTH.TEXT)
-    this.scene.add.tween({
-      targets: [crit],
-      ease: "Linear",
-      duration: 1000,
-      delay: 0,
-      alpha: {
-        getStart: () => 1,
-        getEnd: () => 0
-      },
-      y: {
-        getStart: () => y - 50,
-        getEnd: () => y - 110
-      },
-      onComplete: () => {
-        crit.destroy()
-      }
-    })
-  }
-
-  displayBlockedSpell(x: number, y: number) {
-    const textStyle = {
-      fontSize: "25px",
-      fontFamily: "Verdana",
-      color: "#007BA7",
-      align: "center",
-      strokeThickness: 2,
-      stroke: "#000"
-    }
-    const blockedSpell = this.scene.add.existing(
-      new GameObjects.Text(this.scene, x - 30, y - 50, "Block!", textStyle)
-    )
-    blockedSpell.setDepth(DEPTH.TEXT)
-    this.scene.add.tween({
-      targets: [blockedSpell],
-      ease: "Linear",
-      duration: 1000,
-      delay: 0,
-      alpha: {
-        getStart: () => 1,
-        getEnd: () => 0
-      },
-      y: {
-        getStart: () => y - 50,
-        getEnd: () => y - 110
-      },
-      onComplete: () => {
-        blockedSpell.destroy()
-      }
-    })
-  }
-
-  displayManaBurn(x: number, y: number) {
-    const textStyle = {
-      fontSize: "20px",
-      fontFamily: "Verdana",
-      color: "#9f40ff",
-      align: "center",
-      strokeThickness: 2,
-      stroke: "#000"
-    }
-    const manaBurn = this.scene.add.existing(
-      new GameObjects.Text(this.scene, x - 30, y - 50, "Burn!", textStyle)
-    )
-    manaBurn.setDepth(DEPTH.TEXT)
-    this.scene.add.tween({
-      targets: [manaBurn],
-      ease: "Linear",
-      duration: 1000,
-      delay: 0,
-      alpha: {
-        getStart: () => 1,
-        getEnd: () => 0
-      },
-      y: {
-        getStart: () => y - 50,
-        getEnd: () => y - 110
-      },
-      onComplete: () => {
-        manaBurn.destroy()
-      }
-    })
-  }
-
-  displayTripleAttack(x: number, y: number) {
-    const textStyle = {
-      fontSize: "25px",
-      fontFamily: "Verdana",
-      color: "#FFFF00",
-      align: "center",
-      strokeThickness: 2,
-      stroke: "#000"
-    }
-    const tripleAttack = this.scene.add.existing(
-      new GameObjects.Text(this.scene, x - 30, y - 50, "ZAP!", textStyle)
-    )
-    tripleAttack.setDepth(DEPTH.TEXT_MINOR)
-    this.scene.add.tween({
-      targets: [tripleAttack],
-      ease: "Linear",
-      duration: 1000,
-      delay: 0,
-      alpha: {
-        getStart: () => 1,
-        getEnd: () => 0
-      },
-      y: {
-        getStart: () => y - 50,
-        getEnd: () => y - 110
-      },
-      onComplete: () => {
-        tripleAttack.destroy()
-      }
-    })
   }
 
   displayAbility(args: {

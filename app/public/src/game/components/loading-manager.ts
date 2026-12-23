@@ -14,7 +14,7 @@ import { schemaValues } from "../../../../utils/schemas"
 import atlas from "../../assets/atlas.json"
 import { preloadMusic } from "../../pages/utils/audio"
 import GameScene from "../scenes/game-scene"
-import { CRIT_ICON, NUMBER_FONT } from "./damage-number"
+import { COMBAT_FONT, CRIT_ICON } from "./damage-number"
 import { loadCompressedAtlas } from "./pokemon-sprite"
 
 export default class LoadingManager {
@@ -84,9 +84,12 @@ export default class LoadingManager {
       "/assets/environment/"
     )
 
-    scene.load.image("money", "/assets/icons/money.svg")
+    scene.load.svg("money", "/assets/icons/money.svg", {
+      width: 36,
+      height: 36
+    })
     scene.load.image(CRIT_ICON, "/assets/icons/CRIT_POWER.png")
-    scene.load.font(NUMBER_FONT, "/assets/ui/Jost-VF.ttf", "truetype", {
+    scene.load.font(COMBAT_FONT, "/assets/ui/Jost-VF.ttf", "truetype", {
       weight: "800"
     })
     scene.load.image("arrowDown", "/assets/ui/arrowDown.png")
