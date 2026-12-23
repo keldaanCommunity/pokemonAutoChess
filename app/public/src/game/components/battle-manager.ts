@@ -14,7 +14,7 @@ import type Status from "../../../../models/colyseus-models/status"
 import { getPokemonData } from "../../../../models/precomputed/precomputed-pokemon-data"
 import type { IBoardEvent, IPokemonEntity } from "../../../../types"
 import { Ability } from "../../../../types/enum/Ability"
-import { EffectEnum, EnvironmentalEffects } from "../../../../types/enum/Effect"
+import { EffectEnum } from "../../../../types/enum/Effect"
 import {
   HealType,
   type Orientation,
@@ -28,7 +28,6 @@ import { Passive } from "../../../../types/enum/Passive"
 import { Pkm, PkmByIndex } from "../../../../types/enum/Pokemon"
 import type { NonFunctionPropNames } from "../../../../types/HelperTypes"
 import type { DamageMessage } from "../../../../types/interfaces/DamageMessage"
-import { isIn } from "../../../../utils/array"
 import { isOnBench } from "../../../../utils/board"
 import { max } from "../../../../utils/number"
 import { OrientationVector } from "../../../../utils/orientation"
@@ -1229,9 +1228,6 @@ export default class BattleManager {
     const { x, y, index, id, attackerOrientation } = message
     if (this.simulation?.id === id) {
       const coordinates = transformEntityCoordinates(x, y, this.flip)
-      // board effect damage has no attacker, so it shows its own icon instead of a portrait
-      const isEffectIcon = isIn(EnvironmentalEffects, index)
-      const textureKey = isEffectIcon ? `effect-${index}` : `portrait-${index}`
 
       const victim = this.pokemonSprites.get(message.targetId)
       // Numbers of both teams hide the fight: damage shows on enemies only, heals and shields on allies only.
@@ -1242,8 +1238,7 @@ export default class BattleManager {
           target: victim,
           damage: message,
           crit: message.crit,
-          textureKey,
-          isEffectIcon
+          index
         })
       }
       // A ranged auto attack draws its hit where the projectile lands.
@@ -1293,15 +1288,12 @@ export default class BattleManager {
       if (target && !this.isAlly(target)) return
       const coordinates = transformEntityCoordinates(x, y, this.flip)
       const color = type === HealType.HEAL ? "#92cc41" : "#8d8d8d"
-      // board effect damage has no caster, so it shows its own icon instead of a portrait
-      const isEffectIcon = isIn(EnvironmentalEffects, index)
-      const textureKey = isEffectIcon ? `effect-${index}` : `portrait-${index}`
       displayHealNumber(this.scene, {
         x: coordinates[0],
         y: coordinates[1],
         amount,
         color,
-        textureKey
+        index
       })
     }
   }

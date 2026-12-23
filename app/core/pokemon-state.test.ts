@@ -90,7 +90,7 @@ for (const ability of [Ability.TELEPORT, Ability.SHADOW_PUNCH]) {
   })
 }
 
-test("everything an attacker deals to a target in an update is one damage message, which says if there is a critical hit", () => {
+test("everything an attacker deals to a target in an update is one damage message, which says if there is a critical hit", (t) => {
   const damageMessages = (options: {
     critChance?: number
     items?: Item[]
@@ -169,6 +169,7 @@ test("everything an attacker deals to a target in an update is one damage messag
     damageMessages({ critChance: 100, items: [Item.ROCKY_HELMET] }),
     expected(false)
   )
+  t.mock.method(Math, "random", () => 0) // the dodge succeeds: its chance is capped at 90%
   assert.deepEqual(damageMessages({ critChance: 100, dodge: 1 }).attack, [])
 })
 

@@ -3,16 +3,20 @@ import type { DamageMessage } from "../../../../types/interfaces/DamageMessage"
 import { DEPTH } from "../depths"
 
 // A number pops with the hit, then shrinks and leaves: it must not cover the hits that follow.
-const POP_SCALE = 1.2
-const REST_SCALE = 0.7
 const SHRINK_DURATION = 120
 const FADE_DELAY = 500
 const FADE_DURATION = 200
 const LIFETIME = FADE_DELAY + FADE_DURATION
 /** How long a critical hit stays still before it rises. */
 const CRIT_HOLD = 400
-/** Takes the place of the portrait on a critical hit. Loaded by the LoadingManager. */
+/** Font sizes in px. All amounts have the same size, so that only a critical hit stands out. */
+const HIT_SIZE = { pop: 40, rest: 20 }
+const CRIT_SIZE = { pop: 50, rest: 30 }
+/** The interface's font in extra bold. Loaded by the LoadingManager, like the icon. */
+export const NUMBER_FONT = "JostExtraBold"
 export const CRIT_ICON = "icon-crit"
+const EFFECT_ICON_SIZE = 16
+const OUTLINE_COLOR = "#1a1423"
 
 // should be the same than the css variables, but phaser cant use them
 const PHYSICAL_COLOR = "#e76e55" // var(--color-physical)
@@ -27,15 +31,14 @@ type NumberPath = {
   rise: number
   /** arc: rises, then comes back down. rise: goes up slowly. hold: stays still, then goes up. */
   motion: "arc" | "rise" | "hold"
-  scale: number
 }
 
 // Damage stays between the target's head and the life bar of the unit behind. The right side keeps
 // closer to the center because of the items. The two sides are just far enough apart for two hits
 // that land together to separate once they have shrunk.
 const HIT_PATHS: Record<"left" | "right", NumberPath> = {
-  left: { x: -26, y: -30, sideways: -10, rise: 19, motion: "arc", scale: 1 },
-  right: { x: 8, y: -30, sideways: 11, rise: 19, motion: "arc", scale: 1 }
+  left: { x: -26, y: -30, sideways: -10, rise: 19, motion: "arc" },
+  right: { x: 8, y: -30, sideways: 11, rise: 19, motion: "arc" }
 }
 /** A critical hit takes the middle. It is slightly to the left, to spare the items. */
 const CRIT_PATH: NumberPath = {
@@ -43,8 +46,7 @@ const CRIT_PATH: NumberPath = {
   y: -32,
   sideways: 0,
   rise: 20,
-  motion: "hold",
-  scale: 1.3
+  motion: "hold"
 }
 // Allies show no damage, so a heal or a shield has the space above the head for itself. Lower, on the
 // body, the gray of a shield is lost on a gray Pokemon.
@@ -53,17 +55,15 @@ const HEAL_PATH: NumberPath = {
   y: -30,
   sideways: 0,
   rise: 20,
-  motion: "rise",
-  scale: 1
+  motion: "rise"
 }
 
 type NumberConfig = {
   /** Center of the unit's cell. */
   x: number
   y: number
-  /** Portrait of the author, or icon of the effect. */
-  textureKey: string
-  isEffectIcon?: boolean
+  /** Species of the author, or board effect. Only board effects have an icon. */
+  index: string
 }
 
 type DamageByType = Pick<
@@ -73,14 +73,6 @@ type DamageByType = Pick<
 
 /** Side of the last damage number of each target: the next one goes to the other side. */
 const lastSides = new WeakMap<object, "left" | "right">()
-
-function getFontSize(amount: number) {
-  if (amount < 10) return "20px"
-  if (amount < 20) return "25px"
-  if (amount < 30) return "30px"
-  if (amount < 50) return "35px"
-  return "40px"
-}
 
 /**
  * Shows the damage of an attack above its target: one number, the total, in the color of the damage
@@ -111,11 +103,7 @@ export function displayDamageNumber(
         ? SPECIAL_COLOR
         : TRUE_COLOR
   if (crit) {
-    return displayNumber(
-      scene,
-      { ...config, amount, color, textureKey: CRIT_ICON, isEffectIcon: false },
-      CRIT_PATH
-    )
+    return displayNumber(scene, { ...config, amount, color, crit }, CRIT_PATH)
   }
   const side = target && lastSides.get(target) === "left" ? "right" : "left"
   if (target) lastSides.set(target, side)
@@ -137,54 +125,52 @@ function displayNumber(
     y,
     amount,
     color,
-    textureKey,
-    isEffectIcon = false
-  }: NumberConfig & { amount: number; color: string },
+    index,
+    crit = false
+  }: NumberConfig & { amount: number; color: string; crit?: boolean },
   path: NumberPath
 ) {
   // A damage can arrive while the scene shuts down.
   if (!scene.sys.displayList) return undefined
 
-  const text = new GameObjects.Text(scene, 25, 0, amount.toFixed(0), {
-    fontSize: getFontSize(amount),
-    fontFamily: "Verdana",
+  const { LINEAR } = Phaser.Textures.FilterMode
+  const size = crit ? CRIT_SIZE : HIT_SIZE
+  // Drawn at its largest size, then reduced. The smoothing keeps its strokes: the game has none by default.
+  const text = new GameObjects.Text(scene, 0, 0, amount.toFixed(0), {
+    fontSize: `${size.pop}px`,
+    fontFamily: `${NUMBER_FONT}, sans-serif`,
     color,
-    align: "center",
-    strokeThickness: 2,
-    stroke: "#000"
+    strokeThickness: 7,
+    stroke: OUTLINE_COLOR
   })
+  text.setOrigin(0.5).setScale(size.rest / size.pop)
+  text.texture.setFilter(LINEAR)
   const children: (GameObjects.Image | GameObjects.Text)[] = [text]
 
-  if (scene.textures.exists(textureKey)) {
-    const image = new GameObjects.Image(scene, 0, 0, textureKey)
-    image.setOrigin(0, 0)
-    if (isEffectIcon) {
-      // effect icons are monochrome svgs that rasterize much larger than a
-      // portrait, so clamp the size and recolor them to match the damage type
-      image
-        .setDisplaySize(24, 24)
+  const iconKey = crit ? CRIT_ICON : `effect-${index}`
+  if (scene.textures.exists(iconKey)) {
+    const icon = new GameObjects.Image(scene, 0, 0, iconKey)
+    if (!crit) {
+      // effect icons are monochrome svgs: recolor them to match the damage type
+      icon
+        .setDisplaySize(EFFECT_ICON_SIZE, EFFECT_ICON_SIZE)
         .setTint(Number.parseInt(color.slice(1), 16))
         .setTintMode(Phaser.TintModes.FILL)
-    } else if (textureKey === CRIT_ICON) {
-      image.setPosition(-5, (text.height - image.height) / 2)
-    } else {
-      image.setScale(0.5)
+        .texture.setFilter(LINEAR)
     }
-    children.unshift(image)
+    // Side by side, centered together. The text has a margin, so they overlap a little.
+    const gap = -4
+    icon.x = -(text.displayWidth + gap) / 2
+    text.x = (icon.displayWidth + gap) / 2
+    children.unshift(icon)
   }
 
-  // Centered on the container, so that the number shrinks in place.
-  const centerX = (text.x + text.width) / 2
-  const centerY = text.height / 2
-  for (const child of children) {
-    child.setPosition(child.x - centerX, child.y - centerY)
-  }
-
+  // At scale 1, the number has its size at rest.
   // A container ignores its children's depths and draws them in order: only its own depth counts.
   const container = scene.add
     .container(x + path.x, y + path.y, children)
     .setDepth(DEPTH.DAMAGE_TEXT)
-    .setScale(POP_SCALE * path.scale)
+    .setScale(size.pop / size.rest)
 
   const top = container.y - path.rise
   const rise = {
@@ -209,7 +195,7 @@ function displayNumber(
     x: container.x + path.sideways,
     y: rise,
     scale: {
-      value: REST_SCALE * path.scale,
+      value: 1,
       duration: SHRINK_DURATION,
       ease: "Quad.easeOut"
     },

@@ -25,10 +25,9 @@ import {
 import { Ability } from "../../../../types/enum/Ability"
 import type { DungeonPMDO } from "../../../../types/enum/Dungeon"
 import { Orientation, OrientationFlip, Stat } from "../../../../types/enum/Game"
-import { Pkm, PkmByIndex, PkmIndex } from "../../../../types/enum/Pokemon"
+import { Pkm, PkmByIndex } from "../../../../types/enum/Pokemon"
 import { Status } from "../../../../types/enum/Status"
 import { Weather } from "../../../../types/enum/Weather"
-import { getPortraitSrc } from "../../../../utils/avatar"
 import { logger } from "../../../../utils/logger"
 import { max } from "../../../../utils/number"
 import { OrientationVector } from "../../../../utils/orientation"
@@ -109,7 +108,6 @@ export class DebugScene extends Phaser.Scene {
   private previewStatus: PreviewStatus = ""
   private frameDelta = 0
   private hasSeekBaseline = false
-  private previewPortraitLoads = new Map<string, Promise<void>>()
   private damageTick?: {
     popup: Phaser.GameObjects.Container
   }
@@ -306,10 +304,6 @@ export class DebugScene extends Phaser.Scene {
     this.abilityPreview = preview
     this.previewAnimationType = animationType
     this.previewStatus = status
-    const needsPortrait = animationType === "Attack" && preview?.target != null
-    const portraitReady = needsPortrait
-      ? this.loadPreviewPortrait(PkmIndex[pkm])
-      : Promise.resolve()
     this.clearDamageTick()
     if (this.pokemonSprite) {
       this.pokemonSprite.destroy()
@@ -411,16 +405,12 @@ export class DebugScene extends Phaser.Scene {
       }
       this.applyStatusAnimation(status)
       if (!onPreviewReady && animationType === "Ability") this.replayAbility()
-      if (!onPreviewReady && animationType === "Attack") {
-        portraitReady.then(() => {
-          if (this.pokemonSprite === casterSprite) this.replayAttack()
-        })
-      }
+      if (!onPreviewReady && animationType === "Attack") this.replayAttack()
     })
     if (onPreviewReady) {
       const sprites = [casterSprite, ...this.previewTargets]
       if (this.target) sprites.push(this.target)
-      let remaining = sprites.length + Number(needsPortrait)
+      let remaining = sprites.length
       const markReady = () => {
         if (--remaining === 0 && this.pokemonSprite === casterSprite) {
           onPreviewReady()
@@ -429,39 +419,7 @@ export class DebugScene extends Phaser.Scene {
       for (const sprite of sprites) {
         sprite.once("loaded", markReady)
       }
-      if (needsPortrait) portraitReady.then(markReady)
     }
-  }
-
-  private loadPreviewPortrait(index: string) {
-    const key = `portrait-${index}`
-    if (this.textures.exists(key)) return Promise.resolve()
-
-    const existingLoad = this.previewPortraitLoads.get(key)
-    if (existingLoad) return existingLoad
-
-    const portraitLoad = new Promise<void>((resolve) => {
-      const finish = (error?: Phaser.Loader.File) => {
-        this.load.off(`filecomplete-image-${key}`, onComplete)
-        this.load.off("loaderror", onError)
-        this.previewPortraitLoads.delete(key)
-        if (error) {
-          logger.error(`Unable to load preview portrait ${index}`, error)
-        }
-        resolve()
-      }
-      const onComplete = () => finish()
-      const onError = (file: Phaser.Loader.File) => {
-        if (file.key === key) finish(file)
-      }
-
-      this.load.once(`filecomplete-image-${key}`, onComplete)
-      this.load.on("loaderror", onError)
-      this.load.image(key, getPortraitSrc(index))
-      if (!this.load.isLoading()) this.load.start()
-    })
-    this.previewPortraitLoads.set(key, portraitLoad)
-    return portraitLoad
   }
 
   updateMap(mapName: DungeonPMDO | "town", preview = false): Promise<void> {
@@ -1039,7 +997,7 @@ export class DebugScene extends Phaser.Scene {
       target,
       damage: { physicalDamage: amount, specialDamage: 0, trueDamage: 0 },
       crit: false,
-      textureKey: `portrait-${caster.pokemon.index}`
+      index: caster.pokemon.index
     })
     if (!popup) return
     this.abilitiesVfxGroup?.add(popup)
