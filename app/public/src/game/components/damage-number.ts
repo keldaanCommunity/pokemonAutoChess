@@ -1,4 +1,5 @@
 import Phaser, { GameObjects } from "phaser"
+import { HealType } from "../../../../types/enum/Game"
 import type { DamageMessage } from "../../../../types/interfaces/DamageMessage"
 import { DEPTH } from "../depths"
 
@@ -21,6 +22,8 @@ const OUTLINE_COLOR = "#1a1423"
 const PHYSICAL_COLOR = "#e76e55" // var(--color-physical)
 const SPECIAL_COLOR = "#5f9ff9" // var(--color-special)
 const TRUE_COLOR = "#f7d51d" // var(--color-true)
+const HEAL_COLOR = "#92cc41"
+const SHIELD_COLOR = "#8d8d8d"
 
 type PopupIcon = {
   key: string
@@ -39,9 +42,13 @@ type NumberPath = {
   x: number
   y: number
   sideways: number
+  /** Negative to go down. */
   rise: number
-  /** arc: rises, then comes back down. rise: goes up slowly. hold: stays still, then goes up. */
-  motion: "arc" | "rise" | "hold"
+  /**
+   * arc: rises, then comes back down. rise: goes up slowly. hold: stays still, then goes up.
+   * glide: moves fast, then slows down.
+   */
+  motion: "arc" | "rise" | "hold" | "glide"
   size: { pop: number; rest: number; outline: number }
 }
 
@@ -75,14 +82,25 @@ const CRIT_PATH: NumberPath = {
   motion: "hold",
   size: CRIT_SIZE
 }
-// Allies show no damage, so a heal or a shield has the space above the head for itself. Lower, on the
-// body, the gray of a shield is lost on a gray Pokemon.
+// Allies show no damage, so heals and shields have the space around the head for themselves. An ability
+// often gives both at once: the shield is always higher and more to the right, so that the two never
+// read as one number.
+/** A heal goes up from the body. It leaves its place fast, so that the next heal comes under it. */
 const HEAL_PATH: NumberPath = {
-  x: 0,
-  y: -30,
+  x: -20,
+  y: -12,
   sideways: 0,
-  rise: 20,
-  motion: "rise",
+  rise: 28,
+  motion: "glide",
+  size: HIT_SIZE
+}
+/** A shield comes down on its unit. It stops above the body: its gray is lost on a gray Pokemon. */
+const SHIELD_PATH: NumberPath = {
+  x: 18,
+  y: -54,
+  sideways: 0,
+  rise: -8,
+  motion: "glide",
   size: HIT_SIZE
 }
 
@@ -156,15 +174,30 @@ export function displayDamageNumber(
   }
   const side = target && lastSides.get(target) === "left" ? "right" : "left"
   if (target) lastSides.set(target, side)
-  return displayNumber(scene, { ...config, amount, color }, HIT_PATHS[side])
+  return displayNumber(
+    scene,
+    { ...config, label: amount.toFixed(0), color },
+    HIT_PATHS[side]
+  )
 }
 
 /** Shows a heal or a shield above the unit that receives it. */
 export function displayHealNumber(
   scene: Phaser.Scene,
-  config: NumberConfig & { amount: number; color: string }
+  { amount, type, ...config }: NumberConfig & { amount: number; type: HealType }
 ) {
-  return displayNumber(scene, config, HEAL_PATH)
+  const label = amount.toFixed(0)
+  return type === HealType.HEAL
+    ? displayNumber(
+        scene,
+        { ...config, label: `+${label}`, color: HEAL_COLOR },
+        HEAL_PATH
+      )
+    : displayNumber(
+        scene,
+        { ...config, label, color: SHIELD_COLOR },
+        SHIELD_PATH
+      )
 }
 
 /** Shows a text such as "DODGE!" on a unit, with an icon if there is one, for `duration` ms. */
@@ -184,18 +217,13 @@ export function displayCombatText(
 
 function displayNumber(
   scene: Phaser.Scene,
-  {
-    amount,
-    index,
-    ...config
-  }: NumberConfig & { amount: number; color: string },
+  { index, ...config }: NumberConfig & { label: string; color: string },
   path: NumberPath
 ) {
   return displayPopup(
     scene,
     {
       ...config,
-      label: amount.toFixed(0),
       icon: { key: `effect-${index}`, scale: 0.5, tinted: true }
     },
     path
@@ -273,6 +301,7 @@ function displayPopup(
       yoyo: true
     },
     rise: { value: top, duration },
+    glide: { value: top, duration, ease: "Quad.easeOut" },
     hold: {
       value: top,
       delay: CRIT_HOLD,

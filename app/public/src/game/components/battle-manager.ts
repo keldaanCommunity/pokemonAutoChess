@@ -16,7 +16,7 @@ import type { IBoardEvent, IPokemonEntity } from "../../../../types"
 import { Ability } from "../../../../types/enum/Ability"
 import { EffectEnum } from "../../../../types/enum/Effect"
 import {
-  HealType,
+  type HealType,
   type Orientation,
   PokemonActionState,
   PokemonTint,
@@ -1162,12 +1162,11 @@ export default class BattleManager {
       const target = this.pokemonSprites.get(targetId)
       if (target && !this.isAlly(target)) return
       const coordinates = transformEntityCoordinates(x, y, this.flip)
-      const color = type === HealType.HEAL ? "#92cc41" : "#8d8d8d"
       displayHealNumber(this.scene, {
         x: coordinates[0],
         y: coordinates[1],
         amount,
-        color,
+        type,
         index
       })
     }

@@ -73,6 +73,7 @@
 - During fights, damage numbers are now shown only on enemy Pokemon, and heal and shield numbers only on your own, so the board is easier to read
 - Damage and heal numbers now pop with the hit, then shrink and disappear in 0.7 seconds instead of 2.3, so they no longer pile up over the fight
 - Damage, heal and shield numbers now appear above the Pokemon that receives them instead of next to its neighbor, and successive damage numbers go left and right in turn so they do not cover each other
+- Heals now show a "+" and rise from the Pokemon, and shields come down on it from above, so that a heal and a shield received together, or several heals in a row, can all be read
 - An attack now shows a single damage number, in the color of its main damage type. A critical hit shows a bigger number with the critical hit icon, which replaces the "CRIT !" text
 - Damage, heal and shield numbers are now easier to read: bold, all the same size except critical hits, and without the portrait of the attacker
 - The texts "DODGE!", "BLOCK!", "BURN!", "ZAP!" and gold gains now have the same style as the numbers, and stay on their Pokemon instead of covering the numbers and the Pokemon behind. A coin replaces the word "GOLD"
