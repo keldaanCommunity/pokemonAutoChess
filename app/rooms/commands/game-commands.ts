@@ -625,7 +625,7 @@ export class OnDragDropCombineCommand extends Command<
       const exchangedItem = itemA === Item.EXCHANGE_TICKET ? itemB : itemA
       if (
         ItemComponentsNoFossilOrScarf.includes(exchangedItem) ||
-        FossilStones.includes(exchangedItem)
+        [...FossilStones, Item.FOSSIL_STONE].includes(exchangedItem)
       ) {
         result = pickRandomIn(
           ItemComponentsNoFossilOrScarf.filter((i) => i !== exchangedItem)
