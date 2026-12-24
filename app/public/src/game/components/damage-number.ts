@@ -2,6 +2,8 @@ import Phaser, { GameObjects } from "phaser"
 import { HealType } from "../../../../types/enum/Game"
 import type { DamageMessage } from "../../../../types/interfaces/DamageMessage"
 import { DEPTH } from "../depths"
+import { alignPixelCenter } from "./auto-attack-projectiles/art-scale"
+import { ensurePixelDigits } from "./pixel-digits"
 
 // A number pops with the hit, then shrinks and leaves: it must not cover the hits that follow.
 const SHRINK_DURATION = 120
@@ -9,10 +11,16 @@ const FADE_DURATION = 200
 const LIFETIME = 700
 /** How long a critical hit stays still before it rises. */
 const CRIT_HOLD = 400
-/** Font sizes in px. All amounts have the same size, so that only a critical hit stands out. */
-const HIT_SIZE = { pop: 40, rest: 20, outline: 7 }
-const CRIT_SIZE = { pop: 50, rest: 30, outline: 7 }
-const TEXT_SIZE = { pop: 24, rest: 16, outline: 4 }
+type PopupSize = { pop: number; rest: number; pixelArt: boolean }
+/**
+ * Amounts are pixel digits, in screen px per art px: 2 is the grid of the Pokemon. Whole numbers only, as
+ * another scale draws uneven pixels. All have the same size, so that only a critical hit stands out.
+ */
+const HIT_SIZE: PopupSize = { pop: 4, rest: 2, pixelArt: true }
+const CRIT_SIZE: PopupSize = { pop: 5, rest: 3, pixelArt: true }
+/** Texts use a font, in px: an ability name can be in any language. */
+const TEXT_SIZE: PopupSize = { pop: 24, rest: 16, pixelArt: false }
+const TEXT_OUTLINE = 4
 /** The interface's font in extra bold. Loaded by the LoadingManager, like the icon. */
 export const COMBAT_FONT = "JostExtraBold"
 export const CRIT_ICON = "icon-crit"
@@ -49,7 +57,7 @@ type NumberPath = {
    * glide: moves fast, then slows down.
    */
   motion: "arc" | "rise" | "hold" | "glide"
-  size: { pop: number; rest: number; outline: number }
+  size: PopupSize
 }
 
 // Damage stays between the target's head and the life bar of the unit behind. The right side keeps
@@ -255,24 +263,19 @@ function displayPopup(
   // A damage can arrive while the scene shuts down.
   if (!scene.sys.displayList) return undefined
 
-  const { LINEAR } = Phaser.Textures.FilterMode
-  // Drawn at its largest size, then reduced. The smoothing keeps its strokes: the game has none by default.
-  const text = new GameObjects.Text(scene, 0, 0, label, {
-    fontSize: `${size.pop}px`,
-    fontFamily: `${COMBAT_FONT}, sans-serif`,
-    fontStyle: "bold", // for the languages that the font does not cover
-    color,
-    strokeThickness: size.outline,
-    stroke: OUTLINE_COLOR
-  })
-  text.setOrigin(0.5).setScale(size.rest / size.pop)
-  text.texture.setFilter(LINEAR)
-  const children: (GameObjects.Image | GameObjects.Text)[] = [text]
+  const text = size.pixelArt
+    ? createDigits(scene, label, color, size)
+    : createText(scene, label, color, size)
+  const children: (
+    | GameObjects.Image
+    | GameObjects.Text
+    | GameObjects.BitmapText
+  )[] = [text]
 
   if (icon && scene.textures.exists(icon.key)) {
     const { key, scale, tinted, after, gap = -4 } = icon
     const image = new GameObjects.Image(scene, 0, 0, key).setScale(scale)
-    if (scale < 1) image.texture.setFilter(LINEAR)
+    if (scale < 1) image.texture.setFilter(Phaser.Textures.FilterMode.LINEAR)
     if (tinted) {
       image
         .setTint(Number.parseInt(color.slice(1), 16))
@@ -283,6 +286,10 @@ function displayPopup(
     image.x = (side * (text.displayWidth + gap)) / 2
     text.x = (-side * (image.displayWidth + gap)) / 2
     children.unshift(image)
+  }
+  if (size.pixelArt) {
+    text.x = alignPixelCenter(text.x, text.displayWidth, 1)
+    text.y = alignPixelCenter(text.y, text.displayHeight, 1)
   }
 
   // At scale 1, the text has its size at rest.
@@ -318,7 +325,7 @@ function displayPopup(
     scale: {
       value: 1,
       duration: SHRINK_DURATION,
-      ease: "Quad.easeOut"
+      ease: size.pixelArt ? easeByWholeScales(size) : "Quad.easeOut"
     },
     alpha: {
       value: 0,
@@ -328,4 +335,42 @@ function displayPopup(
     onComplete: () => container.destroy()
   })
   return container
+}
+
+/** "Quad.easeOut" that only stops at whole scales. */
+function easeByWholeScales({ pop, rest }: PopupSize) {
+  const steps = pop - rest
+  return (progress: number) =>
+    Math.round(Phaser.Math.Easing.Quadratic.Out(progress) * steps) / steps
+}
+
+function createDigits(
+  scene: Phaser.Scene,
+  label: string,
+  color: string,
+  { rest }: PopupSize
+) {
+  const font = ensurePixelDigits(scene, color, OUTLINE_COLOR)
+  return new GameObjects.BitmapText(scene, 0, 0, font, label)
+    .setOrigin(0.5)
+    .setScale(rest)
+}
+
+function createText(
+  scene: Phaser.Scene,
+  label: string,
+  color: string,
+  { pop, rest }: PopupSize
+) {
+  // Drawn at its largest size, then reduced. The smoothing keeps its strokes: the game has none by default.
+  const text = new GameObjects.Text(scene, 0, 0, label, {
+    fontSize: `${pop}px`,
+    fontFamily: `${COMBAT_FONT}, sans-serif`,
+    fontStyle: "bold", // for the languages that the font does not cover
+    color,
+    strokeThickness: TEXT_OUTLINE,
+    stroke: OUTLINE_COLOR
+  })
+  text.texture.setFilter(Phaser.Textures.FilterMode.LINEAR)
+  return text.setOrigin(0.5).setScale(rest / pop)
 }
