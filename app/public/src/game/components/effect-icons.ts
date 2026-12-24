@@ -135,3 +135,29 @@ export const EFFECT_ICONS = [
     ".KKKKKKK."
   ])
 ]
+
+/** The coin that follows a gold gain. */
+export const GOLD_ICON: PixelArt = {
+  key: "gold-icon",
+  palette: {
+    K: OUTLINE_COLOR,
+    L: "#faff55",
+    Y: "#ffd11a",
+    O: "#d37500",
+    D: "#ab5000"
+  },
+  frames: [
+    [
+      "..KKKKK..",
+      ".KKLLLKK.",
+      "KKLDDDOKK",
+      "KLYDYDYOK",
+      "KLYDDDYOK",
+      "KYYDYYYOK",
+      "KKYDYYOKK",
+      ".KKOOOKK.",
+      "..KKKKK.."
+    ]
+  ],
+  frameDuration: 100
+}

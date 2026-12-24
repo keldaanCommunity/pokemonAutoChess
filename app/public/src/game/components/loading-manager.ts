@@ -15,7 +15,7 @@ import { preloadMusic } from "../../pages/utils/audio"
 import GameScene from "../scenes/game-scene"
 import { ensurePixelArt } from "./auto-attack-projectiles/pixel-art"
 import { COMBAT_FONT, CRIT_ICON } from "./damage-number"
-import { EFFECT_ICONS } from "./effect-icons"
+import { EFFECT_ICONS, GOLD_ICON } from "./effect-icons"
 import { loadCompressedAtlas } from "./pokemon-sprite"
 
 export default class LoadingManager {
@@ -85,18 +85,14 @@ export default class LoadingManager {
       "/assets/environment/"
     )
 
-    scene.load.svg("money", "/assets/icons/money.svg", {
-      width: 36,
-      height: 36
-    })
     scene.load.image(CRIT_ICON, "/assets/icons/CRIT_POWER.png")
     scene.load.font(COMBAT_FONT, "/assets/ui/Jost-VF.ttf", "truetype", {
       weight: "800"
     })
     scene.load.image("arrowDown", "/assets/ui/arrowDown.png")
 
-    // icons for the damage numbers board effects put on screen
-    for (const art of EFFECT_ICONS) ensurePixelArt(scene, art)
+    // icons of the damage numbers that board effects put on screen, and of the gold gains
+    for (const art of [...EFFECT_ICONS, GOLD_ICON]) ensurePixelArt(scene, art)
 
     scene.load.spritesheet({
       key: "cell",

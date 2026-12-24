@@ -7,7 +7,12 @@ import {
   alignPixelCenter
 } from "./auto-attack-projectiles/art-scale"
 import { getEffectIconKey, OUTLINE_COLOR } from "./effect-icons"
-import { ensurePixelDigits } from "./pixel-digits"
+import {
+  DIGITS,
+  ensurePixelFont,
+  type PixelFont,
+  SMALL_CHARACTERS
+} from "./pixel-font"
 
 // A number pops with the hit, then shrinks and leaves: it must not cover the hits that follow.
 const SHRINK_DURATION = 120
@@ -15,15 +20,15 @@ const FADE_DURATION = 200
 const LIFETIME = 700
 /** How long a critical hit stays still before it rises. */
 const CRIT_HOLD = 400
-type PopupSize = { pop: number; rest: number; pixelArt: boolean }
-/**
- * Amounts are pixel digits, in screen px per art px: 2 is the grid of the Pokemon. Whole numbers only, as
- * another scale draws uneven pixels. All have the same size, so that only a critical hit stands out.
- */
-const HIT_SIZE: PopupSize = { pop: 4, rest: 2, pixelArt: true }
-const CRIT_SIZE: PopupSize = { pop: 5, rest: 3, pixelArt: true }
-/** Texts use a font, in px: an ability name can be in any language. */
-const TEXT_SIZE: PopupSize = { pop: 24, rest: 16, pixelArt: false }
+/** In screen px per art px with a pixel font: 2 is the grid of the Pokemon. Otherwise in px. */
+type PopupSize = { pop: number; rest: number; pixelFont?: PixelFont }
+// Whole numbers only with a pixel font, as another scale draws uneven pixels.
+/** All amounts have the same size, so that only a critical hit stands out. */
+const HIT_SIZE: PopupSize = { pop: 4, rest: 2, pixelFont: DIGITS }
+const CRIT_SIZE: PopupSize = { pop: 5, rest: 3, pixelFont: DIGITS }
+const WORD_SIZE: PopupSize = { pop: 3, rest: 2, pixelFont: SMALL_CHARACTERS }
+/** Not a pixel font: an ability name can be in any language. As tall as a word. */
+const TEXT_SIZE: PopupSize = { pop: 24, rest: 16 }
 const TEXT_OUTLINE = 4
 /** The interface's font in extra bold. Loaded by the LoadingManager, like the icon. */
 export const COMBAT_FONT = "JostExtraBold"
@@ -38,7 +43,7 @@ const SHIELD_COLOR = "#8d8d8d"
 
 type PopupIcon = {
   key: string
-  /** Scale at rest. An svg is loaded at twice its size at rest, as it appears bigger. */
+  /** Scale at rest. */
   scale: number
   /** Follows the label instead of coming before it. */
   after?: boolean
@@ -209,8 +214,11 @@ export function displayHealNumber(
       )
 }
 
-/** Shows a text such as "DODGE!" on a unit, with an icon if there is one, for `duration` ms. */
-export function displayCombatText(
+/**
+ * Shows a word such as "DODGE!" or a gold gain on a unit, with an icon if there is one. Its characters
+ * must be in the pixel font: see `SMALL_CHARACTERS`.
+ */
+export function displayCombatWord(
   scene: Phaser.Scene,
   config: {
     x: number
@@ -218,6 +226,23 @@ export function displayCombatText(
     label: string
     color: string
     icon?: PopupIcon
+  }
+) {
+  return displayPopup(
+    scene,
+    { ...config, depth: DEPTH.TEXT },
+    { ...TEXT_PATH, size: WORD_SIZE }
+  )
+}
+
+/** Shows a text such as an ability name on a unit, for `duration` ms. */
+export function displayCombatText(
+  scene: Phaser.Scene,
+  config: {
+    x: number
+    y: number
+    label: string
+    color: string
     duration?: number
   }
 ) {
@@ -264,8 +289,8 @@ function displayPopup(
   // A damage can arrive while the scene shuts down.
   if (!scene.sys.displayList) return undefined
 
-  const text = size.pixelArt
-    ? createDigits(scene, label, color, size)
+  const text = size.pixelFont
+    ? createPixelText(scene, label, color, size.pixelFont, size.rest)
     : createText(scene, label, color, size)
   const children: (
     | GameObjects.Image
@@ -276,14 +301,13 @@ function displayPopup(
   if (icon && scene.textures.exists(icon.key)) {
     const { key, scale, after, gap = -4 } = icon
     const image = new GameObjects.Image(scene, 0, 0, key).setScale(scale)
-    if (scale < 1) image.texture.setFilter(Phaser.Textures.FilterMode.LINEAR)
     // Side by side, centered together.
     const side = after ? 1 : -1
     image.x = (side * (text.displayWidth + gap)) / 2
     text.x = (-side * (image.displayWidth + gap)) / 2
     children.unshift(image)
   }
-  if (size.pixelArt) {
+  if (size.pixelFont) {
     for (const child of children) {
       child.x = alignPixelCenter(child.x, child.displayWidth, 1)
       child.y = alignPixelCenter(child.y, child.displayHeight, 1)
@@ -323,7 +347,7 @@ function displayPopup(
     scale: {
       value: 1,
       duration: SHRINK_DURATION,
-      ease: size.pixelArt ? easeByWholeScales(size) : "Quad.easeOut"
+      ease: size.pixelFont ? easeByWholeScales(size) : "Quad.easeOut"
     },
     alpha: {
       value: 0,
@@ -342,16 +366,17 @@ function easeByWholeScales({ pop, rest }: PopupSize) {
     Math.round(Phaser.Math.Easing.Quadratic.Out(progress) * steps) / steps
 }
 
-function createDigits(
+function createPixelText(
   scene: Phaser.Scene,
   label: string,
   color: string,
-  { rest }: PopupSize
+  pixelFont: PixelFont,
+  scale: number
 ) {
-  const font = ensurePixelDigits(scene, color, OUTLINE_COLOR)
+  const font = ensurePixelFont(scene, pixelFont, color, OUTLINE_COLOR)
   return new GameObjects.BitmapText(scene, 0, 0, font, label)
     .setOrigin(0.5)
-    .setScale(rest)
+    .setScale(scale)
 }
 
 function createText(

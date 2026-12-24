@@ -39,7 +39,7 @@ import { DEPTH } from "../depths"
 import type GameScene from "../scenes/game-scene"
 import { displayAbility, displayHit } from "./abilities-animations"
 import {
-  displayCombatText,
+  displayCombatWord,
   displayDamageNumber,
   displayHealNumber
 } from "./damage-number"
@@ -49,7 +49,7 @@ import {
 } from "./pokemon-animations"
 import PokemonSprite, { isEntity } from "./pokemon-sprite"
 
-/** Texts shown on a unit each time one of its counts goes up. */
+/** Words shown on a unit each time one of its counts goes up. */
 const COUNT_TEXTS: Partial<
   Record<NonFunctionPropNames<Count>, { label: string; color: string }>
 > = {
@@ -461,7 +461,7 @@ export default class BattleManager {
       const text = COUNT_TEXTS[field]
       if (text) {
         if (value !== 0) {
-          displayCombatText(this.scene, { x: pkm.x, y: pkm.y, ...text })
+          displayCombatWord(this.scene, { x: pkm.x, y: pkm.y, ...text })
         }
       } else if (field == "ult") {
         if (value != 0) {

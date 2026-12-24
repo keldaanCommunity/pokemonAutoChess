@@ -40,9 +40,11 @@ import store from "../../stores"
 import { setAtlasVisible } from "../../stores/GameStore"
 import AnimationManager from "../animation-manager"
 import { clearAbilityAnimations } from "../components/abilities-animations"
+import { ART_SCALE } from "../components/auto-attack-projectiles/art-scale"
 import BattleManager from "../components/battle-manager"
 import BoardManager from "../components/board-manager"
-import { displayCombatText } from "../components/damage-number"
+import { displayCombatWord } from "../components/damage-number"
+import { GOLD_ICON } from "../components/effect-icons"
 import ItemContainer from "../components/item-container"
 import ItemsContainer from "../components/items-container"
 import LoadingManager from "../components/loading-manager"
@@ -1012,12 +1014,17 @@ export default class GameScene extends Scene {
   }
 
   displayMoneyGain(x: number, y: number, gain: number) {
-    displayCombatText(this, {
+    displayCombatWord(this, {
       x,
       y,
       label: `${gain > 0 ? "+" : ""}${gain}`,
       color: "#ffff00",
-      icon: { key: "money", scale: 0.5, after: true, gap: -1 }
+      icon: {
+        key: GOLD_ICON.key,
+        scale: ART_SCALE,
+        after: true,
+        gap: ART_SCALE
+      }
     })
   }
 

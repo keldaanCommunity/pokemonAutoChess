@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { EFFECT_ICONS } from "../effect-icons"
+import { EFFECT_ICONS, GOLD_ICON } from "../effect-icons"
 import * as amorphous from "./amorphous"
 import * as artificial from "./artificial"
 import * as bug from "./bug"
@@ -62,7 +62,7 @@ const arts = [
   wild
 ]
   .flatMap((module) => Object.values(module).filter(isPixelArt))
-  .concat(EFFECT_ICONS)
+  .concat(EFFECT_ICONS, GOLD_ICON)
 
 test("every pixel art grid is well formed", () => {
   assert.ok(arts.length > 0)

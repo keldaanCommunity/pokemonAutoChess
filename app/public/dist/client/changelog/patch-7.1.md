@@ -76,7 +76,7 @@
 - Heals now show a "+" and rise from the Pokemon, and shields come down on it from above, so that a heal and a shield received together, or several heals in a row, can all be read
 - An attack now shows a single damage number, in the color of its main damage type. A critical hit shows a bigger number with the critical hit icon, which replaces the "CRIT !" text
 - Damage, heal and shield numbers are now easier to read: pixel art digits, all the same size except critical hits, without the portrait of the attacker, and with clear icons for hazards such as Hail or Spikes
-- The texts "DODGE!", "BLOCK!", "BURN!", "ZAP!" and gold gains are now bold, and stay on their Pokemon instead of covering the numbers and the Pokemon behind. A coin replaces the word "GOLD"
+- The texts "DODGE!", "BLOCK!", "BURN!", "ZAP!" and gold gains are now in pixel art like the numbers, and stay on their Pokemon instead of covering the numbers and the Pokemon behind. A coin replaces the word "GOLD"
 
 # Bugfix
 
