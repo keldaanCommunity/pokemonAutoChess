@@ -2,7 +2,11 @@ import Phaser, { GameObjects } from "phaser"
 import { HealType } from "../../../../types/enum/Game"
 import type { DamageMessage } from "../../../../types/interfaces/DamageMessage"
 import { DEPTH } from "../depths"
-import { alignPixelCenter } from "./auto-attack-projectiles/art-scale"
+import {
+  ART_SCALE,
+  alignPixelCenter
+} from "./auto-attack-projectiles/art-scale"
+import { getEffectIconKey, OUTLINE_COLOR } from "./effect-icons"
 import { ensurePixelDigits } from "./pixel-digits"
 
 // A number pops with the hit, then shrinks and leaves: it must not cover the hits that follow.
@@ -24,7 +28,6 @@ const TEXT_OUTLINE = 4
 /** The interface's font in extra bold. Loaded by the LoadingManager, like the icon. */
 export const COMBAT_FONT = "JostExtraBold"
 export const CRIT_ICON = "icon-crit"
-const OUTLINE_COLOR = "#1a1423"
 
 // should be the same than the css variables, but phaser cant use them
 const PHYSICAL_COLOR = "#e76e55" // var(--color-physical)
@@ -35,10 +38,8 @@ const SHIELD_COLOR = "#8d8d8d"
 
 type PopupIcon = {
   key: string
-  /** Scale at rest. The svgs are loaded at twice their size at rest, as they appear bigger. */
+  /** Scale at rest. An svg is loaded at twice its size at rest, as it appears bigger. */
   scale: number
-  /** Takes the color of the label. */
-  tinted?: boolean
   /** Follows the label instead of coming before it. */
   after?: boolean
   /** Space in px between the label and the icon. By default they overlap a little: the label has a margin. */
@@ -232,7 +233,7 @@ function displayNumber(
     scene,
     {
       ...config,
-      icon: { key: `effect-${index}`, scale: 0.5, tinted: true }
+      icon: { key: getEffectIconKey(index), scale: ART_SCALE, gap: 0 }
     },
     path
   )
@@ -273,14 +274,9 @@ function displayPopup(
   )[] = [text]
 
   if (icon && scene.textures.exists(icon.key)) {
-    const { key, scale, tinted, after, gap = -4 } = icon
+    const { key, scale, after, gap = -4 } = icon
     const image = new GameObjects.Image(scene, 0, 0, key).setScale(scale)
     if (scale < 1) image.texture.setFilter(Phaser.Textures.FilterMode.LINEAR)
-    if (tinted) {
-      image
-        .setTint(Number.parseInt(color.slice(1), 16))
-        .setTintMode(Phaser.TintModes.FILL)
-    }
     // Side by side, centered together.
     const side = after ? 1 : -1
     image.x = (side * (text.displayWidth + gap)) / 2
@@ -288,8 +284,10 @@ function displayPopup(
     children.unshift(image)
   }
   if (size.pixelArt) {
-    text.x = alignPixelCenter(text.x, text.displayWidth, 1)
-    text.y = alignPixelCenter(text.y, text.displayHeight, 1)
+    for (const child of children) {
+      child.x = alignPixelCenter(child.x, child.displayWidth, 1)
+      child.y = alignPixelCenter(child.y, child.displayHeight, 1)
+    }
   }
 
   // At scale 1, the text has its size at rest.
