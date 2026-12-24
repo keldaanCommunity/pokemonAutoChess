@@ -757,6 +757,7 @@ class ZygardeCellsEffect extends PeriodicEffect {
 
               pokemon.index = PkmIndex[Pkm.ZYGARDE_100]
               pokemon.name = Pkm.ZYGARDE_100
+              pokemon.stars++
               pokemon.changePassive(Passive.NONE)
               if (!isIn(ZMoves, pokemon.skill)) {
                 pokemon.skill = Ability.CORE_ENFORCER
