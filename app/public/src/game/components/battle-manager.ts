@@ -1101,6 +1101,8 @@ export default class BattleManager {
     showNumber = true
   ) {
     const { x, y, index, id, attackerOrientation } = message
+    // A few HP each second on almost every unit: numbers and hits would hide the ones that matter.
+    if (index === EffectEnum.SANDSTORM) return
     if (this.simulation?.id === id) {
       const coordinates = transformEntityCoordinates(x, y, this.flip)
 

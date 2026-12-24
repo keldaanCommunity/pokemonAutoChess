@@ -24,7 +24,7 @@ const icon = (
   frameDuration: 100
 })
 
-/** The effects that deal damage or heal without an attacker. */
+/** The effects that show a number without an attacker. */
 export const EFFECT_ICONS = [
   // A snowflake.
   icon(EffectEnum.HAIL, { W: "#ffffff", C: "#73c6ef" }, [
@@ -78,18 +78,6 @@ export const EFFECT_ICONS = [
       ".KKKKKK."
     ]
   ),
-  // A whirlwind.
-  icon(EffectEnum.SANDSTORM, { L: "#ecd2a0", S: "#c6964a", M: "#946226" }, [
-    "KKKKKKKKK",
-    "KLLLLLLSK",
-    "KKSSSSMKK",
-    ".KLLLLSK.",
-    ".KKSSMKK.",
-    "..KLLSK..",
-    "..KKSMK..",
-    "...KSKK..",
-    "...KKK..."
-  ]),
   // A lightning bolt.
   icon(
     EffectEnum.LIGHTNING_STRIKE,
