@@ -53,6 +53,7 @@
 - New visual animation for Quiver Dance (Burmy line)
 - New visual animation for Terrain Pulse (Smoliv line)
 - New visual animation for Snipe Shot (Sobble line)
+- New visual animation for Muddy Water (West Sea Shellos line), with a splash on every enemy hit
 - New auto attack visual for Genesect
 - New auto attack visual for Xerneas
 - New auto attack visual for Xurkitree
