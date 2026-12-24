@@ -52,7 +52,7 @@ function filterCandidates(
 ): boolean {
   const pkm: Pkm = pkmsFromProposition(proposition)[0]
 
-  if (excluding.includes(pkm)) return false
+  if (excluding.some((p) => PkmFamily[p] === PkmFamily[pkm])) return false
 
   const { types, regional } = getPokemonData(pkm)
 
