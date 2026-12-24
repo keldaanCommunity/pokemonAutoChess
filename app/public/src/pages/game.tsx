@@ -42,6 +42,7 @@ import type { ErrorMessage } from "../../../types/strings/ErrorMessage"
 import { getAvatarString } from "../../../utils/avatar"
 import { logger } from "../../../utils/logger"
 import { schemaValues } from "../../../utils/schemas"
+import { displayCombatText } from "../game/components/damage-number"
 import GameContainer from "../game/game-container"
 import { isReplayRoom } from "../game/replay-room-id"
 import type GameScene from "../game/scenes/game-scene"
@@ -741,16 +742,25 @@ export default function Game() {
             const g = getGameScene()
             const isInBattle = g?.battle?.simulation?.id === message.id
             if ((isInBattle || message.id === uid) && message.text) {
-              const flip = isInBattle && g?.battle?.flip === true
-              const coordinates = isInBattle
-                ? transformEntityCoordinates(message.x, message.y, flip)
-                : transformBoardCoordinates(message.x, message.y)
-              gameContainer.gameScene?.board?.displayText(
-                coordinates[0],
-                coordinates[1],
-                t(message.text).toUpperCase(),
-                true
-              )
+              const label = t(message.text).toUpperCase()
+              if (isInBattle && g?.battle) {
+                // the name of an ability picked at random: it takes longer to read
+                const [x, y] = transformEntityCoordinates(
+                  message.x,
+                  message.y,
+                  g.battle.flip
+                )
+                displayCombatText(g, {
+                  x,
+                  y,
+                  label,
+                  color: "#ffffff",
+                  duration: 1500
+                })
+              } else {
+                const [x, y] = transformBoardCoordinates(message.x, message.y)
+                gameContainer.gameScene?.board?.displayText(x, y, label, true)
+              }
             }
           }
         )

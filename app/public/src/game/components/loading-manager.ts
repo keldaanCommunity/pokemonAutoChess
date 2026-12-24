@@ -7,13 +7,15 @@ import { getMusicAlt } from "../../../../config/game/music"
 import type Player from "../../../../models/colyseus-models/player"
 import { getPkmWithCustom } from "../../../../models/colyseus-models/pokemon-customs"
 import { DungeonMusic, type DungeonPMDO } from "../../../../types/enum/Dungeon"
-import { EnvironmentalEffects } from "../../../../types/enum/Effect"
 import { PkmIndex } from "../../../../types/enum/Pokemon"
 import { getPortraitSrc } from "../../../../utils/avatar"
 import { schemaValues } from "../../../../utils/schemas"
 import atlas from "../../assets/atlas.json"
 import { preloadMusic } from "../../pages/utils/audio"
 import GameScene from "../scenes/game-scene"
+import { ensurePixelArt } from "./auto-attack-projectiles/pixel-art"
+import { COMBAT_FONT, CRIT_ICON } from "./damage-number"
+import { EFFECT_ICONS, GOLD_ICON } from "./effect-icons"
 import { loadCompressedAtlas } from "./pokemon-sprite"
 
 export default class LoadingManager {
@@ -83,21 +85,14 @@ export default class LoadingManager {
       "/assets/environment/"
     )
 
-    scene.load.image("money", "/assets/icons/money.svg")
+    scene.load.image(CRIT_ICON, "/assets/icons/CRIT_POWER.png")
+    scene.load.font(COMBAT_FONT, "/assets/ui/Jost-VF.ttf", "truetype", {
+      weight: "800"
+    })
     scene.load.image("arrowDown", "/assets/ui/arrowDown.png")
 
-    // icons for the damage numbers board effects put on screen.
-    // load.svg and not load.image, otherwise the tint fills an opaque box instead of the shape
-    for (const effect of EnvironmentalEffects) {
-      scene.load.svg(
-        `effect-${effect}`,
-        `/assets/icons/effects/${effect}.svg`,
-        {
-          width: 64,
-          height: 64
-        }
-      )
-    }
+    // icons of the damage numbers that board effects put on screen, and of the gold gains
+    for (const art of [...EFFECT_ICONS, GOLD_ICON]) ensurePixelArt(scene, art)
 
     scene.load.spritesheet({
       key: "cell",

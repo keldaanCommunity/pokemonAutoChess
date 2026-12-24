@@ -9,7 +9,7 @@ RUN npm ci
 COPY app/ ./app/
 COPY gen/check-atlas-sprites.ts ./gen/check-atlas-sprites.ts
 COPY gen/check-duplicate-sprites.ts ./gen/check-duplicate-sprites.ts
-COPY gen/check-attack-sprite-range.ts ./gen/check-attack-sprite-range.ts
+COPY gen/check-auto-attack-range.ts ./gen/check-auto-attack-range.ts
 COPY esbuild.js tsconfig.json policy.md terms-of-service.md ./
 RUN npm run download-music && npm run assetpack
 EXPOSE 9000

@@ -44,6 +44,7 @@ import { Passive } from "../types/enum/Passive"
 import { Pkm } from "../types/enum/Pokemon"
 import { Synergy } from "../types/enum/Synergy"
 import { Weather, WeatherEffects } from "../types/enum/Weather"
+import type { DamageMessage } from "../types/interfaces/DamageMessage"
 import type { IPokemonData } from "../types/interfaces/PokemonData"
 import { count, deduplicateArray, isIn, removeFromArray } from "../utils/array"
 import { getAvatarString } from "../utils/avatar"
@@ -117,6 +118,8 @@ export default class Simulation extends Schema implements ISimulation {
   finishedAt: number = 0
   reinforcementsSent: boolean = false
   commands = [] as SimulationCommand[]
+  /** Damage of the current update, one message per source and target. */
+  damageMessages = new Map<string, DamageMessage>()
 
   constructor(
     id: string,
@@ -242,6 +245,55 @@ export default class Simulation extends Schema implements ISimulation {
         client.send(transfer, data)
       }
     }
+  }
+
+  /** Adds a damage to the message that its source sends about this target at the end of the update. */
+  reportDamage({
+    source,
+    target,
+    attackType,
+    amount,
+    isAutoAttack,
+    isCrit
+  }: {
+    source: PokemonEntity | EffectEnum
+    target: PokemonEntity
+    attackType: AttackType
+    amount: number
+    isAutoAttack: boolean
+    isCrit: boolean
+  }) {
+    const attacker = source instanceof PokemonEntity ? source : null
+    const key = `${attacker?.id ?? source} ${target.id}`
+    const message: DamageMessage = this.damageMessages.get(key) ?? {
+      id: this.id,
+      index: attacker?.index ?? (source as EffectEnum),
+      targetId: target.id,
+      x: target.positionX,
+      y: target.positionY,
+      physicalDamage: 0,
+      specialDamage: 0,
+      trueDamage: 0,
+      crit: false,
+      autoAttack: false,
+      ...(attacker && {
+        attackerId: attacker.id,
+        attackerOrientation: attacker.orientation
+      })
+    }
+    if (attackType === AttackType.PHYSICAL) message.physicalDamage += amount
+    else if (attackType === AttackType.SPECIAL) message.specialDamage += amount
+    else message.trueDamage += amount
+    message.crit ||= isCrit
+    message.autoAttack ||= isAutoAttack
+    this.damageMessages.set(key, message)
+  }
+
+  broadcastDamage() {
+    this.damageMessages.forEach((message) => {
+      this.broadcastToSpectators(Transfer.POKEMON_DAMAGE, message)
+    })
+    this.damageMessages.clear()
   }
 
   start() {
@@ -1618,6 +1670,8 @@ export default class Simulation extends Schema implements ISimulation {
         this.burnEntireBoard()
       }
     }
+
+    this.broadcastDamage()
   }
 
   stop() {

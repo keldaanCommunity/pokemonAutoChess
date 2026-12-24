@@ -38,12 +38,10 @@ export const DEPTH = {
   WEATHER_FX: 41,
 
   // 51-60: Ingame texts/indicators
-  DAMAGE_PORTRAIT: 51,
   DAMAGE_TEXT: 52,
   ITEM_FOUND: 53,
   TEXT_MINOR: 54,
   TEXT: 55,
-  TEXT_MAJOR: 56,
   INDICATOR: 57,
 
   // 61-70: HUD / Popup

@@ -74,6 +74,14 @@
 
 - Toned down the brightness or saturation of 29 maps that were too bright (snowy and sandy maps like Mt. Freeze, Frosty Forest, Desert Region) or too saturated (Stormy Sea, Sky Peak, Hidden Land, Treeshroud Forest...), so Pokemon stand out better on the board
 - Added an option to play with the original background colors of the maps
+- During fights, damage numbers are now shown only on enemy Pokemon, and heal and shield numbers only on your own, so the board is easier to read
+- Sandstorm damage no longer shows a number and a hit on each Pokemon every second
+- Damage and heal numbers now pop with the hit, then shrink and disappear in 0.7 seconds instead of 2.3, so they no longer pile up over the fight
+- Damage, heal and shield numbers now appear above the Pokemon that receives them instead of next to its neighbor, and successive damage numbers go left and right in turn so they do not cover each other
+- Heals now show a "+" and rise from the Pokemon, and shields come down on it from above, so that a heal and a shield received together, or several heals in a row, can all be read
+- An attack now shows a single damage number, in the color of its main damage type. A critical hit shows a bigger number with the critical hit icon, which replaces the "CRIT !" text
+- Damage, heal and shield numbers are now easier to read: pixel art digits, all the same size except critical hits, without the portrait of the attacker, and with clear icons for hazards such as Hail or Spikes
+- The texts "DODGE!", "BLOCK!", "BURN!", "ZAP!" and gold gains are now in pixel art like the numbers, and stay on their Pokemon instead of covering the numbers and the Pokemon behind. A coin replaces the word "GOLD"
 
 # Bugfix
 
@@ -107,6 +115,7 @@
 - Fixed the Z-Move picked after giving a Z-Ring going to another Pokemon holding a Z-Ring, or to the next Pokemon given the Z-Ring when the first one was sold before the pick
 - Fixed tall Pokemon such as Xerneas being drawn behind the Pokemon standing in the cell above them and its shadow
 - Fixed Never-Ending Nightmare (Ghostium Z) being able to crit by default
+- Fixed damage and heal numbers being drawn behind the Pokemon and their life bars
 
 # Misc
 

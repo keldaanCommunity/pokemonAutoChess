@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk"
-import Phaser, { GameObjects, Scene } from "phaser"
+import Phaser, { type GameObjects, Scene } from "phaser"
 import pkg from "../../../../../package.json"
 import {
   BERRY_TREE_POSITIONS,
@@ -40,8 +40,11 @@ import store from "../../stores"
 import { setAtlasVisible } from "../../stores/GameStore"
 import AnimationManager from "../animation-manager"
 import { clearAbilityAnimations } from "../components/abilities-animations"
+import { ART_SCALE } from "../components/auto-attack-projectiles/art-scale"
 import BattleManager from "../components/battle-manager"
 import BoardManager from "../components/board-manager"
+import { displayCombatWord } from "../components/damage-number"
+import { GOLD_ICON } from "../components/effect-icons"
 import ItemContainer from "../components/item-container"
 import ItemsContainer from "../components/items-container"
 import LoadingManager from "../components/loading-manager"
@@ -1011,39 +1014,16 @@ export default class GameScene extends Scene {
   }
 
   displayMoneyGain(x: number, y: number, gain: number) {
-    const textStyle = {
-      fontSize: "25px",
-      fontFamily: "Verdana",
-      color: "#FFFF00",
-      align: "center",
-      strokeThickness: 2,
-      stroke: "#000"
-    }
-    const text = this.add.existing(
-      new GameObjects.Text(
-        this,
-        x - 40,
-        y - 50,
-        `${gain > 0 ? "+ " : ""}${gain} GOLD`,
-        textStyle
-      )
-    )
-    text.setDepth(DEPTH.TEXT_MAJOR)
-    this.add.tween({
-      targets: [text],
-      ease: "Linear",
-      duration: 1000,
-      delay: 0,
-      alpha: {
-        getStart: () => 1,
-        getEnd: () => 0
-      },
-      y: {
-        getStart: () => y - 50,
-        getEnd: () => y - 110
-      },
-      onComplete: () => {
-        text.destroy()
+    displayCombatWord(this, {
+      x,
+      y,
+      label: `${gain > 0 ? "+" : ""}${gain}`,
+      color: "#ffff00",
+      icon: {
+        key: GOLD_ICON.key,
+        scale: ART_SCALE,
+        after: true,
+        gap: ART_SCALE
       }
     })
   }

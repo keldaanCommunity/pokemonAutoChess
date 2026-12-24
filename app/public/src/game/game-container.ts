@@ -43,6 +43,7 @@ import {
 import { Synergy } from "../../../types/enum/Synergy"
 import { Weather } from "../../../types/enum/Weather"
 import type { NonFunctionPropNames } from "../../../types/HelperTypes"
+import type { DamageMessage } from "../../../types/interfaces/DamageMessage"
 import type { DisplayText } from "../../../types/strings/DisplayText"
 import { logger } from "../../../utils/logger"
 import { clamp, max } from "../../../utils/number"
@@ -59,7 +60,6 @@ import {
 import store from "../stores"
 import { changePlayer, setPlayer, setSimulation } from "../stores/GameStore"
 import { clearAbilityAnimations } from "./components/abilities-animations"
-import type { DamageMessage } from "./components/battle-manager"
 import { BoardMode } from "./components/board-manager"
 import {
   hasMegaEvolutionAnimation,
@@ -260,7 +260,6 @@ class GameContainer {
     })
 
     const fieldsCount = [
-      "crit",
       "dodgeCount",
       "ult",
       "fieldCount",
@@ -737,7 +736,7 @@ class GameContainer {
     y: number
     index: string
     amount: number
-    attackerOrientation?: Orientation
+    targetId: string
   }) {
     if (document.hidden) return // do not display heal when the tab is not focused
     if (preference("showDamageNumbers")) {
