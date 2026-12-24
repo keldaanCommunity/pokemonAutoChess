@@ -124,6 +124,7 @@ import {
   mistySurgeAnimation,
   moongeistBeamAnimation,
   mudBubbleAnimation,
+  muddyWaterAnimation,
   multiAttackAnimation,
   mysticalFireAnimation,
   nightDazeAnimation,
@@ -692,7 +693,7 @@ export const AbilitiesAnimations: {
     scale: 2
   }),
   [Ability.BEHEMOTH_BLADE]: behemothBladeAnimation,
-  [Ability.MUDDY_WATER]: onTarget({ origin: [0.5, 1] }),
+  [Ability.MUDDY_WATER]: muddyWaterAnimation,
   [Ability.FAIRY_LOCK]: fairyLockAnimation,
   [Ability.STEAM_ERUPTION]: steamEruptionAnimation,
   [Ability.SEARING_SHOT]: searingShotAnimation,
