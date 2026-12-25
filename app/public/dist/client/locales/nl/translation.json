@@ -1349,7 +1349,7 @@
 		"KINGS_ROCK": "+100 HP. 20% HP SHIELD wanneer het gevecht begint",
 		"SHINY_CHARM": "Voorkomt schade en biedt PROTECT gedurende 1.5 seconden de eerste keer dat de houder onder de 30% HP zakt",
 		"GRACIDEA_FLOWER": "Wanneer het gevecht begint, krijgen de houder en aangrenzende bondgenoten in dezelfde rij +20 SPEED",
-		"FLAME_ORB": "Houder is verbrand, maar verhoogt zijn ATK met 100%",
+		"FLAME_ORB": "Houder is verbrand, maar verhoogt zijn ATK met 75%",
 		"ASSAULT_VEST": "+40 SPE_DEF. Verminder BURN en POISONED schade met 50%",
 		"POKE_DOLL": "Verminder alle inkomende PHYSICAL en SPECIAL met 30%",
 		"RED_ORB": "+10ATK. 25% van de aanvalsschade wordt behandeld als TRUE",

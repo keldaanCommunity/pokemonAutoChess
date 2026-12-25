@@ -1,8 +1,7 @@
 import { SetSchema } from "@colyseus/schema"
-import { ARMOR_FACTOR, RegionDetails } from "../../config"
+import { RegionDetails } from "../../config"
 import { STAGE_ATLAS_UNLOCKED } from "../../config/game/atlas"
 import { DishByPkm } from "../../config/game/dishes"
-import { StatusConfigs } from "../../config/game/statuses"
 import {
   GOURMET_COOK_DEFAULT_DURATION,
   NB_DISHES_PER_GOURMET_SYNERGY
@@ -283,7 +282,8 @@ export const loadedDiceOnAttackEffect = new OnAttackEffect(
             secondHitTarget.items.has(Item.POWER_LENS) &&
             !pokemon.items.has(Item.PROTECTIVE_PADS)
           ) {
-            const damageReflected = 0.2 * secondHitSpecialDamage + 0.01 * secondHitTarget.speDef
+            const damageReflected =
+              0.2 * secondHitSpecialDamage + 0.01 * secondHitTarget.speDef
             pokemon.broadcastAbility({ skill: "POWER_LENS" })
             pokemon.handleDamage({
               damage: Math.round(damageReflected),
@@ -1012,7 +1012,7 @@ export const ItemEffects: {
   [Item.FLAME_ORB]: [
     new OnItemGainedEffect(({ pokemon }) => {
       pokemon.effects.add(EffectEnum.IMMUNITY_FREEZE)
-      pokemon.addAttack(pokemon.baseAtk, pokemon, 0, false)
+      pokemon.addAttack(Math.round(pokemon.baseAtk * 0.75), pokemon, 0, false)
       pokemon.status.triggerBurn(
         300000,
         pokemon as PokemonEntity,

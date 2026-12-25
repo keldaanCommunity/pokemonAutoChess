@@ -1,6 +1,5 @@
 import { Schema, SetSchema, type } from "@colyseus/schema"
 import {
-  ARMOR_FACTOR,
   DEFAULT_CRIT_CHANCE,
   DEFAULT_CRIT_POWER,
   ItemStats,

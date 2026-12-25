@@ -3018,7 +3018,7 @@
 		"KINGS_ROCK": "+100 HP. Savaş başlayınca maks HP değerinin %20'si kadar SHIELD kazanır.",
 		"SHINY_CHARM": "Taşıyanın HP değeri ilk kez %30'un altına düştüğünde hasarı engeller, 1.5 saniyelik PROTECT ve 50 PP verir",
 		"GRACIDEA_FLOWER": "Savaş başlayınca taşıyan ve ADJACENT_IN_THE_SAME_ROW müttefikler +20 SPEED kazanır",
-		"FLAME_ORB": "Taşıyanın BASE ATK değeri %100 artar ve FREEZE etkisine bağışık olur, ama tüm savaş boyunca BURN etkisi altında kalır.",
+		"FLAME_ORB": "Taşıyanın BASE ATK değeri %75 artar ve FREEZE etkisine bağışık olur, ama tüm savaş boyunca BURN etkisi altında kalır.",
 		"ASSAULT_VEST": "+40 SPE_DEF. BURN ve POISONED hasarını %50 azaltır",
 		"POKE_DOLL": "Gelen tüm PHYSICAL ve SPECIAL hasarı %30 azaltır. Taşıyanın hedef alınma ihtimali artar.",
 		"RED_ORB": "Saldırı hasarının %25'i TRUE olarak verilir",

@@ -2831,7 +2831,7 @@
 		"KINGS_ROCK": "+100 HP. 20% der max. HP als SHIELD, zu Kampfbeginn.",
 		"SHINY_CHARM": "Verhindert Schaden und gewährt 1.5 Sekunden lang PROTECT, wenn der Träger zum ersten Mal weniger als 30% max. HP hat",
 		"GRACIDEA_FLOWER": "Zu Kampfbeginn, erhalten der Träger und Verbündete ADJACENT_IN_THE_SAME_ROW +20 SPEED.",
-		"FLAME_ORB": "Der Träger verdoppelt seinen Basis ATK und ist Immun gegen FREEZE, leidet dafür aber den gesamten Kampf über an BURN.",
+		"FLAME_ORB": "Der Träger erhöht seinen Basis ATK um 75% und ist Immun gegen FREEZE, leidet dafür aber den gesamten Kampf über an BURN.",
 		"ASSAULT_VEST": "+40 SPE_DEF. Reduziert den Schaden durch BURN und POISONED um 50%.",
 		"POKE_DOLL": "Reduziere den gesamten erlittenen PHYSICAL und SPECIAL um 30%. Der Träger wird eher zum Ziel von Angriffen.",
 		"RED_ORB": "25% des Angriffsschadens werden als TRUE zugefügt.",

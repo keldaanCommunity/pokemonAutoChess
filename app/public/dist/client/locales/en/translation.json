@@ -3263,7 +3263,7 @@
 		"KINGS_ROCK": "+100 HP. 20% of max HP are gained as SHIELD when combat begins.",
 		"SHINY_CHARM": "Prevents damage and give PROTECT for 1.5 seconds and 50 PP the first time the holder gets below 30% HP",
 		"GRACIDEA_FLOWER": "When combat begins, the holder and allies ADJACENT_IN_THE_SAME_ROW gain +20 SPEED",
-		"FLAME_ORB": "Holder increases its BASE ATK by 100% and is immune to FREEZE, but suffers from BURN during the entire fight.",
+		"FLAME_ORB": "Holder increases its BASE ATK by 75% and is immune to FREEZE, but suffers from BURN during the entire fight.",
 		"ASSAULT_VEST": "+40 SPE_DEF. Reduce BURN and POISONED damage by 50%",
 		"POKE_DOLL": "Reduce all incoming PHYSICAL and SPECIAL by 30%. Makes the holder more likely to be targeted.",
 		"RED_ORB": "25% of attack damage is dealt as TRUE",

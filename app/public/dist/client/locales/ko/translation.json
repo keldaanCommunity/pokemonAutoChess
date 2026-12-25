@@ -3253,7 +3253,7 @@
 		"KINGS_ROCK": "HP가 100 증가한다.\n배틀이 시작할 때 최대 HP의 20%만큼 SHIELD를 획득한다.",
 		"SHINY_CHARM": "HP가 30% 미만으로 떨어지면 한 번만 데미지를 막고\n1.5초 동안 PROTECT 상태가 되며 PP를 50 회복한다.",
 		"GRACIDEA_FLOWER": "배틀이 시작하면 자신과 ADJACENT_IN_THE_SAME_ROW 같은 편의 SPEED를 20 올린다.",
-		"FLAME_ORB": "BASE ATK이 100% 오르고 FREEZE 상태가 되지 않지만\n배틀 내내 BURN **상태가 된다**.",
+		"FLAME_ORB": "BASE ATK이 75% 오르고 FREEZE 상태가 되지 않지만\n배틀 내내 BURN **상태가 된다**.",
 		"ASSAULT_VEST": "SPE_DEF가 40 오르며\nBURN 및 POISONED으로 인한 데미지가 50% 감소한다.",
 		"POKE_DOLL": "받는 PHYSICAL와 SPECIAL가 30% 감소한다.\n지니고 있으면 포켓몬에게 더 잘 노려진다.",
 		"RED_ORB": "공격의 데미지 중 25%가 TRUE로 적용된다.",

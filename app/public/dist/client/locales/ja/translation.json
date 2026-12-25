@@ -2308,7 +2308,7 @@
 		"KINGS_ROCK": "+100 HP。戦闘開始時に最大HPの20%をSHIELDとして獲得",
 		"SHINY_CHARM": "ダメージを防ぎ、初めてホルダーのHPが30%を下回ったときに1.5秒間のPROTECTを提供します",
 		"GRACIDEA_FLOWER": "戦闘が始まると、所有者と同じ列の隣接する味方のSPEEDが+20%増加します",
-		"FLAME_ORB": "ホルダーは火傷しますが、攻撃力が100％増加します",
+		"FLAME_ORB": "ホルダーは火傷しますが、攻撃力が75％増加します",
 		"ASSAULT_VEST": "+40 SPE_DEF。 BURN と POISONED のダメージを50%軽減",
 		"POKE_DOLL": "入ってくるすべてのPHYSICALとSPECIALを30%削減",
 		"RED_ORB": "+10攻撃力。攻撃ダメージの25%がTRUEとして与えられる",
