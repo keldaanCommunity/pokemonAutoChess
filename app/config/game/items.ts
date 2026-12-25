@@ -37,7 +37,7 @@ export const ItemStats: { [item in Item]?: { [stat in Stat]?: number } } = {
   [Item.UPGRADE]: { [Stat.AP]: 10, [Stat.SPEED]: 10 },
   [Item.REAPER_CLOTH]: { [Stat.AP]: 10, [Stat.CRIT_CHANCE]: 20 },
   [Item.POKEMONOMICON]: { [Stat.AP]: 30, [Stat.ATK]: 3 },
-  [Item.POWER_LENS]: { [Stat.SPE_DEF]: 10, [Stat.AP]: 10 },
+  [Item.POWER_LENS]: { [Stat.SPE_DEF]: 10, [Stat.AP]: 20 },
   [Item.SHELL_BELL]: { [Stat.ATK]: 5, [Stat.SPE_DEF]: 5 },
   [Item.HEAVY_DUTY_BOOTS]: { [Stat.AP]: 50, [Stat.DEF]: 12 },
   [Item.AQUA_EGG]: { [Stat.PP]: 30 },

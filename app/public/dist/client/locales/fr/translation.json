@@ -3121,7 +3121,7 @@
 		"UPGRADE": "Les attaques réussies confèrent +5 % de bonus en SPEED (cumulable pour le reste du combat)",
 		"REAPER_CLOTH": "Les capacités du détenteur peuvent infliger des coups critiques en se basant sur la CRIT_CHANCE.\n Si la capacité peut déjà infliger des coups critiques par défaut, augmente la CRIT_POWER de 50 % à la place",
 		"POKEMONOMICON": "Lorsque le porteur inflige des SPECIAL, il inflige BURN à la cible pendant 3 secondes et réduit sa SPE_DEF de 1.",
-		"POWER_LENS": "Le montant de SPECIAL reçus bloqués par la SPE_DEF est renvoyé vers l'attaquant",
+		"POWER_LENS": "20% des SPECIAL reçus est infligé à l'attaquant, +1% par point de SPE_DEF",
 		"SHELL_BELL": "Le porteur se soigne d'un montant équivalent à 33% de tous les dégâts infligés",
 		"HEAVY_DUTY_BOOTS": "Le porteur est immunisé contre tous les BOARD_EFFECT, les déplacements forcés et LOCKED.",
 		"AQUA_EGG": "Le porteur regagne 20% de ses PP max après avoir lancé sa capacité, + 2 PP pour chaque capacité lancée pendant le combat",

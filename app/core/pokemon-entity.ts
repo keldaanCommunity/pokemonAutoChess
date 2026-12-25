@@ -461,15 +461,9 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
         !attacker.items.has(Item.PROTECTIVE_PADS) &&
         attackType === AttackType.SPECIAL
       ) {
-        const armorFactor =
-          1 - StatusConfigs.ARMOR_BREAK.effectivenessReductionPercent / 100
-        const speDef = this.status.armorReduction
-          ? Math.round(this.speDef * armorFactor)
-          : this.speDef
-        const damageAfterReduction = specialDamage / (1 + ARMOR_FACTOR * speDef)
-        const damageBlocked = min(0)(specialDamage - damageAfterReduction)
+        const damageReflected = 0.2 * specialDamage + 0.01 * this.speDef
         attacker.handleDamage({
-          damage: Math.round(damageBlocked),
+          damage: Math.round(damageReflected),
           board,
           attackType: AttackType.SPECIAL,
           attacker: this,

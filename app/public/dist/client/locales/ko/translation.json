@@ -3228,7 +3228,7 @@
 		"UPGRADE": "ON_ATTACK일 때마다 SPEED가 5 오른다.\n(중첩 가능)",
 		"REAPER_CLOTH": "CRIT_CHANCE에 따라 기술이 급소에 맞을 수 있다.\n이미 급소에 맞을 수 있는 기술은 CRIT_POWER이 50% 증가한다.",
 		"POKEMONOMICON": "상대에게 SPECIAL를 입히면 동시에 3초 동안 BURN 상태로 만들고 SPE_DEF를 1 낮춘다.",
-		"POWER_LENS": "SPE_DEF에 의해 감소된 SPECIAL를 공격자에게 돌려준다.",
+		"POWER_LENS": "받은 SPECIAL의 20%를 공격자에게 돌려주며, SPE_DEF 1점당 +1%.",
 		"SHELL_BELL": "입힌 모든 데미지의 33%를 회복한다.",
 		"HEAVY_DUTY_BOOTS": "BOARD_EFFECT, 강제 이동 및 LOCKED의 영향을 받지 않는다.",
 		"AQUA_EGG": "기술을 ON_CAST인 상태가 끝나면 20%의 PP를 돌려받고\n배틀에서 기술을 사용할 때마다 PP를 2 회복한다.",

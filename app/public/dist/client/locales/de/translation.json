@@ -2806,7 +2806,7 @@
 		"UPGRADE": "Angriffe gewähren dem Träger +5 SPEED.",
 		"REAPER_CLOTH": "Die Fähigkeit des Trägers kann nun kritisch treffen (skaliert mit CRIT_CHANCE). Falls die Fähigkeit bereits kritisch treffen kann, wird stattdessen CRIT_POWER um 50% erhöht.",
 		"POKEMONOMICON": "Wenn das Pokémon SPECIAL verursacht, fügt es dem Ziel 3 Sekunden lang BURN zu.",
-		"POWER_LENS": "Der durch SPE_DEF reduzierte SPECIAL wird zum Angreifer reflektiert.",
+		"POWER_LENS": "20% des erlittenen SPECIAL wird dem Angreifer zugefügt, +1% pro Punkt in SPE_DEF.",
 		"SHELL_BELL": "Der Träger heilt sich um 33% des verursachten Schadens.",
 		"HEAVY_DUTY_BOOTS": "Der Träger ist immun gegen BOARD_EFFECT, LOCKED und Bewegungskontrolle.",
 		"AQUA_EGG": "Der Träger erhält, nach Einsatz der Fähigkeit, 20% seiner max. PP zurück, zusätzlich +2 PP pro Einsatz in dem Kampf.",

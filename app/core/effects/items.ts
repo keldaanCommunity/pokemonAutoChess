@@ -283,19 +283,10 @@ export const loadedDiceOnAttackEffect = new OnAttackEffect(
             secondHitTarget.items.has(Item.POWER_LENS) &&
             !pokemon.items.has(Item.PROTECTIVE_PADS)
           ) {
-            const armorFactor =
-              1 - StatusConfigs.ARMOR_BREAK.effectivenessReductionPercent / 100
-            const speDef = secondHitTarget.status.armorReduction
-              ? Math.round(secondHitTarget.speDef * armorFactor)
-              : secondHitTarget.speDef
-            const damageAfterReduction =
-              secondHitSpecialDamage / (1 + ARMOR_FACTOR * speDef)
-            const damageBlocked = min(0)(
-              secondHitSpecialDamage - damageAfterReduction
-            )
+            const damageReflected = 0.2 * secondHitSpecialDamage + 0.01 * secondHitTarget.speDef
             pokemon.broadcastAbility({ skill: "POWER_LENS" })
             pokemon.handleDamage({
-              damage: Math.round(damageBlocked),
+              damage: Math.round(damageReflected),
               board,
               attackType: AttackType.SPECIAL,
               attacker: secondHitTarget,

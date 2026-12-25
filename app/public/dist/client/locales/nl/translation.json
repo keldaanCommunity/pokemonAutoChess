@@ -1330,7 +1330,7 @@
 		"UPGRADE": "Succesvolle aanvallen geven +5 SPEED voor de rest van het gevecht",
 		"REAPER_CLOTH": "De spreuken van de houder kunnen kritisch toeslaan",
 		"POKEMONOMICON": "Wanneer de houder SPECIAL uitdeelt, BURN hij het doelwit gedurende 3 seconden",
-		"POWER_LENS": "De hoeveelheid SPECIAL die met SPE_DEF is verminderd, wordt teruggegeven aan de aanvaller",
+		"POWER_LENS": "20% van de ontvangen SPECIAL wordt teruggegeven aan de aanvaller, +1% per punt in SPE_DEF",
 		"SHELL_BELL": "Holder geneest voor 33% van alle toegebrachte schade",
 		"BLUE_ORB": "Elke 3 aanvallen van de houder ontketent een kettingbliksem die terugkaatst naar de 2 sluitende vijanden, wat 10 SPECIAL oplevert en 15 PP verbrandt",
 		"SCOPE_LENS": "Critical hits stelen 10 PP van het doelwit ON_HIT.",

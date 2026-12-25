@@ -2998,7 +2998,7 @@
 		"UPGRADE": "Los ataques exitosos otorgan +5 de bonificación de SPEED por el resto del combate",
 		"REAPER_CLOTH": "La habilidad del usuario ahora puede resultar en un golpe crítico, dependiendo de su CRIT_CHANCE. Si la habilidad podía ser crítico por defecto, aumenta el CRIT_POWER en un 50%.",
 		"POKEMONOMICON": "Cuando el poseedor inflige SPECIAL, deja BURN al objetivo durante 3 segundos.",
-		"POWER_LENS": "La cantidad de SPECIAL reducida por la SPE_DEF del usuario se devuelve al atacante.",
+		"POWER_LENS": "El 20% del SPECIAL recibido se devuelve al atacante, +1% por cada punto en SPE_DEF.",
 		"SHELL_BELL": "El usuario cura el 33% de todos los daños infligidos.",
 		"AQUA_EGG": "El usuario recupera el 20% de sus PP máximos cuando lanza su habilidad, +2 PP por cada vez que la haya lanzado durante esta ronda",
 		"BLUE_ORB": "Cada 3 ataques del poseedor, desata una cadena de rayos que rebota los 2 enemigos que se acercan, causando 10 SPECIAL y quemando 15 PP.",

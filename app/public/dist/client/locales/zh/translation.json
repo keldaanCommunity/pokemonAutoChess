@@ -3237,7 +3237,7 @@
 		"UPGRADE": "携带者ON_ATTACK提升5点SPEED（可以叠加）",
 		"REAPER_CLOTH": "携带者的招式也可以按CRIT_CHANCE的概率暴击。若招式已经可以暴击，则改为提升50%的CRIT_POWER。",
 		"POKEMONOMICON": "携带者造成SPECIAL时还会使目标陷入BURN 3秒，同时降低其1点SPE_DEF。",
-		"POWER_LENS": "由SPE_DEF减免的SPECIAL改为反弹至进攻方",
+		"POWER_LENS": "将受到的SPECIAL的20%反弹至进攻方，每点SPE_DEF额外+1%",
 		"SHELL_BELL": "携带者造成任意伤害时，恢复伤害额的33%",
 		"HEAVY_DUTY_BOOTS": "携带者免疫LOCKED，无视BOARD_EFFECT，且无法被强制位移。",
 		"AQUA_EGG": "携带者每次ON_CAST恢复20%的PP，本轮战斗中每释放过一次招式再额外恢复2点",

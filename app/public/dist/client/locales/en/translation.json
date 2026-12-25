@@ -3238,7 +3238,7 @@
 		"UPGRADE": "Holder gains +5 SPEED ON_ATTACK (stackable)",
 		"REAPER_CLOTH": "The holder's ability can now critically strike based on CRIT_CHANCE. If the ability can already critically strike by default, increase CRIT_POWER by 50% instead.",
 		"POKEMONOMICON": "When the holder deals SPECIAL, they BURN the target for 3 seconds and reduce its SPE_DEF by 1.",
-		"POWER_LENS": "The amount of SPECIAL blocked by SPE_DEF is inflicted back to the attacker",
+		"POWER_LENS": "20% of incoming SPECIAL is inflicted back to the attacker, +1% per point in SPE_DEF.",
 		"SHELL_BELL": "Holder heals for 33% of all damages inflicted",
 		"HEAVY_DUTY_BOOTS": "Holder is immune to any BOARD_EFFECT, forced displacement and LOCKED",
 		"AQUA_EGG": "The holder regains 20% of its max PP ON_CAST, + 2 PP for each cast done in the fight",

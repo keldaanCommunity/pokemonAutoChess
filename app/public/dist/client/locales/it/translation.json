@@ -2746,7 +2746,7 @@
 		"UPGRADE": "Gli attacchi andati a segno garantiscono +5 SPEED per il resto del combattimento",
 		"REAPER_CLOTH": "L'abilità del possessore hanno la possibilità di fare colpo critico",
 		"POKEMONOMICON": "Quando il possessore infligge SPECIAL, causa BURN al bersaglio per 3 secondi",
-		"POWER_LENS": "La quantità di SPECIAL ridotta dalla SPE_DEF viene inflitta all'attaccante",
+		"POWER_LENS": "Il 20% dei SPECIAL subiti viene inflitto all'attaccante, +1% per punto in SPE_DEF",
 		"SHELL_BELL": "Il possessore guarisce per il 33% di tutti i danni inflitti",
 		"HEAVY_DUTY_BOOTS": "Il possessore è immune ad ogni BOARD_EFFECT e lo spostamento forzato",
 		"AQUA_EGG": "Il possessore ripristina il 20% dei propri PP massimi dopo aver usato la sua abilità, +2 PP per ogni utilizzo nel combattimento",

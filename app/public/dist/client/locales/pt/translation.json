@@ -3181,7 +3181,7 @@
 		"UPGRADE": "Ataque concedem +5 SPEED (Acumulável)",
 		"REAPER_CLOTH": "A habilidade do portador pode causar dano crítico baseada na CRIT_CHANCE. Se a habilidade já puder causar dano crítico por padrão, aumenta o CRIT_POWER em 50%.",
 		"POKEMONOMICON": "Quando o portador causa SPECIAL, ele aplica BURN no alvo por 3 segundos",
-		"POWER_LENS": "A quantidade de SPECIAL reduzida pela SPE_DEF é infligida de volta ao atacante",
+		"POWER_LENS": "20% do SPECIAL recebido é infligido de volta ao atacante, +1% por ponto em SPE_DEF",
 		"SHELL_BELL": "O portador cura 33% de todos os danos causados.",
 		"BLUE_ORB": "A cada 3 ataques, desencadeia uma corrente de raios que ricocheteia nos 2 inimigos mais próximos, causando 10 de SPECIAL e queimando 15 PP",
 		"SCOPE_LENS": "Acertos críticos roubam 10 PP do alvo ON_HIT.",

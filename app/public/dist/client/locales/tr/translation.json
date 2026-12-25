@@ -2993,7 +2993,7 @@
 		"UPGRADE": "Taşıyan Pokémon ON_ATTACK +5 SPEED kazanır (birikir)",
 		"REAPER_CLOTH": "Taşıyanın yeteneği artık CRIT_CHANCE oranına göre kritik vurabilir. Yetenek zaten kritik vurabiliyorsa bunun yerine CRIT_POWER %50 artar.",
 		"POKEMONOMICON": "Taşıyan SPECIAL verdiğinde hedefe 3 saniyelik BURN uygular ve hedefin SPE_DEF değerini 1 azaltır.",
-		"POWER_LENS": "SPE_DEF tarafından engellenen SPECIAL miktarı saldırana geri yansıtılır",
+		"POWER_LENS": "Alınan SPECIAL'ın %20'si saldırana geri yansıtılır, SPE_DEF'in her puanı için +1%",
 		"SHELL_BELL": "Taşıyan verdiği tüm hasarın %33'ü kadar iyileşir",
 		"HEAVY_DUTY_BOOTS": "Taşıyan her türlü BOARD_EFFECT etkisine, zorla yer değiştirmeye ve LOCKED durumuna karşı bağışıktır",
 		"AQUA_EGG": "Taşıyan ON_CAST maks PP değerinin %20'sini geri kazanır, savaşta kullandığı her yetenek için + 2 PP",
