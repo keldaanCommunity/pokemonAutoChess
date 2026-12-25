@@ -36,7 +36,7 @@ export class KaijuAttackStrategy extends AbilityStrategy {
     pokemon.commands.push(
       new DelayedCommand(() => {
         const highestHPEnemy = enemies.reduce((prev, curr) => {
-          return prev.baseHP > curr.baseHP ? prev : curr
+          return prev.maxHP > curr.maxHP ? prev : curr
         })
 
         if (highestHPEnemy) {
