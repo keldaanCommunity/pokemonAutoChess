@@ -18974,7 +18974,7 @@ export class IndeedeeFemale extends Pokemon {
     Synergy.HUMAN
   ])
   rarity = Rarity.UNIQUE
-  stars = 3
+  stars = 2
   hp = 190
   atk = 9
   speed = 61
@@ -18992,7 +18992,7 @@ export class IndeedeeMale extends Pokemon {
     Synergy.HUMAN
   ])
   rarity = Rarity.UNIQUE
-  stars = 3
+  stars = 2
   hp = 160
   atk = 13
   speed = 61

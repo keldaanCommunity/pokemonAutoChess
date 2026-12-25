@@ -10,7 +10,7 @@ export class FollowMeStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit)
-    //Jump to a free cell far away and gain [40,SP] SHIELD. Enemies that were targeting the user are CHARM for 3 seconds.
+    //Jump to a free cell far away and gain [20,40,80,150,SP] SHIELD. Enemies that were targeting the user get CHARM for [2,3,5,7] seconds.
     const cellToJump = board.getSafePlaceAwayFrom(
       pokemon.positionX,
       pokemon.positionY,
@@ -23,12 +23,12 @@ export class FollowMeStrategy extends AbilityStrategy {
           entity.targetEntityId === pokemon.id &&
           entity.team !== pokemon.team
       )
-      const charmDuration = [1000, 2000, 3000, 5000][pokemon.stars - 1] ?? 5000
+      const charmDuration = [2000, 3000, 5000, 7000][pokemon.stars - 1] ?? 7000
       enemiesTargetingPokemon.forEach((enemy) => {
         enemy.status.triggerCharm(charmDuration, enemy, pokemon, false)
       })
       pokemon.moveTo(cellToJump.x, cellToJump.y, board, false)
-      const shield = [10, 20, 40, 80][pokemon.stars - 1] ?? 80
+      const shield = [20, 40, 80, 150][pokemon.stars - 1] ?? 150
       pokemon.addShield(shield, pokemon, 1, crit)
     }
   }

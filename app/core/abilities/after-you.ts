@@ -11,9 +11,9 @@ export class AfterYouStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit)
-    //Gives [5,10,15,30,SP] PP and [10,10,10,20,SP] SPEED buff to the strongest closest ally.
-    const ppGain = [5, 10, 15, 30][pokemon.stars - 1] ?? 30
-    const speedGain = [5, 10, 15, 20][pokemon.stars - 1] ?? 20
+    //Gives [10,15,30,60,SP] PP and [10,15,20,40,SP] SPEED buff to the strongest closest ally.
+    const ppGain = [10, 15, 30, 60][pokemon.stars - 1] ?? 60
+    const speedGain = [10, 15, 20, 40][pokemon.stars - 1] ?? 40
     const nearestAllies = pokemon.state.getNearestAllies(pokemon, board)
     const strongestNearestAlly = getStrongestUnit(nearestAllies)
     if (strongestNearestAlly) {
