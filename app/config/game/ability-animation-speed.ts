@@ -17,7 +17,9 @@ export const AbilityAnimationBaseTimeScale: Partial<Record<Ability, number>> = {
   // Brings the sprite's three strikes in step with the 0/200/400 ms hits.
   [Ability.SURGING_STRIKES]: 2.3,
   // Lands the sprite's punch (frame 4) on the 280 ms visual contact.
-  [Ability.WICKED_BLOW]: 1.2
+  [Ability.WICKED_BLOW]: 1.2,
+  // Lowers Virizion's head (Shoot frame 3) as it dashes through the target.
+  [Ability.SACRED_SWORD_GRASS]: 1.6
 }
 
 /** Speed used for attack timings, paralysis included. */

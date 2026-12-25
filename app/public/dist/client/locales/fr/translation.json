@@ -1996,7 +1996,6 @@
 		"FICKLE_BEAM": "Chacune des 5 têtes de l'hydre a [50,LK]% de chance d'infliger [20,30,40,50,100,SP] SPECIAL et PARALYSIS pendant 2 secondes aux ennemis ayant la SPEED la plus élevée.",
 		"GRAV_APPLE": "Le lanceur inflige [20,40,80,160,SP] PHYSICAL en laissant tomber une pomme de très haut. Les dégâts sont doublés si la DEF de la cible est à 0.",
 		"SACRED_SWORD_IRON": "Inflige [40,60,80,160,SP] TRUE à la cible + [15,15,15,30,SP] TRUE par allié KO.",
-		"SACRED_SWORD_GRASS": "Inflige [40,60,80,160,SP] TRUE à la cible + [10,10,10,20,SP] TRUE par allié encore en vie.",
 		"SACRED_SWORD_CAVERN": "Inflige [40,60,80,160,SP] TRUE à la cible + [20,20,20,40,SP] TRUE par ennemi situé de votre côté du plateau.",
 		"SECRET_SWORD": "Inflige [50,100,150,300,SP] SPECIAL à la cible. Après avoir bloqué 20 attaques avec la synergie FIGHTING, les dégâts deviennent des TRUE.",
 		"METAL_BURST": "Inflige [10,20,30,50,SP] TRUE à la cible. Augmente les dégâts de 10% pour chaque attaque bloquée par l'effet de la synergie FIGHTING.",

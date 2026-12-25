@@ -1821,7 +1821,6 @@
 		"FICKLE_BEAM": "Ciascuna delle 5 teste dell'idra ha un [50,LK]% di chance di infliggere [20,30,40,50,100,SP] SPECIAL e 2 secondi di PARALYSIS sui nemici con la SPEED più alta.",
 		"GRAV_APPLE": "L'utilizzatore infligge [20,40,80,160,SP] PHYSICAL sganciando una mela dall'alto. Il danno è raddoppiato se la DEF del bersaglio è 0.",
 		"SACRED_SWORD_IRON": "Infliggi [40,60,80,160,SP] TRUE al bersaglio + [15,15,15,30,SP] TRUE per ogni alleato ucciso.",
-		"SACRED_SWORD_GRASS": "Infliggi [40,60,80,160,SP] TRUE al bersaglio + [10,10,10,20,SP] TRUE per ogni alleato in vita.",
 		"SACRED_SWORD_CAVERN": "Infliggi [40,60,80,160,SP] TRUE al bersaglio + [20,20,20,40,SP] TRUE per ogni nemico sul tuo lato della scacchiera.",
 		"SECRET_SWORD": "Infliggi [50,100,150,300,SP] SPECIAL al bersaglio. Dopo aver bloccato 20 attacchi con la sinergia FIGHTING, il danno diventa TRUE.",
 		"METAL_BURST": "Infliggi [10,20,30,50,SP] TRUE al bersaglio. Il danno aumenta del 10% per ogni attacco bloccato per via della sinergia FIGHTING.",

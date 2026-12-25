@@ -47,6 +47,10 @@ export const AbilityConfigs = {
     healingPercent: unownSTidalWaveLevel * tidalWave.healingPercentPerLevel,
     damagePercent: unownSTidalWaveLevel * tidalWave.damagePercentPerLevel
   },
+  [Ability.SACRED_SWORD_GRASS]: {
+    // delay between the dash and the slash of every third cast
+    slashDelay: 300
+  },
   [Ability.STICKY_WEB]: EffectConfigs.STICKY_WEB
 } satisfies Partial<Record<Ability, Readonly<Record<string, number>>>>
 

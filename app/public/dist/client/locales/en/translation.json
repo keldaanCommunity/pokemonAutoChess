@@ -2006,7 +2006,7 @@
 		"FICKLE_BEAM": "Each of the hydra's 5 heads has a [50,LK]% chance of inflicting [20,30,40,50,100,SP] SPECIAL and 2 seconds PARALYSIS on enemies with the highest SPEED.",
 		"GRAV_APPLE": "The user deals [20,40,80,160,SP] PHYSICAL by dropping an apple from high above. The damage is doubled if target DEF is 0.",
 		"SACRED_SWORD_IRON": "Deal [40,60,80,160,SP] TRUE + [15,15,15,30,SP] TRUE per fallen ally to the target.",
-		"SACRED_SWORD_GRASS": "Deal [40,60,80,160,SP] TRUE + [10,10,10,20,SP] TRUE per remaining ally to the target.",
+		"SACRED_SWORD_GRASS": "DASH through the target, dealing [50,SP] TRUE to them. Every third cast, slash ADJACENT enemies for [50,SP] SPECIAL after dashing, and heal for [50,SP]% of the damage dealt by this.",
 		"SACRED_SWORD_CAVERN": "Deal [40,60,80,160,SP] TRUE + [20,20,20,40,SP] TRUE per enemy on your side of the board to the target.",
 		"SECRET_SWORD": "Deal [50,100,150,300,SP] SPECIAL to the target. After blocking 20 attacks with FIGHTING synergy, the damage becomes TRUE.",
 		"METAL_BURST": "Deal [10,20,30,50,SP] TRUE to the target. Damage is increased by 10% for each attack blocked by the user's FIGHTING synergy.",

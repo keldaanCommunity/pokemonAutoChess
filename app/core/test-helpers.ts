@@ -437,7 +437,13 @@ export const abilityBroadcasts = (broadcasts: RecordedBroadcast[]) =>
   broadcasts
     .filter((b) => b.type === Transfer.ABILITY)
     .map(
-      (b) => b.data as { skill: Ability; positionX: number; positionY: number }
+      (b) =>
+        b.data as {
+          skill: Ability
+          positionX: number
+          positionY: number
+          data?: Record<string, unknown>
+        }
     )
 
 /**

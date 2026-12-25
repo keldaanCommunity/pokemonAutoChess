@@ -15,6 +15,7 @@
 - Buff Horn Attack (Nidoran Male): 300/400/500/1000 → 500/500/500/1000% of ATK
 - Buff Wiglett line: PP 100 → 70
 - Buff Rollout (Sandshrew): DEF buff 2/5/10 → 3/6/10
+- Rework Sacred Sword of the Grasslands (Virizion): PP 120 → 50. Now dashes through the target, dealing 50 TRUE. Every third cast, also slashes adjacent enemies for 50 SPECIAL and heals for 50% of the damage dealt by the slash
 
 # Animations
 
@@ -54,6 +55,7 @@
 - New visual animation for Terrain Pulse (Smoliv line)
 - New visual animation for Snipe Shot (Sobble line)
 - New visual animation for Muddy Water (West Sea Shellos line), with a splash on every enemy hit
+- New visual animation for Sacred Sword of the Grasslands (Virizion): a blade of light cuts a cross through the target as Virizion dashes, then sweeps around it every third cast, with a cut on every enemy hit
 - New auto attack visual for Genesect
 - New auto attack visual for Xerneas
 - New auto attack visual for Xurkitree

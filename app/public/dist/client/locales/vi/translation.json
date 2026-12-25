@@ -1574,7 +1574,6 @@
 		"FICKLE_BEAM": "Mỗi đầu trong 5 đầu của hydra có [50,LK]% tỉ lệ gây [20,30,40,50,100,SP] SPECIAL và PARALYSIS trong 2 giây lên những kẻ địch có SPEED cao nhất.",
 		"GRAV_APPLE": "Bản thân gây [20,40,80,160,SP] PHYSICAL bằng cách thả một quả táo từ trên cao. Sát thương gấp đôi nếu DEF của mục tiêu bằng 0.",
 		"SACRED_SWORD_IRON": "Gây [40,60,80,160,SP] TRUE + [15,15,15,30,SP] TRUE mỗi đồng minh đã gục lên mục tiêu.",
-		"SACRED_SWORD_GRASS": "Gây [40,60,80,160,SP] TRUE + [10,10,10,20,SP] TRUE mỗi đồng minh còn sống lên mục tiêu.",
 		"SACRED_SWORD_CAVERN": "Gây [40,60,80,160,SP] TRUE + [20,20,20,40,SP] TRUE mỗi kẻ địch ở phần sân bên mình lên mục tiêu.",
 		"SECRET_SWORD": "Gây [50,100,150,300,SP] SPECIAL lên mục tiêu. Sau khi chặn 20 đòn đánh bằng hệ FIGHTING, sát thương chuyển thành TRUE.",
 		"METAL_BURST": "Gây [10,20,30,50,SP] TRUE lên mục tiêu. Sát thương tăng 10% mỗi đòn đánh bị chặn bởi hệ FIGHTING của bản thân.",
