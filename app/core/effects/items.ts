@@ -207,7 +207,8 @@ export const blueOrbOnAttackEffect = new OnAttackEffect(
             positionX: previousTg.positionX,
             positionY: previousTg.positionY,
             targetX: secondaryTargetHit.positionX,
-            targetY: secondaryTargetHit.positionY
+            targetY: secondaryTargetHit.positionY,
+            ap: 0
           })
           secondaryTargetHit.handleSpecialDamage(
             10,
