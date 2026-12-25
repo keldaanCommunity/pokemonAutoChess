@@ -18,7 +18,7 @@ export class ContinentalCrushStrategy extends AbilityStrategy {
      and take [20,40,80,160,SP] SPECIAL */
 
     const damage = [100, 200, 300, 400, 800][pokemon.stars - 1] ?? 800
-    const radiusDamage = [20, 40, 80, 160][pokemon.stars - 1] ?? 160
+    const radiusDamage = [20, 40, 80, 150, 300][pokemon.stars - 1] ?? 300
     const baseDelay = 5000
     const delayReductionPerRockAlly = 0.1
 
