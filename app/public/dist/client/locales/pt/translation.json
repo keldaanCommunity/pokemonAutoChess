@@ -2100,7 +2100,6 @@
 		"FICKLE_BEAM": "Cada uma das 5 cabeças da hidra tem [50,LK]% de chance de infligir [20,30,40,50,100,SP] SPECIAL e 2 segundos de PARALYSIS em inimigos com a maior SPEED.",
 		"GRAV_APPLE": "O usuário causa [20,40,80,160,SP] PHYSICAL ao deixar cair uma maçã de uma grande altura. O dano é dobrado se a DEF do alvo for 0.",
 		"SACRED_SWORD_IRON": "Cause [40,60,80,160,SP] TRUE ao alvo + [15,15,15,30,SP] TRUE por aliado caído.",
-		"SACRED_SWORD_GRASS": "Cause [40,60,80,160,SP] TRUE ao alvo + [10,10,10,20,SP] TRUE por aliado restante.",
 		"SACRED_SWORD_CAVERN": "Cause [40,60,80,160,SP] TRUE ao alvo + [20,20,20,40,SP] TRUE por inimigo no seu lado do tabuleiro.",
 		"SECRET_SWORD": "Cause [50,100,150,300,SP] SPECIAL ao alvo. Após bloquear 20 ataques com sinergia FIGHTING, o dano torna-se TRUE.",
 		"METAL_BURST": "Cause [10,20,30,50,SP] TRUE ao alvo. O dano é aumentado em 10% para cada ataque bloqueado pela sinergia FIGHTING do usuário.",

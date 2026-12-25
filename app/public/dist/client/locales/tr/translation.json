@@ -1916,7 +1916,6 @@
 		"FICKLE_BEAM": "Hidranın 5 kafasının her biri [50,LK]% ihtimalle SPEED değeri en yüksek düşmanlara [20,30,40,50,100,SP] SPECIAL ve 2 saniyelik PARALYSIS uygular.",
 		"GRAV_APPLE": "Kullanan yükseklerden bir elma düşürerek [20,40,80,160,SP] PHYSICAL verir. Hedefin DEF değeri 0 ise hasar iki katına çıkar.",
 		"SACRED_SWORD_IRON": "Hedefe [40,60,80,160,SP] TRUE + düşen her müttefik için [15,15,15,30,SP] TRUE verir.",
-		"SACRED_SWORD_GRASS": "Hedefe [40,60,80,160,SP] TRUE + kalan her müttefik için [10,10,10,20,SP] TRUE verir.",
 		"SACRED_SWORD_CAVERN": "Hedefe [40,60,80,160,SP] TRUE + sahanın senin tarafındaki her düşman için [20,20,20,40,SP] TRUE verir.",
 		"SECRET_SWORD": "Hedefe [50,100,150,300,SP] SPECIAL verir. FIGHTING sinerjisiyle 20 saldırı engellendikten sonra hasar TRUE olur.",
 		"METAL_BURST": "Hedefe [10,20,30,50,SP] TRUE verir. Kullananın FIGHTING sinerjisiyle engellediği her saldırı için hasar %10 artar.",

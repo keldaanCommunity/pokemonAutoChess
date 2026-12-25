@@ -1888,7 +1888,6 @@
 		"FICKLE_BEAM": "Jeder der 5 Köpfe der Hydra hat eine [50,LK]% Chance [20,30,40,50,100,SP] SPECIAL und 2 Sekunden PARALYSIS auf die Gegner mit der höchsten Geschwindigkeit zu verursachen.",
 		"GRAV_APPLE": "Der Nutzer verursacht [20,40,80,160,SP] PHYSICAL indem er einen Apfel von weit oben fallen lässt. Verursacht doppelten Schaden wenn die DEF des Ziels 0 ist.",
 		"SACRED_SWORD_IRON": "Fügt dem Ziel [40,60,80,160,SP] TRUE + [15,15,15,30,SP] TRUE pro gefallenem Verbündeten zu.",
-		"SACRED_SWORD_GRASS": "Fügt dem Ziel [40,60,80,160,SP] TRUE + [10,10,10,20,SP] TRUE pro verbleibenden Verbündeten zu.",
 		"SACRED_SWORD_CAVERN": "Fügt dem Ziel [40,60,80,160,SP] TRUE + [20,20,20,40,SP] TRUE pro Verbündeten auf deiner Seite zu.",
 		"SECRET_SWORD": "Fügt dem Ziel [50,100,150,300,SP] SPECIAL zu. Nachdem 20 Attacken mit einer FIGHTING - Synergie geblockt wurden, konvertiert den Angrifftyp zu TRUE.",
 		"METAL_BURST": "Füge dem Ziel [10,20,30,50,SP] TRUE zu. Erhöhe den Schaden um 10 % für jeden Angriff, der vom Benutzer FIGHTING blockiert wird",

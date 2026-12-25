@@ -147,6 +147,7 @@ import {
   quiverDanceAnimation,
   razorLeafAnimation,
   rockHeadAnimation,
+  sacredSwordGrassAnimation,
   schoolingAnimation,
   searingShotAnimation,
   seedFlareAnimation,
@@ -776,12 +777,7 @@ export const AbilitiesAnimations: {
     origin: [0.5, 0.2],
     rotation: Math.PI
   }),
-  [Ability.SACRED_SWORD_GRASS]: onTarget({
-    ability: "SACRED_SWORD",
-    origin: [0.5, 0.2],
-    rotation: Math.PI,
-    tint: 0xb0ffa0
-  }),
+  [Ability.SACRED_SWORD_GRASS]: sacredSwordGrassAnimation,
   [Ability.SACRED_SWORD_CAVERN]: onTarget({
     ability: "SACRED_SWORD",
     origin: [0.5, 0.2],

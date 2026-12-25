@@ -1284,6 +1284,22 @@ export class DebugScene extends Phaser.Scene {
           })
         }
       }
+      if (
+        args.ability === Ability.SACRED_SWORD_GRASS &&
+        Array.isArray(args.data.targets)
+      ) {
+        // The server's slash of every third cast, where the dash landed.
+        this.time.delayedCall(
+          AbilityConfigs[Ability.SACRED_SWORD_GRASS].slashDelay,
+          () =>
+            displayAbility({
+              ...args,
+              positionX: caster.positionX,
+              positionY: caster.positionY,
+              data: { healReceived: 1, ...args.data, slash: true }
+            })
+        )
+      }
       if (args.ability === Ability.FUTURE_SIGHT) {
         displayAbility({
           ...args,

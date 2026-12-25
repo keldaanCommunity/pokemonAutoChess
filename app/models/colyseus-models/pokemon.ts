@@ -6995,7 +6995,7 @@ export class Virizion extends Pokemon {
   speed = 60
   def = 8
   speDef = 16
-  maxPP = 120
+  maxPP = 50
   range = 1
   skill = Ability.SACRED_SWORD_GRASS
 }
