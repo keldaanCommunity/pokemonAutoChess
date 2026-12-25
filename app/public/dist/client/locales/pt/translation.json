@@ -1959,7 +1959,7 @@
 		"WONDER_GUARD": "Inflige [30,60,120,240,SP] SPECIAL e deixa todos os inimigos adjacentes PARALYSIS por 3 segundos",
 		"ELECTRIC_SURGE": "Aumente a SPEED de todos os Pokémon ELECTRIC em [10,10,10,20,SP]",
 		"PSYCHIC_SURGE": "Todos os aliados recebem [20,25,30,60,SP] SHIELD, exceto o lançador",
-		"PAYDAY": "Inflige [15,30,60,120,180] + [15,30,60,120,180,SP] SPECIAL. Se o alvo for KO, o jogador recebe [1,2,3,4,5] GOLD",
+		"PAYDAY": "Inflige 100% do ATK do usuário + [10,20,40,80,160,SP] SPECIAL. Se o alvo for KO, o jogador recebe [1,2,3,4,5] GOLD",
 		"BEAT_UP": "Invoca [1,2,3,5,7] clones de Houndour ([100,SP]% HP, sem itens)",
 		"BLUE_FLARE": "Inflige [12,25,50,100,SP] SPECIAL + [10,10,10,20,SP] por sinergia FIRE",
 		"FUSION_BOLT": "Inflige [30,40,50,100,SP] SPECIAL + [10,10,10,20,SP] por sinergia ELECTRIC",

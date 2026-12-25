@@ -11,18 +11,18 @@ export class PaydayStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit)
-    const flatDamage = [15, 30, 60, 120, 180][pokemon.stars - 1] ?? 180
-    const damageWithAP = Math.floor(flatDamage * (2 + pokemon.ap / 100))
+    const damage =
+      pokemon.atk + ([10, 20, 40, 80, 160][pokemon.stars - 1] ?? 160)
 
     const { death } = target.handleSpecialDamage(
-      damageWithAP,
+      damage,
       board,
       AttackType.SPECIAL,
       pokemon,
       crit,
       false
     )
-    if (death && pokemon.player) {
+    if (death && pokemon.player && !pokemon.isGhostOpponent) {
       pokemon.player.addMoney(pokemon.stars, true, pokemon)
       pokemon.count.moneyCount += pokemon.stars
     }

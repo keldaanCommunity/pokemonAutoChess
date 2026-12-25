@@ -1557,7 +1557,7 @@
 		"ELECTRIC_SURGE": "Tăng [10,10,10,20,SP] SPEED cho tất cả đồng minh hệ ELECTRIC trừ bản thân.",
 		"PSYCHIC_SURGE": "Trao [20,25,30,60,SP] SHIELD cho tất cả đồng minh PSYCHIC trừ bản thân.",
 		"MIND_BLOWN": "Ném cái đầu lên không trung, nó nổ thành [3,4,5,8,SP] pháo hoa. Bản thân mất 50% HP tối đa trong quá trình này. Pháo hoa nổ trong bán kính 2 ô phía trên các kẻ địch ngẫu nhiên, hiệu ứng tùy theo màu:\n- Hồng: Gây 20 PHYSICAL và BURN trong 5 giây .\n- Xanh dương: Gây 20 SPECIAL và FATIGUE trong 5 giây.\n- Vàng: Gây 20 TRUE.\n- Trắng: Trao 20 SHIELD và chữa các trạng thái bất lợi cho đồng minh.",
-		"PAYDAY": "Gây [15,30,60,120,180] + [15,30,60,120,180,SP] SPECIAL. Nếu mục tiêu bị hạ gục, người chơi nhận được [1,2,3,4,5] GOLD",
+		"PAYDAY": "Gây 100% ATK của bản thân + [10,20,40,80,160,SP] SPECIAL. Nếu mục tiêu bị hạ gục, người chơi nhận được [1,2,3,4,5] GOLD",
 		"PICKUP": "Gây [30,60,120,240,SP] SPECIAL và đánh cắp một vật phẩm của mục tiêu nếu có thể, nếu không thì lấy [1,2,3] GOLD từ chủ sở hữu của nó.",
 		"BEAT_UP": "Triệu hồi [1,2,3,5,7] Houndour ([100,SP]% HP, không có trang bị)",
 		"BLUE_FLARE": "Gây [12,25,50,100,SP] SPECIAL + [10,10,10,20,SP] mỗi cấp cộng hưởng FIRE lên mục tiêu và Pokémon địch ADJACENT.",

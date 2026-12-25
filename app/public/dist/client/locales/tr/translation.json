@@ -1899,7 +1899,7 @@
 		"ELECTRIC_SURGE": "Kullanan hariç tüm ELECTRIC müttefiklerin SPEED değerini [10,10,10,20,SP] artırır.",
 		"PSYCHIC_SURGE": "Kullanan hariç tüm PSYCHIC müttefiklere [20,25,30,60,SP] SHIELD verir.",
 		"MIND_BLOWN": "Kafasını havaya fırlatır, kafa [3,4,5,8,SP] havai fişeğe bölünerek patlar. Kullanan bu sırada maks HP değerinin %50'sini feda eder. Havai fişekler rastgele düşmanların üstünde 2 kare yarıçapında patlar, etkisi rengine göre değişir:\n- Pembe: 20 PHYSICAL verir ve 5 saniyelik BURN uygular.\n- Mavi: 20 SPECIAL verir ve 5 saniyelik FATIGUE uygular.\n- Sarı: 20 TRUE verir.\n- Beyaz: Müttefiklere 20 SHIELD verir ve durum bozukluklarını temizler.",
-		"PAYDAY": "[15,30,60,120,180] + [15,30,60,120,180,SP] SPECIAL verir. Hedef KO olursa müttefik oyuncu [1,2,3,4,5] GOLD kazanır.",
+		"PAYDAY": "Kullananın ATK değerinin %100'ü + [10,20,40,80,160,SP] SPECIAL verir. Hedef KO olursa müttefik oyuncu [1,2,3,4,5] GOLD kazanır.",
 		"PICKUP": "[30,60,120,240,SP] SPECIAL verir ve mümkünse hedeften bir item çalar, değilse sahibinden [1,2,3] GOLD çalar.",
 		"BEAT_UP": "[1,2,3,5,7] Houndour çağırır ([100,SP]% HP, itemsiz).",
 		"BLUE_FLARE": "Hedefe ve ADJACENT düşman Pokémonlara [12,25,50,100,SP] SPECIAL + FIRE sinerjisinin her seviyesi için [10,10,10,20,SP] verir.",

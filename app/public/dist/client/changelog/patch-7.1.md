@@ -17,6 +17,7 @@
 - Buff Rollout (Sandshrew): DEF buff 2/5/10 → 3/6/10
 - Rework Sacred Sword of the Grasslands (Virizion): PP 120 → 50. Now dashes through the target, dealing 50 TRUE. Every third cast, also slashes adjacent enemies for 50 SPECIAL and heals for 50% of the damage dealt by the slash
 - Change both Indeedee to be 2 STAR. Adjusted abilities to perform the same.
+- Change Payday (TM): Deals 100% of user ATK + 10/20/40/80/160 AP SPECIAL. If the target is KO'd, the allied player receives 1/2/3/4/5 GOLD.
 
 # Animations
 

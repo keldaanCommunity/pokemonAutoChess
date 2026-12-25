@@ -993,7 +993,7 @@
 		"RAZOR_WIND": "Breng [20,40,80,160,SP] SPECIAL toe aan het doelwit",
 		"WONDER_GUARD": "Breng [30,60,120,240,SP] SPECIAL toe aan alle aangrenzende vijandelijke Pokémon en pas de PARALYSIS status toe aan hen voor 3 seconden",
 		"ELECTRIC_SURGE": "Verhoog SPEED van alle ELECTRIC pokemons met [10,10,10,20,SP]",
-		"PAYDAY": "Aanbiedingen [15,30,60,120,180] + [15,30,60,120,180,SP] SPECIAL. Als het doelwit KO is, ontvangt de speler [1,2,3,4,5] goud",
+		"PAYDAY": "Aanbiedingen 100% van de ATK van de gebruiker + [10,20,40,80,160,SP] SPECIAL. Als het doelwit KO is, ontvangt de speler [1,2,3,4,5] goud",
 		"BEAT_UP": "Roep [1,2,3,5,7] Houndour op ([100,SP]% HP, geen items)",
 		"BLUE_FLARE": "Veroorzaakt [12,25,50,100,SP] SPECIAL + [10,10,10,20,SP] per fase van FIRE synergie",
 		"FUSION_BOLT": "Zorgt voor [30,40,50,100,SP] SPECIAL + [10,10,10,20,SP] per fase van ELECTRIC synergie",
