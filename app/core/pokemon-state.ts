@@ -130,7 +130,11 @@ export default abstract class PokemonState {
       }
 
       if (isAttackSuccessful && pokemon.hasSynergy(Synergy.FAIRY)) {
-        const { takenDamage, death } = applyWandEffects(pokemon, target, crit)
+        const { takenDamage, death } = applyWandEffects({
+          pokemon,
+          target,
+          crit
+        })
         totalTakenDamage += takenDamage
         if (death) hasAttackKilled = true
       }
@@ -198,6 +202,7 @@ export default abstract class PokemonState {
 
       // Punching Glove is ON_HIT, so it needs the attack to land
       if (isAttackSuccessful && pokemon.items.has(Item.PUNCHING_GLOVE)) {
+        // not implemented as OnHitEffect because we don't want these instances of damage to be reduced separately by fighting synergy effect
         physicalDamage += 0.08 * target.maxHP
       }
 
@@ -208,6 +213,7 @@ export default abstract class PokemonState {
       const totalDamage = physicalDamage + specialDamage + trueDamage
 
       if (isAttackSuccessful && pokemon.items.has(Item.RAZOR_FANG)) {
+        // not implemented as OnHitEffect because we want armor reduction status to be added before the attack damage is applied
         target.status.triggerArmorReduction(2000, target)
       }
 
