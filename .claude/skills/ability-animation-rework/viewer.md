@@ -4,16 +4,18 @@ How to open, set up, seek and capture the viewer at `http://localhost:9000/sprit
 
 ## Browser access
 
-- Claude Code drives Chrome through the Playwright MCP tool `mcp__playwright__browser_run_code_unsafe` with `async (page) => { ... }` (setup in the `browser-preview-setup` memory). In VS Code Copilot sessions, the same snippets run through `runPlaywrightCode` on the shared page; if a call returns a `deferredResultId`, call it again with the same `pageId` and no code.
-- The MCP's tools load only at session start. If it is not connected, run the same snippets headless from a Node script in the scratchpad that requires `playwright` from the npx cache (`%LOCALAPPDATA%\npm-cache\_npx\*\node_modules\playwright`) and calls `chromium.launch({ channel: 'chrome', headless: true })`. Say in the report that the user's own tab was not touched.
+- Claude Code drives Chrome through the Playwright MCP tool `mcp__playwright__browser_run_code_unsafe` with `async (page) => { ... }`. In VS Code Copilot sessions, the same snippets run through `runPlaywrightCode` on the shared page; if a call returns a `deferredResultId`, call it again with the same `pageId` and no code.
+- The MCP's tools load only at session start. If it is not connected, take stills with [record-ability.mjs](#stills-and-videos); for anything else (mid-cast clear, live values), run the same snippets headless from a Node script in the scratchpad that requires `playwright` from the npx cache (`%LOCALAPPDATA%\npm-cache\_npx\*\node_modules\playwright`) and calls `chromium.launch({ channel: 'chrome', headless: true })`. Say in the report that the user's own tab was not touched.
 - Never call `page.setViewportSize` in the MCP browser: the user shares that window, and the emulated size leaves a grey band beside the page that survives refreshes. Capture at the window's size and read crop coordinates from the canvas `boundingBox()`.
 - If `#preview-ready` never appears after a reload, check `page.url()`: the tab can fall back to `about:blank`; `goto` the viewer again.
-- `net::ERR_ABORTED` on `goto` usually means the dev server is down. Probe with `Invoke-WebRequest http://localhost:9000/sprite-viewer -UseBasicParsing` and ask the user to run `npm run dev`; never start it yourself (it boots shared services, see [verification.md](verification.md#preview-procedure)).
+- `net::ERR_ABORTED` on `goto` usually means the dev server is down. Probe with `Invoke-WebRequest http://localhost:9000/sprite-viewer -UseBasicParsing` and ask the user to run `npm run dev` or `docker compose watch`; never start it yourself (it boots shared services, see [verification.md](verification.md#preview-procedure)).
 - The run-code sandbox has no `require` (no `fs`), and its `filename` parameter refuses files outside the repo: pass scripts inline through `code`; `screenshot({ path })` creates missing folders.
 
 ## Served bundle
 
-- Before previewing, confirm the served script contains your edit. The dev build writes it unminified to `app/public/dist/client/index-<hash>.js` (one line-heavy 20 MB file; `curl` the index to confirm the hash). Read it with `node -e` and `includes`/`indexOf` rather than `grep -o` with wide context, which fails on it. Esbuild suffixes colliding top-level names (`GOLD` becomes `GOLD2`, `target` becomes `target3`) and writes enum members as `["HEAVY_SLAM" /* HEAVY_SLAM */]`, so search a string or a constant with a regex allowing a digit suffix (`/HARDENED_RADIUS\d* = 2/`); a miss on `Ability.X`, a bare name or a comment (stripped from the bundle) proves nothing. If the watcher replaced the script meanwhile, re-list the folder; poll a few seconds after saving before calling it stale. An open page keeps its old script through `#preview-replay`: reload it after each rebuild and set the controls again.
+- Before previewing, confirm the served script contains your edit. The dev build writes it unminified to `app/public/dist/client/index-<hash>.js` (one line-heavy 20 MB file; `curl` the index to confirm the hash). Read it with `node -e` and `includes`/`indexOf` rather than `grep -o` with wide context, which fails on it. Esbuild suffixes colliding top-level names (`GOLD` becomes `GOLD2`, `target` becomes `target3`) and writes enum members as `["HEAVY_SLAM" /* HEAVY_SLAM */]`, so search a string or a constant with a regex allowing a digit suffix (`/HARDENED_RADIUS\d* = 2/`); a miss on `Ability.X`, a bare name or a comment (stripped from the bundle) proves nothing. If the watcher replaced the script meanwhile, re-list the folder; poll a few seconds after saving before calling it stale. The `app` container of `docker-compose.yaml` also answers on port 9000: it receives saved files only while `docker compose watch` runs, and never `public/dist` (translations, changelog) or the assets.
+- Still stale after 30 s: do not wait for the user. Run `node .claude/skills/ability-animation-rework/scripts/serve-preview.mjs` in the background and use `http://127.0.0.1:9124`: it bundles the working tree in memory, rebuilds on save, and takes assets and tilemaps from the running server (`--assets <url>`). Stop it at the end, and tell the user what to start to see the change themselves.
+- An open page keeps its old script through `#preview-replay`: reload it after each rebuild and set the controls again.
 
 ## Setup
 
@@ -37,17 +39,18 @@ How to open, set up, seek and capture the viewer at `http://localhost:9000/sprit
 - When done, resume with `getByRole('button', { name: 'Resume', exact: true }).press('Enter')` while **Ability** is still selected, check `#preview-loop` (off after a reload, and the preview then stops at its end), then press `#preview-replay`, so the page is left playing on the reworked Pokemon. Delete the capture folder by its absolute path.
 - Console noise `WebGL: INVALID_VALUE: texImage2D: bad image data` and a single 404 are pre-existing.
 
-## Recording a video
+## Stills and videos
 
-To present an ability, record it with [scripts/record-ability.mjs](scripts/record-ability.mjs) instead of filming the window: one cast per Pokemon, one after the other on the same map, in a 60 fps mp4 cropped to the units. It needs the dev server and ffmpeg, and runs its own headless Chrome, so the user's tab is not touched.
+[scripts/record-ability.mjs](scripts/record-ability.mjs) records one cast per Pokemon, one after the other on the same map, cropped to the units: a 60 fps mp4 to present an ability (needs ffmpeg), or with `--times` a single png of labeled stills to check it. It needs a server and runs its own headless Chrome, so the user's tab is not touched.
 
 ```sh
 node .claude/skills/ability-animation-rework/scripts/record-ability.mjs --pokemon "SOBBLE,DRIZZILE,INTELEON" --caster "1,3" --target "6,3" --targets "3,3;4,3;5,3;6,3" --out "snipe-shot.mp4"
 ```
 
+- **Stills**: `--times "83,167,183,300,317,1067" --out sheet.png`, in ms after the cast. Around a contact or a handoff between two phases, take consecutive frames (17 ms apart): an empty, doubled or late frame shows nowhere else.
 - Quote every list: PowerShell splits on `,` and `;`.
 - **Keep it at 100% zoom**: the file has the game's own pixels. Never enlarge it.
-- For any other setup (payload fields such as `allies`, status, speed, weather, flip), configure the viewer and pass its share link: `--link "<#preview-share-url>"`. The other options override it, so one link can record a whole family with `--pokemon`.
-- Other options: `--orientation` (default `2`, right), `--map` (default `BarrenValley`), `--lead` and `--seconds` per cast (default 0.6 and 2.1: raise it for long abilities), `--size 664x216` when an effect leaves the automatic crop, `--force` to replace a file.
+- For any other setup (payload fields such as `allies`, `dash`, status, speed, weather, flip), configure the viewer and pass its share link: `--link "<#preview-share-url>"`. The other options override it, so one link can record a whole family with `--pokemon`.
+- Other options: `--host` (default `http://localhost:9000`), `--orientation` (default `2`, right), `--map` (default `BarrenValley`), `--lead` and `--seconds` per cast (default 0.6 and 2.1: raise it for long abilities), `--size 664x216` when an effect leaves the automatic crop, `--force` to replace a file.
 - Check it before delivering: tile a few frames of each cast. A cast with no effect on the units usually means the wrong payload field.
 - It advances the game loop itself, one 60 Hz frame at a time, so no frame is dropped: it shows exact timings, but says nothing about performance.

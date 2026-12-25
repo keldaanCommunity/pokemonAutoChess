@@ -1,7 +1,7 @@
-// Records an ability in the sprite viewer as a 60 fps mp4 at 100% zoom, one cast per Pokemon.
-// Usage and options: see "Recording a video" in ../viewer.md. Needs `npm run dev` and ffmpeg.
+// Records an ability in the sprite viewer at 100% zoom, one cast per Pokemon: a 60 fps mp4, or with
+// --times a png of labeled stills. Usage and options: see "Stills and videos" in ../viewer.md. Needs `npm run dev` and ffmpeg.
 import { execSync, spawn } from "node:child_process"
-import { existsSync, readdirSync } from "node:fs"
+import { existsSync, readdirSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { homedir } from "node:os"
 import { join } from "node:path"
@@ -24,6 +24,7 @@ const { values: options } = parseArgs({
     size: { type: "string" },
     lead: { type: "string", default: "0.6" },
     seconds: { type: "string", default: "2.1" },
+    times: { type: "string" },
     host: { type: "string", default: "http://localhost:9000" },
     force: { type: "boolean", default: false }
   }
@@ -217,7 +218,31 @@ async function recordCast({
   return { frames, width, height, stars, skill }
 }
 
-if (!options.out) fail("Missing --out <file.mp4>")
+/** Runs in the page: tiles the stills, each labeled with its time after the cast. */
+async function composeSheet({ stills, width, height }) {
+  const columns = Math.min(stills.length, Math.max(1, Math.floor(2000 / width)))
+  const sheet = document.createElement("canvas")
+  sheet.width = columns * width
+  sheet.height = Math.ceil(stills.length / columns) * height
+  const context = sheet.getContext("2d")
+  context.font = "bold 13px Arial"
+  context.lineWidth = 3
+  for (const [i, { label, frame }] of stills.entries()) {
+    const image = new Image()
+    image.src = `data:image/png;base64,${frame}`
+    await image.decode()
+    const x = (i % columns) * width
+    const y = Math.floor(i / columns) * height
+    context.drawImage(image, x, y)
+    context.strokeStyle = "black"
+    context.strokeText(label, x + 4, y + 14)
+    context.fillStyle = "white"
+    context.fillText(label, x + 4, y + 14)
+  }
+  return sheet.toDataURL("image/png").split(",")[1]
+}
+
+if (!options.out) fail("Missing --out <file.mp4>, or <file.png> with --times")
 if (existsSync(options.out) && !options.force) {
   fail(`${options.out} exists: pass --force to replace it.`)
 }
@@ -226,7 +251,17 @@ const family = options.pokemon?.split(",") ?? [scenario.pokemon]
 if (!family[0]) fail("Missing --pokemon SOBBLE,DRIZZILE,INTELEON (Pkm keys)")
 scenario.pokemon = family[0]
 const lead = parseSeconds("lead")
-const length = parseSeconds("seconds")
+/** Frames after the cast of each still: the first one shows the effect at 1 / 60 s. */
+const stillFrames = options.times
+  ?.split(",")
+  .map((ms) => Math.max(1, Math.round((Number(ms) * FPS) / 1000)))
+if (stillFrames?.some(Number.isNaN)) fail(`Bad --times: ${options.times}`)
+if (Boolean(stillFrames) !== options.out.endsWith(".png")) {
+  fail("--times writes a .png, a video a .mp4")
+}
+const length = stillFrames
+  ? lead + Math.max(...stillFrames)
+  : parseSeconds("seconds")
 const size = options.size?.split("x").map(Number)
 
 const { chromium } = loadPlaywright()
@@ -259,6 +294,23 @@ try {
     casts.push(cast)
   }
 
+  if (stillFrames) {
+    const { width, height } = casts[0]
+    const stills = casts.flatMap(({ frames }, i) =>
+      stillFrames.map((n) => ({
+        label: `${family.length > 1 ? `${family[i]} ` : ""}${Math.round((n * 1000) / FPS)} ms`,
+        frame: frames[lead + n - 1]
+      }))
+    )
+    const sheet = await page.evaluate(composeSheet, { stills, width, height })
+    writeFileSync(options.out, Buffer.from(sheet, "base64"))
+    console.log(`${options.out}: ${stills.length} stills`)
+  } else await writeVideo(casts)
+} finally {
+  await browser.close()
+}
+
+async function writeVideo(casts) {
   const ffmpeg = spawn(
     "ffmpeg",
     // biome-ignore format: one option per line hides the command
@@ -280,6 +332,4 @@ try {
   console.log(
     `${options.out}: ${((family.length * length) / FPS).toFixed(2)} s`
   )
-} finally {
-  await browser.close()
 }

@@ -20,7 +20,7 @@ Five steps: understand, propose, implement, verify, iterate. This file holds the
 | [effects-caster.md](effects-caster.md) | Caster cues, rings and halos, buffs and heals. |
 | [rendering.md](rendering.md) | Anchors, depth, masks, layers inside Pokemon containers, lifecycle, performance. |
 | [verification.md](verification.md) | Code checks, local tooling, what to preview, reporting. |
-| [viewer.md](viewer.md) | Driving the sprite viewer with Playwright, or recording a video of an ability. |
+| [viewer.md](viewer.md) | Driving the sprite viewer, an outdated server bundle, stills or a video of an ability. |
 | [viewer-scenarios.md](viewer-scenarios.md) | Viewer setups for beams, payloads, forms, orientation, movement. |
 
 ## 1. Understand the effect
