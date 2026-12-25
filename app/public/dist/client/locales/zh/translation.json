@@ -3267,7 +3267,7 @@
 		"POKE_DOLL": "所有受到的PHYSICAL或SPECIAL减免30%。提升敌方宝可梦指定携带者为目标的概率。",
 		"RED_ORB": "攻击伤害的25%改为TRUE",
 		"MAX_REVIVE": "携带者获得RESURRECTION，免疫第一次击倒并会恢复至最大HP",
-		"ROCKY_HELMET": "提升25点DEF，且被暴击时不会受到任何形式的额外的暴击伤害。",
+		"ROCKY_HELMET": "提升25点DEF，且被暴击时受到的额外暴击伤害降低70%。",
 		"AGUAV_BERRY": "HP低于50%时消耗此道具，恢复50% HP，但陷入CONFUSION 3秒",
 		"APICOT_BERRY": "HP低于50%时消耗此道具，恢复50点HP，并提升20点SPE_DEF",
 		"ASPEAR_BERRY": "HP低于50%或陷入FREEZE时消耗此道具，恢复50点HP，提升15点SPEED，且在本场战斗剩余时间中免疫FREEZE",

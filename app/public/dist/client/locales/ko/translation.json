@@ -3258,7 +3258,7 @@
 		"POKE_DOLL": "받는 PHYSICAL와 SPECIAL가 30% 감소한다.\n지니고 있으면 포켓몬에게 더 잘 노려진다.",
 		"RED_ORB": "공격의 데미지 중 25%가 TRUE로 적용된다.",
 		"MAX_REVIVE": "RESURRECTION 상태가 되어\n한 번만 기절해도 최대 HP인 상태로 부활한다.",
-		"ROCKY_HELMET": "DEF가 25 오르며, 급소를 맞아 추가되는 데미지를 무시한다.",
+		"ROCKY_HELMET": "DEF가 25 오르며, 급소를 맞아 추가되는 데미지를 70% 감소시킨다.",
 		"AGUAV_BERRY": "HP가 절반 이하로 떨어지면 먹는다.\nHP의 절반을 회복하고 3초 동안 CONFUSION 상태가 된다.",
 		"APICOT_BERRY": "HP가 절반 이하로 떨어지면 먹는다.\nHP를 50 회복하고 SPE_DEF가 20 오른다. ",
 		"ASPEAR_BERRY": "HP이 절반 이하로 떨어지거나 FREEZE 상태가 되면 먹는다.\nHP를 50 회복하고 SPEED가 15 오르며, 배틀 중에는 다시 FREEZE 상태가 되지 않는다.",

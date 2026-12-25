@@ -2776,7 +2776,7 @@
 		"POKE_DOLL": "Riduce tutti i PHYSICAL e SPECIAL del 30%",
 		"RED_ORB": "Il 25% dei danni viene inflitto come TRUE",
 		"MAX_REVIVE": "Dai RESURRECTION, impedendo al possessore di andare KO una volta e ripristinando gli HP al massimo",
-		"ROCKY_HELMET": "+25 DEF. Nega il danno bonus critico dai colpi critici.",
+		"ROCKY_HELMET": "+25 DEF. Riduce del 70% il danno bonus critico dai colpi critici ricevuti.",
 		"AGUAV_BERRY": "Viene consumata una volta al di sotto del 50% di HP, recupera 50% HP e infliggiti CONFUSION per 3 secondi",
 		"APICOT_BERRY": "Viene consumata una volta al di sotto del 50% di HP, curati di 50 HP e guadagna 20 in SPE_DEF",
 		"ASPEAR_BERRY": "Viene consumata una volta al di sotto del 50% di HP o se subisci lo status FREEZE, curati di 50 HP, ottieni 15 in più alla SPEED ed immunità allo status FREEZE per il resto del combattimento",

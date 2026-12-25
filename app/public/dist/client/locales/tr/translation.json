@@ -3023,7 +3023,7 @@
 		"POKE_DOLL": "Gelen tüm PHYSICAL ve SPECIAL hasarı %30 azaltır. Taşıyanın hedef alınma ihtimali artar.",
 		"RED_ORB": "Saldırı hasarının %25'i TRUE olarak verilir",
 		"MAX_REVIVE": "RESURRECTION verir: taşıyanın ilk KO olmasını engeller ve canını maks HP değerine kadar doldurur",
-		"ROCKY_HELMET": "+25 DEF. Gelen kritik vuruşların ek kritik hasarını sıfırlar.",
+		"ROCKY_HELMET": "+25 DEF. Gelen kritik vuruşların ek kritik hasarını %70 azaltır.",
 		"AGUAV_BERRY": "HP %50'nin altına inince yenir; %50 HP yeniler ve 3 saniyelik CONFUSION verir",
 		"APICOT_BERRY": "HP %50'nin altına inince yenir; 50 HP iyileştirir ve 20 SPE_DEF kazandırır",
 		"ASPEAR_BERRY": "HP %50'nin altına inince ya da FREEZE olunca yenir; 50 HP iyileştirir, +15 SPEED ve savaşın geri kalanında FREEZE bağışıklığı verir",

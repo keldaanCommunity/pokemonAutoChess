@@ -420,17 +420,13 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
       let isCrit = autoAttack?.isCrit ?? false
       if (crit && attacker) {
         let critReductionFactor = 1.0
-        const hasCritNegation =
-          this.items.has(Item.ROCKY_HELMET) && attackType !== AttackType.TRUE
-
-        if (hasCritNegation) {
-          critReductionFactor = 0
-        } else {
-          isCrit = true
-          this.count.crit++
-        }
+        isCrit = true
+        this.count.crit++
 
         if (attackType !== AttackType.TRUE) {
+          if (this.items.has(Item.ROCKY_HELMET)) {
+            critReductionFactor -= 0.7
+          }
           const nbBlackAugurite = this.player
             ? count(this.player.items, Item.BLACK_AUGURITE)
             : 0

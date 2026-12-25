@@ -2313,7 +2313,7 @@
 		"POKE_DOLL": "入ってくるすべてのPHYSICALとSPECIALを30%削減",
 		"RED_ORB": "+10攻撃力。攻撃ダメージの25%がTRUEとして与えられる",
 		"MAX_REVIVE": "RESURRECTIONを与え、ホルダーの最初のKOを防ぎ、最大HPまで回復します",
-		"ROCKY_HELMET": "防御力+25クリティカルヒットによるクリティカルボーナスダメージを無効化します。",
+		"ROCKY_HELMET": "防御力+25クリティカルヒットによるクリティカルボーナスダメージを70%軽減します。",
 		"AMULET_COIN": "ホルダーが敵を倒すたびに +1 ゴールド"
 	},
 	"passive_description": {

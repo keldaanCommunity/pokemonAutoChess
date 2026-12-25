@@ -2836,7 +2836,7 @@
 		"POKE_DOLL": "Reduziere den gesamten erlittenen PHYSICAL und SPECIAL um 30%. Der Träger wird eher zum Ziel von Angriffen.",
 		"RED_ORB": "25% des Angriffsschadens werden als TRUE zugefügt.",
 		"MAX_REVIVE": "Der Träger erhält RESURRECTION (Verhindert den ersten KO des Besitzers und stellt die max. HP wieder her).",
-		"ROCKY_HELMET": "+25 DEF. Verhindert den Bonusschaden von allen erlittenen Volltreffer.",
+		"ROCKY_HELMET": "+25 DEF. Reduziert den Bonusschaden von allen erlittenen Volltreffern um 70%.",
 		"AGUAV_BERRY": "Wird verbraucht, sobald die max.HP des Träger unter 50% fallen, regeneriere 50% HP und werde CONFUSION für 3 Sekunden.",
 		"APICOT_BERRY": "Wird verbraucht, sobald die max.HP des Träger unter 50% fallen, regeneriere 50 HP und erhalte +20 SPE_DEF.",
 		"ASPEAR_BERRY": "Wird verbraucht, sobald die max.HP des Trägers unter 50% fallen oder er FREEZE ist, regeneriere 50 HP, erhalte +15 SPEED und Immunität gegen FREEZE für den Rest des Kampfes.",
