@@ -171,7 +171,9 @@ export function assignStarters(
       pokemonsProposed.includes(Pkm.EEVEE) === false &&
       (chance(EEVEE_RATE) || initialCandidatesEmpty) &&
       state.specialGameRule !== SpecialGameRule.FIRST_PARTNER &&
-      state.specialGameRule !== SpecialGameRule.UNIQUE_STARTER
+      state.specialGameRule !== SpecialGameRule.UNIQUE_STARTER &&
+      state.townEncounter !== TownEncounters.BIDOOF &&
+      state.townEncounter !== TownEncounters.LOUDRED
     ) {
       selected = Pkm.EEVEE
       itemsProposed[i] = pickRandomIn(FossilStones)
