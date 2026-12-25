@@ -3246,7 +3246,7 @@
 		"STAR_DUST": "ON_CAST获得SHIELD，数值相当于最大PP的50%",
 		"GREEN_ORB": "携带者和ADJACENT我方宝可梦每2秒恢复5%的最大HP。溢出的恢复量的30%转化为PP恢复。",
 		"DEEP_SEA_TOOTH": "携带者ON_ATTACK额外恢复5点PP。此外，若攻击击倒了敌方宝可梦，额外恢复15点PP。",
-		"SMOKE_BALL": "携带者的HP第一次低于最大值的40%时，会抛下烟雾球，获得70点SHIELD并跳跃至1格外。所有ADJACENT的敌方宝可梦陷入PARALYSIS和BLINDED 4秒。",
+		"SMOKE_BALL": "携带者的HP第一次低于最大值的40%时，会抛下烟雾球，获得80点SHIELD并跳跃至1格外。所有ADJACENT的敌方宝可梦陷入PARALYSIS和BLINDED 4秒。",
 		"XRAY_VISION": "携带者免疫SLEEP，提升50点SPEED，且攻击不会落空。",
 		"RAZOR_FANG": "普通攻击ON_HIT使目标陷入ARMOR_BREAK 2秒。",
 		"PROTECTIVE_PADS": "携带者的攻击对具有SHIELD的目标造成的伤害翻倍。携带者免疫反冲伤害和反击类效果。",

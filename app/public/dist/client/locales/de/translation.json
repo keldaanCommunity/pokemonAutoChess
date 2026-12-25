@@ -2815,7 +2815,7 @@
 		"STAR_DUST": "Nach Einsatz der Fähigkeit, erhält der Träger 50% der max. PP als SHIELD.",
 		"GREEN_ORB": "Der Träger und ADJACENT Verbündete regenerieren jede 2 Sekunde 5% ihrer max. HP. 30% der überschüssigen Heilung werden in PP konvertiert.",
 		"DEEP_SEA_TOOTH": "Die Angriffe des Trägers regenerieren zusätzliche 5 PP. Wenn ein Angriff ein Pokémon besiegt erhalte zusätzlich 15 PP.",
-		"SMOKE_BALL": "Sinken die max. HP des Träger erstmal unter 40% wird der SMOKE_BALL fallen gelassen, der träger erhält 70 SHIELD und springt ein Feld weiter. Alle ADJACENT Gegner werden für 4 Sekunden PARALYSIS und BLINDED.",
+		"SMOKE_BALL": "Sinken die max. HP des Träger erstmal unter 40% wird der SMOKE_BALL fallen gelassen, der träger erhält 80 SHIELD und springt ein Feld weiter. Alle ADJACENT Gegner werden für 4 Sekunden PARALYSIS und BLINDED.",
 		"XRAY_VISION": "Der Träger ist Immun gegen SLEEP und seine Angriffe können nicht mehr verfehlen.",
 		"RAZOR_FANG": "Angriffe verursachen 2 Sekunden lang ARMOR_BREAK.",
 		"PROTECTIVE_PADS": "Der Träger verursacht 2x Schaden gegen Pokémon mit SHIELD und ist vor Rückstoßschaden & Vergeltungseffekten (Bsp. STICKY_BARB oder POWER_LENS) geschützt.",

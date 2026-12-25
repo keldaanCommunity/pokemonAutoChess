@@ -3247,7 +3247,7 @@
 		"STAR_DUST": "ON_CAST, gain 50% of max PP as SHIELD",
 		"GREEN_ORB": "Holder and ADJACENT allies regain 5% of their max HP every 2 seconds. 30% of overheal is converted to PP.",
 		"DEEP_SEA_TOOTH": "Holder restore 5 additional PP ON_ATTACK. If the attack knocks out the target, restore 15 additional PP.",
-		"SMOKE_BALL": "Once below 40% max HP, drop the smoke ball, gain 70 SHIELD and jump to a tile away. Every ADJACENT enemy is PARALYSIS and BLINDED for 4 seconds.",
+		"SMOKE_BALL": "Once below 40% max HP, drop the smoke ball, gain 80 SHIELD and jump to a tile away. Every ADJACENT enemy is PARALYSIS and BLINDED for 4 seconds.",
 		"XRAY_VISION": "Holder is immune to SLEEP and their attacks can no longer miss.",
 		"RAZOR_FANG": "Attacks apply ARMOR_BREAK for 2 seconds ON_HIT.",
 		"PROTECTIVE_PADS": "Holder deals double damage against units with  SHIELD, and is protected from recoil damage and retaliation effects.",

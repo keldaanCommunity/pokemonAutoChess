@@ -68,6 +68,7 @@
 
 - Nerf SOUL_DEW: 5 → 4 PP per second
 - Change POWER_LENS: 20% of incoming special damage is inflicted back to the attacker, +1% per point in SPE_DEF. Base AP: 10 → 20
+- Buff SMOKE_BALL: 70 → 80 SHIELD on proc
 
 # Gameplay
 

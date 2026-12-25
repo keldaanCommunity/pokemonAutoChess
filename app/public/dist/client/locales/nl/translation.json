@@ -1337,7 +1337,7 @@
 		"STAR_DUST": "Krijg na het casten 50% van de maximale PP als SHIELD",
 		"GREEN_ORB": "Houder en aangrenzende bondgenoten krijgen elke 2 seconden 5% van hun maximale HP terug",
 		"DEEP_SEA_TOOTH": "De aanvallen van de houder herstellen 5 extra PP",
-		"SMOKE_BALL": "Eenmaal onder de 40% maximale HP laat je de rookbal vallen, +70 SHIELD en spring je naar een cel verderop. Elke aangrenzende vijand is gedurende 4 seconden PARALYSIS en BLINDED.",
+		"SMOKE_BALL": "Eenmaal onder de 40% maximale HP laat je de rookbal vallen, +80 SHIELD en spring je naar een cel verderop. Elke aangrenzende vijand is gedurende 4 seconden PARALYSIS en BLINDED.",
 		"XRAY_VISION": "+50 SPEED. De aanvallen van de houder kunnen niet meer missen.",
 		"RAZOR_FANG": "Aanvallen gelden ARMOR_BREAK gedurende 2 seconden ON_HIT.",
 		"MUSCLE_BAND": "Als de houder schade oploopt, krijg je 1 stapel. Elke 2 stapels krijgt de houder +2 DEF, +1 ATK en +5 SPEED (max. 20 stapels)",

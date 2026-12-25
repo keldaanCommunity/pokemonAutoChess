@@ -3237,7 +3237,7 @@
 		"STAR_DUST": "기술을 ON_CAST일 때 최대 PP의 50%에 해당하는 SHIELD를 얻는다.",
 		"GREEN_ORB": "지니게 한 포켓몬과 같은 편의 ADJACENT 포켓몬은 2초마다 최대 체력의 5%를 회복한다.\nHP가 가득 찼다면 30%의 회복량이 PP로 전환된다.",
 		"DEEP_SEA_TOOTH": "ON_ATTACK일 때마다 PP를 5 회복한다.\n상대를 기절시키면 PP를 15 더 회복한다.",
-		"SMOKE_BALL": "최대 HP의 40% 이하가 되면 연막탄을 떨어뜨려 70의 SHIELD를 얻고 그 자리를 벗어난다.\nADJACENT 상대는 4초 동안 PARALYSIS 및 BLINDED 상태가 된다.",
+		"SMOKE_BALL": "최대 HP의 40% 이하가 되면 연막탄을 떨어뜨려 80의 SHIELD를 얻고 그 자리를 벗어난다.\nADJACENT 상대는 4초 동안 PARALYSIS 및 BLINDED 상태가 된다.",
 		"XRAY_VISION": "SLEEP 상태에 빠지지 않으며, 공격이 반드시 명중한다.",
 		"RAZOR_FANG": "ON_HIT인 대상을 2초 동안 ARMOR_BREAK 상태로 만든다.",
 		"PROTECTIVE_PADS": "공격이 SHIELD를 대상으로 두 배의 피해를 입힌다.\n반동 및 반사 데미지를 입지 않는다.",

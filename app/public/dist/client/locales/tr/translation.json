@@ -3002,7 +3002,7 @@
 		"STAR_DUST": "ON_CAST, maks PP değerinin %50'si kadar SHIELD kazanır",
 		"GREEN_ORB": "Taşıyan ve ADJACENT müttefikler her 2 saniyede maks HP değerinin %5'ini geri kazanır. Fazla iyileşmenin %30'u PP olarak döner.",
 		"DEEP_SEA_TOOTH": "Taşıyan ON_ATTACK 5 ek PP kazanır. Saldırı hedefi KO ederse 15 ek PP kazanır.",
-		"SMOKE_BALL": "Maks HP %40'ın altına inince sis bombasını bırakır, 70 SHIELD kazanır ve bir kare uzağa zıplar. Tüm ADJACENT düşmanlar 4 saniye PARALYSIS ve BLINDED olur.",
+		"SMOKE_BALL": "Maks HP %40'ın altına inince sis bombasını bırakır, 80 SHIELD kazanır ve bir kare uzağa zıplar. Tüm ADJACENT düşmanlar 4 saniye PARALYSIS ve BLINDED olur.",
 		"XRAY_VISION": "Taşıyan SLEEP etkisine karşı bağışıktır ve saldırıları artık ıskalamaz.",
 		"RAZOR_FANG": "Saldırılar ON_HIT 2 saniyelik ARMOR_BREAK uygular.",
 		"PROTECTIVE_PADS": "Taşıyan SHIELD sahibi birimlere iki kat hasar verir; geri tepme hasarından ve karşılık efektlerinden korunur.",

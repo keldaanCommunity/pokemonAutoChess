@@ -3006,7 +3006,7 @@
 		"STAR_DUST": "Después de lanzar la habilidad, gana el 50 % del PP máximo como SHIELD",
 		"GREEN_ORB": "El poseedor y los aliados en una casilla ADJACENT recuperan 5% de sus HP máximos cada 2 segundos. Un 30% de la curación sobrante se convierte en PP.",
 		"DEEP_SEA_TOOTH": "Los ataques del titular restauran 5 PP adicionales. Si el usuario derrota al objetivo con un ataque, recupera 15 PP adicionales.",
-		"SMOKE_BALL": "Una vez que esté por debajo del 40% de HP máximo, suelta la bola de humo, gana 70 SHIELD y salta a una celda lejana. Cada enemigo ADJACENT queda PARALYSIS y BLINDED durante 4 segundos.",
+		"SMOKE_BALL": "Una vez que esté por debajo del 40% de HP máximo, suelta la bola de humo, gana 80 SHIELD y salta a una celda lejana. Cada enemigo ADJACENT queda PARALYSIS y BLINDED durante 4 segundos.",
 		"XRAY_VISION": "+50 SPEED. El usuario es inmune a ser SLEEP y sus ataques ya no pueden fallar.",
 		"RAZOR_FANG": "Los ataques aplican ARMOR_BREAK durante 2 segundos ON_HIT.",
 		"PROTECTIVE_PADS": "Los ataques causan el doble de daño contra SHIELD. El usuario es protegido del daño de retroceso y de efectos de contraataque.",
