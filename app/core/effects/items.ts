@@ -117,6 +117,7 @@ import {
   OnStageStartEffect,
   PeriodicEffect
 } from "./effect"
+import { applyWandEffects } from "./synergies"
 
 export function equipItem(pokemon: Pokemon, item: Item, player: Player) {
   equipItems(pokemon, [item], player)
@@ -232,6 +233,7 @@ export const loadedDiceOnAttackEffect = new OnAttackEffect(
     pokemon,
     target,
     board,
+    crit,
     totalDamage,
     physicalDamage,
     specialDamage,
@@ -311,6 +313,16 @@ export const loadedDiceOnAttackEffect = new OnAttackEffect(
           })
           totalTakenDamage += takenDamage
         }
+
+        if (pokemon.hasSynergy(Synergy.FAIRY)) {
+          applyWandEffects({
+            pokemon,
+            target,
+            crit,
+            loadedDiceSecondaryHit: true
+          })
+        }
+
         pokemon.onHit({
           target: secondHitTarget,
           board,

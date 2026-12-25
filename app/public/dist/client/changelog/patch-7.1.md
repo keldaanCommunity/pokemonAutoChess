@@ -118,6 +118,7 @@
 - Fixed Never-Ending Nightmare (Ghostium Z) being able to crit by default
 - Fixed damage and heal numbers being drawn behind the Pokemon and their life bars
 - Fix Zygarde and STAR_PIECE interaction when evolving mid-fight to 100% form
+- Fix many fairy wands ON_HIT effects not applying correctly on LOADED_DICE secondary hits
 
 # Misc
 

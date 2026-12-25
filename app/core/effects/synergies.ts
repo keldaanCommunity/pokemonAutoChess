@@ -640,11 +640,22 @@ export const bugSwarmSpawnEffect = new OnStageStartEffect(
   EffectEnum.HEART_OF_THE_SWARM
 )
 
-export function applyWandEffects(
-  pokemon: PokemonEntity,
-  target: PokemonEntity,
+/*
+Wand effects cannot be implemented as OnHitEffect because we need the extra
+special damage to be part of the total damage of the attack, so that these 
+instances of damage are not reduced separately by fighting synergy effect
+*/
+export function applyWandEffects({
+  pokemon,
+  target,
+  crit,
+  loadedDiceSecondaryHit = false
+}: {
+  pokemon: PokemonEntity
+  target: PokemonEntity
   crit: boolean
-): { takenDamage: number; death: boolean } {
+  loadedDiceSecondaryHit?: boolean
+}): { takenDamage: number; death: boolean } {
   const board = pokemon.simulation.board
   const wands = pokemon.player?.items.filter((item) => isIn(Wands, item)) ?? []
   if (wands.length === 0) {
@@ -736,7 +747,8 @@ export function applyWandEffects(
     }
   }
 
-  const specialDamage = specialDamageFactor * pokemon.atk
+  const specialDamage =
+    specialDamageFactor * pokemon.atk * (loadedDiceSecondaryHit ? 0.75 : 1)
   let { takenDamage, death } = target.handleSpecialDamage(
     specialDamage,
     board,
