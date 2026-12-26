@@ -217,6 +217,12 @@ export function MainSidebar(props: MainSidebarProps) {
           </NavLink>
         )}
 
+        {page === "main_lobby" && process.env.MODE === "dev" && (
+          <NavLink svg="bot" onClick={() => navigate("/scenario")}>
+            Scenario Builder
+          </NavLink>
+        )}
+
         {page === "main_lobby" &&
           ((!GADGETS.recorder.disabled &&
             profileLevel >= GADGETS.recorder.levelRequired) ||

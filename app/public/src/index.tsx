@@ -14,6 +14,7 @@ import { Gameboy } from "./pages/gameboy"
 import Lobby from "./pages/lobby"
 import Preparation from "./pages/preparation"
 import Replay from "./pages/replay"
+import ScenarioBuilder from "./pages/scenario"
 import { SpriteDebug } from "./pages/sprite-viewer"
 import TranslationsPage from "./pages/translations"
 import store from "./stores/index"
@@ -52,6 +53,9 @@ i18n.on("initialized", () => {
               <Route path="/replay" element={<Replay />} />
               <Route path="/after" element={<AfterGame />} />
               <Route path="/bot-builder" element={<BotBuilder />} />
+              {process.env.MODE === "dev" && (
+                <Route path="/scenario" element={<ScenarioBuilder />} />
+              )}
               <Route path="/bot-admin" element={<BotManagerPanel />} />
               <Route path="/sprite-viewer" element={<SpriteDebug />} />
               <Route path="/map-viewer" element={<MapViewer />} />
