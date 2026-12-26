@@ -8,3 +8,28 @@ export const ALLOWED_GAME_RECONNECTION_TIME = 60 * 5 // 5 minutes
 
 export const MAX_SPEED = 300
 export const CC_COOLDOWN = 1500
+
+export const MODERATORS_NAMES = [
+  "Ben",
+  "Aoshahu",
+  "AppleJuice",
+  "Batotsu",
+  "Czervi",
+  "Dasocks",
+  "DerpyKira",
+  "Hershey",
+  "ImLowTier",
+  "LostNTheSauce",
+  "NerdySatyr",
+  "Nocifer",
+  "Radda",
+  "Sandshrew4prez",
+  "Spielearmy",
+  "Sponge",
+  "Sleepy Shaman",
+  "The Jolly Penguin",
+  "timmyturnthat",
+  "Tyrant of Hopes",
+  "Vastalgiar",
+  "Vimby"
+]

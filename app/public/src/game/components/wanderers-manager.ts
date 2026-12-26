@@ -2,6 +2,7 @@ import { t } from "i18next"
 import type Phaser from "phaser"
 import { GameObjects } from "phaser"
 import {
+  MODERATORS_NAMES,
   OUTLAW_GOLD_REWARD,
   SHARDS_PER_SHINY_UNOWN_WANDERER,
   SHARDS_PER_UNOWN_WANDERER
@@ -14,7 +15,7 @@ import { Pkm } from "../../../../types/enum/Pokemon"
 import { WandererBehavior, WandererType } from "../../../../types/enum/Wanderer"
 import { getFreeSpaceOnBench } from "../../../../utils/board"
 import { clamp } from "../../../../utils/number"
-import { chance } from "../../../../utils/random"
+import { chance, pickRandomIn } from "../../../../utils/random"
 import { DEPTH } from "../depths"
 import { isReplayRoom } from "../replay-room-id"
 import type GameScene from "../scenes/game-scene"
@@ -407,11 +408,13 @@ function getDialogsBySpecialWanderer(wanderer: Wanderer): {
   }
   if (wanderer.pkm === Pkm.MAGNEMITE) {
     return {
+      dialogTitle: pickRandomIn(MODERATORS_NAMES),
       dialog: t("npc_dialog.magnemite")
     }
   }
   if (wanderer.pkm === Pkm.MAGNEZONE) {
     return {
+      dialogTitle: t("npc_dialog.magnezone_name"),
       dialog: t("npc_dialog.magnezone")
     }
   }

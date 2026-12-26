@@ -2345,15 +2345,13 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
                 delay: Math.round((5 + 15 * Math.random()) * 1000)
               })
             } else {
-              for (let i = 0; i < randomBetween(1, 3); i++) {
-                player.spawnWanderingPokemon({
-                  pkm: Pkm.MAGNEMITE,
-                  shiny: false,
-                  type: WandererType.DIALOG,
-                  behavior: WandererBehavior.RUN_THROUGH,
-                  delay: Math.round((5 + 15 * Math.random()) * 1000)
-                })
-              }
+              player.spawnWanderingPokemon({
+                pkm: Pkm.MAGNEMITE,
+                shiny: false,
+                type: WandererType.DIALOG,
+                behavior: WandererBehavior.RUN_THROUGH,
+                delay: Math.round((5 + 15 * Math.random()) * 1000)
+              })
             }
           } else if (this.state.stageLevel > this.state.outlawStage) {
             removeFromArray(player.items, Item.WANTED_NOTICE)
