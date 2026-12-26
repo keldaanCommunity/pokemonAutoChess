@@ -2330,7 +2330,6 @@
 		"VICTORY_DANCE": "Fait une danse de la victoire, ce qui augmente l'ATK et la DEF du lanceur de [3,SP] et sa SPEED de [10,SP].",
 		"BOOMBURST": "Inflige [60,60,60,120,SP] SPECIAL à toutes les unités ADJACENT au lanceur, alliés compris. Inflige FLINCH pendant 4 secondes.",
 		"FOLLOW_ME": "Saute vers une case libre éloignée et gagne [20,40,80,150,SP] SHIELD. Les ennemis qui ciblaient le lanceur deviennent CHARM pendant [2,3,5,7] secondes.",
-		"AFTER_YOU": "Donne [10,15,30,60,SP] PP et [5,10,15,20,40,SP] SPEED en bonus à l'allié le plus proche et le STRONGEST.",
 		"COTTON_SPORE": "Crée un nuage de spores de coton qui réduit la SPEED des 3 ennemis les plus proches de [10,20,30,50,SP]. BOARD_EFFECT : Le coton inflige SLEEP pendant 1 seconde aux Pokémon qui marchent dessus.",
 		"COTTON_GUARD": "Enveloppe son corps dans du coton doux, gagne [15,30,60,120,SP] SHIELD et [3,SP] DEF, puis laisse tomber des boules de coton sur les 3 cases qui font face au lanceur. BOARD_EFFECT : Les boules de coton infligent SLEEP pendant 1 seconde aux Pokémon qui marchent dessus.",
 		"TWIN_BEAM": "Tire deux faisceaux qui atteignent les ennemis les plus éloignés, infligeant [30,60,100,200,SP] SPECIAL à tous les ennemis alignés sur leur chemin.",

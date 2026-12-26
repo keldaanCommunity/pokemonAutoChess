@@ -63,7 +63,7 @@ test("a hit landing on an Unown after its Hidden Power does not take the unit su
 })
 
 for (const ability of [Ability.TELEPORT, Ability.SHADOW_PUNCH]) {
-  test(`Rocky Helmet and Black Augurite reduce the critical hits of ${ability}, applied by the next attack (026f7e724, 526465cac, c3c92e93f, dbdcd5975, 63fda4647)`, (t) => {
+  test(`Rocky Helmet and Black Augurite reduce critical bonus damage of ${ability}, applied by the next attack (026f7e724, 526465cac, c3c92e93f, dbdcd5975, 63fda4647)`, (t) => {
     const abilityDamage = (items: Item[], augurites: number, crit = true) => {
       const battle = createTestBattle()
       const attacker = battle.spawn(Pkm.MAGIKARP, 3, 1, Team.BLUE_TEAM)
@@ -85,7 +85,7 @@ for (const ability of [Ability.TELEPORT, Ability.SHADOW_PUNCH]) {
 
     assert.ok(base > 0)
     assert.equal(abilityDamage([], 0), 2 * base)
-    assert.equal(abilityDamage([Item.ROCKY_HELMET], 0), base)
+    assert.equal(abilityDamage([Item.ROCKY_HELMET], 0), 1.3 * base)
     assert.equal(abilityDamage([], 2), 1.8 * base)
   })
 }
@@ -165,9 +165,13 @@ test("everything an attacker deals to a target in an update is one damage messag
 
   assert.deepEqual(damageMessages({}), expected(false))
   assert.deepEqual(damageMessages({ critChance: 100 }), expected(true))
+  const withRockyHelmet = {
+    ...expected(false),
+    ability: [from("attacker", [false, true, false], true, false)]
+  }
   assert.deepEqual(
     damageMessages({ critChance: 100, items: [Item.ROCKY_HELMET] }),
-    expected(false)
+    withRockyHelmet
   )
   t.mock.method(Math, "random", () => 0) // the dodge succeeds: its chance is capped at 90%
   assert.deepEqual(damageMessages({ critChance: 100, dodge: 1 }).attack, [])
