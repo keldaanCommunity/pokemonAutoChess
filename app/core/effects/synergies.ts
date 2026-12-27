@@ -7,7 +7,7 @@ import {
   MONSTER_AP_BUFF_PER_SYNERGY_TIER,
   MONSTER_ATTACK_BUFF_PER_SYNERGY_TIER,
   MONSTER_MAX_HP_BUFF_FACTOR_PER_SYNERGY_TIER,
-  RarityCost
+  RarityPriority
 } from "../../config"
 import { EffectConfigs } from "../../config/game/effects"
 import {
@@ -23,18 +23,23 @@ import {
 } from "../../config/game/synergies"
 import type Player from "../../models/colyseus-models/player"
 import type { Pokemon } from "../../models/colyseus-models/pokemon"
-import { getSynergyTier } from "../../models/colyseus-models/synergies"
 import PokemonFactory, {
   getPokemonBaseline
 } from "../../models/pokemon-factory"
-import { type FlowerPot, type IPokemon, Title, Transfer } from "../../types"
-import { EvolutionRuleType } from "../../types/EvolutionRules"
+import {
+  type FlowerPot,
+  FossilStones,
+  type IPokemon,
+  Title,
+  Transfer
+} from "../../types"
+import { EvolutionType } from "../../types/EvolutionRules"
 import { Ability } from "../../types/enum/Ability"
 import { EffectEnum } from "../../types/enum/Effect"
 import { AttackType, PokemonActionState, Team } from "../../types/enum/Game"
 import {
   Item,
-  ItemComponents,
+  ItemComponentsSingleFossil,
   Scarves,
   SynergyGems,
   SynergyGivenByGem,
@@ -43,18 +48,20 @@ import {
 import { Passive } from "../../types/enum/Passive"
 import { Pillars, Pkm } from "../../types/enum/Pokemon"
 import { Synergy } from "../../types/enum/Synergy"
-import { count, isIn } from "../../utils/array"
+import { isIn } from "../../utils/array"
 import { getFreeSpaceOnBench, isOnBench } from "../../utils/board"
 import { distanceC } from "../../utils/distance"
 import { max, min } from "../../utils/number"
-import { chance, pickNRandomIn } from "../../utils/random"
+import { chance, pickNRandomIn, pickRandomIn } from "../../utils/random"
 import { schemaValues } from "../../utils/schemas"
 import { type Board, effectInLine } from "../board"
+import { canDodge } from "../dodge-logic"
 import { EvolutionManager } from "../evolution-logic/evolution-manager"
 import { FlowerMonByPot, getFlowerPotsUnlocked } from "../flower-pots"
 import type { PokemonEntity } from "../pokemon-entity"
 import type Simulation from "../simulation"
 import { DelayedCommand } from "../simulation-command"
+import { getSynergyTier } from "../synergies"
 import { getUnitScore } from "../unit-score"
 import {
   BeforeTakingDamageEffect,
@@ -85,39 +92,36 @@ export class MonsterKillEffect extends OnKillEffect {
   count: number = 0
   synergyTier: number
   constructor(tier: SynergyTier<Synergy.MONSTER>) {
-    super(undefined, tier)
+    super(({ attacker, target }: OnKillEffectArgs) => {
+      const attackBoost =
+        MONSTER_ATTACK_BUFF_PER_SYNERGY_TIER[this.synergyTier] ?? 0
+      const apBoost = MONSTER_AP_BUFF_PER_SYNERGY_TIER[this.synergyTier] ?? 0
+      const hpGain =
+        MONSTER_MAX_HP_BUFF_FACTOR_PER_SYNERGY_TIER[this.synergyTier] ?? 0
+      const lifeBoost = hpGain * target.maxHP
+      attacker.addAttack(attackBoost, attacker, 0, false)
+      attacker.addAbilityPower(apBoost, attacker, 0, false)
+      attacker.addMaxHP(lifeBoost, attacker, 0, false)
+      this.hpBoosted += lifeBoost
+      this.count += 1
+      if (attacker.items.has(Item.BERSERK_GENE)) {
+        attacker.status.triggerConfusion(1000, attacker, attacker)
+      }
+      if (
+        !attacker.isGhostOpponent &&
+        this.origin === EffectEnum.MERCILESS &&
+        attacker.simulation.board.cells.every(
+          (p) =>
+            !p || p.team === attacker.team || (!p.hp && !p.status?.resurrecting)
+        )
+      ) {
+        attacker.addAttack(3, attacker, 0, false, true)
+        attacker.addAbilityPower(10, attacker, 0, false, true)
+        attacker.addMaxHP(10, attacker, 0, false, true)
+        attacker.handleHeal(10, attacker, 0, false)
+      }
+    }, tier)
     this.synergyTier = SynergyTiers[Synergy.MONSTER].indexOf(tier) + 1
-  }
-
-  apply({ attacker, target }: OnKillEffectArgs) {
-    const attackBoost =
-      MONSTER_ATTACK_BUFF_PER_SYNERGY_TIER[this.synergyTier] ?? 0
-    const apBoost = MONSTER_AP_BUFF_PER_SYNERGY_TIER[this.synergyTier] ?? 0
-    const hpGain =
-      MONSTER_MAX_HP_BUFF_FACTOR_PER_SYNERGY_TIER[this.synergyTier] ?? 0
-    const lifeBoost = hpGain * target.maxHP
-    attacker.addAttack(attackBoost, attacker, 0, false)
-    attacker.addAbilityPower(apBoost, attacker, 0, false)
-    attacker.addMaxHP(lifeBoost, attacker, 0, false)
-    this.hpBoosted += lifeBoost
-    this.count += 1
-    if (attacker.items.has(Item.BERSERK_GENE)) {
-      attacker.status.triggerConfusion(1000, attacker, attacker)
-    }
-    if (
-      !attacker.isGhostOpponent &&
-      this.synergyTier ===
-        SynergyTiers[Synergy.MONSTER].indexOf(EffectEnum.MERCILESS) &&
-      attacker.simulation.board.cells.every(
-        (p) =>
-          !p || p.team === attacker.team || (!p.hp && !p.status?.resurrecting)
-      )
-    ) {
-      attacker.addAttack(3, attacker, 0, false, true)
-      attacker.addAbilityPower(10, attacker, 0, false, true)
-      attacker.addMaxHP(10, attacker, 0, false, true)
-      attacker.handleHeal(10, attacker, 0, false)
-    }
   }
 }
 
@@ -133,7 +137,7 @@ export const monsterFlinchOnAttackEffect = (origin: EffectOrigin) =>
 export class GroundHoleEffect extends OnSpawnEffect {
   constructor(effect: SynergyTier<Synergy.GROUND>) {
     const synergyTier = SynergyTiers[Synergy.GROUND].indexOf(effect) + 1
-    super((pokemon, player) => {
+    super(({ entity: pokemon, player }) => {
       const y =
         pokemon.team === Team.RED_TEAM
           ? BOARD_HEIGHT - 1 - pokemon.positionY
@@ -146,15 +150,21 @@ export class GroundHoleEffect extends OnSpawnEffect {
         holeLevel === maxDepth
           ? GROUND_ATK_BUFF_PER_SYNERGY_TIER[synergyTier]
           : 0
-      if (synergyTier === 4) {
-        const nbFullyDugRows = [0, 8, 16].reduce((count, startIdx) => {
-          const row = player?.groundHoles.slice(startIdx, startIdx + 8) ?? []
-          return count + (row.every((hole) => hole === maxDepth) ? 1 : 0)
-        }, 0)
-        defBuff += nbFullyDugRows * EffectConfigs.DEEP_MINER.defensePerFullRow
-        if (nbFullyDugRows === 3) {
+      if (synergyTier === 4 && player) {
+        const rowStart = y * BOARD_WIDTH
+        const row = player.groundHoles.slice(rowStart, rowStart + BOARD_WIDTH)
+        if (
+          row.length === BOARD_WIDTH &&
+          row.every((hole) => hole === maxDepth)
+        ) {
+          defBuff += EffectConfigs.DEEP_MINER.defensePerFullRow
+        }
+        if (
+          player.groundHoles.length === BOARD_WIDTH * BOARD_HEIGHT &&
+          player.groundHoles.every((hole) => hole === maxDepth)
+        ) {
           atkBuff += EffectConfigs.DEEP_MINER.attackAtFullBoard
-          player?.titles.add(Title.MOLE)
+          player.titles.add(Title.MOLE)
         }
       }
 
@@ -170,16 +180,14 @@ export class FireHitEffect extends OnAttackEffect {
   count: number = 0
   synergyTier: number
   constructor(effect: SynergyTier<Synergy.FIRE>) {
-    super(undefined, effect)
+    super(({ pokemon }) => {
+      const atkBuff = FIRE_ATK_BUFF_PER_SYNERGY_TIER[this.synergyTier]
+      if (atkBuff) {
+        pokemon.addAttack(atkBuff, pokemon, 0, false)
+      }
+      this.count += 1
+    }, effect)
     this.synergyTier = SynergyTiers[Synergy.FIRE].indexOf(effect) + 1
-  }
-
-  apply({ pokemon }) {
-    const atkBuff = FIRE_ATK_BUFF_PER_SYNERGY_TIER[this.synergyTier]
-    if (atkBuff) {
-      pokemon.addAttack(atkBuff, pokemon, 0, false)
-    }
-    this.count += 1
   }
 }
 
@@ -212,6 +220,10 @@ export const electricTripleAttackEffect = new OnAttackEffect(
 
       if (pokemon.name === Pkm.MORPEKO_HANGRY && target) {
         target.status.triggerWound(4000, target, pokemon)
+      }
+
+      if (pokemon.effects.has(EffectEnum.RAINBOW_BEAN_ELECTRIC)) {
+        pokemon.addSpeed(5, pokemon, 0, false)
       }
 
       if (
@@ -247,46 +259,45 @@ export class SoundCryEffect extends OnAbilityCastEffect {
   count: number = 0
   synergyTier: number = 0
   constructor(effect?: SynergyTier<Synergy.SOUND>) {
-    super(undefined, effect)
+    super(({ pokemon, board }: { pokemon: PokemonEntity; board: Board }) => {
+      pokemon.broadcastAbility({ skill: Ability.ECHO })
+      const attackBuff = SOUND_ATK_BUFF_PER_SYNERGY_TIER[this.synergyTier] ?? 0
+      const speedBuff = SOUND_SPEED_BUFF_PER_SYNERGY_TIER[this.synergyTier] ?? 0
+      const ppGain = SOUND_PP_GAIN_PER_SYNERGY_TIER[this.synergyTier] ?? 0
+
+      const chimecho = board
+        .getAdjacentCells(pokemon.positionX, pokemon.positionY)
+        .map((cell) => cell.value)
+        .filter<PokemonEntity>((value): value is PokemonEntity => !!value)
+        .find(
+          (entity) =>
+            entity.passive === Passive.CHIMECHO && entity.team === pokemon.team
+        )
+
+      if (chimecho) {
+        chimecho.addPP(3, pokemon, 0, false)
+      }
+
+      const scale = pokemon.passive === Passive.MEGA_LAUNCHER ? 3 : 1
+
+      board.cells.forEach((ally) => {
+        if (ally?.team === pokemon.team) {
+          if (ally.passive === Passive.COMATOSE && ally.status.sleep) {
+            ally.addAbilityPower(5, pokemon, 0, false)
+          } else {
+            ally.status.sleepCooldown = 0
+          }
+          ally.addAttack(attackBuff * scale, pokemon, 0, false)
+          ally.addSpeed(speedBuff * scale, pokemon, 0, false)
+          ally.addPP(ppGain * scale, pokemon, 0, false)
+          ally.count.soundCryCount += scale
+        }
+      })
+    }, effect)
+
     if (effect) {
       this.synergyTier = SynergyTiers[Synergy.SOUND].indexOf(effect) + 1
     }
-  }
-
-  apply(pokemon: PokemonEntity, board: Board) {
-    pokemon.broadcastAbility({ skill: Ability.ECHO })
-    const attackBuff = SOUND_ATK_BUFF_PER_SYNERGY_TIER[this.synergyTier] ?? 0
-    const speedBuff = SOUND_SPEED_BUFF_PER_SYNERGY_TIER[this.synergyTier] ?? 0
-    const ppGain = SOUND_PP_GAIN_PER_SYNERGY_TIER[this.synergyTier] ?? 0
-
-    const chimecho = board
-      .getAdjacentCells(pokemon.positionX, pokemon.positionY)
-      .map((cell) => cell.value)
-      .filter<PokemonEntity>((value): value is PokemonEntity => !!value)
-      .find(
-        (entity) =>
-          entity.passive === Passive.CHIMECHO && entity.team === pokemon.team
-      )
-
-    if (chimecho) {
-      chimecho.addPP(3, pokemon, 0, false)
-    }
-
-    const scale = pokemon.passive === Passive.MEGA_LAUNCHER ? 3 : 1
-
-    board.cells.forEach((ally) => {
-      if (ally?.team === pokemon.team) {
-        if (ally.passive === Passive.COMATOSE && ally.status.sleep) {
-          ally.addAbilityPower(5, pokemon, 0, false)
-        } else {
-          ally.status.sleepCooldown = 0
-        }
-        ally.addAttack(attackBuff * scale, pokemon, 0, false)
-        ally.addSpeed(speedBuff * scale, pokemon, 0, false)
-        ally.addPP(ppGain * scale, pokemon, 0, false)
-        ally.count.soundCryCount += scale
-      }
-    })
   }
 }
 
@@ -301,6 +312,9 @@ export const humanHealEffect = new OnDamageDealtEffect(
       lifesteal = EffectConfigs.FOCUS_ENERGY.lifestealPercent / 100
     } else if (pokemon.effects.has(EffectEnum.CALM_MIND)) {
       lifesteal = EffectConfigs.CALM_MIND.lifestealPercent / 100
+    }
+    if (pokemon.effects.has(EffectEnum.RAINBOW_BEAN_HUMAN)) {
+      lifesteal += 0.05
     }
     pokemon.handleHeal(Math.ceil(lifesteal * damage), pokemon, 0, false)
   },
@@ -318,7 +332,7 @@ export class OnFieldDeathEffect extends OnDeathEffect {
           if (
             value &&
             value.team === pokemon.team &&
-            value.types.has(Synergy.FIELD)
+            value.hasSynergy(Synergy.FIELD)
           ) {
             value.count.fieldCount++
             value.handleHeal(heal, pokemon, 0, false)
@@ -334,7 +348,63 @@ export class FlyingProtectionEffect extends BeforeTakingDamageEffect {
   priority = 1
   flyingProtection: number = 0
   constructor(effect: EffectEnum) {
-    super(undefined, effect)
+    super(
+      ({
+        pokemon,
+        attacker,
+        board,
+        residualDamage
+      }: BeforeTakingDamageEffectArgs) => {
+        // Flying protection
+        if (
+          this.flyingProtection > 0 &&
+          residualDamage > 0 &&
+          pokemon.hp > 0 &&
+          pokemon.canMove &&
+          !pokemon.status.paralysis
+        ) {
+          const hpRatioAfterDamage =
+            (pokemon.hp - residualDamage) / pokemon.maxHP
+          const shouldProcAt50 =
+            pokemon.effects.has(EffectEnum.MAX_AIRSTREAM) ||
+            pokemon.effects.has(EffectEnum.SKYDIVE)
+          const lastHpThreshold = shouldProcAt50
+            ? EffectConfigs.MAX_AIRSTREAM.secondHpThresholdPercent / 100
+            : EffectConfigs.TAILWIND.hpThresholdPercent / 100
+          const firstHpThreshold =
+            EffectConfigs.MAX_AIRSTREAM.firstHpThresholdPercent / 100
+
+          if (
+            ((this.flyingProtection === 1 &&
+              hpRatioAfterDamage < lastHpThreshold) ||
+              (shouldProcAt50 &&
+                this.flyingProtection === 2 &&
+                hpRatioAfterDamage < firstHpThreshold)) &&
+            residualDamage < pokemon.maxHP // damage ceiling to not proc on OHKO/Curse
+          ) {
+            this.flyingProtection--
+            if (!canDodge(pokemon, attacker)) {
+              // fly away next tick: skydiving now would block the rest of this hit
+              pokemon.commands.push(
+                new DelayedCommand(() => {
+                  if (pokemon.hp > 0) pokemon.flyAway(board)
+                }, 0)
+              )
+              return {} // triggers the fly away but doesn't dodge the damage
+            }
+            pokemon.flyAway(board)
+            pokemon.count.dodgeCount++
+            return {
+              newDeath: false,
+              newTakenDamage: 0,
+              newResidualDamage: 0
+            }
+          }
+        }
+      },
+      effect
+    )
+
     if (effect === EffectEnum.FEATHER_DANCE || effect === EffectEnum.TAILWIND) {
       this.flyingProtection = 1
     } else if (
@@ -344,127 +414,76 @@ export class FlyingProtectionEffect extends BeforeTakingDamageEffect {
       this.flyingProtection = 2
     }
   }
-  apply({
-    pokemon,
-    attacker,
-    board,
-    attackType
-  }: BeforeTakingDamageEffectArgs) {
-    // Flying protection
-    if (
-      this.flyingProtection > 0 &&
-      pokemon.hp > 0 &&
-      pokemon.canMove &&
-      !pokemon.status.paralysis
-    ) {
-      const pcHp = pokemon.hp / pokemon.maxHP
-      const shouldProcAt50 =
-        pokemon.effects.has(EffectEnum.MAX_AIRSTREAM) ||
-        pokemon.effects.has(EffectEnum.SKYDIVE)
-      const lastHpThreshold = shouldProcAt50
-        ? EffectConfigs.MAX_AIRSTREAM.secondHpThresholdPercent / 100
-        : EffectConfigs.TAILWIND.hpThresholdPercent / 100
-      const firstHpThreshold =
-        EffectConfigs.MAX_AIRSTREAM.firstHpThresholdPercent / 100
-
-      if (
-        (this.flyingProtection === 1 && pcHp < lastHpThreshold) ||
-        (shouldProcAt50 &&
-          this.flyingProtection === 2 &&
-          pcHp < firstHpThreshold)
-      ) {
-        this.flyingProtection--
-        pokemon.flyAway(board)
-        const isAttack =
-          attackType === AttackType.PHYSICAL || attackType === AttackType.TRUE
-        const cannotMiss =
-          isAttack &&
-          (attacker?.items.has(Item.XRAY_VISION) ||
-            attacker?.effects.has(EffectEnum.LOCK_ON) ||
-            pokemon.effects.has(EffectEnum.VICTINI_PASSIVE))
-        if (cannotMiss) {
-          return {} // triggers the fly away but doesn't dodge the damage because of X-ray vision
-        }
-        pokemon.count.dodgeCount++
-        return {
-          newDeath: false,
-          newTakenDamage: 0,
-          newResidualDamage: 0
-        }
-      }
-    }
-  }
 }
 
 export class FightingKnockbackEffect extends OnDamageReceivedEffect {
   constructor(effect: EffectEnum) {
-    super(undefined, effect)
-  }
-  apply({ pokemon, board, isRetaliation }: OnDamageReceivedEffectArgs) {
-    // Fighting knockback for Pikachu Libre
-    if (
-      pokemon.passive === Passive.PIKACHU_LIBRE &&
-      pokemon.count.fightingBlockCount > 0 &&
-      pokemon.count.fightingBlockCount %
-        SynergyConfigs.FIGHTING.knockbackHitCount ===
-        0
-    ) {
-      pokemon.status.triggerRage(2000, pokemon)
-    }
-
-    // Fighting knockback
-    if (
-      pokemon.count.fightingBlockCount > 0 &&
-      pokemon.count.fightingBlockCount %
-        SynergyConfigs.FIGHTING.knockbackHitCount ===
-        0 &&
-      !isRetaliation &&
-      distanceC(
-        pokemon.positionX,
-        pokemon.positionY,
-        pokemon.targetX,
-        pokemon.targetY
-      ) === 1
-    ) {
-      const targetAtContact = board.getEntityOnCell(
-        pokemon.targetX,
-        pokemon.targetY
-      )
+    super(({ pokemon, board, isRetaliation }: OnDamageReceivedEffectArgs) => {
+      // Fighting knockback for Pikachu Libre
       if (
-        !targetAtContact ||
-        targetAtContact.range > 1 ||
+        pokemon.passive === Passive.PIKACHU_LIBRE &&
+        pokemon.count.fightingBlockCount > 0 &&
+        pokemon.count.fightingBlockCount %
+          SynergyConfigs.FIGHTING.knockbackHitCount ===
+          0
+      ) {
+        pokemon.status.triggerRage(2000, pokemon)
+      }
+
+      // Fighting knockback
+      if (
+        pokemon.count.fightingBlockCount > 0 &&
+        pokemon.count.fightingBlockCount %
+          SynergyConfigs.FIGHTING.knockbackHitCount ===
+          0 &&
+        !isRetaliation &&
         distanceC(
+          pokemon.positionX,
+          pokemon.positionY,
+          pokemon.targetX,
+          pokemon.targetY
+        ) === 1
+      ) {
+        const targetAtContact = board.getEntityOnCell(
+          pokemon.targetX,
+          pokemon.targetY
+        )
+        if (
+          !targetAtContact ||
+          targetAtContact.range > 1 ||
+          distanceC(
+            pokemon.targetX,
+            pokemon.targetY,
+            pokemon.positionX,
+            pokemon.positionY
+          ) > 1
+        ) {
+          // no target or not at contact
+          return
+        }
+
+        const destination = board.getSafePlaceAwayFrom(
           pokemon.targetX,
           pokemon.targetY,
-          pokemon.positionX,
-          pokemon.positionY
-        ) > 1
-      ) {
-        // no target or not at contact
-        return
+          targetAtContact.team
+        )
+        if (
+          destination &&
+          targetAtContact.items.has(Item.PROTECTIVE_PADS) === false
+        ) {
+          targetAtContact.shield = 0
+          targetAtContact.handleDamage({
+            damage: pokemon.atk,
+            board,
+            attackType: AttackType.PHYSICAL,
+            attacker: pokemon,
+            shouldTargetGainMana: true,
+            isRetaliation: true
+          })
+          targetAtContact.moveTo(destination.x, destination.y, board, true)
+        }
       }
-
-      const destination = board.getSafePlaceAwayFrom(
-        pokemon.targetX,
-        pokemon.targetY,
-        targetAtContact.team
-      )
-      if (
-        destination &&
-        targetAtContact.items.has(Item.PROTECTIVE_PADS) === false
-      ) {
-        targetAtContact.shield = 0
-        targetAtContact.handleDamage({
-          damage: pokemon.atk,
-          board,
-          attackType: AttackType.PHYSICAL,
-          attacker: pokemon,
-          shouldTargetGainMana: true,
-          isRetaliation: true
-        })
-        targetAtContact.moveTo(destination.x, destination.y, board, true)
-      }
-    }
+    }, effect)
   }
 }
 
@@ -604,23 +623,39 @@ export const normalShieldEffect = new OnSimulationStartEffect(
   }
 )
 
-const bugSwarmSpawnEffect = new OnStageStartEffect(({ player, room }) => {
-  if (getFreeSpaceOnBench(player.board) > 0 && !player.isBot) {
-    const bugsNotFinal = [...player.board.values()]
-      .filter((p) => p.types.has(Synergy.BUG) && !p.final)
-      .sort((a, b) => RarityCost[a.rarity] - RarityCost[b.rarity])
-    if (bugsNotFinal.length > 0) {
-      const spawn = getPokemonBaseline(bugsNotFinal[0]!.name)
-      room.spawnOnBench(player, spawn, "nest")
+export const bugSwarmSpawnEffect = new OnStageStartEffect(
+  ({ player, room }) => {
+    if (getFreeSpaceOnBench(player.board) > 0 && !player.isBot) {
+      const bugsNotFinal = [...player.board.values()]
+        .filter(
+          (p) => p.hasSynergy(Synergy.BUG) && !EvolutionManager.isFinal(p)
+        )
+        .sort((a, b) => RarityPriority[a.rarity] - RarityPriority[b.rarity])
+      if (bugsNotFinal.length > 0) {
+        const spawn = getPokemonBaseline(bugsNotFinal[0]!.name)
+        room.spawnOnBench(player, spawn, "nest")
+      }
     }
-  }
-}, EffectEnum.HEART_OF_THE_SWARM)
+  },
+  EffectEnum.HEART_OF_THE_SWARM
+)
 
-export function applyWandEffects(
-  pokemon: PokemonEntity,
-  target: PokemonEntity,
+/*
+Wand effects cannot be implemented as OnHitEffect because we need the extra
+special damage to be part of the total damage of the attack, so that these 
+instances of damage are not reduced separately by fighting synergy effect
+*/
+export function applyWandEffects({
+  pokemon,
+  target,
+  crit,
+  loadedDiceSecondaryHit = false
+}: {
+  pokemon: PokemonEntity
+  target: PokemonEntity
   crit: boolean
-): { takenDamage: number; death: boolean } {
+  loadedDiceSecondaryHit?: boolean
+}): { takenDamage: number; death: boolean } {
   const board = pokemon.simulation.board
   const wands = pokemon.player?.items.filter((item) => isIn(Wands, item)) ?? []
   if (wands.length === 0) {
@@ -690,7 +725,7 @@ export function applyWandEffects(
           target = lowestHpAdjacentEnemy || target
           if (lowestHpAdjacentEnemy) {
             pokemon.broadcastAbility({
-              skill: "FAIRY_HIT",
+              skill: "FAIRY_SPLASH",
               targetX: lowestHpAdjacentEnemy.positionX,
               targetY: lowestHpAdjacentEnemy.positionY
             })
@@ -712,7 +747,8 @@ export function applyWandEffects(
     }
   }
 
-  const specialDamage = specialDamageFactor * pokemon.atk
+  const specialDamage =
+    specialDamageFactor * pokemon.atk * (loadedDiceSecondaryHit ? 0.75 : 1)
   let { takenDamage, death } = target.handleSpecialDamage(
     specialDamage,
     board,
@@ -948,9 +984,12 @@ export const cloneBugs = ({
   effects: Set<EffectEnum>
   simulation: Simulation
 }) => {
-  const bugTeam = new Array<IPokemon>()
+  const bugTeam: IPokemon[] = []
   board.forEach((pkm) => {
-    if (pkm.types.has(Synergy.BUG) && pkm.positionY != 0) {
+    if (
+      (pkm.hasSynergy(Synergy.BUG) || pkm.dishes.has(Item.RAINBOW_BEAN)) &&
+      pkm.positionY !== 0
+    ) {
       bugTeam.push(pkm)
     }
   })
@@ -1025,17 +1064,6 @@ export const cloneBugs = ({
   }
 }
 
-const giveFireShardEffect = new OnStageStartEffect(({ player }) => {
-  if (
-    getSynergyTier(player.synergies, Synergy.FIRE) === 4 &&
-    count(player.items, Item.FIRE_SHARD) <
-      EffectConfigs.DESOLATE_LAND.maxFireShards &&
-    player.life > 2
-  ) {
-    player.items.push(Item.FIRE_SHARD)
-  }
-})
-
 const growBerryTreesEffect = new OnStageStartEffect(({ player }) => {
   const nbTrees = max(3)(getSynergyTier(player.synergies, Synergy.GRASS))
   for (let i = 0; i < nbTrees; i++) {
@@ -1046,7 +1074,7 @@ const growBerryTreesEffect = new OnStageStartEffect(({ player }) => {
 const groundDigEffect = new OnStageStartEffect(({ player, room }) => {
   if (getSynergyTier(player.synergies, Synergy.GROUND) > 0) {
     player.board.forEach((pokemon, pokemonId) => {
-      if (pokemon.types.has(Synergy.GROUND) && !isOnBench(pokemon)) {
+      if (pokemon.hasSynergy(Synergy.GROUND) && !isOnBench(pokemon)) {
         const index = (pokemon.positionY - 1) * BOARD_WIDTH + pokemon.positionX
         const maxDepth = SynergyConfigs.GROUND.maxDepth
         const hasAlreadyReachedMaxDepth = player.groundHoles[index] === maxDepth
@@ -1081,12 +1109,15 @@ const groundDigEffect = new OnStageStartEffect(({ player, room }) => {
             })
             player.board.forEach((pokemon) => {
               // Condition based evolutions on ground hole dig
-              if (pokemon.evolutionRule.type === EvolutionRuleType.STATE) {
-                EvolutionManager.tryEvolve(pokemon, player, room.state)
-              } else if (
-                pokemon.evolutionRule.type === EvolutionRuleType.STACK
-              ) {
-                EvolutionManager.tryEvolve(pokemon, player)
+              if (pokemon.evolutionRule.type === EvolutionType.STATE) {
+                EvolutionManager.tryEvolve(pokemon, player, {
+                  type: EvolutionType.STATE,
+                  state: room.state
+                })
+              } else if (pokemon.evolutionRule.type === EvolutionType.STACK) {
+                EvolutionManager.tryEvolve(pokemon, player, {
+                  type: EvolutionType.STACK
+                })
               }
             })
           }, 1000)
@@ -1100,7 +1131,15 @@ const groundDigEffect = new OnStageStartEffect(({ player, room }) => {
               } else if (buriedItem === Item.BIG_NUGGET) {
                 player.addMoney(10, true, null)
               } else if (buriedItem === Item.TREASURE_BOX) {
-                player.items.push(...pickNRandomIn(ItemComponents, 2))
+                player.items.push(
+                  ...pickNRandomIn(ItemComponentsSingleFossil, 2).map(
+                    (item) => {
+                      return item === Item.FOSSIL_STONE
+                        ? pickRandomIn(FossilStones)
+                        : item
+                    }
+                  )
+                )
               } else if (isIn(SynergyGems, buriedItem)) {
                 const type = SynergyGivenByGem[buriedItem]
                 player.bonusSynergies.set(
@@ -1120,11 +1159,63 @@ const groundDigEffect = new OnStageStartEffect(({ player, room }) => {
   }
 })
 
+export class FossilPowerEffect extends BeforeTakingDamageEffect {
+  synergyTier: number
+  constructor(effect: SynergyTier<Synergy.FOSSIL>) {
+    super(({ pokemon, residualDamage, takenDamage }) => {
+      if (
+        pokemon.hasSynergyEffect(Synergy.FOSSIL) &&
+        pokemon.hp - residualDamage <=
+          (SynergyConfigs.FOSSIL.activationThresholdPercent / 100) *
+            pokemon.maxHP
+      ) {
+        const shield = Math.round(
+          pokemon.baseHP *
+            (pokemon.effects.has(EffectEnum.FORGOTTEN_POWER)
+              ? EffectConfigs.FORGOTTEN_POWER.shieldPercent / 100
+              : pokemon.effects.has(EffectEnum.ELDER_POWER)
+                ? EffectConfigs.ELDER_POWER.shieldPercent / 100
+                : EffectConfigs.ANCIENT_POWER.shieldPercent / 100)
+        )
+        const attackBonus = pokemon.effects.has(EffectEnum.FORGOTTEN_POWER)
+          ? EffectConfigs.FORGOTTEN_POWER.attackPercent / 100
+          : pokemon.effects.has(EffectEnum.ELDER_POWER)
+            ? EffectConfigs.ELDER_POWER.attackPercent / 100
+            : EffectConfigs.ANCIENT_POWER.attackPercent / 100
+        pokemon.addShield(shield, pokemon, 0, false)
+
+        //  When the Fossil Synergy effect is triggered, the received shield takes a maximum initial damage equal to 50% of the shield amount
+        const damageOnShield = max(0.5 * shield)(residualDamage)
+
+        pokemon.shieldDamageTaken += damageOnShield
+        takenDamage += damageOnShield
+        pokemon.shield -= damageOnShield
+        residualDamage = 0
+
+        pokemon.addAttack(pokemon.baseAtk * attackBonus, pokemon, 0, false)
+        pokemon.resetCooldown(500)
+        pokemon.broadcastAbility({ skill: "FOSSIL_RESURRECT" })
+        SynergyTiers[Synergy.FOSSIL].forEach((e) => {
+          pokemon.effects.delete(e)
+        })
+        pokemon.effectsSet.delete(this)
+
+        return {
+          newResidualDamage: residualDamage,
+          newTakenDamage: takenDamage
+        }
+      }
+    }, effect)
+
+    this.synergyTier = SynergyTiers[Synergy.FOSSIL].indexOf(effect) + 1
+  }
+}
+
+//TODO: move more synergy effects from applyEffect to here
 export const SynergyEffects: Partial<
-  Record<EffectEnum, (Effect | ((effect: EffectEnum) => Effect))[]>
+  Record<EffectEnum, (Effect<any> | ((effect: EffectEnum) => Effect<any>))[]>
 > = {
   [EffectEnum.HEART_OF_THE_SWARM]: [bugSwarmSpawnEffect],
-  [EffectEnum.DESOLATE_LAND]: [giveFireShardEffect],
   [EffectEnum.INGRAIN]: [growBerryTreesEffect],
   [EffectEnum.GROWTH]: [growBerryTreesEffect],
   [EffectEnum.SPORE]: [growBerryTreesEffect],

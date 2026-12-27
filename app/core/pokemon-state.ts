@@ -1,7 +1,7 @@
 import { ARMOR_FACTOR, FIGHTING_PHASE_DURATION } from "../config"
 import { EffectConfigs } from "../config/game/effects"
 import { StatusConfigs } from "../config/game/statuses"
-import { SynergyConfigs, SynergyTiers } from "../config/game/synergies"
+import { SynergyConfigs } from "../config/game/synergies"
 import { WeatherConfigs } from "../config/game/weathers"
 import type Player from "../models/colyseus-models/player"
 import { type IPokemonEntity, Transfer } from "../types"
@@ -21,11 +21,13 @@ import { logger } from "../utils/logger"
 import { capUint16, max, min } from "../utils/number"
 import { chance, pickRandomIn } from "../utils/random"
 import type { Board, Cell } from "./board"
+import { canDodge } from "./dodge-logic"
 import {
   BeforeTakingDamageEffect,
   OnHealReceivedEffect,
   OnResurrectingEffect,
   OnShieldDepletedEffect,
+  OnShieldGainedEffect,
   PeriodicEffect
 } from "./effects/effect"
 import { transformToCocoon } from "./effects/passives/destruction"
@@ -54,7 +56,7 @@ export default abstract class PokemonState {
       let critChance = pokemon.critChance / 100
       if (
         pokemon.player?.items.includes(Item.LONG_WAND) &&
-        pokemon.types.has(Synergy.FAIRY) &&
+        pokemon.hasSynergy(Synergy.FAIRY) &&
         pokemon.range > 1
       ) {
         const distance = distanceM(
@@ -65,8 +67,13 @@ export default abstract class PokemonState {
         )
         critChance += 0.01 * distance
       }
+      if (target.effects.has(EffectEnum.IMMUNITY_CRIT_ATTACKS)) {
+        critChance = 0
+      }
       const crit = chance(critChance, pokemon)
+
       let critReductionFactor = 1.0
+      let isCrit = false // whether the client shows a critical hit
 
       const nbBlackAugurite = target.player
         ? count(target.player.items, Item.BLACK_AUGURITE)
@@ -91,6 +98,7 @@ export default abstract class PokemonState {
 
         if (!hasCritNegation) {
           target.count.crit++
+          isCrit = true
         }
       }
 
@@ -110,13 +118,8 @@ export default abstract class PokemonState {
       }
 
       if (
-        chance(dodgeChance, target, 0.9) &&
-        !pokemon.items.has(Item.XRAY_VISION) &&
-        !pokemon.effects.has(EffectEnum.LOCK_ON) &&
-        !target.status.paralysis &&
-        !target.status.sleep &&
-        !target.status.freeze &&
-        !target.status.locked
+        canDodge(target, pokemon) &&
+        (target.status.flyawayDodge || chance(dodgeChance, target, 0.9))
       ) {
         isAttackSuccessful = false
         damage = 0
@@ -128,14 +131,18 @@ export default abstract class PokemonState {
         damage = 0
       }
 
-      if (isAttackSuccessful && pokemon.types.has(Synergy.FAIRY)) {
-        const { takenDamage, death } = applyWandEffects(pokemon, target, crit)
+      if (isAttackSuccessful && pokemon.hasSynergy(Synergy.FAIRY)) {
+        const { takenDamage, death } = applyWandEffects({
+          pokemon,
+          target,
+          crit
+        })
         totalTakenDamage += takenDamage
         if (death) hasAttackKilled = true
       }
 
       if (pokemon.effects.has(EffectEnum.CHARGE)) {
-        const tierFactor = [1, 1, 1, 2][pokemon.stars - 1] ?? 2
+        const tierFactor = [1, 1, 1, 2, 3][pokemon.stars - 1] ?? 3
         const chargeDamage =
           damage * tierFactor * pokemon.count.ult * (1 + pokemon.ap / 100)
         specialDamage += Math.ceil(chargeDamage)
@@ -145,7 +152,8 @@ export default abstract class PokemonState {
         specialDamage += 1 * damage * (1 + pokemon.ap / 100)
       }
 
-      let trueDamagePart = 0
+      let trueDamagePart = 0,
+        additionalTrueDamage = 0
       if (pokemon.effects.has(EffectEnum.STEEL_SURGE)) {
         trueDamagePart += EffectConfigs.STEEL_SURGE.trueDamagePercent / 100
       } else if (pokemon.effects.has(EffectEnum.STEEL_SPIKE)) {
@@ -162,9 +170,13 @@ export default abstract class PokemonState {
         trueDamagePart += 0.1
       }
       if (pokemon.effects.has(EffectEnum.LOCK_ON)) {
-        trueDamagePart +=
-          ([2, 2, 2, 5][pokemon.stars - 1] ?? 5) * (1 + pokemon.ap / 100)
-        pokemon.effects.delete(EffectEnum.LOCK_ON)
+        additionalTrueDamage +=
+          pokemon.atk *
+          ([2, 2, 2, 5][pokemon.stars - 1] ?? 5) *
+          (1 + pokemon.ap / 100)
+      }
+      if (pokemon.effects.has(EffectEnum.RAINBOW_BEAN_STEEL)) {
+        trueDamagePart += 0.1
       }
 
       if (trueDamagePart > 0) {
@@ -172,6 +184,7 @@ export default abstract class PokemonState {
         trueDamage = damage * trueDamagePart * (crit ? pokemon.critPower : 1)
         damage = min(0)(damage * (1 - trueDamagePart))
       }
+      trueDamage += additionalTrueDamage * (crit ? pokemon.critPower : 1)
 
       if (crit) {
         // apply crit reduction AFTER true damage has been applied
@@ -191,6 +204,7 @@ export default abstract class PokemonState {
 
       // Punching Glove is ON_HIT, so it needs the attack to land
       if (isAttackSuccessful && pokemon.items.has(Item.PUNCHING_GLOVE)) {
+        // not implemented as OnHitEffect because we don't want these instances of damage to be reduced separately by fighting synergy effect
         physicalDamage += 0.08 * target.maxHP
       }
 
@@ -201,48 +215,44 @@ export default abstract class PokemonState {
       const totalDamage = physicalDamage + specialDamage + trueDamage
 
       if (isAttackSuccessful && pokemon.items.has(Item.RAZOR_FANG)) {
+        // not implemented as OnHitEffect because we want armor reduction status to be added before the attack damage is applied
         target.status.triggerArmorReduction(2000, target)
       }
 
-      if (physicalDamage > 0) {
-        // Apply attack physical damage
-        const { takenDamage, death } = target.handleDamage({
-          damage: physicalDamage,
-          board,
-          attackType: AttackType.PHYSICAL,
-          attacker: pokemon,
-          shouldTargetGainMana: true
-        })
-        totalTakenDamage += takenDamage
-        if (death) hasAttackKilled = true
+      const damageByType: [AttackType, number][] = [
+        [AttackType.PHYSICAL, physicalDamage],
+        [AttackType.SPECIAL, specialDamage],
+        [AttackType.TRUE, trueDamage]
+      ]
+      for (const [type, amount] of damageByType) {
+        if (amount > 0) {
+          const { takenDamage, death } =
+            type === AttackType.SPECIAL
+              ? target.handleSpecialDamage(
+                  amount,
+                  board,
+                  type,
+                  pokemon,
+                  false,
+                  false,
+                  { isCrit }
+                )
+              : target.handleDamage({
+                  damage: amount,
+                  board,
+                  attackType: type,
+                  attacker: pokemon,
+                  shouldTargetGainMana: true,
+                  isAutoAttack: true,
+                  isCrit
+                })
+          totalTakenDamage += takenDamage
+          if (death) hasAttackKilled = true
+        }
       }
 
-      if (specialDamage > 0) {
-        // Apply special damage
-        const { takenDamage, death } = target.handleSpecialDamage(
-          specialDamage,
-          board,
-          AttackType.SPECIAL,
-          pokemon,
-          false,
-          false
-        )
-        totalTakenDamage += takenDamage
-        if (death) hasAttackKilled = true
-      }
-
-      if (trueDamage > 0) {
-        // Apply true damage
-        const { takenDamage, death } = target.handleDamage({
-          damage: trueDamage,
-          board,
-          attackType: AttackType.TRUE,
-          attacker: pokemon,
-          shouldTargetGainMana: true
-        })
-        totalTakenDamage += takenDamage
-        if (death) hasAttackKilled = true
-      }
+      // consumed only once the damage is dealt, so that canDodge() still sees it
+      pokemon.effects.delete(EffectEnum.LOCK_ON)
 
       pokemon.onAttack({
         target,
@@ -252,6 +262,7 @@ export default abstract class PokemonState {
         trueDamage,
         totalDamage,
         totalTakenDamage,
+        isAttackSuccessful,
         isTripleAttack,
         hasAttackKilled,
         crit
@@ -322,7 +333,11 @@ export default abstract class PokemonState {
       const overheal = min(0)(heal - missingHP)
       pokemon.hp += healReceived
 
-      if (origin && healReceived > 0) {
+      if (
+        origin &&
+        healReceived > 0 &&
+        pokemon.simulation.hasPokemonId(pokemon.id)
+      ) {
         if (pokemon.simulation.room.state.time < FIGHTING_PHASE_DURATION) {
           pokemon.simulation.broadcastToSpectators(Transfer.POKEMON_HEAL, {
             index: caster?.index ?? origin,
@@ -330,7 +345,8 @@ export default abstract class PokemonState {
             amount: Math.round(healReceived),
             x: pokemon.positionX,
             y: pokemon.positionY,
-            id: pokemon.simulation.id
+            id: pokemon.simulation.id,
+            targetId: pokemon.id
           })
         }
         if (caster) {
@@ -359,9 +375,9 @@ export default abstract class PokemonState {
   }
 
   addShield(
-    pokemon: IPokemonEntity,
+    pokemon: PokemonEntity,
     shield: number,
-    caster: IPokemonEntity,
+    caster: PokemonEntity,
     apBoost: number,
     crit: boolean
   ) {
@@ -373,7 +389,7 @@ export default abstract class PokemonState {
 
       shield = Math.round(shield)
       pokemon.shield = min(0)(pokemon.shield + shield)
-      if (caster && shield > 0) {
+      if (caster && shield > 0 && pokemon.simulation.hasPokemonId(pokemon.id)) {
         if (pokemon.simulation.room.state.time < FIGHTING_PHASE_DURATION) {
           pokemon.simulation.broadcastToSpectators(Transfer.POKEMON_HEAL, {
             index: caster.index,
@@ -381,7 +397,8 @@ export default abstract class PokemonState {
             amount: Math.round(shield),
             x: pokemon.positionX,
             y: pokemon.positionY,
-            id: pokemon.simulation.id
+            id: pokemon.simulation.id,
+            targetId: pokemon.id
           })
         }
         caster.shieldDone += shield
@@ -396,6 +413,14 @@ export default abstract class PokemonState {
           })
         })
       }
+
+      if (shield > 0) {
+        pokemon
+          .getEffects(OnShieldGainedEffect)
+          .forEach((effect) =>
+            effect.apply({ pokemon, shieldAmountGained: shield })
+          )
+      }
     }
   }
 
@@ -407,7 +432,9 @@ export default abstract class PokemonState {
     attacker,
     effect,
     shouldTargetGainMana,
-    isRetaliation = false
+    isRetaliation = false,
+    isAutoAttack = false,
+    isCrit = false
   }: {
     target: PokemonEntity
     damage: number
@@ -417,6 +444,10 @@ export default abstract class PokemonState {
     effect?: EffectEnum
     shouldTargetGainMana: boolean
     isRetaliation?: boolean
+    /** Damage of the auto attack itself, so the client can tie it to the projectile it animates. */
+    isAutoAttack?: boolean
+    /** For display only: `damage` already includes the bonus of the critical hit. */
+    isCrit?: boolean
   }): { death: boolean; takenDamage: number } {
     let death = false
     let takenDamage = 0
@@ -436,6 +467,10 @@ export default abstract class PokemonState {
 
     if (attacker && attacker.status.enraged) {
       damage *= StatusConfigs.RAGE.damageMultiplier
+    }
+
+    if (attacker && attacker.effects.has(EffectEnum.DOUBLE_DAMAGE)) {
+      damage *= 2
     }
 
     if (pokemon.status.protect || pokemon.status.skydiving) {
@@ -512,7 +547,7 @@ export default abstract class PokemonState {
           const reflectCrit =
             pokemon.effects.has(EffectEnum.ABILITY_CRIT) &&
             chance(pokemon.critChance / 100, pokemon)
-          const reflectFactor = [0.5, 0.75, 1, 1.5][pokemon.stars - 1] ?? 1.5
+          const reflectFactor = [0.5, 0.75, 1, 1.5, 2][pokemon.stars - 1] ?? 2
           const reflectDamage = Math.round(
             reflectFactor *
               damage *
@@ -561,13 +596,16 @@ export default abstract class PokemonState {
           pokemon.effects.has(EffectEnum.DEFIANT) ||
           pokemon.effects.has(EffectEnum.COACHING)
         ) {
-          const damageBlocked = pokemon.effects.has(EffectEnum.COACHING)
+          let damageBlocked = pokemon.effects.has(EffectEnum.COACHING)
             ? EffectConfigs.COACHING.damageBlocked
             : pokemon.effects.has(EffectEnum.DEFIANT)
               ? EffectConfigs.DEFIANT.damageBlocked
               : pokemon.effects.has(EffectEnum.STURDY)
                 ? EffectConfigs.STURDY.damageBlocked
                 : EffectConfigs.GUTS.damageBlocked
+          if (pokemon.effects.has(EffectEnum.RAINBOW_BEAN_FIGHTING)) {
+            damageBlocked += 1
+          }
           reducedDamage = reducedDamage - damageBlocked
           pokemon.count.fightingBlockCount++
         }
@@ -663,43 +701,6 @@ export default abstract class PokemonState {
       }
 
       if (
-        pokemon.hasSynergyEffect(Synergy.FOSSIL) &&
-        pokemon.hp - residualDamage <=
-          (SynergyConfigs.FOSSIL.activationThresholdPercent / 100) *
-            pokemon.maxHP
-      ) {
-        const shield = Math.round(
-          pokemon.baseHP *
-            (pokemon.effects.has(EffectEnum.FORGOTTEN_POWER)
-              ? EffectConfigs.FORGOTTEN_POWER.shieldPercent / 100
-              : pokemon.effects.has(EffectEnum.ELDER_POWER)
-                ? EffectConfigs.ELDER_POWER.shieldPercent / 100
-                : EffectConfigs.ANCIENT_POWER.shieldPercent / 100)
-        )
-        const attackBonus = pokemon.effects.has(EffectEnum.FORGOTTEN_POWER)
-          ? EffectConfigs.FORGOTTEN_POWER.attackPercent / 100
-          : pokemon.effects.has(EffectEnum.ELDER_POWER)
-            ? EffectConfigs.ELDER_POWER.attackPercent / 100
-            : EffectConfigs.ANCIENT_POWER.attackPercent / 100
-        pokemon.addShield(shield, pokemon, 0, false)
-
-        //  When the Fossil Synergy effect is triggered, the received shield takes a maximum initial damage equal to 50% of the shield amount
-        const damageOnShield = max(0.5 * shield)(residualDamage)
-
-        pokemon.shieldDamageTaken += damageOnShield
-        takenDamage += damageOnShield
-        pokemon.shield -= damageOnShield
-        residualDamage = 0
-
-        pokemon.addAttack(pokemon.baseAtk * attackBonus, pokemon, 0, false)
-        pokemon.resetCooldown(500)
-        pokemon.broadcastAbility({ skill: "FOSSIL_RESURRECT" })
-        SynergyTiers[Synergy.FOSSIL].forEach((e) => {
-          pokemon.effects.delete(e)
-        })
-      }
-
-      if (
         pokemon.hp - residualDamage <= 0 &&
         pokemon.items.has(Item.COVER_BAND) === false
       ) {
@@ -722,7 +723,9 @@ export default abstract class PokemonState {
             attackType,
             attacker,
             shouldTargetGainMana,
-            isRetaliation
+            isRetaliation,
+            isAutoAttack,
+            isCrit
           })
         }
       }
@@ -791,13 +794,13 @@ export default abstract class PokemonState {
         }
 
         if (attacker || effect) {
-          pokemon.simulation.broadcastToSpectators(Transfer.POKEMON_DAMAGE, {
-            index: attacker ? attacker.index : effect!,
-            type: attackType,
+          pokemon.simulation.reportDamage({
+            source: attacker ?? effect!,
+            target: pokemon,
+            attackType,
             amount: Math.round(takenDamage),
-            x: pokemon.positionX,
-            y: pokemon.positionY,
-            id: pokemon.simulation.id
+            isAutoAttack,
+            isCrit
           })
         }
       }
@@ -955,12 +958,12 @@ export default abstract class PokemonState {
         let sandstormDamage = WeatherConfigs.SANDSTORM.damagePerSecond
         const nbSmoothRocks = player ? count(player.items, Item.SMOOTH_ROCK) : 0
         if (nbSmoothRocks > 0) {
-          sandstormDamage -= sandstormDamage * (20 / 100) * nbSmoothRocks
+          sandstormDamage = min(0)(sandstormDamage - nbSmoothRocks)
           pokemon.addSpeed(nbSmoothRocks, pokemon, 0, false)
         }
         if (
-          pokemon.types.has(Synergy.GROUND) === false &&
-          pokemon.items.has(Item.SAFETY_GOGGLES) === false
+          pokemon.hasSynergy(Synergy.GROUND) === false &&
+          pokemon.effects.has(EffectEnum.IMMUNITY_WEATHER) === false
         ) {
           pokemon.handleDamage({
             damage: sandstormDamage,
@@ -1056,7 +1059,7 @@ export default abstract class PokemonState {
 
     if (
       pokemon.effects.has(EffectEnum.STEALTH_ROCKS) &&
-      !pokemon.types.has(Synergy.ROCK) &&
+      !pokemon.hasSynergy(Synergy.ROCK) &&
       !pokemon.effects.has(EffectEnum.IMMUNITY_BOARD_EFFECTS)
     ) {
       const { damagePerSecond, durationSeconds } = EffectConfigs.STEALTH_ROCKS
@@ -1073,8 +1076,8 @@ export default abstract class PokemonState {
 
     if (
       pokemon.effects.has(EffectEnum.SPIKES) &&
-      !pokemon.types.has(Synergy.FLYING) &&
-      !pokemon.types.has(Synergy.STEEL) &&
+      !pokemon.hasSynergy(Synergy.FLYING) &&
+      !pokemon.hasSynergy(Synergy.STEEL) &&
       !pokemon.effects.has(EffectEnum.IMMUNITY_BOARD_EFFECTS)
     ) {
       const { damagePerSecond, durationSeconds } = EffectConfigs.SPIKES
@@ -1091,7 +1094,7 @@ export default abstract class PokemonState {
 
     if (
       pokemon.effects.has(EffectEnum.TOXIC_SPIKES) &&
-      !pokemon.types.has(Synergy.POISON) &&
+      !pokemon.hasSynergy(Synergy.POISON) &&
       !pokemon.effects.has(EffectEnum.IMMUNITY_BOARD_EFFECTS)
     ) {
       const duration = EffectConfigs.TOXIC_SPIKES.durationSeconds * 1000
@@ -1100,7 +1103,7 @@ export default abstract class PokemonState {
 
     if (
       pokemon.effects.has(EffectEnum.HAIL) &&
-      !pokemon.types.has(Synergy.ICE) &&
+      !pokemon.hasSynergy(Synergy.ICE) &&
       !pokemon.effects.has(EffectEnum.IMMUNITY_BOARD_EFFECTS)
     ) {
       const { damage, durationSeconds } = EffectConfigs.HAIL
@@ -1118,7 +1121,9 @@ export default abstract class PokemonState {
 
     if (
       pokemon.effects.has(EffectEnum.EMBER) &&
-      !(pokemon.types.has(Synergy.FIRE) || pokemon.types.has(Synergy.FLYING)) &&
+      !(
+        pokemon.hasSynergy(Synergy.FIRE) || pokemon.hasSynergy(Synergy.FLYING)
+      ) &&
       !pokemon.effects.has(EffectEnum.IMMUNITY_BOARD_EFFECTS)
     ) {
       const { damagePerSecond, durationSeconds } = EffectConfigs.EMBER
@@ -1131,6 +1136,13 @@ export default abstract class PokemonState {
         shouldTargetGainMana: true
       })
       pokemon.status.triggerBurn(durationSeconds * 1000, pokemon, null)
+    }
+
+    if (
+      pokemon.player &&
+      pokemon.player.atlasManager.unlockedNodes.has("ludicolo")
+    ) {
+      pokemon.addSpeed(1, pokemon, 0, false)
     }
   }
 
@@ -1200,11 +1212,11 @@ export default abstract class PokemonState {
     board: Board
   ): { x: number; y: number; target: PokemonEntity } | null {
     let distance = 999
-    let candidatesCoordinates = new Array<{
+    let candidatesCoordinates: {
       x: number
       y: number
       target: PokemonEntity
-    }>()
+    }[] = []
 
     board.forEach((x: number, y: number, value: PokemonEntity | undefined) => {
       if (value && value.isTargettableBy(pokemon)) {
@@ -1235,11 +1247,11 @@ export default abstract class PokemonState {
     board: Board,
     targettableBy: PokemonEntity = pokemon
   ): PokemonEntity | undefined {
-    let farthestTarget: PokemonEntity | undefined = undefined
+    let farthestTarget: PokemonEntity | undefined
     let maxDistance = 0
 
     board.forEach((x: number, y: number, enemy: PokemonEntity | undefined) => {
-      if (enemy && enemy.isTargettableBy(targettableBy)) {
+      if (enemy && enemy.isTargettableBy(targettableBy as IPokemonEntity)) {
         const distance = distanceM(pokemon.positionX, pokemon.positionY, x, y)
         if (distance > maxDistance) {
           farthestTarget = enemy
@@ -1276,9 +1288,9 @@ export default abstract class PokemonState {
     team: Team | undefined,
     board: Board
   ): { x: number; y: number } | undefined {
-    let x: number | undefined = undefined
-    let y: number | undefined = undefined
-    const emptyPlaces = new Array<{ x: number; y: number; neighbour: number }>()
+    let x: number | undefined
+    let y: number | undefined
+    const emptyPlaces: { x: number; y: number; neighbour: number }[] = []
     board.forEach((x: number, y: number, value: PokemonEntity | undefined) => {
       if (value === undefined) {
         const cells = board.getAdjacentCells(x, y)

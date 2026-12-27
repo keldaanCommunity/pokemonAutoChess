@@ -58,7 +58,7 @@ export const EffectConfigs = {
   [EffectEnum.BLAZE]: { attackPerHit: FIRE_ATK_BUFF_PER_SYNERGY_TIER[3] },
   [EffectEnum.DESOLATE_LAND]: {
     attackPerHit: FIRE_ATK_BUFF_PER_SYNERGY_TIER[4],
-    maxFireShards: 1
+    speedBuff: 15
   },
   [EffectEnum.RAIN_DANCE]: { ppPerSecond: 4 },
   [EffectEnum.DRIZZLE]: { ppPerSecond: 8 },
@@ -102,7 +102,14 @@ export const EffectConfigs = {
       GROUND_DEF_BUFF_PER_SYNERGY_TIER[3] * SynergyConfigs.GROUND.maxDepth,
     attackAtMaxDepth: GROUND_ATK_BUFF_PER_SYNERGY_TIER[3]
   },
-  [EffectEnum.DEEP_MINER]: { defensePerFullRow: 5, attackAtFullBoard: 8 },
+  [EffectEnum.DEEP_MINER]: {
+    defensePerDepth: GROUND_DEF_BUFF_PER_SYNERGY_TIER[4],
+    maxDefense:
+      GROUND_DEF_BUFF_PER_SYNERGY_TIER[4] * SynergyConfigs.GROUND.maxDepth,
+    defensePerFullRow: 5,
+    attackAtMaxDepth: GROUND_ATK_BUFF_PER_SYNERGY_TIER[4],
+    attackAtFullBoard: 5
+  },
   [EffectEnum.POISONOUS]: { poisonChance: { value: 30, luckScaling: true } },
   [EffectEnum.VENOMOUS]: {
     poisonChance: { value: 60, luckScaling: true },
@@ -172,12 +179,12 @@ export const EffectConfigs = {
   [EffectEnum.HORDE]: { copies: 3 },
   [EffectEnum.HEART_OF_THE_SWARM]: { copies: 4 },
   [EffectEnum.TAILWIND]: { hpThresholdPercent: 20 },
-  [EffectEnum.FEATHER_DANCE]: { protectDurationSeconds: 2 },
+  [EffectEnum.FEATHER_DANCE]: { flyawayDodgeDurationSeconds: 1 },
   [EffectEnum.MAX_AIRSTREAM]: {
     firstHpThresholdPercent: 50,
     secondHpThresholdPercent: 20
   },
-  [EffectEnum.SKYDIVE]: { landingDamagePercent: 200 },
+  [EffectEnum.SKYDIVE]: { landingDamagePercent: 150 },
   [EffectEnum.BATTLE_ARMOR]: {
     defense: 10,
     critDamageReductionPercent: 30,
@@ -223,8 +230,7 @@ export const EffectConfigs = {
   [EffectEnum.HATCHER]: { eggChance: { value: 10, luckScaling: true } },
   [EffectEnum.BREEDER]: { hatchStagesEarlier: 1 },
   [EffectEnum.GOLDEN_EGGS]: {
-    goldenEggChance: { value: 5, luckScaling: true },
-    maxGoldenEggs: 1,
+    goldenEggChance: { value: 10, luckScaling: true },
     sellGold: SellPrices.SHINY_EGG
   },
   [EffectEnum.APPETIZER]: {
@@ -281,5 +287,8 @@ export const EffectConfigs = {
   [EffectEnum.STRANGE_STEAM]: { damageBonusPercent: 20 },
   [EffectEnum.SUPERCHARGE]: { speedBonus: 20, shield: 30 },
   [EffectEnum.TIDAL_WAVE]: tidalWave,
-  [EffectEnum.TOXIC_SPIKES]: { durationSeconds: 1 }
+  [EffectEnum.TOXIC_SPIKES]: { durationSeconds: 1 },
+  [EffectEnum.RAINBOW_BEAN_AQUATIC]: {
+    statusReductionPercent: 10
+  }
 } satisfies Partial<Record<EffectEnum, EffectConfig>>

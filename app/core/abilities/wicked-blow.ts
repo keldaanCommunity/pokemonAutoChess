@@ -11,7 +11,7 @@ export class WickedBlowStrategy extends AbilityStrategy {
     target: PokemonEntity,
     crit: boolean
   ) {
-    // Deal 80AP true damage to the target. Always deal a critical hit.
+    // Deals true damage to the target. Always deal a critical hit.
     super.process(pokemon, board, target, true)
     const damage = [30, 45, 60, 120][pokemon.stars - 1] ?? 120
     target.handleSpecialDamage(damage, board, AttackType.TRUE, pokemon, true)

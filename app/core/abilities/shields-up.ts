@@ -13,5 +13,7 @@ export class ShieldsUpStrategy extends AbilityStrategy {
     pokemon.name = Pkm.MINIOR
     pokemon.skill = Ability.SHIELDS_DOWN
     pokemon.cooldown = 0
+    pokemon.addDefense(10, pokemon, 0, false)
+    pokemon.addSpeed(-30, pokemon, 0, false)
   }
 }

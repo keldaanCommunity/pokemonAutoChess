@@ -7,14 +7,12 @@ import { List, useDynamicRowHeight } from "react-window"
 import { EloRankThreshold } from "../../../../../config"
 import { EloRank } from "../../../../../types/enum/EloRank"
 import {
+  AtlasItems,
   CraftableItems,
-  type Item,
-  ShinyItems,
+  Item,
   Tools,
-  UnholdableItems,
   UnholdableItemsToSaveForStats
 } from "../../../../../types/enum/Item"
-import { isIn } from "../../../../../utils/array"
 import { keys } from "../../../../../utils/object"
 import {
   fetchMetaItems,
@@ -57,9 +55,9 @@ export function ItemReport() {
     { label: t("craftable_items"), key: "craftable", items: CraftableItems },
     { label: t("tools"), key: "tools", items: Tools },
     {
-      label: t("shiny_items"),
-      key: "shiny_items",
-      items: ShinyItems.filter((i) => !isIn(UnholdableItems, i))
+      label: t("atlas_items"),
+      key: "atlas_items",
+      items: AtlasItems.filter((i) => i !== Item.MEGA_STONE)
     },
     {
       label: t("unholdable_item"),

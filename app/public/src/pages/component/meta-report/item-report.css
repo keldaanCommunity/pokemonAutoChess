@@ -21,6 +21,11 @@
   display: none;
 }
 
+#item-report .pokemon-portrait {
+  width: 40px;
+  height: 40px;
+}
+
 #item-report .item-statistics-list {
   flex: 1;
   overflow-y: auto;

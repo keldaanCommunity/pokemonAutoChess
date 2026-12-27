@@ -13,7 +13,11 @@ import "./chat.css"
 
 const MAX_MESSAGE_LENGTH = 250
 
-export default function Chat(props: { source: ChatRoom; canWrite: boolean }) {
+export default function Chat(props: {
+  source: ChatRoom
+  canWrite: boolean
+  unreadIds?: string[]
+}) {
   const { t } = useTranslation()
   const [currentText, setCurrentText] = useState<string>("")
   const [showEmotes, setShowEmotes] = useState<boolean>(false)
@@ -56,7 +60,11 @@ export default function Chat(props: { source: ChatRoom; canWrite: boolean }) {
 
   return (
     <div className="user-chat">
-      <ChatHistory messages={messages} source={props.source} />
+      <ChatHistory
+        messages={messages}
+        source={props.source}
+        unreadIds={props.unreadIds}
+      />
       {props.canWrite && (
         <div className="chat-input-area">
           {showEmotes && emotions.length > 0 && (

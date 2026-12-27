@@ -106,6 +106,7 @@ export default function GameOptionsModal(props: {
                 <a
                   href="https://discord.com/channels/737230355039387749/1488242758232834282"
                   target="_blank"
+                  rel="noopener"
                 >
                   Discord
                 </a>
@@ -170,6 +171,15 @@ export default function GameOptionsModal(props: {
                 }
               }}
               label={t("options.disable_animated_tilemap")}
+            />
+            <Checkbox
+              isDark
+              checked={preferences.originalMapColors}
+              onToggle={(checked) => {
+                setPreferences({ originalMapColors: checked })
+                getGameScene()?.applyMapColors()
+              }}
+              label={t("options.original_map_colors")}
             />
             <Checkbox
               isDark

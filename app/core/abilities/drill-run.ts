@@ -13,7 +13,7 @@ export class DrillRunStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit)
-    const damage = [15, 30, 60, 120][pokemon.stars - 1] ?? 120
+    const damage = [15, 30, 60, 100, 150][pokemon.stars - 1] ?? 150
 
     pokemon.orientation = board.orientation(
       pokemon.positionX,

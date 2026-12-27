@@ -15,6 +15,7 @@ export interface GameStats {
   rerollCount: number
   rerollCountSinceLastDitto: number
   totalMoneyEarned: number
+  totalInterestsEarned: number
   totalPlayerDamageDealt: number
 }
 
@@ -37,6 +38,7 @@ export const initialGameStats: GameStats = {
   rerollCount: 0,
   rerollCountSinceLastDitto: 0,
   totalMoneyEarned: 0,
+  totalInterestsEarned: 0,
   totalPlayerDamageDealt: 0
 }
 

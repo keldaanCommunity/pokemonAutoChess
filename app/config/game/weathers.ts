@@ -29,7 +29,7 @@ export const WeatherConfigs = {
     damageReductionPercent: 30
   },
   [Weather.SANDSTORM]: {
-    damagePerSecond: 5,
+    damagePerSecond: 3,
     confusionDurationBonusPercent: 30
   },
   [Weather.SMOG]: {

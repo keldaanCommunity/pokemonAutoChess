@@ -10,7 +10,7 @@ import {
 } from "../../../../../config"
 import { getWeatherConfig } from "../../../../../config/game/weathers"
 import { PVEStages } from "../../../../../models/pve-stages"
-import { Emotion } from "../../../../../types"
+import { Emotion, Transfer } from "../../../../../types"
 import {
   BattleResult,
   GameMode,
@@ -21,11 +21,13 @@ import { SynergyAssociatedToWeather } from "../../../../../types/enum/Weather"
 import { getAvatarSrc, getPortraitSrc } from "../../../../../utils/avatar"
 import { min } from "../../../../../utils/number"
 import { selectSpectatedPlayer, useAppSelector } from "../../../hooks"
+import { getGameScene } from "../../game"
 import { addIconsToDescription } from "../../utils/descriptions"
 import { cc } from "../../utils/jsx"
 import { GameModeIcon } from "../icons/game-mode-icon"
 import SynergyIcon from "../icons/synergy-icon"
 import PokemonPortrait from "../pokemon-portrait"
+import GameNextFight from "./game-next-fight"
 import TimerBar from "./game-timer-bar"
 import "./game-stage-info.css"
 
@@ -98,8 +100,8 @@ export default function GameStageInfo() {
                 {t("stages")} {AdditionalPicksStages.join(t("and"))}
               </p>
               <p>
-                <span className="help">{t("unique_picks")}:</span> {t("stages")}{" "}
-                {PortalCarouselStages.join(t("and"))}
+                <span className="help">{t("portal_stages")}:</span>{" "}
+                {t("stages")} {PortalCarouselStages.join(t("and"))}
               </p>
             </Tooltip>,
             document.body
@@ -108,6 +110,18 @@ export default function GameStageInfo() {
             {t("stage")} {stageLevel}
           </p>
         </div>
+
+        {process.env.MODE === "dev" && (
+          <button
+            className="bubbly orange dev-skip-phase"
+            title="[DEV] Skip the remaining time of the current phase"
+            onClick={() =>
+              getGameScene()?.room?.send(Transfer.DEV, { action: "skipStage" })
+            }
+          >
+            Skip ⏭
+          </button>
+        )}
 
         {opponentName === "" && <StagePath />}
 
@@ -198,7 +212,7 @@ export default function GameStageInfo() {
 type PathStep = {
   level: number
   icon: string
-  title: string
+  title: React.ReactNode
   result?: BattleResult
 }
 
@@ -209,7 +223,8 @@ export function StagePath() {
   const phase = useAppSelector((state) => state.game.phase)
   const stageLevel = useAppSelector((state) => state.game.stageLevel)
   const gameMode = useAppSelector((state) => state.game.gameMode)
-  const startStage = min(1)(stageLevel - 3)
+  const nextFight = useAppSelector((state) => state.game.nextFight)
+  const startStage = min(0)(stageLevel - 3)
   let level = startStage
   let path: PathStep[] = []
   let currentLevelPathIndex
@@ -233,11 +248,29 @@ export function StagePath() {
         currentLevelPathIndex = path.length - 1
       }
     }
-    if (PortalCarouselStages.includes(level)) {
+    if (level === 0) {
+      path.push({
+        level,
+        icon: "/assets/ui/starter.svg",
+        title: t("wiki.stages.starter_pick")
+      })
+      if (level === stageLevel && phase === GamePhaseState.PICK) {
+        currentLevelPathIndex = path.length - 1
+      }
+    } else if (level === 10) {
       path.push({
         level,
         icon: "/assets/ui/mythical.svg",
         title: t("unique_pick")
+      })
+      if (level === stageLevel && phase === GamePhaseState.PICK) {
+        currentLevelPathIndex = path.length - 1
+      }
+    } else if (level === 20) {
+      path.push({
+        level,
+        icon: "/assets/ui/atlas.svg",
+        title: t("wiki.stages.atlas_open")
       })
       if (level === stageLevel && phase === GamePhaseState.PICK) {
         currentLevelPathIndex = path.length - 1
@@ -275,13 +308,20 @@ export function StagePath() {
       if (level === stageLevel && currentLevelPathIndex === undefined) {
         currentLevelPathIndex = path.length - 1
       }
-    } else {
+    } else if (level > 0) {
       path.push({
         level,
         icon: record?.avatar
           ? getAvatarSrc(record.avatar)
           : "/assets/ui/battle.svg",
-        title: record?.name ?? t("fight"),
+        title: (
+          <>
+            {record?.name ?? t("fight")}
+            {level === nextFight?.stage && spectatedPlayer && (
+              <GameNextFight playerId={spectatedPlayer.id} />
+            )}
+          </>
+        ),
         result: record?.result
       })
       if (level === stageLevel && currentLevelPathIndex === undefined) {

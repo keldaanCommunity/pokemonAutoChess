@@ -4,6 +4,7 @@ import { t } from "i18next"
 import Phaser from "phaser"
 import MoveToPlugin from "phaser4-rex-plugins/plugins/moveto-plugin"
 import OutlinePlugin from "phaser4-rex-plugins/plugins/outlinefilter-plugin"
+import ShatterPlugin from "phaser4-rex-plugins/plugins/shatterimage-plugin"
 import React from "react"
 import { toast } from "react-toastify"
 import { ItemStats } from "../../../config"
@@ -25,7 +26,6 @@ import {
   type IDragDropCombineMessage,
   type IDragDropItemMessage,
   type IDragDropMessage,
-  type IPlayer,
   type IPokemon,
   type IPokemonEntity,
   Transfer
@@ -33,7 +33,6 @@ import {
 import type { Ability } from "../../../types/enum/Ability"
 import { EffectEnum } from "../../../types/enum/Effect"
 import {
-  type AttackType,
   GamePhaseState,
   type HealType,
   type Orientation,
@@ -44,6 +43,7 @@ import {
 import { Synergy } from "../../../types/enum/Synergy"
 import { Weather } from "../../../types/enum/Weather"
 import type { NonFunctionPropNames } from "../../../types/HelperTypes"
+import type { DamageMessage } from "../../../types/interfaces/DamageMessage"
 import type { DisplayText } from "../../../types/strings/DisplayText"
 import { logger } from "../../../utils/logger"
 import { clamp, max } from "../../../utils/number"
@@ -61,6 +61,10 @@ import store from "../stores"
 import { changePlayer, setPlayer, setSimulation } from "../stores/GameStore"
 import { clearAbilityAnimations } from "./components/abilities-animations"
 import { BoardMode } from "./components/board-manager"
+import {
+  hasMegaEvolutionAnimation,
+  playMegaEvolutionAnimation
+} from "./components/mega-evolution-animation"
 import { DEPTH } from "./depths"
 import { isReplayRoom } from "./replay-room-id"
 import GameScene from "./scenes/game-scene"
@@ -218,7 +222,7 @@ class GameContainer {
       "psychicField",
       "resurrection",
       "resurrecting",
-      "runeProtect",
+      "safeguard",
       "silence",
       "sleep",
       "spikeArmor",
@@ -256,7 +260,6 @@ class GameContainer {
     })
 
     const fieldsCount = [
-      "crit",
       "dodgeCount",
       "ult",
       "fieldCount",
@@ -267,7 +270,6 @@ class GameContainer {
       "manaBurnCount",
       "moneyCount",
       "amuletCoinCount",
-      "bottleCapCount",
       "attackCount",
       "tripleAttackCount",
       "upgradeCount",
@@ -327,6 +329,7 @@ class GameContainer {
     this.game.scale.on("resize", this.resize, this)
     if (this.game.renderer.type === Phaser.WEBGL) {
       this.game.plugins.install("rexOutline", OutlinePlugin, true)
+      this.game.plugins.install("rexShatter", ShatterPlugin, true)
     }
     const unsubscribeToPreferences = subscribeToPreferences(
       ({ antialiasing, fpsLimit }) => {
@@ -733,6 +736,7 @@ class GameContainer {
     y: number
     index: string
     amount: number
+    targetId: string
   }) {
     if (document.hidden) return // do not display heal when the tab is not focused
     if (preference("showDamageNumbers")) {
@@ -740,18 +744,17 @@ class GameContainer {
     }
   }
 
-  handleDisplayDamage(message: {
-    type: AttackType
-    id: string
-    x: number
-    y: number
-    index: string
-    amount: number
-  }) {
+  handleDisplayDamage(message: DamageMessage) {
     if (document.hidden) return // do not display damage when the tab is not focused
-    if (preference("showDamageNumbers")) {
-      this.gameScene?.battle?.displayDamage(message)
-    }
+    const battle = this.gameScene?.battle
+    if (!battle) return
+    const ownedByProjectile = battle.claimProjectileDamage(message)
+    // Hits always show; the preference only hides the damage numbers.
+    battle.displayDamage(
+      message,
+      ownedByProjectile,
+      preference("showDamageNumbers")
+    )
   }
 
   handleDisplayAbility(message: {
@@ -772,7 +775,7 @@ class GameContainer {
 
   /* Board pokemons */
 
-  handleBoardPokemonAdd(player: IPlayer, pokemon: IPokemon) {
+  handleBoardPokemonAdd(player: Player, pokemon: Pokemon) {
     const board = this.gameScene?.board
     if (
       board &&
@@ -785,6 +788,9 @@ class GameContainer {
         pokemonUI.fishingAnimation()
       } else if (pokemon.action === PokemonActionState.NEST) {
         pokemonUI.nestAnimation(false)
+      } else if (hasMegaEvolutionAnimation(pokemon.name)) {
+        playMegaEvolutionAnimation(pokemonUI)
+        playSound(SOUNDS.MEGA_EVOLUTION)
       } else if (pokemon.stars > 1) {
         pokemonUI.evolutionAnimation()
         playSound(

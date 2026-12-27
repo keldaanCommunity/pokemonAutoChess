@@ -19,4 +19,18 @@
   & th {
     letter-spacing: -1px;
   }
+
+  & .increasing {
+    color: #92cc41;
+    &::after {
+      content: "↗";
+    }
+  }
+
+  & .decreasing {
+    color: #e76e55;
+    &::after {
+      content: "↘";
+    }
+  }
 }

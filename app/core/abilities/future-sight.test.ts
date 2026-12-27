@@ -1,49 +1,20 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import PokemonFactory from "../../models/pokemon-factory"
 import { Transfer } from "../../types"
 import { Team } from "../../types/enum/Game"
 import { Pkm } from "../../types/enum/Pokemon"
-import { Weather } from "../../types/enum/Weather"
-import { Board } from "../board"
-import { PokemonEntity } from "../pokemon-entity"
-import type Simulation from "../simulation"
+import { createTestBattle } from "../test-helpers"
 import { FutureSightStrategy } from "./future-sight"
 
 function setup() {
-  const board = new Board(8, 8)
-  const broadcasts: Array<{
-    type: Transfer
-    data: { skill: string; targetX: number; targetY: number }
-  }> = []
-  const simulation = {
-    board,
-    weather: Weather.NEUTRAL,
-    room: { state: { time: 0 } },
-    blueAbilitiesCast: [],
-    redAbilitiesCast: [],
-    blueTeam: new Map(),
-    redTeam: new Map(),
-    blueEffects: new Set(),
-    redEffects: new Set(),
-    broadcastToSpectators(
-      type: Transfer,
-      data: { skill: string; targetX: number; targetY: number }
-    ) {
-      broadcasts.push({ type, data })
-    }
-  } as unknown as Simulation
-  const create = (name: Pkm, x: number, y: number, team: Team) => {
-    const entity = new PokemonEntity(
-      PokemonFactory.createPokemonFromName(name),
-      x,
-      y,
-      team,
-      simulation
-    )
-    board.setEntityOnCell(x, y, entity)
-    return entity
-  }
+  const battle = createTestBattle()
+  const { board } = battle
+  const broadcasts = battle.broadcasts as Array<{
+    type: string
+    data: { skill?: string; targetX?: number; targetY?: number; ap?: number }
+  }>
+  const create = (name: Pkm, x: number, y: number, team: Team) =>
+    battle.spawn(name, x, y, team)
   const caster = create(Pkm.ESPEON, 0, 0, Team.BLUE_TEAM)
   return { board, broadcasts, caster, create }
 }
@@ -51,7 +22,7 @@ function setup() {
 test("Future Sight casts once and hits each target at its current position after the delay", () => {
   const { board, broadcasts, caster, create } = setup()
   const first = create(Pkm.SNORLAX, 3, 3, Team.RED_TEAM)
-  const second = create(Pkm.SNORLAX, 6, 6, Team.RED_TEAM)
+  const second = create(Pkm.SNORLAX, 6, 5, Team.RED_TEAM)
   const initialHealth = [first.hp, second.hp]
 
   new FutureSightStrategy().process(caster, board, null, false)
@@ -75,7 +46,7 @@ test("Future Sight casts once and hits each target at its current position after
     hits.map(({ data }) => [data.targetX, data.targetY]),
     [
       [3, 4],
-      [6, 6]
+      [6, 5]
     ]
   )
   assert.ok(first.hp < initialHealth[0])
@@ -102,7 +73,7 @@ test("Future Sight shows splash effects only where adjacent enemies take damage"
   const protectedEnemy = create(Pkm.SNORLAX, 3, 2, Team.RED_TEAM)
   protectedEnemy.status.protect = true
   const ally = create(Pkm.SNORLAX, 2, 2, Team.BLUE_TEAM)
-  const distant = create(Pkm.SNORLAX, 6, 6, Team.RED_TEAM)
+  const distant = create(Pkm.SNORLAX, 6, 5, Team.RED_TEAM)
   const initialHP = adjacent.hp
   const allyHP = ally.hp
   const distantHP = distant.hp

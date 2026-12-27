@@ -1,5 +1,4 @@
 import Phaser from "phaser"
-import { BOARD_HEIGHT, BOARD_WIDTH } from "../../../../../config"
 import type {
   AbilityAnimation,
   AbilityAnimationArgs
@@ -7,53 +6,16 @@ import type {
 import { distanceE } from "../../../../../utils/distance"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
+import {
+  addProceduralEffect,
+  clamp01,
+  GROUND_EFFECT_HEIGHT_RATIO,
+  getSurgeAllies
+} from "./helpers"
 
 const CASTER_DURATION = 900
 const ALLY_DURATION = 760
-const MAX_ALLIES = 48
 const GROUND_Y = 8
-
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
-
-function isBoardCell(cell: unknown): cell is { x: number; y: number } {
-  if (!cell || typeof cell !== "object" || !("x" in cell && "y" in cell)) {
-    return false
-  }
-  const { x, y } = cell
-  return (
-    typeof x === "number" &&
-    Number.isInteger(x) &&
-    typeof y === "number" &&
-    Number.isInteger(y) &&
-    x >= 0 &&
-    x < BOARD_WIDTH &&
-    y >= 0 &&
-    y < BOARD_HEIGHT
-  )
-}
-
-function getAllies(
-  data: AbilityAnimationArgs["data"],
-  casterX: number,
-  casterY: number
-) {
-  const cells: unknown = data.allies
-  if (!Array.isArray(cells)) return []
-
-  const seen = new Set<number>()
-  const allies: { x: number; y: number }[] = []
-  for (const cell of cells.slice(0, BOARD_WIDTH * BOARD_HEIGHT)) {
-    if (!isBoardCell(cell) || (cell.x === casterX && cell.y === casterY)) {
-      continue
-    }
-    const key = cell.y * BOARD_WIDTH + cell.x
-    if (seen.has(key)) continue
-    seen.add(key)
-    allies.push({ x: cell.x, y: cell.y })
-    if (allies.length >= MAX_ALLIES) break
-  }
-  return allies
-}
 
 function drawElectricArc(
   graphics: Phaser.GameObjects.Graphics,
@@ -101,13 +63,13 @@ function drawCasterDischarge(
   const chargeDuration = 150
   const burstDuration = 220
   const charging = time < chargeDuration
-  const charge = clamp(time / chargeDuration)
-  const burst = clamp((time - chargeDuration) / burstDuration)
+  const charge = clamp01(time / chargeDuration)
+  const burst = clamp01((time - chargeDuration) / burstDuration)
   if (burst >= 1) return
 
   const spread = Phaser.Math.Easing.Cubic.Out(burst)
   const radius = charging ? 59 - charge * 14 : 24 + spread * 30
-  const alpha = charging ? clamp(time / 55) : (1 - burst) ** 2 * 0.9
+  const alpha = charging ? clamp01(time / 55) : (1 - burst) ** 2 * 0.9
   const aspect = charging ? 0.92 : 0.72
 
   for (let bolt = 0; bolt < 7; bolt++) {
@@ -161,51 +123,61 @@ function addElectricPulse(
   isCaster: boolean,
   phase: number
 ) {
-  const ground = scene.add
-    .graphics({ x, y })
-    .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-    .setScale(1.2)
-  const front = scene.add
-    .graphics({ x, y })
-    .setDepth(DEPTH.PROJECTILE)
-    .setScale(1.2)
-  scene.abilitiesVfxGroup?.add(ground)
-  scene.abilitiesVfxGroup?.add(front)
-
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: 1,
+  const [ground, front] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.PROJECTILE],
     duration,
     delay,
-    onUpdate: (counter) => {
-      if (!ground.active || !front.active) return
-      const time = counter.progress * duration
-      ground.clear()
-      front.clear()
+    onUpdate: (_elapsed, progress) => {
+      const time = progress * duration
 
-      const bloom = Phaser.Math.Easing.Sine.Out(clamp(time / 160))
-      const fade = clamp((duration - time) / 230)
-      const alpha = clamp(time / 90) * fade
+      const bloom = Phaser.Math.Easing.Sine.Out(clamp01(time / 160))
+      const fade = clamp01((duration - time) / 230)
+      const alpha = clamp01(time / 90) * fade
       const breathing = 0.96 + Math.sin(time * 0.009) * 0.04
       const groundScale = (0.72 + bloom * 0.28) * breathing
 
       ground.fillStyle(0x986a08, alpha * 0.2)
-      ground.fillEllipse(-4, GROUND_Y + 2, 60 * groundScale, 22 * groundScale)
+      ground.fillEllipse(
+        -4,
+        GROUND_Y + 2,
+        60 * groundScale,
+        60 * groundScale * GROUND_EFFECT_HEIGHT_RATIO
+      )
       ground.fillStyle(0xf0b916, alpha * 0.22)
-      ground.fillEllipse(2, GROUND_Y, 42 * groundScale, 16 * groundScale)
+      ground.fillEllipse(
+        2,
+        GROUND_Y,
+        42 * groundScale,
+        42 * groundScale * GROUND_EFFECT_HEIGHT_RATIO
+      )
       ground.fillStyle(0xffe677, alpha * 0.18)
-      ground.fillEllipse(0, GROUND_Y - 1, 22 * groundScale, 9 * groundScale)
+      ground.fillEllipse(
+        0,
+        GROUND_Y - 1,
+        22 * groundScale,
+        22 * groundScale * GROUND_EFFECT_HEIGHT_RATIO
+      )
 
       const ringCount = isCaster ? 2 : 1
       for (let ring = 0; ring < ringCount; ring++) {
-        const progress = clamp((time - ring * 170) / (isCaster ? 590 : 510))
+        const progress = clamp01((time - ring * 170) / (isCaster ? 590 : 510))
         if (progress <= 0 || progress >= 1) continue
         const ringAlpha = Math.sin(Math.PI * progress) * alpha
         const radius = 12 + progress * (isCaster ? 40 : 33)
         ground.lineStyle(3, 0xf2bc24, ringAlpha * 0.65)
-        ground.strokeEllipse(0, GROUND_Y, radius * 2, radius * 0.62)
+        ground.strokeEllipse(
+          0,
+          GROUND_Y,
+          radius * 2,
+          radius * 2 * GROUND_EFFECT_HEIGHT_RATIO
+        )
         ground.lineStyle(1.2, 0xfff3a0, ringAlpha * 0.8)
-        ground.strokeEllipse(0, GROUND_Y, radius * 1.72, radius * 0.48)
+        ground.strokeEllipse(
+          0,
+          GROUND_Y,
+          radius * 1.72,
+          radius * 1.72 * GROUND_EFFECT_HEIGHT_RATIO
+        )
       }
 
       if (isCaster) drawCasterDischarge(ground, time)
@@ -226,7 +198,7 @@ function addElectricPulse(
         const rise = progress * 34
         const sparkAlpha =
           alpha *
-          clamp(Math.sin(Math.PI * progress) * 1.2) *
+          clamp01(Math.sin(Math.PI * progress) * 1.2) *
           (isCaster ? 0.8 : 0.65)
         const angle = phase + (spark / 5) * Math.PI * 2
         drawSpark(
@@ -237,15 +209,12 @@ function addElectricPulse(
           sparkAlpha
         )
       }
-    },
-    onComplete: () => {
-      if (ground.active) ground.destroy()
-      if (front.active) front.destroy()
     }
   })
-
-  ground.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  front.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
+  ground.setScale(1.2)
+  ground.setPosition(x, y)
+  front.setScale(1.2)
+  front.setPosition(x, y)
 }
 
 export const electricSurgeAnimation: AbilityAnimation = ({
@@ -264,7 +233,7 @@ export const electricSurgeAnimation: AbilityAnimation = ({
   )
   addElectricPulse(scene, casterX, casterY, baseDelay, CASTER_DURATION, true, 0)
 
-  getAllies(data, positionX, positionY).forEach((ally, index) => {
+  getSurgeAllies(data, positionX, positionY).forEach((ally, index) => {
     const [allyX, allyY] = transformEntityCoordinates(ally.x, ally.y, flip)
     const wave = Math.min(
       160,

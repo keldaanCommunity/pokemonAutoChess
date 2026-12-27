@@ -1,4 +1,4 @@
-import { RarityCost } from "../config/game/shop"
+import { RarityPriority } from "../config/game/shop"
 import type { IPokemon, IPokemonEntity } from "../types"
 import { pickRandomIn } from "../utils/random"
 
@@ -6,7 +6,7 @@ export function getUnitScore(pokemon: IPokemonEntity | IPokemon) {
   let score = 0
   score += 100 * pokemon.items.size
   score += 10 * pokemon.stars
-  score += RarityCost[pokemon.rarity]
+  score += RarityPriority[pokemon.rarity]
   return score
 }
 

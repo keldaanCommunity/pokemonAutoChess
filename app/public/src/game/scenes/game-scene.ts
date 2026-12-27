@@ -1,8 +1,10 @@
 import type { Room } from "@colyseus/sdk"
-import Phaser, { GameObjects, Scene } from "phaser"
+import Phaser, { type GameObjects, Scene } from "phaser"
+import pkg from "../../../../../package.json"
 import {
   BERRY_TREE_POSITIONS,
   BOARD_WIDTH,
+  getRegionBackgroundAdjust,
   getRegionTint,
   RegionDetails
 } from "../../../../config"
@@ -13,6 +15,7 @@ import type Player from "../../../../models/colyseus-models/player"
 import { PokemonClasses } from "../../../../models/colyseus-models/pokemon"
 import type GameState from "../../../../rooms/states/game-state"
 import {
+  FossilStones,
   type IDragDropCombineMessage,
   type IDragDropItemMessage,
   type IDragDropMessage,
@@ -20,30 +23,32 @@ import {
 } from "../../../../types"
 import { DungeonMusic, type DungeonPMDO } from "../../../../types/enum/Dungeon"
 import { GamePhaseState } from "../../../../types/enum/Game"
-import {
-  Gifts,
-  type Item,
-  ItemRecipe,
-  Mulches
-} from "../../../../types/enum/Item"
+import { Gifts, Item, ItemRecipe, Mulches } from "../../../../types/enum/Item"
 import type { Pkm } from "../../../../types/enum/Pokemon"
 import { isIn } from "../../../../utils/array"
 import { throttle } from "../../../../utils/function"
 import { logger } from "../../../../utils/logger"
-import { clamp } from "../../../../utils/number"
+import { clamp, min } from "../../../../utils/number"
 import { schemaValues } from "../../../../utils/schemas"
 import { clearTitleNotificationIcon } from "../../../../utils/window"
+import { selectConnectionOrbAvailable } from "../../hooks"
 import { cyclePlayers, playerClick } from "../../pages/game"
 import { playMusic, playSound, SOUNDS } from "../../pages/utils/audio"
 import { transformBoardCoordinates } from "../../pages/utils/utils"
 import { preference, savePreferences } from "../../preferences"
+import store from "../../stores"
+import { setAtlasVisible } from "../../stores/GameStore"
 import AnimationManager from "../animation-manager"
 import { clearAbilityAnimations } from "../components/abilities-animations"
+import { ART_SCALE } from "../components/auto-attack-projectiles/art-scale"
 import BattleManager from "../components/battle-manager"
 import BoardManager from "../components/board-manager"
+import { displayCombatWord } from "../components/damage-number"
+import { GOLD_ICON } from "../components/effect-icons"
 import ItemContainer from "../components/item-container"
 import ItemsContainer from "../components/items-container"
 import LoadingManager from "../components/loading-manager"
+import { applyMapColorAdjust } from "../components/map-color-adjust"
 import MinigameManager from "../components/minigame-manager"
 import PokemonSprite, { resetSpriteCounts } from "../components/pokemon-sprite"
 import { SellZone } from "../components/sell-zone"
@@ -194,6 +199,16 @@ export default class GameScene extends Scene {
     }
   }
 
+  /** Applies the region's brightness/saturation correction, unless the player prefers the original tileset colors */
+  applyMapColors() {
+    applyMapColorAdjust(
+      this.map,
+      preference("originalMapColors")
+        ? { brightness: 1, saturation: 1 }
+        : getRegionBackgroundAdjust(this.mapName)
+    )
+  }
+
   toggleTilesetAnimation(paused: boolean) {
     if (!this.map) return
     this.map.layers.forEach((layer) => {
@@ -203,6 +218,7 @@ export default class GameScene extends Scene {
 
   update(time: number, delta: number) {
     super.update(time, delta)
+    this.battle?.updateBodyAttachments()
     if (this.lastPokemonDetail) {
       this.lastPokemonDetail.updateTooltipPosition()
     }
@@ -315,6 +331,17 @@ export default class GameScene extends Scene {
       }
     )
 
+    this.input.keyboard!.on("keydown-" + keybindings.atlas, (e: Event) => {
+      e.preventDefault()
+      const state = store.getState()
+      const atlasVisible = state.game.atlasVisible
+      const isAtlasAvailable = selectConnectionOrbAvailable(state)
+      if (!atlasVisible && (this.spectate || !isAtlasAvailable)) {
+        return
+      }
+      store.dispatch(setAtlasVisible(!atlasVisible))
+    })
+
     this.input.keyboard!.on(
       "keydown-" + keybindings.prev_player,
       (e: Event) => {
@@ -381,7 +408,10 @@ export default class GameScene extends Scene {
     this.room?.send(Transfer.SWITCH_BENCH_AND_BOARD, pokemon.id)
   }
 
-  updatePhase(newPhase: GamePhaseState, previousPhase: GamePhaseState) {
+  updatePhase(
+    newPhase: GamePhaseState | null,
+    previousPhase: GamePhaseState | null
+  ) {
     this.weatherManager?.clearWeather()
     clearAbilityAnimations(this)
     this.resetDragState()
@@ -403,7 +433,7 @@ export default class GameScene extends Scene {
   preloadMaps(mapNames: DungeonPMDO[]) {
     return Promise.all(
       mapNames.map((mapName: DungeonPMDO) =>
-        fetch(`/tilemap/${mapName}`)
+        fetch(`/tilemap/${mapName}?v=${pkg.assetsVersion}`)
           .then((res) => res.json())
           .then((tilemap: DesignTiled) => {
             this.tilemaps.set(mapName, tilemap)
@@ -411,7 +441,7 @@ export default class GameScene extends Scene {
               //logger.debug(`loading tileset ${mapName + "/" + t.name}`)
               this.load.image(
                 mapName + "/" + t.name,
-                "/assets/tilesets/" + mapName + "/" + t.image
+                `/assets/tilesets/${mapName}/${t.image}?v=${pkg.assetsVersion}`
               )
             })
             this.load.tilemapTiledJSON("map_" + mapName, tilemap)
@@ -448,6 +478,7 @@ export default class GameScene extends Scene {
       tileset.image?.setFilter(Phaser.Textures.FilterMode.NEAREST)
       map.createLayer(layer.name, tileset, 0, 0)?.setScale(2, 2)
     })
+    this.applyMapColors()
     this.toggleTilesetAnimation(preference("disableAnimatedTilemap"))
 
     // update region tint on pokemons
@@ -542,11 +573,11 @@ export default class GameScene extends Scene {
         const clickAnimation = this.add.sprite(
           x,
           y,
-          "attacks",
-          `WATER/cell/000.png`
+          "abilities",
+          `MINIGAME_CLICK/000.png`
         )
         clickAnimation.setDepth(DEPTH.INDICATOR)
-        clickAnimation.anims.play("WATER/cell")
+        clickAnimation.anims.play("MINIGAME_CLICK")
         this.tweens.add({
           targets: clickAnimation,
           x,
@@ -777,9 +808,15 @@ export default class GameScene extends Scene {
         ) {
           // item dragged above another item: find the resulting item
           for (const [key, value] of Object.entries(ItemRecipe)) {
+            const itemA = isIn(FossilStones, gameObject.name)
+              ? Item.FOSSIL_STONE
+              : gameObject.name
+            const itemB = isIn(FossilStones, dropZone.name)
+              ? Item.FOSSIL_STONE
+              : dropZone.name
             if (
-              (value[0] == gameObject.name && value[1] == dropZone.name) ||
-              (value[0] == dropZone.name && value[1] == gameObject.name)
+              (value[0] === itemA && value[1] === itemB) ||
+              (value[0] === itemB && value[1] === itemA)
             ) {
               this.itemsContainer?.sendToBack(dropZone)
               gameObject.showTempDetail(key as Item)
@@ -937,7 +974,10 @@ export default class GameScene extends Scene {
     }
     this.pokemonHovered = pokemonSprite
     const thickness = Math.round(
-      1 + Math.log(pokemonSprite.pokemon.def + pokemonSprite.pokemon.speDef)
+      1 +
+        min(0)(
+          Math.log(pokemonSprite.pokemon.def + pokemonSprite.pokemon.speDef)
+        )
     )
     this.setHovered(pokemonSprite.sprite, thickness)
   }
@@ -974,39 +1014,16 @@ export default class GameScene extends Scene {
   }
 
   displayMoneyGain(x: number, y: number, gain: number) {
-    const textStyle = {
-      fontSize: "25px",
-      fontFamily: "Verdana",
-      color: "#FFFF00",
-      align: "center",
-      strokeThickness: 2,
-      stroke: "#000"
-    }
-    const text = this.add.existing(
-      new GameObjects.Text(
-        this,
-        x - 40,
-        y - 50,
-        `${gain > 0 ? "+ " : ""}${gain} GOLD`,
-        textStyle
-      )
-    )
-    text.setDepth(DEPTH.TEXT_MAJOR)
-    this.add.tween({
-      targets: [text],
-      ease: "Linear",
-      duration: 1000,
-      delay: 0,
-      alpha: {
-        getStart: () => 1,
-        getEnd: () => 0
-      },
-      y: {
-        getStart: () => y - 50,
-        getEnd: () => y - 110
-      },
-      onComplete: () => {
-        text.destroy()
+    displayCombatWord(this, {
+      x,
+      y,
+      label: `${gain > 0 ? "+" : ""}${gain}`,
+      color: "#ffff00",
+      icon: {
+        key: GOLD_ICON.key,
+        scale: ART_SCALE,
+        after: true,
+        gap: ART_SCALE
       }
     })
   }

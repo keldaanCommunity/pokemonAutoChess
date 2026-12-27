@@ -19,7 +19,7 @@ export class ForecastStrategy extends AbilityStrategy {
         if (pokemon.name === Pkm.CASTFORM_SUN) {
           p.addAttack(attack, pokemon, 1, crit)
         }
-        if (pokemon.name === Pkm.CASTFORM_RAIN) {
+        if (pokemon.name === Pkm.CASTFORM_RAIN && p.id !== pokemon.id) {
           p.addPP(pp, pokemon, 1, crit)
         }
         if (pokemon.name === Pkm.CASTFORM_HAIL) {

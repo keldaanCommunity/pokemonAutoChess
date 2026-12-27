@@ -47,7 +47,7 @@ export class FocusPunchStrategy extends AbilityStrategy {
 
         if (willEject) {
           // eject from the board
-          pokemon.broadcastAbility({ skill: "FOCUS_PUNCH_EJECT" })
+          pokemon.broadcastAbility({ skill: "BOARD_EJECT_ORIENTED" })
           target.cooldown = 9999
           const { death } = target.handleSpecialDamage(
             9999,
@@ -62,7 +62,7 @@ export class FocusPunchStrategy extends AbilityStrategy {
           }
         } else {
           // push as far as possible
-          const damageMultiplier = [5, 5, 5, 10][pokemon.stars - 1] ?? 10
+          const damageMultiplier = [5, 5, 5, 10, 20][pokemon.stars - 1] ?? 20
           const damage = damageMultiplier * pokemon.atk
           target.handleSpecialDamage(
             damage,

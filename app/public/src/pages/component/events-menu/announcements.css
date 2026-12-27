@@ -1,3 +1,47 @@
+.events-menu .react-tabs__tab .announcements-notification {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.5em;
+  vertical-align: middle;
+}
+
+.events-menu .react-tabs__tab .announcements-notification.has-unread {
+  opacity: 1;
+}
+
+.events-menu .react-tabs__tab .announcements-notification img {
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  border-radius: 0;
+}
+
+.events-menu .react-tabs__tab .announcements-notification-count {
+  position: absolute;
+  top: -0.7em;
+  right: -0.9em;
+  min-width: 1.5em;
+  padding: 0 0.2em;
+  border-radius: 1em;
+  background-color: var(--color-bg-accent);
+  color: var(--color-fg-primary);
+  font-size: 0.7em;
+  line-height: 1.5em;
+  text-align: center;
+}
+
+.chat-message-new {
+  align-self: center;
+  margin-left: auto;
+  padding: 0.1em 0.5em;
+  border-radius: 0.5em;
+  background-color: var(--color-bg-gold);
+  color: var(--color-fg-invert);
+  white-space: nowrap;
+  font-size: 0.75em;
+}
+
 .announcements-container {
   flex: 1;
   display: flex;

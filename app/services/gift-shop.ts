@@ -9,6 +9,7 @@ import { getPokemonData } from "../models/precomputed/precomputed-pokemon-data"
 import { PRECOMPUTED_POKEMONS_PER_RARITY } from "../models/precomputed/precomputed-rarity"
 import type GameRoom from "../rooms/game-room"
 import {
+  AtlasItems,
   Berries,
   CraftableItemsNoScarves,
   Dishes,
@@ -17,15 +18,19 @@ import {
   Item,
   ItemComponentsNoFossilOrScarf,
   NonSpecialBerries,
-  ShinyItems,
   Sweets,
   SynergyGems,
   SynergyGivenByGem,
   Tools
 } from "../types"
-import { EvolutionRuleType } from "../types/EvolutionRules"
+import { EvolutionType } from "../types/EvolutionRules"
 import { Rarity } from "../types/enum/Game"
-import { Pkm, PkmDuos, type PkmProposition } from "../types/enum/Pokemon"
+import {
+  Pkm,
+  PkmFamily,
+  type PkmProposition,
+  pkmsFromProposition
+} from "../types/enum/Pokemon"
 import { Synergy } from "../types/enum/Synergy"
 import { isIn } from "../utils/array"
 import {
@@ -44,7 +49,7 @@ import {
 const giftAmountOfItem =
   (amount: number, itemsSet: Item[]) => (toPlayer: Player) => {
     const itemsGiven = pickNRandomIn(itemsSet, amount)
-    itemsGiven.forEach((berry) => toPlayer.items.push(berry))
+    itemsGiven.forEach((item) => toPlayer.items.push(item))
     if (itemsGiven.some((item) => isIn(SynergyGems, item))) {
       itemsGiven.forEach((gem) => {
         const type = SynergyGivenByGem[gem]
@@ -80,10 +85,10 @@ const giftAmountOfPokemon =
   }
 
 const giftHatchPokemon = (amount: number) => (toPlayer: Player) => {
-  if (chance(0.05)) {
+  if (chance(0.1)) {
     giveRandomEgg(toPlayer, true)
   } else {
-    // 5% chance of getting a golden egg
+    // 10% chance of getting a golden egg
     const hatchList = PRECOMPUTED_POKEMONS_PER_RARITY.HATCH.filter(
       (p) => getPokemonData(p).stars === 1
     )
@@ -115,7 +120,7 @@ const giftHatchPokemon = (amount: number) => (toPlayer: Player) => {
 
 const giftRandomPokemonByRarity =
   (rarity: Rarity) =>
-  (toPlayer: Player, fromPlayer: Player, room: GameRoom) => {
+  (toPlayer: Player, fromPlayer: Player | null, room: GameRoom) => {
     let wantedStars: number
     let shouldBeRegionalOrAdditional = false
 
@@ -154,9 +159,8 @@ const giftRandomPokemonByRarity =
           ? UniquePool
           : PRECOMPUTED_POKEMONS_PER_RARITY[rarity]
 
-    const poolWithWantedSyns = pool.filter((proposition) => {
-      const p: Pkm =
-        proposition in PkmDuos ? PkmDuos[proposition][0] : proposition
+    const eligiblePool = pool.filter((proposition) => {
+      const p = pkmsFromProposition(proposition)[0]
       const pkmData = getPokemonData(p)
       if (PkmsWithAltForms.includes(p) && getBaseAltForm(p) !== p) return false
       if (pkmData.stars !== wantedStars) return false
@@ -173,40 +177,40 @@ const giftRandomPokemonByRarity =
       if (
         shouldBeRegionalOrAdditional &&
         pkmData.regional &&
-        !toPlayer.regionalPokemons.includes(p)
+        !toPlayer.regionalPokemons.some((r) => PkmFamily[r] === PkmFamily[p]) // the list holds one member per family, e.g. Doduo for Dodrio
       )
         return false
-      const types = pkmData.types
+      return true
+    })
+
+    const poolWithWantedSyns = eligiblePool.filter((proposition) => {
+      const types = getPokemonData(pkmsFromProposition(proposition)[0]).types
       return wantedSynergies.some((type) => types.includes(type))
     })
 
     const candidates =
-      poolWithWantedSyns.length === 0 ? pool : poolWithWantedSyns //Fallback if no Pokémon satisfy the filter
+      poolWithWantedSyns.length === 0 ? eligiblePool : poolWithWantedSyns //Fallback if no Pokémon satisfy the filter
     const selectedProposition = pickRandomIn(candidates) ?? Pkm.DITTO
 
-    const pokemonsObtained: Pokemon[] = (
-      selectedProposition in PkmDuos
-        ? PkmDuos[selectedProposition]
-        : [selectedProposition]
-    ).map((p) => PokemonFactory.createPokemonFromName(p, toPlayer))
+    const pokemonsObtained = pkmsFromProposition(selectedProposition).map((p) =>
+      PokemonFactory.createPokemonFromName(p, toPlayer)
+    )
 
     room.givePokemons(pokemonsObtained, toPlayer)
   }
 
-const giftPotion = (toPlayer: Player, fromPlayer: Player) => {
+const giftPotion = (toPlayer: Player, fromPlayer: Player | null) => {
   toPlayer.life = max(100)(toPlayer.life + 10)
-  fromPlayer.life = max(100)(fromPlayer.life + 10)
+  if (fromPlayer != null) {
+    fromPlayer.life = max(100)(fromPlayer.life + 10)
+  }
 }
 
 const evolveRandomPokemonInBoard = (toPlayer: Player) => {
   const pokemonThatCanEvolve: Pokemon[] = []
   const otherPokemon: Pokemon[] = []
   toPlayer.board.forEach((pkm: Pokemon) => {
-    if (
-      pkm.evolutionRule.type === EvolutionRuleType.COUNT &&
-      pkm.hasEvolution &&
-      !pkm.items.has(Item.EVIOLITE)
-    ) {
+    if (pkm.evolutionRule.type === EvolutionType.COUNT && pkm.hasEvolution) {
       pokemonThatCanEvolve.push(pkm)
     } else if (!isOnBench(pkm)) {
       otherPokemon.push(pkm)
@@ -215,7 +219,9 @@ const evolveRandomPokemonInBoard = (toPlayer: Player) => {
 
   if (pokemonThatCanEvolve.length > 0) {
     const randomPkm = pickRandomIn(pokemonThatCanEvolve)
-    EvolutionManager.evolve(randomPkm, toPlayer)
+    EvolutionManager.evolve(randomPkm, toPlayer, {
+      type: EvolutionType.ONE_TIME_EFFECT
+    })
   } else {
     if (otherPokemon.length === 0) return
     const randomPkm2 = pickRandomIn(otherPokemon)
@@ -262,7 +268,15 @@ const giftXP = (amount: number) => (toPlayer: Player) => {
   }
 }
 
-type GiftEffect = (toPlayer: Player, fromPlayer: Player, room: GameRoom) => void
+const giftEmera = (amount: number) => (toPlayer: Player) => {
+  toPlayer.atlasManager.emera += amount
+}
+
+type GiftEffect = (
+  toPlayer: Player,
+  fromPlayer: Player | null,
+  room: GameRoom
+) => void
 
 export const GiftEffects: {
   [key in Gift]: GiftEffect | GiftEffect[]
@@ -270,13 +284,13 @@ export const GiftEffects: {
   [Item.BERRIES_GIFT]: giftAmountOfItem(7, Berries),
   [Item.SWEETS_GIFT]: giftAmountOfItem(7, Sweets),
   [Item.DITTO_GIFT]: giftAmountOfPokemon(1, Pkm.DITTO),
-  [Item.TICKET_BUNDLE]: (toPlayer: Player, fromPlayer: Player) => {
+  [Item.TICKET_BUNDLE]: (toPlayer: Player) => {
     toPlayer.items.push(Item.EXCHANGE_TICKET)
     toPlayer.items.push(Item.RECYCLE_TICKET)
     toPlayer.items.push(Item.BRONZE_DOJO_TICKET)
   },
   [Item.HATCH_BUNDLE]: giftHatchPokemon(2),
-  [Item.REGIONAL_TOUR]: (toPlayer: Player, fromPlayer: Player) => {
+  [Item.REGIONAL_TOUR]: (toPlayer: Player) => {
     toPlayer.items.push(Item.LAPRAS_PASSPORT)
     toPlayer.shopFreeRolls += 10
   },
@@ -293,7 +307,10 @@ export const GiftEffects: {
     giftAmountOfItem(2, NonSpecialBerries)
   ],
   [Item.PRETTY_BOX]: giftAmountOfItem(2, CraftableItemsNoScarves),
-  [Item.DELUXE_BOX]: giftAmountOfItem(1, ShinyItems),
+  [Item.DELUXE_BOX]: giftAmountOfItem(
+    1,
+    AtlasItems.filter((i) => i !== Item.AWAKENING_EMERA)
+  ),
   [Item.TOOLBOX]: giftAmountOfItem(3, Tools),
   [Item.COMMON_GIFT]: giftRandomPokemonByRarity(Rarity.COMMON),
   [Item.UNCOMMON_GIFT]: giftRandomPokemonByRarity(Rarity.UNCOMMON),
@@ -303,13 +320,15 @@ export const GiftEffects: {
   [Item.UNIQUE_GIFT]: giftRandomPokemonByRarity(Rarity.UNIQUE),
   [Item.LEGENDARY_GIFT]: giftRandomPokemonByRarity(Rarity.LEGENDARY),
   [Item.SMALL_EXP_GIFT]: giftXP(8),
-  [Item.LARGE_EXP_GIFT]: giftXP(24)
+  [Item.LARGE_EXP_GIFT]: giftXP(24),
+  [Item.EMERA]: giftEmera(1),
+  [Item.GOLDEN_EMERA]: giftEmera(3)
 }
 
 export const openGift = (
   gift: Gift,
   toPlayer: Player,
-  fromPlayer: Player,
+  fromPlayer: Player | null,
   room: GameRoom
 ) => {
   const benchSpace = getFreeSpaceOnBench(toPlayer.board)

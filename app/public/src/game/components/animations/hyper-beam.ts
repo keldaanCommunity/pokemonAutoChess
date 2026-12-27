@@ -1,21 +1,15 @@
 import Phaser from "phaser"
-import {
-  BOARD_HEIGHT,
-  BOARD_WIDTH,
-  CELL_HEIGHT,
-  CELL_WIDTH
-} from "../../../../../config"
 import { AbilityConfigs } from "../../../../../config/game/abilities"
-import type {
-  AbilityAnimation,
-  AbilityAnimationArgs
-} from "../../../../../types/Animation"
+import type { AbilityAnimation } from "../../../../../types/Animation"
 import { Ability } from "../../../../../types/enum/Ability"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
+  clamp01,
   drawBeamImpactArcs,
   drawBoardEdgeMask,
+  getBeamImpactArrival,
+  getBoardBeamLine,
   getImpactCells
 } from "./helpers"
 
@@ -33,45 +27,9 @@ const colors = {
   light: 0xffec83,
   white: 0xfff9d1
 }
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
-
-function beamLine(args: AbilityAnimationArgs) {
-  const { positionX, positionY, targetX, targetY, flip } = args
-  if (
-    !Number.isFinite(targetX) ||
-    !Number.isFinite(targetY) ||
-    (targetX === -1 && targetY === -1)
-  )
-    return null
-  const [x, anchorY] = transformEntityCoordinates(positionX, positionY, flip)
-  const [tx, ty] = transformEntityCoordinates(targetX, targetY, flip)
-  if (x === tx && anchorY === ty) return null
-  const angle = Math.atan2(ty - anchorY, tx - x)
-  const dx = Math.cos(angle)
-  const dy = Math.sin(angle)
-  const [left, rowA] = transformEntityCoordinates(0, 0, flip)
-  const [right, rowB] = transformEntityCoordinates(
-    BOARD_WIDTH - 1,
-    BOARD_HEIGHT - 1,
-    flip
-  )
-  const bounds = new Phaser.Geom.Rectangle(
-    left - CELL_WIDTH / 2,
-    Math.min(rowA, rowB) - CELL_HEIGHT / 2,
-    right - left + CELL_WIDTH,
-    Math.abs(rowB - rowA) + CELL_HEIGHT
-  )
-  const y = anchorY - 20
-  let length = Infinity
-  if (dx > 0) length = Math.min(length, (bounds.right - x) / dx)
-  if (dx < 0) length = Math.min(length, (bounds.left - x) / dx)
-  if (dy > 0) length = Math.min(length, (bounds.bottom - y) / dy)
-  if (dy < 0) length = Math.min(length, (bounds.top - y) / dy)
-  return { x, y, angle, dx, dy, length: Math.max(0, length), bounds }
-}
 
 export const hyperBeamChargeAnimation: AbilityAnimation = (args) => {
-  const line = beamLine(args)
+  const line = getBoardBeamLine(args)
   if (!line) return
   const { scene } = args
   const back = scene.add.graphics().setDepth(DEPTH.ABILITY_BELOW_POKEMON)
@@ -83,7 +41,7 @@ export const hyperBeamChargeAnimation: AbilityAnimation = (args) => {
     if (!back.active || !front.active) return
     back.clear()
     front.clear()
-    const alpha = clamp(progress * 5) * (1 - clamp((progress - 0.9) / 0.1))
+    const alpha = clamp01(progress * 5) * (1 - clamp01((progress - 0.9) / 0.1))
     const radius = 37 + 13 * progress
     const rotation = progress * 8
     for (let i = 0; i < 7; i++) {
@@ -139,7 +97,7 @@ export const hyperBeamChargeAnimation: AbilityAnimation = (args) => {
 }
 
 export const hyperBeamAnimation: AbilityAnimation = (args) => {
-  const line = beamLine(args)
+  const line = getBoardBeamLine(args)
   if (!line) return
   const { scene } = args
   const beam = scene.add
@@ -168,20 +126,16 @@ export const hyperBeamAnimation: AbilityAnimation = (args) => {
       .setRotation(line.angle)
       .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
     scene.abilitiesVfxGroup?.add(graphics)
-    const distance = Math.max(
-      0,
-      (x - line.x) * line.dx + (y - 20 - line.y) * line.dy
-    )
     return {
       graphics,
-      arrival: TRAVEL * clamp(distance / Math.max(1, line.length))
+      arrival: getBeamImpactArrival(line, x, y - 20, TRAVEL)
     }
   })
   const draw = (elapsed: number) => {
     if (!beam.active) return
     beam.clear()
-    const progress = clamp(elapsed / TRAVEL)
-    const fade = 1 - clamp((elapsed - 450) / 250)
+    const progress = clamp01(elapsed / TRAVEL)
+    const fade = 1 - clamp01((elapsed - 450) / 250)
     const end = line.length * progress
     if (end > 0 && fade > 0) {
       const layers = [
@@ -255,9 +209,9 @@ export const hyperBeamAnimation: AbilityAnimation = (args) => {
       graphics.clear()
       const local = elapsed - arrival
       if (local < 0 || local > 290) return
-      const appear = clamp(local / 45)
-      const alpha = appear * (1 - clamp((local - 70) / 220))
-      const expansion = 1 + clamp(local / 160) * 0.5
+      const appear = clamp01(local / 45)
+      const alpha = appear * (1 - clamp01((local - 70) / 220))
+      const expansion = 1 + clamp01(local / 160) * 0.5
       drawBeamImpactArcs(graphics, local, expansion, alpha, 0x26130f)
       graphics.fillStyle(colors.white, alpha)
       graphics.fillCircle(0, 0, 10)

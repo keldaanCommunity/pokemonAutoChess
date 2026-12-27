@@ -3,13 +3,16 @@ const os = require("os")
 require("dotenv").config()
 
 const deployHosts = process.env.DEPLOY_HOSTS?.split(",") || []
+const postDeploySteps =
+  process.env.DEPLOY_POST_DEPLOY ||
+  "npm install --include=dev && npm run assetpack && npm run build-prod"
 const deploymentDefaults = {
   user: "root",
   ref: "origin/prod",
   repo: "https://github.com/keldaanCommunity/pokemonAutoChess.git",
   path: "/home/deploy",
   "post-deploy":
-    "source ~/.nvm/nvm.sh && nvm install 26.13.1 && nvm use 26.13.1 && npm run build-prod"
+    `source ~/.nvm/nvm.sh && nvm install 26.13.1 && nvm use 26.13.1 && ${postDeploySteps}`
   //"source ~/.nvm/nvm.sh && nvm install 26.13.1 && nvm use 26.13.1 && npm ci --include=dev && npm run assetpack && npm run build-prod"
 }
 

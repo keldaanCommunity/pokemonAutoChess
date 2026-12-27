@@ -1,14 +1,14 @@
 import { useTranslation } from "react-i18next"
 import {
   RarityColor,
-  RarityCost,
+  RarityPriority,
   SynergyTiersThresholds
 } from "../../../../../config"
 import {
   type SynergyTier,
   SynergyTiers
 } from "../../../../../config/game/synergies"
-import { getWildChance } from "../../../../../models/colyseus-models/synergies"
+import { getWildChance } from "../../../../../core/synergies"
 import { getPokemonData } from "../../../../../models/precomputed/precomputed-pokemon-data"
 import { PRECOMPUTED_POKEMONS_PER_TYPE_AND_CATEGORY } from "../../../../../models/precomputed/precomputed-types-and-categories"
 import type { IPlayer } from "../../../../../types"
@@ -66,7 +66,7 @@ export default function SynergyDetailComponent(props: {
     PRECOMPUTED_POKEMONS_PER_TYPE_AND_CATEGORY[props.type].pokemons
   )
     .map((p) => getPokemonData(p as Pkm))
-    .sort((a, b) => RarityCost[a.rarity] - RarityCost[b.rarity])
+    .sort((a, b) => RarityPriority[a.rarity] - RarityPriority[b.rarity])
 
   const additionals = keepFirstOfFamily(
     PRECOMPUTED_POKEMONS_PER_TYPE_AND_CATEGORY[
@@ -116,7 +116,9 @@ export default function SynergyDetailComponent(props: {
         const totalDragonStars = schemaValues(spectatedPlayer.board).reduce(
           (acc, pokemon) =>
             acc +
-            (pokemon.types.has(Synergy.DRAGON) && !isOnBench(pokemon)
+            ((pokemon.types.has(Synergy.DRAGON) ||
+              pokemon.types.has(Synergy.STELLAR)) &&
+            !isOnBench(pokemon)
               ? pokemon.stars
               : 0),
           0
@@ -230,8 +232,8 @@ function PokemonPortraitList(props: {
     props.player == null
       ? []
       : schemaValues(props.player.board)
-          .filter((x) => x.types.has(props.type))
-          .map((x) => PkmFamily[x.name])
+          .filter((p) => p.types.has(props.type))
+          .map((p) => PkmFamily[p.name])
   )
 
   return (

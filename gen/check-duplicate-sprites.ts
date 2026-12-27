@@ -3,10 +3,12 @@ import { readdirSync } from "fs"
 import { Jimp } from "jimp"
 import { join, relative, resolve } from "path"
 
+const args = process.argv.slice(2)
+const verbose = args.includes("--verbose")
 const ROOT = resolve(
   __dirname,
   "../app/public/src/assets",
-  process.argv[2] ?? "abilities{tps}"
+  args.find((arg) => arg !== "--verbose") ?? "abilities{tps}"
 )
 
 function* walk(dir: string): Generator<string> {
@@ -65,6 +67,14 @@ async function main() {
   console.log(
     `\nFound ${crossGroup.length} shared PNG groups across ${sortedGroups.length} ability-folder combinations:`
   )
+  if (!verbose) {
+    for (const [folders, groups] of sortedGroups) {
+      console.log(`  ${folders} (${groups.length} groups)`)
+    }
+    console.log("Run with --verbose to list the matching files.")
+    return
+  }
+
   for (const [folders, groups] of sortedGroups) {
     console.log(`\n${folders} (${groups.length})`)
     for (const files of groups.sort((first, second) =>

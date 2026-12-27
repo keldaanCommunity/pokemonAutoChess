@@ -1,23 +1,22 @@
 import { Rarity } from "../../types/enum/Game"
 
 export const SHOP_SIZE = 6
-export const NB_STARTERS = 3
-export const NB_UNIQUE_PROPOSITIONS = 6
 
-export const RarityHpCost: { [key in Rarity]: number } = Object.freeze({
+// used to evaluate unit value, for getStrongestUnit for example ; must be below 10
+export const RarityPriority: { [key in Rarity]: number } = Object.freeze({
   [Rarity.COMMON]: 1,
-  [Rarity.UNCOMMON]: 1,
-  [Rarity.RARE]: 2,
-  [Rarity.EPIC]: 2,
-  [Rarity.ULTRA]: 3,
-  [Rarity.UNIQUE]: 3,
-  [Rarity.LEGENDARY]: 3,
-  [Rarity.SPECIAL]: 1,
-  [Rarity.HATCH]: 4
+  [Rarity.UNCOMMON]: 2,
+  [Rarity.RARE]: 3,
+  [Rarity.HATCH]: 4,
+  [Rarity.SPECIAL]: 5,
+  [Rarity.EPIC]: 6,
+  [Rarity.ULTRA]: 7,
+  [Rarity.UNIQUE]: 8,
+  [Rarity.LEGENDARY]: 9
 })
 
-// used to evaluate unit value, even if some categories are not found in shop
-export const RarityCost: { [key in Rarity]: number } = Object.freeze({
+// used to evaluate unit sell prices
+export const RaritySellPrice: { [key in Rarity]: number } = Object.freeze({
   [Rarity.SPECIAL]: 0, // many edgecases with custom buy/sell prices
   [Rarity.COMMON]: 1,
   [Rarity.UNCOMMON]: 2,
@@ -82,7 +81,8 @@ export const INCENSE_CHANCE = 5 / 100
 export const HONEY_CHANCE = 5 / 100
 export const REPEAT_BALL_LEGENDARY_CAP = 120
 export const REPEAT_BALL_UNIQUE_CAP = 80
-export const REPEAT_BALL_UNIQUE_INTERVAL = 10
+export const REPEAT_BALL_UNIQUE_INTERVAL = 5
+export const REPEAT_BALL_LEGENDARY_INTERVAL = 10
 
 export const AQUA_MONICA_CHANCE = 5 / 100
 export const FIERY_DRUM_CHANCE = 5 / 100
@@ -115,9 +115,9 @@ export const SellPrices = {
   UNOWN: 1,
   HATCH: [3, 4, 5],
   UNIQUE: 10,
-  UNIQUE_DUO: 6,
-  LEGENDARY: 20,
-  LEGENDARY_DUO: 10
+  UNIQUE_DUO: 5,
+  LEGENDARY: 10,
+  LEGENDARY_DUO: 5
 }
 
 export const BuyPrices = {

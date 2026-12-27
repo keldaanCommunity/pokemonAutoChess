@@ -1,10 +1,11 @@
 import Phaser from "phaser"
-import { BOARD_HEIGHT, BOARD_WIDTH } from "../../../../../config"
+import { BOARD_WIDTH } from "../../../../../config"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { Pkm } from "../../../../../types/enum/Pokemon"
 import { distanceE } from "../../../../../utils/distance"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
+import { clamp01, GROUND_EFFECT_HEIGHT_RATIO, isBoardCell } from "./helpers"
 
 const CASTER_DURATION = 900
 const ALLY_DURATION = 780
@@ -45,8 +46,6 @@ const PALETTES: Record<string, WeatherPalette> = {
     weather: "snow"
   }
 }
-
-const clamp = (value: number) => Math.max(0, Math.min(1, value))
 
 function drawWeatherMote(
   graphics: Phaser.GameObjects.Graphics,
@@ -110,12 +109,7 @@ function getAllies(
   const allies: { x: number; y: number }[] = []
   for (const cell of data.allies) {
     if (
-      !Number.isInteger(cell?.x) ||
-      !Number.isInteger(cell?.y) ||
-      cell.x < 0 ||
-      cell.x >= BOARD_WIDTH ||
-      cell.y < 0 ||
-      cell.y >= BOARD_HEIGHT ||
+      !isBoardCell(cell?.x, cell?.y) ||
       (cell.x === casterX && cell.y === casterY)
     ) {
       continue
@@ -162,9 +156,9 @@ export const forecastAnimation: AbilityAnimation = ({
       casterBack.clear()
       casterFront.clear()
 
-      const gather = clamp(t / 180) * clamp((760 - t) / 220)
+      const gather = clamp01(t / 180) * clamp01((760 - t) / 220)
       if (gather > 0) {
-        const swell = 0.82 + clamp(t / 360) * 0.18
+        const swell = 0.82 + clamp01(t / 360) * 0.18
         casterBack.fillStyle(palette.cloud, gather * 0.2)
         casterBack.fillEllipse(0, -35, 44 * swell, 27 * swell)
         casterFront.fillStyle(palette.cloud, gather * 0.24)
@@ -180,17 +174,27 @@ export const forecastAnimation: AbilityAnimation = ({
         }
       }
 
-      const ringAlpha = clamp((t - 180) / 100) * clamp((790 - t) / 260)
+      const ringAlpha = clamp01((t - 180) / 100) * clamp01((790 - t) / 260)
       if (ringAlpha > 0) {
-        const progress = clamp((t - 180) / 520)
+        const progress = clamp01((t - 180) / 520)
         const radius = 18 + progress * 42
         casterBack.lineStyle(3, palette.primary, ringAlpha * 0.55)
-        casterBack.strokeEllipse(0, GROUND_Y, radius * 2, radius * 0.65)
+        casterBack.strokeEllipse(
+          0,
+          GROUND_Y,
+          radius * 2,
+          radius * 2 * GROUND_EFFECT_HEIGHT_RATIO
+        )
         casterBack.lineStyle(1.5, palette.highlight, ringAlpha * 0.7)
-        casterBack.strokeEllipse(0, GROUND_Y, radius * 1.72, radius * 0.52)
+        casterBack.strokeEllipse(
+          0,
+          GROUND_Y,
+          radius * 1.72,
+          radius * 1.72 * GROUND_EFFECT_HEIGHT_RATIO
+        )
       }
 
-      const moteAlpha = clamp((t - 130) / 120) * clamp((850 - t) / 200)
+      const moteAlpha = clamp01((t - 130) / 120) * clamp01((850 - t) / 200)
       if (moteAlpha > 0) {
         for (let i = 0; i < 6; i++) {
           const angle = t * 0.006 + (i / 6) * Math.PI * 2
@@ -207,7 +211,7 @@ export const forecastAnimation: AbilityAnimation = ({
         }
       }
 
-      const flash = clamp((t - 380) / 100) * clamp((740 - t) / 220)
+      const flash = clamp01((t - 380) / 100) * clamp01((740 - t) / 220)
       if (flash > 0) {
         casterFront.fillStyle(palette.highlight, flash * 0.18)
         casterFront.fillCircle(0, -38, 15 + flash * 7)
@@ -247,8 +251,8 @@ export const forecastAnimation: AbilityAnimation = ({
         allyBack.clear()
         allyFront.clear()
 
-        const fade = clamp((ALLY_DURATION - t) / 260)
-        const column = clamp(t / 130) * clamp((620 - t) / 250)
+        const fade = clamp01((ALLY_DURATION - t) / 260)
+        const column = clamp01(t / 130) * clamp01((620 - t) / 250)
         if (column > 0) {
           allyBack.fillStyle(palette.primary, column * 0.32)
           allyBack.fillEllipse(0, -14, 27, 44)
@@ -257,18 +261,28 @@ export const forecastAnimation: AbilityAnimation = ({
         }
 
         for (let i = 0; i < 2; i++) {
-          const progress = clamp((t - i * 180) / 600)
+          const progress = clamp01((t - i * 180) / 600)
           if (progress >= 1) continue
           const radius = 12 + progress * 25
           const alpha = (1 - progress) * fade
           allyBack.lineStyle(3.5, palette.primary, alpha * 0.9)
-          allyBack.strokeEllipse(0, GROUND_Y, radius * 2, radius * 0.66)
+          allyBack.strokeEllipse(
+            0,
+            GROUND_Y,
+            radius * 2,
+            radius * 2 * GROUND_EFFECT_HEIGHT_RATIO
+          )
           allyBack.lineStyle(2, palette.highlight, alpha)
-          allyBack.strokeEllipse(0, GROUND_Y, radius * 1.65, radius * 0.52)
+          allyBack.strokeEllipse(
+            0,
+            GROUND_Y,
+            radius * 1.65,
+            radius * 1.65 * GROUND_EFFECT_HEIGHT_RATIO
+          )
         }
 
         for (let i = 0; i < 6; i++) {
-          const progress = clamp((t - i * 55) / 580)
+          const progress = clamp01((t - i * 55) / 580)
           if (progress >= 1) continue
           const angle = (i / 6) * Math.PI * 2
           drawWeatherMote(

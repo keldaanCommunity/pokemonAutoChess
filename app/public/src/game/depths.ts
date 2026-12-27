@@ -38,12 +38,10 @@ export const DEPTH = {
   WEATHER_FX: 41,
 
   // 51-60: Ingame texts/indicators
-  DAMAGE_PORTRAIT: 51,
   DAMAGE_TEXT: 52,
   ITEM_FOUND: 53,
   TEXT_MINOR: 54,
   TEXT: 55,
-  TEXT_MAJOR: 56,
   INDICATOR: 57,
 
   // 61-70: HUD / Popup
@@ -57,12 +55,23 @@ export const DEPTH = {
   // 70: Tooltips / HUD
 
   PHASER_DOM_CONTAINER: 70,
-  MODAL: 71,
-  SELL_ZONE: 72,
-  TOOLTIP_BACK: 74,
-  TOOLTIP: 75,
-  TOOLTIP_FRONT: 76,
+  ATLAS: 71,
+  MODAL: 72,
+  SELL_ZONE: 73,
+  SPINDA_WHEEL: 74,
+  TOOLTIP_BACK: 75,
+  TOOLTIP: 76,
+  TOOLTIP_FRONT: 77,
 
   // 80-90: Draggedd elements
   DRAGGED_POKEMON: 80
+}
+
+/**
+ * Depth of a pokemon standing at scene y: the lower on screen, the more in front, so a tall
+ * sprite reaching into the cell above covers that pokemon and its shadow. Stays within
+ * [DEPTH.POKEMON, DEPTH.POKEMON + 1), below POKEMON_TROOPER_ON_TOP and POKEMON_ITEM.
+ */
+export function pokemonDepthAtY(y: number): number {
+  return DEPTH.POKEMON + Math.min(Math.max(y, 0), 9999) / 10000
 }

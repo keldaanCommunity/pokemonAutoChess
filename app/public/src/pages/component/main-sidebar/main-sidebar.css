@@ -18,10 +18,6 @@ aside.sidebar {
   margin: 8px 0px 8px 4px;
 }
 
-.sidebar .sidebar-logo > div {
-  overflow: hidden;
-}
-
 .sidebar .sidebar-logo h1 {
   color: inherit;
   font-size: 1.2rem;

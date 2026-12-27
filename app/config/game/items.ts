@@ -1,6 +1,11 @@
 import { EffectEnum } from "../../types/enum/Effect"
 import { Stat } from "../../types/enum/Game"
-import { Item, type ItemsSoldAtTown } from "../../types/enum/Item"
+import {
+  type FossilStone,
+  Item,
+  type ItemsSoldAtTown
+} from "../../types/enum/Item"
+import { Pkm } from "../../types/enum/Pokemon"
 import { EffectConfigs } from "./effects"
 import { StatusConfigs } from "./statuses"
 
@@ -32,7 +37,7 @@ export const ItemStats: { [item in Item]?: { [stat in Stat]?: number } } = {
   [Item.UPGRADE]: { [Stat.AP]: 10, [Stat.SPEED]: 10 },
   [Item.REAPER_CLOTH]: { [Stat.AP]: 10, [Stat.CRIT_CHANCE]: 20 },
   [Item.POKEMONOMICON]: { [Stat.AP]: 30, [Stat.ATK]: 3 },
-  [Item.POWER_LENS]: { [Stat.SPE_DEF]: 10, [Stat.AP]: 10 },
+  [Item.POWER_LENS]: { [Stat.SPE_DEF]: 10, [Stat.AP]: 20 },
   [Item.SHELL_BELL]: { [Stat.ATK]: 5, [Stat.SPE_DEF]: 5 },
   [Item.HEAVY_DUTY_BOOTS]: { [Stat.AP]: 50, [Stat.DEF]: 12 },
   [Item.AQUA_EGG]: { [Stat.PP]: 30 },
@@ -40,7 +45,7 @@ export const ItemStats: { [item in Item]?: { [stat in Stat]?: number } } = {
   [Item.SCOPE_LENS]: { [Stat.PP]: 15, [Stat.CRIT_CHANCE]: 25 },
   [Item.STAR_DUST]: { [Stat.SPE_DEF]: 10, [Stat.PP]: 15 },
   [Item.GREEN_ORB]: { [Stat.HP]: 15 },
-  [Item.DEEP_SEA_TOOTH]: { [Stat.ATK]: 7, [Stat.PP]: 15 },
+  [Item.DEEP_SEA_TOOTH]: { [Stat.ATK]: 8, [Stat.PP]: 15 },
   [Item.SMOKE_BALL]: { [Stat.CRIT_CHANCE]: 10 },
   [Item.XRAY_VISION]: { [Stat.SPEED]: 50 },
   [Item.RAZOR_FANG]: {
@@ -65,9 +70,9 @@ export const ItemStats: { [item in Item]?: { [stat in Stat]?: number } } = {
   [Item.PROTECTIVE_PADS]: { [Stat.SHIELD]: 60, [Stat.ATK]: 6 },
   [Item.ASSAULT_VEST]: { [Stat.SPE_DEF]: 40 },
   [Item.AMULET_COIN]: {},
-  [Item.POKE_DOLL]: { [Stat.DEF]: 3, [Stat.SPE_DEF]: 3 },
-  [Item.RED_ORB]: { [Stat.ATK]: 10 },
-  [Item.FLAME_ORB]: { [Stat.ATK]: 5, [Stat.DEF]: 3 },
+  [Item.POKE_DOLL]: { [Stat.DEF]: 5, [Stat.SPE_DEF]: 5 },
+  [Item.RED_ORB]: { [Stat.ATK]: 8, [Stat.DEF]: 3 },
+  [Item.FLAME_ORB]: { [Stat.ATK]: 10 },
   [Item.ROCKY_HELMET]: { [Stat.DEF]: 25 },
   [Item.MAGMARIZER]: { [Stat.ATK]: 5 },
   [Item.MACHO_BRACE]: { [Stat.ATK]: 15, [Stat.SPEED]: -15 },
@@ -82,23 +87,20 @@ export const ItemStats: { [item in Item]?: { [stat in Stat]?: number } } = {
   [Item.ELECTIRIZER]: { [Stat.SPEED]: 10 },
   [Item.TERRAIN_EXTENDER]: { [Stat.SHIELD]: 50, [Stat.PP]: 20 },
   [Item.INCENSE]: { [Stat.SPE_DEF]: 10, [Stat.LUCK]: 30 },
+  [Item.ENERGY_ROOT]: { [Stat.SHIELD]: 50 },
   [Item.COOKING_POT]: { [Stat.DEF]: 10 },
   [Item.RUNNING_SHOES]: { [Stat.SPEED]: 15 },
-  [Item.EVIOLITE]: {
+  [Item.RED_SCALE]: {
     [Stat.HP]: 100,
     [Stat.ATK]: 10,
     [Stat.AP]: 50,
     [Stat.DEF]: 10,
     [Stat.SPE_DEF]: 10
   },
-  [Item.GOLD_BOTTLE_CAP]: {
-    [Stat.LUCK]: 50,
-    [Stat.CRIT_CHANCE]: 30
-  },
   [Item.STAR_PIECE]: {},
-  [Item.SHINY_STONE]: { [Stat.AP]: 50 },
-  [Item.ABSORB_BULB]: { [Stat.DEF]: 20, [Stat.SPE_DEF]: 20 },
+  [Item.LOOPLET]: { [Stat.SHIELD]: 100 },
   [Item.GOLD_BOW]: { [Stat.SHIELD]: 50 },
+  [Item.TERA_ORB]: {},
   [Item.TEAL_MASK]: { [Stat.SHIELD]: 100, [Stat.SPEED]: 30 },
   [Item.WELLSPRING_MASK]: { [Stat.SHIELD]: 100, [Stat.SPE_DEF]: 10 },
   [Item.CORNERSTONE_MASK]: { [Stat.SHIELD]: 100, [Stat.DEF]: 10 },
@@ -115,11 +117,33 @@ export const ItemStats: { [item in Item]?: { [stat in Stat]?: number } } = {
   [Item.EFFICIENT_BANDANNA]: { [Stat.SHIELD]: 15, [Stat.PP]: 15 },
   [Item.TATSUGIRI_CURLY]: { [Stat.HP]: 50, [Stat.ATK]: 8 },
   [Item.TATSUGIRI_DROOPY]: { [Stat.HP]: 50, [Stat.DEF]: 8 },
-  [Item.TATSUGIRI_STRETCHY]: { [Stat.HP]: 50, [Stat.SPEED]: 25 }
+  [Item.TATSUGIRI_STRETCHY]: { [Stat.HP]: 50, [Stat.SPEED]: 25 },
+  [Item.DIRE_HIT]: { [Stat.HP]: 50, [Stat.ATK]: 10, [Stat.CRIT_CHANCE]: 30 },
+  [Item.DUBIOUS_DISC]: {},
+  [Item.EJECT_BUTTON]: { [Stat.SPEED]: 10, [Stat.DEF]: 3 },
+  [Item.GRIP_CLAW]: { [Stat.ATK]: 10, [Stat.DEF]: 10 },
+  [Item.LUCKY_PUNCH]: { [Stat.ATK]: 5, [Stat.CRIT_CHANCE]: 30 },
+  [Item.PROGRESS_DEVICE]: { [Stat.SHIELD]: 50 },
+  [Item.UTILITY_UMBRELLA]: { [Stat.SPE_DEF]: 30 }
 }
 
 export const ItemSellPricesAtTown: { [item in ItemsSoldAtTown]?: number } = {
   [Item.TINY_MUSHROOM]: 1,
   [Item.BIG_MUSHROOM]: 2,
   [Item.BALM_MUSHROOM]: 5
+}
+
+export const ZMOVE_MAX_PP = 150
+
+export const FossilPkmByStone: { [stone in FossilStone]: Pkm } = {
+  [Item.ARMOR_FOSSIL]: Pkm.SHIELDON,
+  [Item.CLAW_FOSSIL]: Pkm.ANORITH,
+  //[	Item.COVER_FOSSIL]: Pkm.TIRTOUGA,
+  [Item.DOME_FOSSIL]: Pkm.KABUTO,
+  [Item.HELIX_FOSSIL]: Pkm.OMANYTE,
+  [Item.JAW_FOSSIL]: Pkm.TYRUNT,
+  [Item.PLUME_FOSSIL]: Pkm.ARCHEN,
+  [Item.ROOT_FOSSIL]: Pkm.LILEEP,
+  [Item.SAIL_FOSSIL]: Pkm.AMAURA,
+  [Item.SKULL_FOSSIL]: Pkm.CRANIDOS
 }

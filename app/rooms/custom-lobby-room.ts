@@ -656,26 +656,28 @@ export default class CustomLobbyRoom extends Room {
               this.addRoom(data.roomId, data)
             }
           })
-          this.rooms?.forEach(async (room, roomIndex) => {
+          // a copy: removeRoom() splices this.rooms
+          for (const room of [...(this.rooms ?? [])]) {
             const { type, gameStartedAt } = room.metadata ?? {}
-            if (
-              (type === "preparation" &&
-                gameStartedAt != null &&
-                new Date(gameStartedAt).getTime() < Date.now() - 60000) ||
-              !query.map((r) => r.roomId).includes(room.roomId)
-            ) {
-              this.presence.hdel("roomcaches", room.roomId)
-              this.removeRoom(roomIndex, room.roomId)
+            const age = gameStartedAt
+              ? Date.now() - new Date(gameStartedAt).getTime()
+              : 0
+            const ended =
+              (type === "preparation" && age > 60000) ||
+              (type === "game" && age > 86400000)
+            // the query is a snapshot: the room may be listed again by now
+            const gone =
+              !query.some((r) => r.roomId === room.roomId) &&
+              !(await matchMaker.driver.has(room.roomId))
+
+            if (ended) this.presence.hdel("roomcaches", room.roomId)
+            if (ended || gone) {
+              this.removeRoom(
+                this.rooms!.findIndex((r) => r.roomId === room.roomId),
+                room.roomId
+              )
             }
-            if (
-              type === "game" &&
-              gameStartedAt != null &&
-              new Date(gameStartedAt).getTime() < Date.now() - 86400000
-            ) {
-              this.presence.hdel("roomcaches", room.roomId)
-              this.removeRoom(roomIndex, room.roomId)
-            }
-          })
+          }
         },
         start: true
       })

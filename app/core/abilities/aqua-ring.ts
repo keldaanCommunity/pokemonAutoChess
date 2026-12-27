@@ -5,8 +5,13 @@ import { AbilityStrategy } from "./ability-strategy"
 export class AquaRingStrategy extends AbilityStrategy {
   requiresTarget = false
   process(pokemon: PokemonEntity, board: Board, target: null, crit: boolean) {
-    super.process(pokemon, board, target, crit)
+    const positionX = pokemon.positionX
+    const positionY = pokemon.positionY
+    const orientation = pokemon.orientation
+    const ap = Math.round(pokemon.ap * (crit ? pokemon.critPower : 1))
+    super.process(pokemon, board, target, crit, true)
     const heal = [20, 40, 80, 160][pokemon.stars - 1] ?? 160
+    const allies: { x: number; y: number }[] = []
     const mostSurroundedCoordinate =
       pokemon.state.getMostSurroundedCoordinateAvailablePlace(
         pokemon.team,
@@ -35,10 +40,22 @@ export class AquaRingStrategy extends AbilityStrategy {
 
       cells.forEach((cell) => {
         if (cell.value && cell.value.team === pokemon.team) {
+          if (cell.value !== pokemon) allies.push({ x: cell.x, y: cell.y })
           cell.value.status.clearNegativeStatus(cell.value, pokemon)
           cell.value.handleHeal(heal, pokemon, 1, crit)
         }
       })
     }
+    pokemon.broadcastAbility({
+      positionX,
+      positionY,
+      orientation,
+      ap,
+      data: {
+        allies,
+        destination: mostSurroundedCoordinate,
+        casterId: pokemon.id
+      }
+    })
   }
 }

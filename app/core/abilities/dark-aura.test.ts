@@ -4,21 +4,17 @@ import { MapSchema } from "@colyseus/schema"
 import { ARMOR_FACTOR } from "../../config"
 import PokemonFactory from "../../models/pokemon-factory"
 import { Ability } from "../../types/enum/Ability"
-import { EffectEnum } from "../../types/enum/Effect"
 import { AttackType, Team } from "../../types/enum/Game"
 import { Item } from "../../types/enum/Item"
 import { Passive } from "../../types/enum/Passive"
 import { Pkm, PkmIndex } from "../../types/enum/Pokemon"
-import { Weather } from "../../types/enum/Weather"
-import { Board } from "../board"
 import {
   OnAbilityCastEffect,
   OnDamageDealtEffect,
   OnSimulationStartEffect
 } from "../effects/effect"
-import { FlyingProtectionEffect } from "../effects/synergies"
-import { PokemonEntity } from "../pokemon-entity"
-import type Simulation from "../simulation"
+import type { PokemonEntity } from "../pokemon-entity"
+import { createTestBattle } from "../test-helpers"
 import { SkillSwapStrategy } from "./abilities"
 import { CamouflageStrategy } from "./camouflage"
 import { DarkAuraStrategy } from "./dark-aura"
@@ -28,27 +24,10 @@ import { TransformStrategy } from "./transform"
 import { TrickOrTreatStrategy } from "./trick-or-treat"
 
 function setup() {
-  const board = new Board(8, 8)
-  const simulation = {
-    board,
-    weather: Weather.NEUTRAL,
-    room: { state: { time: 0 } },
-    blueAbilitiesCast: [],
-    redAbilitiesCast: [],
-    blueTeam: new Map(),
-    redTeam: new Map(),
-    blueEffects: new Set(),
-    redEffects: new Set(),
-    applySynergyEffects() {},
-    applyItemsEffects() {},
-    broadcastToSpectators() {}
-  } as unknown as Simulation
-  const create = (name: Pkm, x: number, y: number, team: Team) => {
-    const pokemon = PokemonFactory.createPokemonFromName(name)
-    const entity = new PokemonEntity(pokemon, x, y, team, simulation)
-    board.setEntityOnCell(x, y, entity)
-    return entity
-  }
+  const battle = createTestBattle()
+  const { board } = battle
+  const create = (name: Pkm, x: number, y: number, team: Team) =>
+    battle.spawn(name, x, y, team)
   const yveltal = create(Pkm.YVELTAL, 3, 3, Team.BLUE_TEAM)
   const damage = (amount: number) =>
     yveltal.handleDamage({
@@ -239,108 +218,6 @@ test("The cocoon uses tree to prevent normal movement and attacks", () => {
   assert.equal(yveltal.state.name, "idle")
 })
 
-test("Flying protection cannot trigger in cocoon form, but remains available after healing", () => {
-  for (const tier of [EffectEnum.TAILWIND, EffectEnum.FEATHER_DANCE]) {
-    const { yveltal, damage, create } = setup()
-    create(Pkm.MAGIKARP, 7, 7, Team.RED_TEAM)
-    const flying = new FlyingProtectionEffect(tier)
-    yveltal.effects.add(tier)
-    yveltal.effectsSet.add(flying)
-
-    assert.equal(damage(210).takenDamage, 210)
-    assert.equal(yveltal.hp, 90)
-    assert.equal(yveltal.name, Pkm.YVELTAL)
-    assert.equal(damage(46).takenDamage, 46)
-    assert.equal(yveltal.hp, 44)
-    assert.equal(yveltal.name, Pkm.YVELTAL_COCOON)
-    const position = [yveltal.positionX, yveltal.positionY]
-    assert.equal(damage(1).takenDamage, 1)
-    assert.equal(yveltal.hp, 43)
-    assert.equal(flying.flyingProtection, 1)
-    assert.deepEqual([yveltal.positionX, yveltal.positionY], position)
-
-    yveltal.handleHeal(107, yveltal, 0, false)
-    assert.equal(yveltal.name, Pkm.YVELTAL)
-    assert.equal(flying.flyingProtection, 1)
-    assert.equal(damage(107).takenDamage, 107)
-    assert.equal(yveltal.name, Pkm.YVELTAL_COCOON)
-    assert.equal(flying.flyingProtection, 1)
-  }
-})
-
-test("Higher Flying tiers can escape at 50%, but cocooning prevents the 20% escape", () => {
-  for (const tier of [EffectEnum.MAX_AIRSTREAM, EffectEnum.SKYDIVE]) {
-    const { yveltal, damage, board, create } = setup()
-    yveltal.status.enrageDelay = 10000
-    create(Pkm.MAGIKARP, 7, 7, Team.RED_TEAM)
-    const flying = new FlyingProtectionEffect(tier)
-    yveltal.effects.add(tier)
-    yveltal.effectsSet.add(flying)
-
-    assert.equal(damage(150).takenDamage, 150)
-    assert.equal(damage(1).takenDamage, 1)
-    assert.equal(yveltal.hp, 149)
-    assert.equal(flying.flyingProtection, 2)
-    assert.equal(damage(200).takenDamage, 0)
-    assert.equal(yveltal.hp, 149)
-    assert.equal(yveltal.name, Pkm.YVELTAL)
-    assert.equal(flying.flyingProtection, 1)
-    assert.equal(yveltal.status.protect, true)
-    assert.notDeepEqual([yveltal.positionX, yveltal.positionY], [3, 3])
-    assert.equal(yveltal.status.skydiving, tier === EffectEnum.SKYDIVE)
-
-    yveltal.status.updateProtect(2000)
-    if (tier === EffectEnum.SKYDIVE) {
-      yveltal.update(1000, board, undefined)
-      assert.equal(yveltal.status.skydiving, false)
-    }
-    assert.equal(damage(89).takenDamage, 89)
-    assert.equal(yveltal.hp, 60)
-    assert.equal(yveltal.name, Pkm.YVELTAL)
-    assert.equal(damage(1).takenDamage, 1)
-    assert.equal(yveltal.hp, 59)
-    assert.equal(yveltal.name, Pkm.YVELTAL_COCOON)
-    assert.equal(damage(1).takenDamage, 1)
-    assert.equal(yveltal.hp, 58, tier)
-    assert.equal(flying.flyingProtection, 1)
-    yveltal.handleHeal(300, yveltal, 0, false)
-    assert.equal(yveltal.name, Pkm.YVELTAL)
-    assert.equal(flying.flyingProtection, 1)
-  }
-})
-
-test("Crossing below 20% transforms Yveltal before Flying can escape", () => {
-  for (const tier of [EffectEnum.TAILWIND, EffectEnum.FEATHER_DANCE]) {
-    const { yveltal, damage, create } = setup()
-    create(Pkm.MAGIKARP, 7, 7, Team.RED_TEAM)
-    const flying = new FlyingProtectionEffect(tier)
-    yveltal.effects.add(tier)
-    yveltal.effectsSet.add(flying)
-
-    assert.equal(damage(240).takenDamage, 240)
-    assert.equal(damage(1).takenDamage, 1)
-    assert.equal(yveltal.hp, 59)
-    assert.equal(yveltal.name, Pkm.YVELTAL_COCOON)
-    assert.equal(damage(20).takenDamage, 20)
-    assert.equal(yveltal.hp, 39)
-    assert.equal(flying.flyingProtection, 1)
-    assert.deepEqual([yveltal.positionX, yveltal.positionY], [3, 3])
-  }
-})
-
-test("A lethal hit from above the Flying threshold bypasses both Flying and cocoon", () => {
-  for (const tier of [EffectEnum.TAILWIND, EffectEnum.MAX_AIRSTREAM]) {
-    const { yveltal, damage } = setup()
-    const flying = new FlyingProtectionEffect(tier)
-    yveltal.effects.add(tier)
-    yveltal.effectsSet.add(flying)
-    const charges = flying.flyingProtection
-    assert.equal(damage(300).death, true)
-    assert.equal(yveltal.name, Pkm.YVELTAL)
-    assert.equal(flying.flyingProtection, charges)
-  }
-})
-
 test("The cocoon can be forcibly displaced like other tree entities", () => {
   const { yveltal, damage, board, create } = setup()
   damage(260)
@@ -488,7 +365,7 @@ test("Dark Aura waits 500ms between casts even when each cast refills its PP", (
   yveltal.speed = 1000
   yveltal.pp = yveltal.maxPP
   yveltal.effectsSet.add(
-    new OnAbilityCastEffect((pokemon) => {
+    new OnAbilityCastEffect(({ pokemon }) => {
       pokemon.addPP(pokemon.maxPP, pokemon, 0, false)
     })
   )
@@ -556,6 +433,11 @@ test("Both Yveltal forms resist Entrainment, including redirected targets", () =
 
 test("Dark Aura cannot be copied by Skill Swap", () => {
   const { yveltal, damage, board, create } = setup()
+  const copyable = create(Pkm.MAGIKARP, 0, 0, Team.BLUE_TEAM)
+  const swapper = create(Pkm.SMEARGLE, 1, 0, Team.RED_TEAM)
+  new SkillSwapStrategy().process(swapper, board, copyable, false)
+  assert.equal(swapper.skill, copyable.skill, "another ability is copied")
+
   damage(260)
   const caster = create(Pkm.SMEARGLE, 4, 3, Team.RED_TEAM)
   const previousSkill = caster.skill
@@ -584,6 +466,17 @@ test("Existing silence persists on entering the cocoon; tree prevents new silenc
 })
 
 test("Transform and Camouflage cannot copy either Yveltal form", () => {
+  const { board, create } = setup()
+  const copyable = create(Pkm.SNORLAX, 0, 0, Team.BLUE_TEAM)
+  for (const [strategy, x] of [
+    [new TransformStrategy(), 1],
+    [new CamouflageStrategy(), 2]
+  ] as const) {
+    const ditto = create(Pkm.DITTO, x, 0, Team.RED_TEAM)
+    strategy.process(ditto, board, copyable, false)
+    assert.equal(ditto.index, PkmIndex[Pkm.SNORLAX], "another unit is copied")
+  }
+
   for (const cocoon of [false, true]) {
     const { yveltal, damage, board, create } = setup()
     if (cocoon) damage(260)

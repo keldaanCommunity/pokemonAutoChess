@@ -27,6 +27,7 @@ export class AstralBarrageStrategy extends AbilityStrategy {
         enemies.push(tg)
       }
     })
+    if (enemies.length === 0) return
 
     const nbGhosts =
       ([3, 5, 7, 13][pokemon.stars - 1] ?? 13) * (1 + pokemon.ap / 100)

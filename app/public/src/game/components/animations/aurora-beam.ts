@@ -1,17 +1,14 @@
 import Phaser from "phaser"
-import {
-  BOARD_HEIGHT,
-  BOARD_WIDTH,
-  CELL_HEIGHT,
-  CELL_WIDTH
-} from "../../../../../config"
-import type {
-  AbilityAnimation,
-  AbilityAnimationArgs
-} from "../../../../../types/Animation"
+import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getImpactCells } from "./helpers"
+import {
+  addProceduralEffect,
+  clamp01,
+  getBeamImpactArrival,
+  getBoardBeamLine,
+  getImpactCells
+} from "./helpers"
 
 const TAU = Math.PI * 2
 const BEAM_TRAVEL_DURATION = 190
@@ -23,47 +20,6 @@ const palette = [
   0xff4b72, 0xffa34f, 0xffeb68, 0x7dff9b, 0x56eaff, 0x6683ff, 0xc36dff
 ]
 
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
-
-function beamLine(args: AbilityAnimationArgs) {
-  const { positionX, positionY, targetX, targetY, flip } = args
-  if (
-    !Number.isFinite(targetX) ||
-    !Number.isFinite(targetY) ||
-    (targetX === -1 && targetY === -1)
-  ) {
-    return null
-  }
-
-  const [x, anchorY] = transformEntityCoordinates(positionX, positionY, flip)
-  const [tx, ty] = transformEntityCoordinates(targetX, targetY, flip)
-  if (tx === x && ty === anchorY) return null
-
-  const angle = Math.atan2(ty - anchorY, tx - x)
-  const [left, rowA] = transformEntityCoordinates(0, 0, flip)
-  const [right, rowB] = transformEntityCoordinates(
-    BOARD_WIDTH - 1,
-    BOARD_HEIGHT - 1,
-    flip
-  )
-  const bounds = new Phaser.Geom.Rectangle(
-    left - CELL_WIDTH / 2,
-    Math.min(rowA, rowB) - CELL_HEIGHT / 2,
-    right - left + CELL_WIDTH,
-    Math.abs(rowB - rowA) + CELL_HEIGHT
-  )
-  const y = anchorY - 20
-  const dx = Math.cos(angle)
-  const dy = Math.sin(angle)
-  let length = Infinity
-  if (dx > 0) length = Math.min(length, (bounds.right - x) / dx)
-  if (dx < 0) length = Math.min(length, (bounds.left - x) / dx)
-  if (dy > 0) length = Math.min(length, (bounds.bottom - y) / dy)
-  if (dy < 0) length = Math.min(length, (bounds.top - y) / dy)
-
-  return { x, y, angle, dx, dy, length: Math.max(0, length) }
-}
-
 function drawEmitter(
   back: Phaser.GameObjects.Graphics,
   front: Phaser.GameObjects.Graphics,
@@ -74,8 +30,8 @@ function drawEmitter(
   back.clear()
   front.clear()
 
-  const appear = clamp(elapsed / 55)
-  const fade = 1 - clamp((elapsed - 350) / 190)
+  const appear = clamp01(elapsed / 55)
+  const fade = 1 - clamp01((elapsed - 350) / 190)
   const alpha = appear * fade
   if (alpha <= 0) return
 
@@ -118,8 +74,8 @@ function drawBeam(
   elapsed: number
 ) {
   graphics.clear()
-  const progress = clamp(elapsed / BEAM_TRAVEL_DURATION)
-  const fade = 1 - clamp((elapsed - 340) / 180)
+  const progress = clamp01(elapsed / BEAM_TRAVEL_DURATION)
+  const fade = 1 - clamp01((elapsed - 340) / 180)
   if (progress <= 0 || fade <= 0 || length <= 0) return
 
   const end = length * progress
@@ -137,7 +93,7 @@ function drawBeam(
         BEAM_START + ((featherEnd - BEAM_START) * i) / BEAM_START_STEPS
       const finish =
         BEAM_START + ((featherEnd - BEAM_START) * (i + 1)) / BEAM_START_STEPS
-      const opacity = clamp(
+      const opacity = clamp01(
         ((start + finish) / 2 - BEAM_START) / (BEAM_START_FEATHER - BEAM_START)
       )
       graphics.lineStyle(
@@ -164,7 +120,7 @@ function drawBeam(
   for (let i = 0; i < palette.length; i++) {
     const offset = (i - (palette.length - 1) / 2) * 2.4
     drawStrand(3.2, palette[i], fade * 0.95, (x) => {
-      const fraction = clamp((x - 17) / Math.max(1, end - 17))
+      const fraction = clamp01((x - 17) / Math.max(1, end - 17))
       const ripple = Math.sin(fraction * 26 - elapsed / 22 + i * 0.7) * 1.1
       return offset + ripple
     })
@@ -184,12 +140,12 @@ function drawImpact(
 ) {
   graphics.clear()
   const local = elapsed - arrival
-  const appear = clamp(local / 38)
-  const fade = 1 - clamp((local - 70) / 210)
+  const appear = clamp01(local / 38)
+  const fade = 1 - clamp01((local - 70) / 210)
   const alpha = appear * fade
   if (alpha <= 0) return
 
-  const expansion = 1 + clamp(local / 140) * 0.35
+  const expansion = 1 + clamp01(local / 140) * 0.35
   const radius = 24 * expansion
   graphics.fillStyle(0xff70ec, alpha * 0.12)
   graphics.fillCircle(0, 0, radius + 8)
@@ -228,7 +184,7 @@ function drawImpact(
 }
 
 export const auroraBeamAnimation: AbilityAnimation = (args) => {
-  const line = beamLine(args)
+  const line = getBoardBeamLine(args)
   if (!line) return
 
   const { scene } = args
@@ -243,33 +199,28 @@ export const auroraBeamAnimation: AbilityAnimation = (args) => {
     .graphics({ x: line.x, y: line.y })
     .setRotation(line.angle)
     .setDepth(DEPTH.PROJECTILE)
-  const emitterBack = scene.add.graphics().setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const emitterFront = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
+  const companions: Phaser.GameObjects.Graphics[] = [beam]
+  const [emitterBack, emitterFront] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.HIT_FX_ABOVE_POKEMON],
+    duration: EFFECT_DURATION,
+    delay: args.delay,
+    companions,
+    onUpdate: (elapsed) => draw(elapsed)
+  })
   const impacts = getImpactCells(args.data).map((cell) => {
     const [x, y] = transformEntityCoordinates(cell.x, cell.y, args.flip)
     const impactY = y - 20
     const graphics = scene.add
       .graphics({ x, y: impactY })
       .setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-    const distance = Math.max(
-      0,
-      (x - line.x) * line.dx + (impactY - line.y) * line.dy
-    )
     return {
       graphics,
-      arrival: BEAM_TRAVEL_DURATION * clamp(distance / Math.max(1, line.length))
+      arrival: getBeamImpactArrival(line, x, impactY, BEAM_TRAVEL_DURATION)
     }
   })
-  const visuals = [
-    emitterBack,
-    emitterFront,
-    beam,
-    ...impacts.map(({ graphics }) => graphics)
-  ]
-  visuals.forEach((visual) => scene.abilitiesVfxGroup?.add(visual))
+  companions.push(...impacts.map(({ graphics }) => graphics))
 
   const draw = (elapsed: number) => {
-    if (visuals.some((visual) => !visual.active)) return
     drawEmitter(emitterBack, emitterFront, emitterX, emitterY, elapsed)
     drawBeam(beam, line.length, elapsed)
     impacts.forEach(({ graphics, arrival }) =>
@@ -277,19 +228,5 @@ export const auroraBeamAnimation: AbilityAnimation = (args) => {
     )
   }
 
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: EFFECT_DURATION,
-    delay: Math.max(0, args.delay ?? 0),
-    duration: EFFECT_DURATION,
-    onUpdate: (counter) => draw(counter.getValue() ?? 0),
-    onComplete: () => emitterBack.destroy()
-  })
-  emitterBack.once(Phaser.GameObjects.Events.DESTROY, () => {
-    tween.stop()
-    emitterFront.destroy()
-    beam.destroy()
-    impacts.forEach(({ graphics }) => graphics.destroy())
-  })
   draw(0)
 }

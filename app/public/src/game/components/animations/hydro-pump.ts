@@ -1,10 +1,4 @@
 import Phaser from "phaser"
-import {
-  BOARD_HEIGHT,
-  BOARD_WIDTH,
-  CELL_HEIGHT,
-  CELL_WIDTH
-} from "../../../../../config"
 import type {
   AbilityAnimation,
   AbilityAnimationArgs
@@ -12,7 +6,14 @@ import type {
 import { randomBetween } from "../../../../../utils/random"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { getImpactCells } from "./helpers"
+import {
+  clamp01,
+  findPokemonAt,
+  GROUND_EFFECT_HEIGHT_RATIO,
+  getBoardBounds,
+  getImpactCells,
+  getShadowLocalCenter
+} from "./helpers"
 
 const HydroPumpTravelDuration = 300
 
@@ -65,16 +66,12 @@ function hydroPumpLine({
   const directionX = dx / length
   const directionY = dy / length
   let visibleLength = Infinity
-  const [left, firstRow] = transformEntityCoordinates(0, 0, flip)
-  const [right, lastRow] = transformEntityCoordinates(
-    BOARD_WIDTH - 1,
-    BOARD_HEIGHT - 1,
-    flip
-  )
-  const minX = left - CELL_WIDTH / 2
-  const maxX = right + CELL_WIDTH / 2
-  const minY = Math.min(firstRow, lastRow) - CELL_HEIGHT / 2
-  const maxY = Math.max(firstRow, lastRow) + CELL_HEIGHT / 2
+  const {
+    left: minX,
+    right: maxX,
+    top: minY,
+    bottom: maxY
+  } = getBoardBounds(flip)
   if (directionX > 0)
     visibleLength = Math.min(visibleLength, (maxX - casterX) / directionX)
   if (directionX < 0)
@@ -121,11 +118,7 @@ export const hydroPumpAnimation: AbilityAnimation = (args) => {
   }
   const drawStream = (elapsed: number) => {
     stream.clear()
-    const fade = Phaser.Math.Clamp(
-      (streamDuration - elapsed) / fadeDuration,
-      0,
-      1
-    )
+    const fade = clamp01((streamDuration - elapsed) / fadeDuration)
     for (let i = 0; i < bubbleCount; i++) {
       const radius = 3 + noise(i + 17) * 4
       const age = elapsed - (i / bubbleCount) * 220
@@ -169,12 +162,7 @@ function hydroPumpSplashAnimation(
   )
   const impactX = targetScreenX - directionX * 10
   const impactY = targetScreenY - 20 - directionY * 10
-  const targetSprite = pokemonsOnBoard.find(
-    (pokemon) =>
-      pokemon.active &&
-      pokemon.positionX === cell.x &&
-      pokemon.positionY === cell.y
-  )
+  const targetSprite = findPokemonAt(pokemonsOnBoard, cell.x, cell.y)
   const puddle = scene.add
     .graphics({ x: targetScreenX, y: targetScreenY + 5 })
     .setDepth(DEPTH.HIT_FX_BELOW_POKEMON)
@@ -185,34 +173,23 @@ function hydroPumpSplashAnimation(
     targetSprite.addAt(puddle, targetSprite.getIndex(targetSprite.sprite))
   }
   puddle.fillStyle(0x6abfce, 0.4)
-  puddle.fillEllipse(0, 0, 26, 20)
+  puddle.fillEllipse(0, 0, 26, 26 * GROUND_EFFECT_HEIGHT_RATIO)
   puddle.lineStyle(2, 0xaddfe5, 0.65)
-  puddle.strokeEllipse(0, 0, 30, 23)
+  puddle.strokeEllipse(0, 0, 30, 30 * GROUND_EFFECT_HEIGHT_RATIO)
   scene.abilitiesVfxGroup?.add(puddle)
   const alignPuddle = () => {
     const shadow = targetSprite?.shadow
     if (!shadow || !puddle.active) return
-    const frame = shadow.frame
-    puddle.setPosition(
-      shadow.x +
-        (frame.x + frame.width / 2 - shadow.displayOriginX) *
-          shadow.scaleX *
-          (shadow.flipX ? -1 : 1),
-      shadow.y +
-        (frame.y + frame.height / 2 - shadow.displayOriginY) *
-          shadow.scaleY *
-          (shadow.flipY ? -1 : 1)
-    )
+    const center = getShadowLocalCenter(shadow)
+    puddle.setPosition(center.x, center.y)
   }
   alignPuddle()
 
   const targetDistance =
     (targetScreenX - casterX) * directionX +
     (targetScreenY - casterY) * directionY
-  const impactProgress = Phaser.Math.Clamp(
-    (targetDistance - 22) / Math.max(1, visibleLength - 12),
-    0,
-    1
+  const impactProgress = clamp01(
+    (targetDistance - 22) / Math.max(1, visibleLength - 12)
   )
   const impactDelay =
     Math.max(0, delay ?? 0) +

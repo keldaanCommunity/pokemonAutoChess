@@ -13,8 +13,10 @@ export type AbilityPreviewPreset =
 export type AbilityPreviewOptions = {
   caster: PreviewCell
   target: PreviewCell | null
+  dash?: PreviewCell | null
   flip: boolean
   data: AbilityPreviewData
+  ap?: number
   ability?: Ability
 }
 

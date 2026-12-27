@@ -18,7 +18,7 @@ export class YawnStrategy extends AbilityStrategy {
       opponent.addAbilityPower(-20, pokemon, 0, false)
     })
 
-    const shield = [15, 30, 60, 120][pokemon.stars - 1] ?? 120
+    const shield = [15, 30, 60, 120, 240][pokemon.stars - 1] ?? 240
     pokemon.addShield(shield, pokemon, 1, crit)
     pokemon.resetCooldown(1000)
   }

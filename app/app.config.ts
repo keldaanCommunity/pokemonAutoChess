@@ -167,10 +167,10 @@ if (process.env.NODE_APP_INSTANCE) {
     presence: new RedisPresence(process.env.REDIS_URI),
     driver: new RedisDriver(process.env.REDIS_URI),
     publicAddress: `${port}.${process.env.SERVER_NAME}`,
-    selectProcessIdToCreateRoom: async function (
+    selectProcessIdToCreateRoom: async (
       roomName: string,
       clientOptions: any
-    ) {
+    ) => {
       if (roomName === "lobby") {
         const lobbies = await matchMaker.query({ name: "lobby" })
         if (lobbies.length !== 0) {
@@ -454,13 +454,10 @@ export const server = defineServer({
 
     app.get("/meta/types", async (req, res) => {
       const userAuth = await authUser(req, res)
-      if (!userAuth) return
-      const user = await UserMetadata.findOne({ uid: userAuth.uid })
-      if (!user || user.role !== Role.ADMIN) {
+      if (!userAuth) {
         res.status(403).send("Unauthorized")
         return
       }
-
       res.send(computeSynergyAverages())
     })
 

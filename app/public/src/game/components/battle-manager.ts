@@ -1,10 +1,10 @@
-import Phaser, { GameObjects } from "phaser"
+import Phaser, { type GameObjects } from "phaser"
 import {
   BOARD_HEIGHT,
   BOARD_WIDTH,
   MaxTroopersPerPkm
 } from "../../../../config"
-import { getAttackTimings } from "../../../../core/attacking-state"
+import { getAttackTimings } from "../../../../core/attack-timings"
 import { getMoveSpeed } from "../../../../core/move-speed"
 import type Simulation from "../../../../core/simulation"
 import type Count from "../../../../models/colyseus-models/count"
@@ -14,20 +14,20 @@ import type Status from "../../../../models/colyseus-models/status"
 import { getPokemonData } from "../../../../models/precomputed/precomputed-pokemon-data"
 import type { IBoardEvent, IPokemonEntity } from "../../../../types"
 import { Ability } from "../../../../types/enum/Ability"
-import { EffectEnum, EnvironmentalEffects } from "../../../../types/enum/Effect"
+import { EffectEnum } from "../../../../types/enum/Effect"
 import {
-  AttackType,
-  HealType,
+  type HealType,
   type Orientation,
   PokemonActionState,
   PokemonTint,
-  Stat
+  Stat,
+  Team
 } from "../../../../types/enum/Game"
 import { Item } from "../../../../types/enum/Item"
 import { Passive } from "../../../../types/enum/Passive"
 import { Pkm, PkmByIndex } from "../../../../types/enum/Pokemon"
 import type { NonFunctionPropNames } from "../../../../types/HelperTypes"
-import { isIn } from "../../../../utils/array"
+import type { DamageMessage } from "../../../../types/interfaces/DamageMessage"
 import { isOnBench } from "../../../../utils/board"
 import { max } from "../../../../utils/number"
 import { OrientationVector } from "../../../../utils/orientation"
@@ -39,10 +39,25 @@ import { DEPTH } from "../depths"
 import type GameScene from "../scenes/game-scene"
 import { displayAbility, displayHit } from "./abilities-animations"
 import {
+  displayCombatWord,
+  displayDamageNumber,
+  displayHealNumber
+} from "./damage-number"
+import {
   DEFAULT_POKEMON_ANIMATION_CONFIG,
   PokemonAnimations
 } from "./pokemon-animations"
-import PokemonSprite from "./pokemon-sprite"
+import PokemonSprite, { isEntity } from "./pokemon-sprite"
+
+/** Words shown on a unit each time one of its counts goes up. */
+const COUNT_TEXTS: Partial<
+  Record<NonFunctionPropNames<Count>, { label: string; color: string }>
+> = {
+  dodgeCount: { label: "DODGE!", color: "#ffffff" },
+  spellBlockedCount: { label: "BLOCK!", color: "#35b6e6" },
+  manaBurnCount: { label: "BURN!", color: "#c07dff" },
+  tripleAttackCount: { label: "ZAP!", color: "#ffff00" }
+}
 
 export default class BattleManager {
   group: GameObjects.Group
@@ -52,6 +67,7 @@ export default class BattleManager {
   player: Player
   boardEventSprites: GameObjects.Sprite[][]
   pokemonSprites: Map<string, PokemonSprite> = new Map()
+  attackProjectiles: GameObjects.Group
 
   constructor(
     scene: GameScene,
@@ -62,6 +78,7 @@ export default class BattleManager {
   ) {
     this.group = group
     this.scene = scene
+    this.attackProjectiles = scene.add.group()
     this.animationManager = animationManager
     this.player = player
     this.boardEventSprites = Array.from(
@@ -74,6 +91,14 @@ export default class BattleManager {
 
   get flip() {
     return this.player.id !== this.simulation?.bluePlayerId
+  }
+
+  updateBodyAttachments() {
+    for (const pokemon of this.pokemonSprites.values()) {
+      if (pokemon.active && pokemon.sprite.scene) {
+        pokemon.updateBodyAttachments()
+      }
+    }
   }
 
   buildPokemons() {
@@ -146,6 +171,10 @@ export default class BattleManager {
   }
 
   clear() {
+    this.attackProjectiles.getChildren().forEach((projectile) => {
+      this.scene.tweens.killTweensOf(projectile)
+    })
+    this.attackProjectiles.clear(true, true)
     this.group.clear(true, true)
     this.boardEventSprites = Array.from(
       { length: BOARD_WIDTH * BOARD_HEIGHT },
@@ -334,11 +363,11 @@ export default class BattleManager {
         } else {
           pkm.removeFlinch()
         }
-      } else if (field === "runeProtect") {
-        if (pokemon.status.runeProtect) {
-          pkm.addRuneProtect()
+      } else if (field === "safeguard") {
+        if (pokemon.status.safeguard) {
+          pkm.addSafeguard()
         } else {
-          pkm.removeRuneProtect()
+          pkm.removeSafeguard()
         }
       } else if (field === "curse") {
         if (pokemon.status.curse) {
@@ -408,7 +437,7 @@ export default class BattleManager {
         if (pokemon.status.enraged) {
           pkm.addRageEffect()
         } else if (previousValue === true) {
-          pkm.removeRageEffect(pokemon.items.has(Item.BERSERK_GENE))
+          pkm.removeRageEffect()
         }
       }
     }
@@ -429,13 +458,10 @@ export default class BattleManager {
       this.pokemonSprites.has(pokemon.id)
     ) {
       const pkm = this.pokemonSprites.get(pokemon.id)!
-      if (field == "crit") {
-        if (value != 0) {
-          this.displayCriticalHit(pkm.x, pkm.y)
-        }
-      } else if (field == "dodgeCount") {
-        if (value != 0) {
-          this.displayDodge(pkm.x, pkm.y)
+      const text = COUNT_TEXTS[field]
+      if (text) {
+        if (value !== 0) {
+          displayCombatWord(this.scene, { x: pkm.x, y: pkm.y, ...text })
         }
       } else if (field == "ult") {
         if (value != 0) {
@@ -458,14 +484,6 @@ export default class BattleManager {
         if (value !== 0) {
           this.displayAbilityOnPokemon("STAR_DUST", pkm)
         }
-      } else if (field === "spellBlockedCount") {
-        if (value != 0) {
-          this.displayBlockedSpell(pkm.x, pkm.y)
-        }
-      } else if (field === "manaBurnCount") {
-        if (value != 0) {
-          this.displayManaBurn(pkm.x, pkm.y)
-        }
       } else if (field === "moneyCount") {
         if (value > 0) {
           this.scene.displayMoneyGain(pkm.x, pkm.y, value - previousValue)
@@ -474,10 +492,6 @@ export default class BattleManager {
         if (value > 0) {
           pkm.itemsContainer.updateCount(Item.AMULET_COIN, value)
         }
-      } else if (field === "bottleCapCount") {
-        if (value > 0) {
-          pkm.itemsContainer.updateCount(Item.GOLD_BOTTLE_CAP, value)
-        }
       } else if (field === "attackCount") {
         if (value !== 0) {
           if (
@@ -485,18 +499,39 @@ export default class BattleManager {
             pkm.targetX !== null &&
             pkm.targetY !== null
           ) {
-            const { delayBeforeShoot, travelTime } = getAttackTimings(pokemon)
+            // The server sets targetEntityId with targetX/Y when attacking; the cell is only a fallback.
+            let targetPokemon = this.pokemonSprites.get(pokemon.targetEntityId)
+            if (!targetPokemon || targetPokemon.id === pkm.id) {
+              targetPokemon = undefined
+              for (const candidate of this.pokemonSprites.values()) {
+                if (
+                  candidate.id !== pkm.id &&
+                  candidate.positionX === pokemon.targetX &&
+                  candidate.positionY === pokemon.targetY
+                ) {
+                  targetPokemon = candidate
+                  break
+                }
+              }
+            }
+            const { delayBeforeShoot, travelTime, animDuration } =
+              getAttackTimings(pokemon)
+            this.animationManager.playAttackAnimation(
+              pkm,
+              this.flip,
+              animDuration
+            )
             pkm.attackAnimation(
               pokemon.targetX,
               pokemon.targetY,
               delayBeforeShoot,
-              travelTime
+              travelTime,
+              animDuration,
+              undefined,
+              this.attackProjectiles,
+              targetPokemon
             )
           }
-        }
-      } else if (field === "tripleAttackCount") {
-        if (value !== 0) {
-          this.displayTripleAttack(pkm.x, pkm.y)
         }
       } else if (field === "upgradeCount") {
         pkm.itemsContainer.updateCount(Item.UPGRADE, value)
@@ -684,9 +719,8 @@ export default class BattleManager {
               ? PokemonTint.SHINY
               : PokemonTint.NORMAL
             pkmSprite.unloadAnimations(this.scene, previousIndex, tint)
-            pkmSprite.attackSprite =
-              PokemonAnimations[PkmByIndex[value as string]]?.attackSprite ??
-              pkmSprite.attackSprite
+            pkmSprite.projectile =
+              PokemonAnimations[PkmByIndex[value as string]]?.projectile
             // load the new ones
             pkmSprite.lazyLoadAnimations(this.scene).then(() => {
               pkmSprite.animationLocked = false
@@ -719,166 +753,6 @@ export default class BattleManager {
         pkmSprite.detail.updatePokemon(pkmSprite.pokemon)
       }
     }
-  }
-
-  displayDodge(x: number, y: number) {
-    const textStyle = {
-      fontSize: "25px",
-      fontFamily: "Verdana",
-      color: "#FFFFFF",
-      align: "center",
-      strokeThickness: 2,
-      stroke: "#000"
-    }
-    const crit = this.scene.add.existing(
-      new GameObjects.Text(this.scene, x - 40, y - 50, "DODGE !", textStyle)
-    )
-    crit.setDepth(DEPTH.TEXT)
-    this.scene.add.tween({
-      targets: [crit],
-      ease: "Linear",
-      duration: 1000,
-      delay: 0,
-      alpha: {
-        getStart: () => 1,
-        getEnd: () => 0
-      },
-      y: {
-        getStart: () => y - 50,
-        getEnd: () => y - 110
-      },
-      onComplete: () => {
-        crit.destroy()
-      }
-    })
-  }
-
-  displayCriticalHit(x: number, y: number) {
-    const textStyle = {
-      fontSize: "25px",
-      fontFamily: "Verdana",
-      color: "#FF0000",
-      align: "center",
-      strokeThickness: 2,
-      stroke: "#000"
-    }
-    const crit = this.scene.add.existing(
-      new GameObjects.Text(this.scene, x - 25, y - 50, "CRIT !", textStyle)
-    )
-    crit.setDepth(DEPTH.TEXT)
-    this.scene.add.tween({
-      targets: [crit],
-      ease: "Linear",
-      duration: 1000,
-      delay: 0,
-      alpha: {
-        getStart: () => 1,
-        getEnd: () => 0
-      },
-      y: {
-        getStart: () => y - 50,
-        getEnd: () => y - 110
-      },
-      onComplete: () => {
-        crit.destroy()
-      }
-    })
-  }
-
-  displayBlockedSpell(x: number, y: number) {
-    const textStyle = {
-      fontSize: "25px",
-      fontFamily: "Verdana",
-      color: "#007BA7",
-      align: "center",
-      strokeThickness: 2,
-      stroke: "#000"
-    }
-    const blockedSpell = this.scene.add.existing(
-      new GameObjects.Text(this.scene, x - 30, y - 50, "Block!", textStyle)
-    )
-    blockedSpell.setDepth(DEPTH.TEXT)
-    this.scene.add.tween({
-      targets: [blockedSpell],
-      ease: "Linear",
-      duration: 1000,
-      delay: 0,
-      alpha: {
-        getStart: () => 1,
-        getEnd: () => 0
-      },
-      y: {
-        getStart: () => y - 50,
-        getEnd: () => y - 110
-      },
-      onComplete: () => {
-        blockedSpell.destroy()
-      }
-    })
-  }
-
-  displayManaBurn(x: number, y: number) {
-    const textStyle = {
-      fontSize: "20px",
-      fontFamily: "Verdana",
-      color: "#9f40ff",
-      align: "center",
-      strokeThickness: 2,
-      stroke: "#000"
-    }
-    const manaBurn = this.scene.add.existing(
-      new GameObjects.Text(this.scene, x - 30, y - 50, "Burn!", textStyle)
-    )
-    manaBurn.setDepth(DEPTH.TEXT)
-    this.scene.add.tween({
-      targets: [manaBurn],
-      ease: "Linear",
-      duration: 1000,
-      delay: 0,
-      alpha: {
-        getStart: () => 1,
-        getEnd: () => 0
-      },
-      y: {
-        getStart: () => y - 50,
-        getEnd: () => y - 110
-      },
-      onComplete: () => {
-        manaBurn.destroy()
-      }
-    })
-  }
-
-  displayTripleAttack(x: number, y: number) {
-    const textStyle = {
-      fontSize: "25px",
-      fontFamily: "Verdana",
-      color: "#FFFF00",
-      align: "center",
-      strokeThickness: 2,
-      stroke: "#000"
-    }
-    const tripleAttack = this.scene.add.existing(
-      new GameObjects.Text(this.scene, x - 30, y - 50, "ZAP!", textStyle)
-    )
-    tripleAttack.setDepth(DEPTH.TEXT_MINOR)
-    this.scene.add.tween({
-      targets: [tripleAttack],
-      ease: "Linear",
-      duration: 1000,
-      delay: 0,
-      alpha: {
-        getStart: () => 1,
-        getEnd: () => 0
-      },
-      y: {
-        getStart: () => y - 50,
-        getEnd: () => y - 110
-      },
-      onComplete: () => {
-        tripleAttack.destroy()
-      }
-    })
   }
 
   displayAbility(args: {
@@ -1199,41 +1073,72 @@ export default class BattleManager {
     )
   }
 
-  displayDamage({
-    x,
-    y,
-    amount,
-    type,
-    index,
-    id
-  }: {
-    x: number
-    y: number
-    amount: number
-    type: AttackType
-    index: string
-    id: string
-  }) {
+  /** Whether a unit fights for the watched player: the units with a green life bar. */
+  private isAlly({ pokemon }: PokemonSprite) {
+    return (
+      isEntity(pokemon) &&
+      pokemon.team === (this.flip ? Team.RED_TEAM : Team.BLUE_TEAM)
+    )
+  }
+
+  /**
+   * Ties an auto attack's damage to the projectile animating it, so the projectile's arrival draws the hit
+   * (and a projectile whose damage never comes, a dodge, draws none). Runs even when damage numbers are hidden.
+   * Returns true when the projectile owns this damage's hit.
+   */
+  claimProjectileDamage(message: DamageMessage) {
+    if (this.simulation?.id !== message.id) return false
+    return (
+      this.pokemonSprites
+        .get(message.targetId)
+        ?.claimDamageForProjectile(message) ?? false
+    )
+  }
+
+  displayDamage(
+    message: DamageMessage,
+    ownedByProjectile = false,
+    showNumber = true
+  ) {
+    const { x, y, index, id, attackerOrientation } = message
+    // A few HP each second on almost every unit: numbers and hits would hide the ones that matter.
+    if (index === EffectEnum.SANDSTORM) return
     if (this.simulation?.id === id) {
       const coordinates = transformEntityCoordinates(x, y, this.flip)
-      const color =
-        type === AttackType.PHYSICAL
-          ? "#e76e55" // should be the same than var(--color-physical) but phaser cant use css variables
-          : type === AttackType.SPECIAL
-            ? "#5f9ff9" // should be the same than var(--color-special) but phaser cant use css variables
-            : "#f7d51d" // should be the same than var(--color-true) but phaser cant use css variables
-      // board effect damage has no attacker, so it shows its own icon instead of a portrait
-      const isEffectIcon = isIn(EnvironmentalEffects, index)
-      const textureKey = isEffectIcon ? `effect-${index}` : `portrait-${index}`
 
-      this.displayTween(color, coordinates, textureKey, amount, isEffectIcon)
+      const victim = this.pokemonSprites.get(message.targetId)
+      // Numbers of both teams hide the fight: damage shows on enemies only, heals and shields on allies only.
+      if (showNumber && !(victim && this.isAlly(victim))) {
+        displayDamageNumber(this.scene, {
+          x: coordinates[0],
+          y: coordinates[1],
+          target: victim,
+          damage: message,
+          crit: message.crit,
+          index
+        })
+      }
+      // A ranged auto attack draws its hit where the projectile lands.
+      if (ownedByProjectile) return
+      if (message.autoAttack) victim?.flashHit()
+      // An auto attack's hit grows with its attacker's ATK, like its projectile; ability hits do not.
+      const attacker =
+        message.autoAttack && message.attackerId
+          ? this.pokemonSprites.get(message.attackerId)
+          : undefined
+      const hitPosition = victim?.getBodyWorldCenter() ?? {
+        x: coordinates[0],
+        y: coordinates[1]
+      }
       displayHit(
         this.scene,
         PokemonAnimations[PkmByIndex[index]]?.hitSprite ??
           DEFAULT_POKEMON_ANIMATION_CONFIG.hitSprite,
-        coordinates[0],
-        coordinates[1],
-        this.flip
+        hitPosition.x,
+        hitPosition.y,
+        this.flip,
+        attackerOrientation,
+        attacker?.getAutoAttackArtScale()
       )
     }
   }
@@ -1244,7 +1149,8 @@ export default class BattleManager {
     amount,
     type,
     index,
-    id
+    id,
+    targetId
   }: {
     type: HealType
     id: string
@@ -1252,104 +1158,20 @@ export default class BattleManager {
     y: number
     index: string
     amount: number
+    targetId: string
   }) {
     if (this.simulation?.id === id) {
+      const target = this.pokemonSprites.get(targetId)
+      if (target && !this.isAlly(target)) return
       const coordinates = transformEntityCoordinates(x, y, this.flip)
-      const color = type === HealType.HEAL ? "#92cc41" : "#8d8d8d"
-      // board effect damage has no caster, so it shows its own icon instead of a portrait
-      const isEffectIcon = isIn(EnvironmentalEffects, index)
-      const textureKey = isEffectIcon ? `effect-${index}` : `portrait-${index}`
-      this.displayTween(color, coordinates, textureKey, amount)
+      displayHealNumber(this.scene, {
+        x: coordinates[0],
+        y: coordinates[1],
+        amount,
+        type,
+        index
+      })
     }
-  }
-
-  displayTween(
-    color: string,
-    coordinates: number[],
-    textureKey: string,
-    amount: number,
-    isBoardEffectIcon = false
-  ) {
-    if (!this.scene.sys.displayList) return // prevents an exception
-    const fontSize =
-      amount < 10
-        ? "20px"
-        : amount < 20
-          ? "25px"
-          : amount < 30
-            ? "30px"
-            : amount < 50
-              ? "35px"
-              : "40px"
-    const textStyle = {
-      fontSize: fontSize,
-      fontFamily: "Verdana",
-      color: color,
-      align: "center",
-      strokeThickness: 2,
-      stroke: "#000"
-    }
-    const dy = Math.round(50 * (Math.random() - 0.5))
-
-    const text = this.scene.add.existing(
-      new GameObjects.Text(this.scene, 25, 0, amount.toFixed(0), textStyle)
-    )
-    text.setDepth(DEPTH.DAMAGE_TEXT)
-    const children: GameObjects.GameObject[] = [text]
-
-    if (this.scene.textures.exists(textureKey)) {
-      const image = this.scene.add.existing(
-        new GameObjects.Image(this.scene, 0, 0, textureKey).setOrigin(0, 0)
-      )
-      if (isBoardEffectIcon) {
-        // effect icons are monochrome svgs that rasterize much larger than a
-        // portrait, so clamp the size and recolor them to match the damage type
-        image
-          .setDisplaySize(24, 24)
-          .setTint(Number.parseInt(color.slice(1), 16))
-          .setTintMode(Phaser.TintModes.FILL)
-      } else {
-        image.setScale(0.5, 0.5)
-      }
-      image.setDepth(DEPTH.DAMAGE_PORTRAIT)
-      children.push(image)
-    }
-
-    const container = this.scene.add.existing(
-      new GameObjects.Container(
-        this.scene,
-        coordinates[0] + 30,
-        coordinates[1] + dy,
-        children
-      )
-    )
-
-    this.scene.add.tween({
-      targets: [container],
-      ease: "linear",
-      duration: 1500,
-      delay: 0,
-      x: {
-        getStart: () => container.x,
-        getEnd: () => container.x + Math.random() * 50
-      },
-      y: {
-        getStart: () => container.y,
-        getEnd: () => container.y + Math.random() * 50
-      },
-      scale: {
-        getStart: () => 1,
-        getEnd: () => 0.5
-      },
-      alpha: {
-        getStart: () => 1,
-        getEnd: () => 0,
-        delay: 800
-      },
-      onComplete: () => {
-        container.destroy()
-      }
-    })
   }
 
   setSimulation(simulation: Simulation) {

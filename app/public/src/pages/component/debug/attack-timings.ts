@@ -1,6 +1,10 @@
 import { BASE_PROJECTILE_SPEED } from "../../../../../config"
 import { StatusConfigs } from "../../../../../config/game/statuses"
-import delays from "../../../../../types/delays.json"
+import {
+  getAttackAnimDuration,
+  getAttackDuration,
+  getAttackHitDelay
+} from "../../../../../core/attack-timings"
 import { distanceC } from "../../../../../utils/distance"
 
 export type AttackTimingInput = {
@@ -13,25 +17,23 @@ export type AttackTimingInput = {
   targetY: number
 }
 
-// Keep this preview calculation in sync with core/attacking-state.ts.
+// Preview of core/attack-timings.ts for the debug page, from plain inputs instead of an entity.
 export function getAttackTimings(pokemon: AttackTimingInput): {
   delayBeforeShoot: number
   travelTime: number
   attackDuration: number
+  animDuration: number
 } {
   const speedFactor = 1 - StatusConfigs.PARALYSIS.speedReductionPercent / 100
   const speed = pokemon.paralyzed ? pokemon.speed * speedFactor : pokemon.speed
-  const attackDuration = 1000 / (0.4 + speed * 0.007)
-  const configuredDelay = delays[pokemon.pokemonIndex]?.d
-  const d =
-    typeof configuredDelay === "number" && Number.isFinite(configuredDelay)
-      ? configuredDelay
-      : 18
-  const t = delays[pokemon.pokemonIndex]?.t || 36
-
-  const delayBeforeShoot = Math.min(
-    attackDuration / 2,
-    (attackDuration * d) / t
+  const attackDuration = getAttackDuration(speed)
+  const animDuration = getAttackAnimDuration(
+    pokemon.pokemonIndex,
+    attackDuration
+  )
+  const delayBeforeShoot = getAttackHitDelay(
+    pokemon.pokemonIndex,
+    attackDuration
   )
   const distance = distanceC(
     pokemon.targetX,
@@ -42,5 +44,5 @@ export function getAttackTimings(pokemon: AttackTimingInput): {
   const travelTime =
     (distance * 1000) / (BASE_PROJECTILE_SPEED * (1 + speed / 100))
 
-  return { delayBeforeShoot, travelTime, attackDuration }
+  return { delayBeforeShoot, travelTime, attackDuration, animDuration }
 }

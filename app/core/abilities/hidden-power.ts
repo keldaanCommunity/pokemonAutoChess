@@ -1,17 +1,17 @@
 import { SetSchema } from "@colyseus/schema"
-import { getUnownsPoolPerStage, RarityCost } from "../../config"
+import { getUnownsPoolPerStage, RarityPriority } from "../../config"
 import { AbilityConfigs } from "../../config/game/abilities"
 import PokemonFactory from "../../models/pokemon-factory"
 import { getPokemonData } from "../../models/precomputed/precomputed-pokemon-data"
 import { PRECOMPUTED_POKEMONS_PER_TYPE_AND_CATEGORY } from "../../models/precomputed/precomputed-types-and-categories"
-import type { IPokemon } from "../../types"
+import { FossilStones, type IPokemon } from "../../types"
 import { Ability } from "../../types/enum/Ability"
 import { AttackType, Rarity } from "../../types/enum/Game"
 import {
   Berries,
   Dishes,
   Item,
-  ItemComponents,
+  ItemComponentsSingleFossil,
   Sweets
 } from "../../types/enum/Item"
 import { Pkm, Unowns } from "../../types/enum/Pokemon"
@@ -166,7 +166,10 @@ export class HiddenPowerIStrategy extends HiddenPowerStrategy {
   process(unown: PokemonEntity, board: Board, target: null, crit: boolean) {
     super.process(unown, board, target, crit)
     if (unown.player && !unown.isGhostOpponent) {
-      unown.player.items.push(pickRandomIn(ItemComponents))
+      let component = pickRandomIn(ItemComponentsSingleFossil)
+      if (component === Item.FOSSIL_STONE)
+        component = pickRandomIn(FossilStones)
+      unown.player.items.push(component)
     }
   }
 }
@@ -279,7 +282,7 @@ export class HiddenPowerOStrategy extends HiddenPowerStrategy {
       pokemon.player.board.forEach((p: IPokemon) => {
         if (p.canEat) {
           let randomDish = pickRandomIn(
-            Dishes.filter((d) => d !== Item.HERBA_MYSTICA)
+            Dishes.filter((d) => d !== Item.HERBA_MYSTICA && d !== Item.BERRIES)
           )
           if (randomDish === Item.SWEETS) {
             randomDish = pickRandomIn(Sweets)
@@ -439,8 +442,8 @@ export class HiddenPowerWStrategy extends HiddenPowerStrategy {
           .filter((p) => getPokemonData(p).stars === 1)
           .sort(
             (a, b) =>
-              RarityCost[getPokemonData(b).rarity] -
-              RarityCost[getPokemonData(a).rarity]
+              RarityPriority[getPokemonData(b).rarity] -
+              RarityPriority[getPokemonData(a).rarity]
           ) as Pkm[]
         const stageLevel = unown.simulation.stageLevel
         const rareWeight = clamp(1.5 - stageLevel / 10, 0, 1)

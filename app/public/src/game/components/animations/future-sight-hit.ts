@@ -2,6 +2,7 @@ import Phaser from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
+import { GROUND_EFFECT_HEIGHT_RATIO } from "./helpers"
 
 export const futureSightHitAnimation: AbilityAnimation = ({
   scene,
@@ -20,7 +21,14 @@ export const futureSightHitAnimation: AbilityAnimation = ({
     .setAlpha(animationDelay > 0 ? 0 : 1)
   scene.abilitiesVfxGroup?.add(impact)
 
-  const groundGlow = scene.add.ellipse(0, 18, 140, 62, 0x9e55f5, 0.25)
+  const groundGlow = scene.add.ellipse(
+    0,
+    18,
+    140,
+    140 * GROUND_EFFECT_HEIGHT_RATIO,
+    0x9e55f5,
+    0.25
+  )
   const outerGlow = scene.add.circle(0, 0, 52, 0xb269ff, 0.16)
   const sphere = scene.add.circle(0, 0, 40, 0xbb70ef, 0.65)
   const innerGlow = scene.add.circle(0, -3, 32, 0xefb3ff, 0.45)

@@ -2,6 +2,7 @@ import { t } from "i18next"
 import type Phaser from "phaser"
 import { GameObjects } from "phaser"
 import {
+  MODERATORS_NAMES,
   OUTLAW_GOLD_REWARD,
   SHARDS_PER_SHINY_UNOWN_WANDERER,
   SHARDS_PER_UNOWN_WANDERER
@@ -14,11 +15,11 @@ import { Pkm } from "../../../../types/enum/Pokemon"
 import { WandererBehavior, WandererType } from "../../../../types/enum/Wanderer"
 import { getFreeSpaceOnBench } from "../../../../utils/board"
 import { clamp } from "../../../../utils/number"
-import { chance } from "../../../../utils/random"
+import { chance, pickRandomIn } from "../../../../utils/random"
 import { DEPTH } from "../depths"
 import { isReplayRoom } from "../replay-room-id"
 import type GameScene from "../scenes/game-scene"
-import PokemonSpecial from "./pokemon-special"
+import PokemonNPC from "./pokemon-npc"
 import PokemonSprite from "./pokemon-sprite"
 
 const DEFAULT_WANDERER_SPEED = 0.25
@@ -31,6 +32,7 @@ List of wanderers:
 
 export default class WanderersManager {
   scene: GameScene
+  wandererSpritesById: Map<string, PokemonSprite> = new Map()
 
   constructor(scene: GameScene) {
     this.scene = scene
@@ -51,6 +53,10 @@ export default class WanderersManager {
     } else if (wanderer.type === WandererType.OUTLAW) {
       this.addOutlawWanderer(wanderer)
     }
+  }
+
+  removeWanderer(wanderer: Wanderer) {
+    this.wandererSpritesById.get(wanderer.id)?.destroy()
   }
 
   addWanderingUnown(wanderer: Wanderer) {
@@ -120,7 +126,7 @@ export default class WanderersManager {
   }
 
   addDialogWanderer(wanderer: Wanderer) {
-    const sprite = new PokemonSpecial({
+    const sprite = new PokemonNPC({
       scene: this.scene,
       x: -100,
       y: 350,
@@ -230,12 +236,14 @@ export default class WanderersManager {
         wanderer.type === WandererType.DIALOG ||
         wanderer.type === WandererType.UNOWN_SPELL
           ? 500
-          : 300 + Math.round(Math.random() * 200)
+          : 200 + Math.round(Math.random() * 300)
       duration = 4000
     }
 
     if (wanderer.behavior === WandererBehavior.RUN_THROUGH) {
       endY = 100 + Math.round(Math.random() * 500)
+    } else if (wanderer.type === WandererType.CATCHABLE) {
+      endY = 300 + Math.round(Math.random() * 200)
     }
 
     const sprite =
@@ -322,6 +330,8 @@ export default class WanderersManager {
       })
     }
 
+    this.wandererSpritesById.set(wanderer.id, sprite)
+    sprite.once("destroy", () => this.wandererSpritesById.delete(wanderer.id))
     return sprite
   }
 
@@ -398,11 +408,13 @@ function getDialogsBySpecialWanderer(wanderer: Wanderer): {
   }
   if (wanderer.pkm === Pkm.MAGNEMITE) {
     return {
+      dialogTitle: pickRandomIn(MODERATORS_NAMES),
       dialog: t("npc_dialog.magnemite")
     }
   }
   if (wanderer.pkm === Pkm.MAGNEZONE) {
     return {
+      dialogTitle: t("npc_dialog.magnezone_name"),
       dialog: t("npc_dialog.magnezone")
     }
   }

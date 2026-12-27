@@ -20,7 +20,7 @@ export class SpiritBreakStrategy extends AbilityStrategy {
       crit,
       true
     )
-    const apDebuff = -20
-    target.addAbilityPower(apDebuff, pokemon, 1, crit)
+    const apReduction = [20, 20, 20, 40][pokemon.stars - 1] ?? 40
+    target.addAbilityPower(-apReduction, pokemon, 1, crit)
   }
 }

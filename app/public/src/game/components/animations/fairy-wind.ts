@@ -1,10 +1,5 @@
 import Phaser from "phaser"
-import {
-  BOARD_HEIGHT,
-  BOARD_WIDTH,
-  CELL_HEIGHT,
-  CELL_WIDTH
-} from "../../../../../config"
+import { BOARD_HEIGHT, BOARD_WIDTH } from "../../../../../config"
 import type {
   AbilityAnimation,
   AbilityAnimationArgs
@@ -12,6 +7,13 @@ import type {
 import { distanceE } from "../../../../../utils/distance"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
+import {
+  addProceduralEffect,
+  clamp01,
+  drawFourPointStar,
+  getBoardBounds,
+  isBoardCellObject
+} from "./helpers"
 
 const GATHER_DURATION = 180
 const MAX_STAGGER = 250
@@ -30,56 +32,6 @@ type WindPath = {
   launch: number
 }
 
-const clamp = (value: number) => Math.max(0, Math.min(1, value))
-
-function isBoardCell(value: unknown): value is { x: number; y: number } {
-  if (
-    !value ||
-    typeof value !== "object" ||
-    !("x" in value) ||
-    !("y" in value)
-  ) {
-    return false
-  }
-  const { x, y } = value as { x: unknown; y: unknown }
-  return (
-    typeof x === "number" &&
-    Number.isInteger(x) &&
-    typeof y === "number" &&
-    Number.isInteger(y) &&
-    x >= 0 &&
-    x < BOARD_WIDTH &&
-    y >= 0 &&
-    y < BOARD_HEIGHT
-  )
-}
-
-function drawStar(
-  graphics: Phaser.GameObjects.Graphics,
-  x: number,
-  y: number,
-  size: number,
-  color: number,
-  alpha: number
-) {
-  if (alpha <= 0) return
-  const point = (px: number, py: number) => new Phaser.Math.Vector2(px, py)
-  graphics.fillStyle(color, alpha)
-  graphics.fillPoints(
-    [
-      point(x, y - size),
-      point(x + size * 0.3, y - size * 0.3),
-      point(x + size, y),
-      point(x + size * 0.3, y + size * 0.3),
-      point(x, y + size),
-      point(x - size * 0.3, y + size * 0.3),
-      point(x - size, y),
-      point(x - size * 0.3, y - size * 0.3)
-    ],
-    true
-  )
-}
-
 export const fairyWindAnimation: AbilityAnimation = ({
   scene,
   positionX,
@@ -93,14 +45,7 @@ export const fairyWindAnimation: AbilityAnimation = ({
     positionY,
     flip
   )
-  const [leftCenter] = transformEntityCoordinates(0, 0, flip)
-  const [rightCenter] = transformEntityCoordinates(BOARD_WIDTH - 1, 0, flip)
-  const [, firstRowY] = transformEntityCoordinates(0, 0, flip)
-  const [, lastRowY] = transformEntityCoordinates(0, BOARD_HEIGHT - 1, flip)
-  const left = Math.min(leftCenter, rightCenter) - CELL_WIDTH * 0.5 + 8
-  const right = Math.max(leftCenter, rightCenter) + CELL_WIDTH * 0.5 - 8
-  const top = Math.min(firstRowY, lastRowY) - CELL_HEIGHT * 0.5 + 8
-  const bottom = Math.max(firstRowY, lastRowY) + CELL_HEIGHT * 0.5 - 8
+  const { left, right, top, bottom } = getBoardBounds(flip, 8)
   const startX = Phaser.Math.Clamp(casterX, left, right)
   const startY = Phaser.Math.Clamp(casterY - 18, top, bottom)
   const paths: WindPath[] = []
@@ -109,7 +54,7 @@ export const fairyWindAnimation: AbilityAnimation = ({
 
   if (Array.isArray(cells)) {
     for (const cell of cells.slice(0, BOARD_WIDTH * BOARD_HEIGHT)) {
-      if (!isBoardCell(cell)) continue
+      if (!isBoardCellObject(cell)) continue
       const key = cell.x + cell.y * BOARD_WIDTH
       if (seen.has(key)) continue
       seen.add(key)
@@ -146,23 +91,12 @@ export const fairyWindAnimation: AbilityAnimation = ({
     }
   }
 
-  const mist = scene.add.graphics().setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-  const glints = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
-  scene.abilitiesVfxGroup?.add(mist)
-  scene.abilitiesVfxGroup?.add(glints)
-
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: DURATION,
+  const [mist, glints] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.HIT_FX_ABOVE_POKEMON],
     duration: DURATION,
-    delay: Math.max(0, delay ?? 0),
-    onUpdate: (counter) => {
-      if (!mist.active || !glints.active) return
-      const time = counter.getValue() ?? 0
-      mist.clear()
-      glints.clear()
-
-      const gather = clamp(time / 60) * clamp((GATHER_DURATION - time) / 90)
+    delay,
+    onUpdate: (time) => {
+      const gather = clamp01(time / 60) * clamp01((GATHER_DURATION - time) / 90)
       if (gather > 0) {
         mist.fillStyle(0x73e8dc, gather * 0.2)
         mist.fillEllipse(startX, startY, 86, 48)
@@ -170,7 +104,7 @@ export const fairyWindAnimation: AbilityAnimation = ({
         mist.strokeEllipse(startX, startY, 74, 36)
         for (let i = 0; i < 4; i++) {
           const angle = (i / 4) * Math.PI * 2 + time * 0.008
-          drawStar(
+          drawFourPointStar(
             glints,
             startX + Math.cos(angle) * 38,
             startY + Math.sin(angle) * 20,
@@ -186,12 +120,12 @@ export const fairyWindAnimation: AbilityAnimation = ({
         const age = time - path.launch
         if (age <= 0) continue
 
-        const progress = clamp(age / TRAVEL_DURATION)
+        const progress = clamp01(age / TRAVEL_DURATION)
         const head = Phaser.Math.Easing.Sine.Out(progress)
         const tail = Math.max(0, head - 0.62)
         const fade =
-          clamp(age / 55) *
-          clamp((TRAVEL_DURATION + ARRIVAL_DURATION - age) / ARRIVAL_DURATION)
+          clamp01(age / 55) *
+          clamp01((TRAVEL_DURATION + ARRIVAL_DURATION - age) / ARRIVAL_DURATION)
         const pointAt = (t: number, offset = 0) => {
           const spread = Math.sin(Math.PI * t) * offset
           return {
@@ -264,7 +198,7 @@ export const fairyWindAnimation: AbilityAnimation = ({
           const sparkleT = head - sparkle * 0.22
           if (sparkleT <= 0 || sparkleT < tail) continue
           const point = pointAt(sparkleT, sparkle ? -5 : 4)
-          drawStar(
+          drawFourPointStar(
             glints,
             point.x,
             point.y,
@@ -276,20 +210,20 @@ export const fairyWindAnimation: AbilityAnimation = ({
 
         const arrival = age - TRAVEL_DURATION
         const arrivalAlpha =
-          clamp(arrival / 35) * clamp((ARRIVAL_DURATION - arrival) / 100)
+          clamp01(arrival / 35) * clamp01((ARRIVAL_DURATION - arrival) / 100)
         if (arrivalAlpha > 0) {
-          const pulse = Math.sin(Math.PI * clamp(arrival / ARRIVAL_DURATION))
+          const pulse = Math.sin(Math.PI * clamp01(arrival / ARRIVAL_DURATION))
           mist.fillStyle(0x72ebdd, arrivalAlpha * 0.2)
           mist.fillEllipse(path.x, path.y, 58 + pulse * 24, 30 + pulse * 14)
           mist.fillStyle(0xe4fff9, arrivalAlpha * 0.13)
           mist.fillEllipse(path.x, path.y, 34 + pulse * 14, 18 + pulse * 8)
           for (let sparkle = 0; sparkle < 3; sparkle++) {
-            drawStar(
+            drawFourPointStar(
               glints,
               path.x + (sparkle - 1) * 9,
               path.y -
                 5 -
-                clamp(arrival / ARRIVAL_DURATION) * (12 + sparkle * 3),
+                clamp01(arrival / ARRIVAL_DURATION) * (12 + sparkle * 3),
               9 + (sparkle % 2) * 3,
               sparkle === 1 ? 0xfff4a8 : 0xc5fff7,
               arrivalAlpha * (sparkle === 1 ? 0.9 : 0.7)
@@ -297,13 +231,6 @@ export const fairyWindAnimation: AbilityAnimation = ({
           }
         }
       }
-    },
-    onComplete: () => {
-      mist.destroy()
-      glints.destroy()
     }
   })
-
-  mist.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  glints.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
 }

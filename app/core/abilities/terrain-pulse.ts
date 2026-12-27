@@ -7,7 +7,7 @@ import { AbilityStrategy } from "./ability-strategy"
 export class TerrainPulseStrategy extends AbilityStrategy {
   requiresTarget = false
   process(pokemon: PokemonEntity, board: Board, target: null, crit: boolean) {
-    super.process(pokemon, board, target, crit)
+    super.process(pokemon, board, target, crit, true)
     const fieldEffects: (keyof IStatus)[] = [
       "fairyField",
       "electricField",
@@ -74,7 +74,19 @@ export class TerrainPulseStrategy extends AbilityStrategy {
     Psychic Field: gain 10/12/15/20 PP
     Fairy Field: gain 5/7/10/15% of max HP as Shield
     */
+    const allies: {
+      x: number
+      y: number
+      field: FieldEffect
+      spread: boolean
+    }[] = []
     pokemonsWithField.forEach((field, pkm) => {
+      allies.push({
+        x: pkm.positionX,
+        y: pkm.positionY,
+        field,
+        spread: adjacentFieldsByPkm.has(pkm) // just received the field
+      })
       switch (field) {
         case "grassField": {
           const heal = [0.05, 0.07, 0.1, 0.15][pokemon.stars - 1] ?? 0.15
@@ -98,6 +110,11 @@ export class TerrainPulseStrategy extends AbilityStrategy {
           break
         }
       }
+    })
+
+    pokemon.broadcastAbility({
+      ap: Math.round(pokemon.ap * (crit ? pokemon.critPower : 1)),
+      data: { allies }
     })
   }
 }

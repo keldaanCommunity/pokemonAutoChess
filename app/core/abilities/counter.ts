@@ -11,7 +11,7 @@ export class CounterStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit)
-    const damageFactor = [0.5, 0.5, 0.5, 1][pokemon.stars - 1] ?? 1
+    const damageFactor = [0.5, 0.5, 0.5, 1, 2][pokemon.stars - 1] ?? 2
     const damage = Math.max(
       1,
       Math.round((pokemon.maxHP - pokemon.hp) * damageFactor)

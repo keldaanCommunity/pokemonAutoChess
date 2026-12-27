@@ -1,11 +1,16 @@
 import Phaser, { type GameObjects } from "phaser"
-import { BOARD_HEIGHT, BOARD_WIDTH } from "../../../../../config"
 import type {
   AbilityAnimation,
   AbilityAnimationArgs
 } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
+import {
+  addProceduralEffect,
+  clamp01,
+  GROUND_EFFECT_HEIGHT_RATIO,
+  isBoardCell
+} from "./helpers"
 
 export const STORED_POWER_TIMING = {
   target: 850,
@@ -13,22 +18,11 @@ export const STORED_POWER_TIMING = {
   end: 1500
 } as const
 
-const { Clamp, Linear } = Phaser.Math
+const { Linear } = Phaser.Math
 const PINK = 0xf34cff
 const VIOLET = 0x8c40ed
 const WHITE = 0xffefff
 const CYAN = 0xa2f8ff
-
-function isCell(x: number, y: number) {
-  return (
-    Number.isInteger(x) &&
-    Number.isInteger(y) &&
-    x >= 0 &&
-    x < BOARD_WIDTH &&
-    y >= 0 &&
-    y < BOARD_HEIGHT
-  )
-}
 
 function layer(
   args: AbilityAnimationArgs,
@@ -39,21 +33,16 @@ function layer(
   draw: (g: GameObjects.Graphics, time: number) => void
 ) {
   const { scene, delay = 0 } = args
-  const graphics = scene.add.graphics({ x, y }).setDepth(depth)
-  scene.abilitiesVfxGroup?.add(graphics)
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: duration,
+
+  const [graphics] = addProceduralEffect(scene, {
+    depths: [depth],
     duration,
-    delay: Math.max(0, delay),
-    onUpdate: (counter) => {
-      if (!graphics.active) return
-      graphics.clear()
-      draw(graphics, counter.getValue() ?? 0)
-    },
-    onComplete: () => graphics.destroy()
+    delay,
+    onUpdate: (elapsed) => {
+      draw(graphics, elapsed)
+    }
   })
-  graphics.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
+  graphics.setPosition(x, y)
 }
 
 function spike(
@@ -80,23 +69,23 @@ function spike(
 }
 
 export const storedPowerAnimation: AbilityAnimation = (args) => {
-  if (!isCell(args.positionX, args.positionY)) return
+  if (!isBoardCell(args.positionX, args.positionY)) return
   const [x, y] = transformEntityCoordinates(
     args.positionX,
     args.positionY,
     args.flip
   )
   layer(args, x, y, DEPTH.ABILITY_BELOW_POKEMON, 1100, (g, time) => {
-    const charge = Clamp(time / 450, 0, 1)
-    const release = Clamp((time - 650) / 450, 0, 1)
-    const peak = Math.sin(Clamp((time - 450) / 200, 0, 1) * Math.PI)
+    const charge = clamp01(time / 450)
+    const release = clamp01((time - 650) / 450)
+    const peak = Math.sin(clamp01((time - 450) / 200) * Math.PI)
     const radius = 20 + charge * 13 + release * 38
     g.fillStyle(VIOLET, (0.12 + charge * 0.13) * (1 - release))
-    g.fillEllipse(0, 8, radius * 2.4, radius)
+    g.fillEllipse(0, 8, radius * 2.4, radius * 2.4 * GROUND_EFFECT_HEIGHT_RATIO)
     g.fillStyle(PINK, (0.16 + peak * 0.2) * (1 - release))
-    g.fillEllipse(0, 8, radius * 1.6, radius * 0.65)
+    g.fillEllipse(0, 8, radius * 1.6, radius * 1.6 * GROUND_EFFECT_HEIGHT_RATIO)
     g.lineStyle(2 + peak * 2, peak > 0 ? WHITE : PINK, 0.8 * (1 - release))
-    g.strokeEllipse(0, 8, radius * 2, radius * 0.8)
+    g.strokeEllipse(0, 8, radius * 2, radius * 2 * GROUND_EFFECT_HEIGHT_RATIO)
   })
   layer(args, x, y, DEPTH.HIT_FX_ABOVE_POKEMON, 1100, (g, time) => {
     if (time < 480) {
@@ -109,7 +98,7 @@ export const storedPowerAnimation: AbilityAnimation = (args) => {
         const dy = Math.sin(angle)
         const sx = dx * distance
         const sy = -22 + dy * distance * 0.75
-        const alpha = Math.sin(p * Math.PI) * Clamp(time / 90, 0, 1)
+        const alpha = Math.sin(p * Math.PI) * clamp01(time / 90)
         g.fillStyle(i % 5 === 0 ? CYAN : i % 3 === 0 ? WHITE : PINK, alpha)
         g.fillTriangle(
           sx - dy * 2,
@@ -122,12 +111,12 @@ export const storedPowerAnimation: AbilityAnimation = (args) => {
       }
     }
     if (time >= 400 && time < 800) {
-      const rise = Clamp((time - 400) / 110, 0, 1)
-      const fade = 1 - Clamp((time - 630) / 170, 0, 1)
+      const rise = clamp01((time - 400) / 110)
+      const fade = 1 - clamp01((time - 630) / 170)
       spike(g, 0, 6, 148 * rise, (4 + 8 * rise) * fade, fade)
     }
     if (time >= 650) {
-      const p = Clamp((time - 650) / 450, 0, 1)
+      const p = clamp01((time - 650) / 450)
       for (let i = 0; i < 22; i++) {
         const angle = i * 2.399
         const radius = 10 + p * (24 + (i % 5) * 7)
@@ -142,7 +131,7 @@ export const storedPowerAnimation: AbilityAnimation = (args) => {
 }
 
 export const storedPowerTargetAnimation: AbilityAnimation = (args) => {
-  if (!isCell(args.targetX, args.targetY)) return
+  if (!isBoardCell(args.targetX, args.targetY)) return
   const [x, y] = transformEntityCoordinates(
     args.targetX,
     args.targetY,
@@ -151,14 +140,14 @@ export const storedPowerTargetAnimation: AbilityAnimation = (args) => {
   const duration = STORED_POWER_TIMING.impact - STORED_POWER_TIMING.target
   layer(args, x, y, DEPTH.HIT_FX_ABOVE_POKEMON, duration, (g, time) => {
     const p = time / duration
-    const descend = Clamp((p - 0.35) / 0.65, 0, 1)
+    const descend = clamp01((p - 0.35) / 0.65)
     const bottom = Linear(-82, -8, descend * descend)
-    spike(g, 0, bottom, 38 + p * 25, 4 + p * 3, Clamp(p * 5, 0, 1))
+    spike(g, 0, bottom, 38 + p * 25, 4 + p * 3, clamp01(p * 5))
   })
 }
 
 export const storedPowerHitAnimation: AbilityAnimation = (args) => {
-  if (!isCell(args.targetX, args.targetY)) return
+  if (!isBoardCell(args.targetX, args.targetY)) return
   const [x, y] = transformEntityCoordinates(
     args.targetX,
     args.targetY,
@@ -174,8 +163,8 @@ export const storedPowerHitAnimation: AbilityAnimation = (args) => {
   })
   layer(args, x, y - 10, DEPTH.HIT_FX_ABOVE_POKEMON, duration, (g, time) => {
     const p = time / duration
-    const flash = 1 - Clamp(time / 160, 0, 1)
-    const expansion = Phaser.Math.Easing.Cubic.Out(Clamp(time / 210, 0, 1))
+    const flash = 1 - clamp01(time / 160)
+    const expansion = Phaser.Math.Easing.Cubic.Out(clamp01(time / 210))
     const fade = 1 - p
     spike(g, 0, 4, 115, 8 * flash, flash)
     g.fillStyle(VIOLET, 0.12 * fade)

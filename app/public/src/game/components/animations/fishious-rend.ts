@@ -3,6 +3,7 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { randomBetween } from "../../../../../utils/random"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
+import { GROUND_EFFECT_HEIGHT_RATIO } from "./helpers"
 
 export const fishiousRendAnimation: AbilityAnimation = ({
   scene,
@@ -131,9 +132,9 @@ export const fishiousRendAnimation: AbilityAnimation = ({
     .setAlpha(0)
   scene.abilitiesVfxGroup?.add(ripple)
   ripple.lineStyle(5, 0x36d5f4, 0.7)
-  ripple.strokeEllipse(0, 0, 100, 42)
+  ripple.strokeEllipse(0, 0, 100, 100 * GROUND_EFFECT_HEIGHT_RATIO)
   ripple.lineStyle(2, 0xe5ffff, 0.9)
-  ripple.strokeEllipse(0, 0, 84, 34)
+  ripple.strokeEllipse(0, 0, 84, 84 * GROUND_EFFECT_HEIGHT_RATIO)
   scene.tweens.chain({
     targets: ripple,
     tweens: [

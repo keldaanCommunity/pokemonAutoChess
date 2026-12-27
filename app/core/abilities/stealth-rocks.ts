@@ -12,7 +12,8 @@ export class StealthRocksStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit)
-    const cells = board.getCellsInFront(pokemon, target, pokemon.stars)
+    const range = [1, 2, 3, 3][pokemon.stars - 1] ?? 3
+    const cells = board.getCellsInFront(pokemon, target, range)
     const damage = [30, 40, 50, 80][pokemon.stars - 1] ?? 80
 
     cells.forEach((cell) => {

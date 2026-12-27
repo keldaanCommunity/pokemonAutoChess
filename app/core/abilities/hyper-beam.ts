@@ -27,7 +27,7 @@ export class HyperBeamStrategy extends AbilityStrategy {
 
     pokemon.commands.push(
       new DelayedCommand(() => {
-        const damage = [65, 130, 250, 500][pokemon.stars - 1] ?? 500
+        const damage = [65, 130, 250, 500, 1000][pokemon.stars - 1] ?? 1000
         const { positionX, positionY, orientation } = pokemon
         const ap = Math.round(pokemon.ap * (crit ? pokemon.critPower : 1))
         const targets: { x: number; y: number }[] = []

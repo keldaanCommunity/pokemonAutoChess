@@ -10,7 +10,16 @@ export class LeechLifeStrategy extends AbilityStrategy {
     target: PokemonEntity,
     crit: boolean
   ) {
-    super.process(pokemon, board, target, crit)
+    const animation = {
+      skill: pokemon.skill,
+      ap: Math.round(pokemon.ap * (crit ? pokemon.critPower : 1)),
+      positionX: pokemon.positionX,
+      positionY: pokemon.positionY,
+      orientation: pokemon.orientation,
+      targetX: target.positionX,
+      targetY: target.positionY
+    }
+    super.process(pokemon, board, target, crit, true)
     const damage = [20, 40, 80, 160][pokemon.stars - 1] ?? 160
     const { takenDamage } = target.handleSpecialDamage(
       damage,
@@ -19,6 +28,7 @@ export class LeechLifeStrategy extends AbilityStrategy {
       pokemon,
       crit
     )
-    pokemon.handleHeal(takenDamage, pokemon, 0, false)
+    const { healReceived } = pokemon.handleHeal(takenDamage, pokemon, 0, false)
+    pokemon.broadcastAbility({ ...animation, data: { healReceived } })
   }
 }

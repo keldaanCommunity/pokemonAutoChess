@@ -9,7 +9,7 @@ export class HypnosisStrategy extends AbilityStrategy {
       pokemon.state.getFarthestTarget(pokemon, board) ?? target
     super.process(pokemon, board, farthestTarget, crit)
     if (farthestTarget) {
-      const flatDuration = [1000, 1750, 3000, 6000][pokemon.stars - 1] ?? 1000
+      const flatDuration = [1000, 1750, 3000, 6000][pokemon.stars - 1] ?? 6000
       const durationWithAP = flatDuration * (2 + pokemon.ap / 100)
       const critScalingFactor = 0.5
       const duration = Math.round(

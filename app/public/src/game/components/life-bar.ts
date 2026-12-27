@@ -1,9 +1,13 @@
-import type Phaser from "phaser"
-import { GameObjects } from "phaser"
+import Phaser, { GameObjects } from "phaser"
 import type { Team } from "../../../../types/enum/Game"
 import { max } from "../../../../utils/number"
 import { DEPTH } from "../depths"
 
+/**
+ * HP and PP bar of a pokemon. It is not a child of the pokemon's container: it lives in its own
+ * layer (DEPTH.POKEMON_HP_BAR) so that no pokemon sprite, however tall, covers it, and follows its
+ * owner instead.
+ */
 export default class LifeBar extends GameObjects.Graphics {
   maxHp: number = 1
   hp: number = 1
@@ -17,6 +21,7 @@ export default class LifeBar extends GameObjects.Graphics {
 
   constructor({
     scene,
+    owner,
     x,
     y,
     maxHP,
@@ -30,6 +35,8 @@ export default class LifeBar extends GameObjects.Graphics {
     showPP = true
   }: {
     scene: Phaser.Scene
+    owner: GameObjects.Container
+    /** Offset from the owner, in the owner's local space */
     x: number
     y: number
     maxHP: number
@@ -53,6 +60,37 @@ export default class LifeBar extends GameObjects.Graphics {
     this.showHP = showHP
     this.showPP = showPP
     this.setDepth(DEPTH.POKEMON_HP_BAR)
+    this.follow(owner, x, y)
+  }
+
+  /**
+   * Copies the owner's position, scale, alpha and visibility before each render (also while the
+   * scene is paused), and is destroyed with the owner.
+   */
+  private follow(
+    owner: GameObjects.Container,
+    offsetX: number,
+    offsetY: number
+  ) {
+    const scene = this.scene
+    const sync = () => {
+      this.setPosition(
+        owner.x + offsetX * owner.scaleX,
+        owner.y + offsetY * owner.scaleY
+      )
+        .setScale(owner.scaleX, owner.scaleY)
+        .setAlpha(owner.alpha)
+        .setVisible(owner.visible)
+    }
+    const destroyWithOwner = () => this.destroy()
+    sync()
+    scene.add.existing(this)
+    scene.events.on(Phaser.Scenes.Events.PRE_RENDER, sync)
+    owner.once(Phaser.GameObjects.Events.DESTROY, destroyWithOwner)
+    this.once(Phaser.GameObjects.Events.DESTROY, () => {
+      scene.events.off(Phaser.Scenes.Events.PRE_RENDER, sync)
+      owner.off(Phaser.GameObjects.Events.DESTROY, destroyWithOwner)
+    })
   }
 
   draw() {

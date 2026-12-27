@@ -11,7 +11,7 @@ export class BiteStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit)
-    const damageMultiplier = [3, 4, 5, 10][pokemon.stars - 1] ?? 10
+    const damageMultiplier = [3, 4, 5, 6, 10][pokemon.stars - 1] ?? 10
     const damage = Math.ceil(damageMultiplier * pokemon.atk)
     const healFactor = 0.5
     const { takenDamage } = target.handleSpecialDamage(

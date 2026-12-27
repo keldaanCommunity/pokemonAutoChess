@@ -351,6 +351,7 @@ export function PokemonCollectionList(props: {
       return (
         pkm !== Pkm.DEFAULT &&
         PkmAltForms.includes(pkm) === false &&
+        NonPkm.includes(pkm) === false &&
         (pokemonData.skill !== Ability.DEFAULT ||
           pokemonData.passive !== Passive.NONE) &&
         (props.type === "all" || pokemonData.passive !== Passive.UNOWN) &&

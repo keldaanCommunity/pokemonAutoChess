@@ -3,6 +3,7 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { distanceE } from "../../../../../utils/distance"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
+import { clamp01, GROUND_EFFECT_HEIGHT_RATIO } from "./helpers"
 
 type Layer = Phaser.GameObjects.Graphics
 
@@ -12,8 +13,6 @@ const CASTER_SCALE = 1.3
 const ALLY_SCALE = 1.7
 const ALLY_START = 450
 const GROUND_Y = 8
-
-const clamp = (value: number) => Math.max(0, Math.min(1, value))
 
 function drawCrescent(
   g: Layer,
@@ -206,9 +205,9 @@ export const lunarBlessingAnimation: AbilityAnimation = ({
       back.clear()
       front.clear()
 
-      const mistAlpha = clamp(t / 320) * clamp((1450 - t) / 500)
+      const mistAlpha = clamp01(t / 320) * clamp01((1450 - t) / 500)
       if (mistAlpha > 0) {
-        const swell = 0.7 + clamp(t / 400) * 0.3
+        const swell = 0.7 + clamp01(t / 400) * 0.3
         const blobs = [
           [0, -34, 30, 0x2a1f7a, 0.55],
           [-16, -26, 22, 0x4b2fb3, 0.5],
@@ -235,19 +234,24 @@ export const lunarBlessingAnimation: AbilityAnimation = ({
         }
       }
 
-      const baseAlpha = clamp(t / 200) * clamp((1500 - t) / 300)
+      const baseAlpha = clamp01(t / 200) * clamp01((1500 - t) / 300)
       back.fillStyle(0x4fd8ff, baseAlpha * 0.18)
-      back.fillEllipse(0, GROUND_Y, 92, 32)
+      back.fillEllipse(0, GROUND_Y, 92, 92 * GROUND_EFFECT_HEIGHT_RATIO)
       for (let i = 0; i < 3; i++) {
-        const p = clamp((t - 150 - i * 170) / 800)
+        const p = clamp01((t - 150 - i * 170) / 800)
         if (p <= 0 || p >= 1) continue
         const a = Math.sin(Math.PI * p)
         const rx = 20 + p * 42 + i * 4
-        const ry = rx * 0.32
+        const ry = rx * GROUND_EFFECT_HEIGHT_RATIO
         back.lineStyle(i === 1 ? 2.5 : 4, 0x59e6ff, a * 0.55)
         back.strokeEllipse(0, GROUND_Y, rx * 2, ry * 2)
         back.lineStyle(1.5, 0xffffff, a * 0.9)
-        back.strokeEllipse(0, GROUND_Y, rx * 2 - 3, ry * 2 - 1.5)
+        back.strokeEllipse(
+          0,
+          GROUND_Y,
+          rx * 2 - 3,
+          (rx * 2 - 3) * GROUND_EFFECT_HEIGHT_RATIO
+        )
         const spin = t * (i % 2 ? -0.006 : 0.006) + i * 2
         for (let k = 0; k < 8; k++) {
           const ang = spin + (k / 8) * 0.9
@@ -260,7 +264,7 @@ export const lunarBlessingAnimation: AbilityAnimation = ({
         }
       }
 
-      const orbitAlpha = clamp((t - 250) / 200) * clamp((1400 - t) / 350)
+      const orbitAlpha = clamp01((t - 250) / 200) * clamp01((1400 - t) / 350)
       if (orbitAlpha > 0) {
         const time = t - 250
         for (const orbit of ORBITS) {
@@ -281,7 +285,7 @@ export const lunarBlessingAnimation: AbilityAnimation = ({
         }
       }
 
-      const moonAlpha = clamp(t / 250) * clamp((1300 - t) / 350)
+      const moonAlpha = clamp01(t / 250) * clamp01((1300 - t) / 350)
       if (moonAlpha > 0) {
         drawCrescent(
           back,
@@ -303,7 +307,7 @@ export const lunarBlessingAnimation: AbilityAnimation = ({
         )
       }
 
-      const glow = clamp((t - 450) / 150) * clamp((1050 - t) / 400)
+      const glow = clamp01((t - 450) / 150) * clamp01((1050 - t) / 400)
       if (glow > 0) {
         front.fillStyle(0xf6d8ff, glow * 0.18)
         front.fillCircle(0, -18, 24 + glow * 8)
@@ -311,7 +315,7 @@ export const lunarBlessingAnimation: AbilityAnimation = ({
         front.fillCircle(0, -18, 14)
       }
 
-      const sparkAlpha = clamp((t - 500) / 150) * clamp((1600 - t) / 400)
+      const sparkAlpha = clamp01((t - 500) / 150) * clamp01((1600 - t) / 400)
       if (sparkAlpha > 0) {
         for (let i = 0; i < 8; i++) {
           const ang = i * 2.4
@@ -371,9 +375,9 @@ export const lunarBlessingAnimation: AbilityAnimation = ({
         allyBack.clear()
         allyFront.clear()
 
-        const ring = clamp(t / 800)
-        const fade = clamp((ALLY_DURATION - t) / 400)
-        const column = clamp(t / 200) * clamp((900 - t) / 500)
+        const ring = clamp01(t / 800)
+        const fade = clamp01((ALLY_DURATION - t) / 400)
+        const column = clamp01(t / 200) * clamp01((900 - t) / 500)
         if (column > 0) {
           allyBack.fillStyle(0x59e6ff, column * 0.3)
           allyBack.fillEllipse(0, GROUND_Y - 22, 30, 58)
@@ -383,22 +387,37 @@ export const lunarBlessingAnimation: AbilityAnimation = ({
           allyFront.fillEllipse(0, -12, 26, 40)
         }
         for (let k = 0; k < 2; k++) {
-          const p = clamp((t - k * 220) / 700)
+          const p = clamp01((t - k * 220) / 700)
           if (p <= 0 || p >= 1) continue
           const rx = 10 + p * 24
           allyBack.fillStyle(0x4fd8ff, (1 - p) * 0.4)
-          allyBack.fillEllipse(0, GROUND_Y, rx * 2, rx * 0.64)
+          allyBack.fillEllipse(
+            0,
+            GROUND_Y,
+            rx * 2,
+            rx * 2 * GROUND_EFFECT_HEIGHT_RATIO
+          )
           allyBack.lineStyle(4, 0x59e6ff, (1 - p) * 1)
-          allyBack.strokeEllipse(0, GROUND_Y, rx * 2, rx * 0.64)
+          allyBack.strokeEllipse(
+            0,
+            GROUND_Y,
+            rx * 2,
+            rx * 2 * GROUND_EFFECT_HEIGHT_RATIO
+          )
           allyBack.lineStyle(2, 0xffffff, 1 - p)
-          allyBack.strokeEllipse(0, GROUND_Y, rx * 1.6, rx * 0.5)
+          allyBack.strokeEllipse(
+            0,
+            GROUND_Y,
+            rx * 1.6,
+            rx * 1.6 * GROUND_EFFECT_HEIGHT_RATIO
+          )
         }
         if (ring >= 1 && fade > 0) {
           allyBack.fillStyle(0x4fd8ff, fade * 0.15)
-          allyBack.fillEllipse(0, GROUND_Y, 50, 16)
+          allyBack.fillEllipse(0, GROUND_Y, 50, 50 * GROUND_EFFECT_HEIGHT_RATIO)
         }
 
-        const rise = clamp(t / 1100)
+        const rise = clamp01(t / 1100)
         const moonAlpha = Math.sin(Math.PI * rise)
         drawCrescent(
           allyFront,
@@ -411,7 +430,7 @@ export const lunarBlessingAnimation: AbilityAnimation = ({
         )
 
         for (let i = 0; i < 9; i++) {
-          const p = clamp((t - i * 80) / 800)
+          const p = clamp01((t - i * 80) / 800)
           if (p <= 0 || p >= 1) continue
           drawSparkle(
             allyFront,

@@ -1,4 +1,4 @@
-import { getStateCallbacks, type Room } from "@colyseus/sdk"
+﻿import { getStateCallbacks, type Room } from "@colyseus/sdk"
 import firebase from "firebase/compat/app"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -17,6 +17,7 @@ import type AfterGameState from "../../../rooms/states/after-game-state"
 import type GameState from "../../../rooms/states/game-state"
 import {
   type IAfterGamePlayer,
+  type IAtlasManager,
   type IBoardEvent,
   type IDps,
   type IDragDropCombineMessage,
@@ -41,6 +42,7 @@ import type { ErrorMessage } from "../../../types/strings/ErrorMessage"
 import { getAvatarString } from "../../../utils/avatar"
 import { logger } from "../../../utils/logger"
 import { schemaValues } from "../../../utils/schemas"
+import { displayCombatText } from "../game/components/damage-number"
 import GameContainer from "../game/game-container"
 import { isReplayRoom } from "../game/replay-room-id"
 import type GameScene from "../game/scenes/game-scene"
@@ -50,6 +52,7 @@ import {
   useAppDispatch,
   useAppSelector
 } from "../hooks"
+import { getNextFight } from "../models/matchup-odds"
 
 import { authenticateUser, client, joinGame, rooms } from "../network"
 import { usePreference } from "../preferences"
@@ -65,12 +68,14 @@ import {
   removePlayer,
   setAdditionalPokemons,
   setEmotesUnlocked,
+  setFinishedFightPlayerIds,
   setGameMode,
   setInterest,
   setLife,
   setLoadingProgress,
   setMaxInterest,
   setMoney,
+  setNextFight,
   setNoELO,
   setPhase,
   setPodium,
@@ -83,12 +88,14 @@ import {
   setStreak,
   setSynergies,
   setWeather,
+  updateAtlasManager,
   updateExperienceManager
 } from "../stores/GameStore"
 import {
   setConnectionStatus,
   setErrorAlertMessage
 } from "../stores/NetworkStore"
+import GameAtlas from "./component/game/game-atlas"
 import GameChoice from "./component/game/game-choice"
 import GameDpsMeter from "./component/game/game-dps-meter"
 import GameExpeditions from "./component/game/game-expeditions"
@@ -103,6 +110,7 @@ import GameSynergies from "./component/game/game-synergies"
 import GameToasts from "./component/game/game-toasts"
 import { MainSidebar } from "./component/main-sidebar/main-sidebar"
 import { Modal } from "./component/modal/modal"
+import SpindaWheel from "./component/spinda-wheel/spinda-wheel"
 import { ConnectionStatusNotification } from "./component/system/connection-status-notification"
 import { playMusic, preloadMusic } from "./utils/audio"
 import { LocalStoreKeys, localStore } from "./utils/store"
@@ -226,6 +234,11 @@ export default function Game() {
   }
   const [finalRankVisibility, setFinalRankVisibility] =
     useState<FinalRankVisibility>(FinalRankVisibility.HIDDEN)
+  const [spindaSpin, setSpindaSpin] = useState<{
+    id: string
+    rewards: string[]
+    finalAngle: number
+  } | null>(null)
   const container = useRef<HTMLDivElement>(null)
 
   const currentGameEvent = getCurrentGameEvent()
@@ -288,7 +301,7 @@ export default function Game() {
         navigate("/lobby")
         return
       }
-      const afterPlayers = new Array<IAfterGamePlayer>()
+      const afterPlayers: IAfterGamePlayer[] = []
 
       const token = await firebase.auth().currentUser?.getIdToken()
 
@@ -307,12 +320,12 @@ export default function Game() {
             avatar: p.avatar,
             title: p.title,
             role: p.role,
-            pokemons: new Array<IPokemonRecord>(),
-            synergies: new Array<{ name: Synergy; value: number }>(),
+            pokemons: [] as IPokemonRecord[],
+            synergies: [] as { name: Synergy; value: number }[],
             gameStats: p.gameStats
           }
 
-          const allSynergies = new Array<{ name: Synergy; value: number }>()
+          const allSynergies: { name: Synergy; value: number }[] = []
           p.synergies.forEach((v, k) => {
             allSynergies.push({ name: k as Synergy, value: v })
           })
@@ -446,12 +459,19 @@ export default function Game() {
       videoBg.style.display = "none"
     }
 
+    const gameElement = container.current
+
     return () => {
       if (videoBg) {
         videoBg.play()
         videoBg.style.display = "block"
       }
       window.removeEventListener("popstate", confirmLeaveOnURLChange)
+      if (!gameElement?.isConnected) {
+        // a real unmount; StrictMode's dev remount keeps the element
+        getGameScene()?.music?.destroy()
+        gameContainer?.game?.destroy(true)
+      }
     }
   }, [])
 
@@ -482,8 +502,7 @@ export default function Game() {
   }, [])
 
   useEffect(() => {
-    // clear on entry: abnormal exits (ROOM_DELETED / USER_BANNED) navigate away without destroying the
-    // game, so the cache's destroy listener never fired for them
+    // clear on entry too, in case the last game's destroy never ran
     clearPortraitBase64Cache()
     const connect = () => {
       logger.debug("connecting to game")
@@ -531,6 +550,20 @@ export default function Game() {
 
       // per-room bindings, extracted so a seek can re-bind them to a fresh room without rebuilding the scene
       const bindRoom = (room: Room<GameState>) => {
+        let previousFightCount = 0
+        const updateNextFight = () =>
+          dispatch(setNextFight(getNextFight(room.state)))
+        const updateFinishedFights = () =>
+          dispatch(
+            setFinishedFightPlayerIds(
+              schemaValues(room.state.players)
+                .filter((p) => p.alive && p.history.length > previousFightCount)
+                .map((p) => p.id)
+            )
+          )
+        dispatch(setNextFight(null))
+        dispatch(setFinishedFightPlayerIds([]))
+
         room.onMessage(Transfer.LOADING_COMPLETE, () => {
           setLoaded(true)
         })
@@ -709,16 +742,25 @@ export default function Game() {
             const g = getGameScene()
             const isInBattle = g?.battle?.simulation?.id === message.id
             if ((isInBattle || message.id === uid) && message.text) {
-              const flip = isInBattle && g?.battle?.flip === true
-              const coordinates = isInBattle
-                ? transformEntityCoordinates(message.x, message.y, flip)
-                : transformBoardCoordinates(message.x, message.y)
-              gameContainer.gameScene?.board?.displayText(
-                coordinates[0],
-                coordinates[1],
-                t(message.text).toUpperCase(),
-                true
-              )
+              const label = t(message.text).toUpperCase()
+              if (isInBattle && g?.battle) {
+                // the name of an ability picked at random: it takes longer to read
+                const [x, y] = transformEntityCoordinates(
+                  message.x,
+                  message.y,
+                  g.battle.flip
+                )
+                displayCombatText(g, {
+                  x,
+                  y,
+                  label,
+                  color: "#ffffff",
+                  duration: 1500
+                })
+              } else {
+                const [x, y] = transformBoardCoordinates(message.x, message.y)
+                gameContainer.gameScene?.board?.displayText(x, y, label, true)
+              }
             }
           }
         )
@@ -780,6 +822,19 @@ export default function Game() {
         })
 
         $state.listen("phase", (newPhase, previousPhase) => {
+          if (newPhase === GamePhaseState.FIGHT) {
+            // history length before this fight: a seek or reconnect can land after some or every fight ended
+            previousFightCount = Math.min(
+              room.state.stageLevel - 1,
+              ...schemaValues(room.state.players)
+                .filter((p) => p.alive)
+                .map((p) => p.history.length)
+            )
+            updateFinishedFights()
+          } else {
+            updateNextFight()
+            dispatch(setFinishedFightPlayerIds([]))
+          }
           // if we were spectating partner's fight via reinforcements, go back to our own board
           if (
             newPhase === GamePhaseState.PICK &&
@@ -803,7 +858,9 @@ export default function Game() {
               g.updatePhase(newPhase, previousPhase)
             }
           }
-          dispatch(setPhase(newPhase))
+          if (newPhase != null) {
+            dispatch(setPhase(newPhase))
+          }
         })
 
         $state.listen("stageLevel", (value) => {
@@ -955,21 +1012,19 @@ export default function Game() {
           $player.listen("experienceManager", (experienceManager) => {
             const $experienceManager = $(experienceManager)
             if (player.id === uid) {
-              dispatch(updateExperienceManager(experienceManager))
+              // the schema already holds the new value when a listener fires:
+              // pass it as is, the reducer copies its fields into a plain object
+              const syncExperienceManager = () =>
+                dispatch(updateExperienceManager(experienceManager))
+              syncExperienceManager()
               const fields = [
                 "experience",
                 "expNeeded",
-                "level"
+                "level",
+                "maxLevel"
               ] satisfies NonFunctionPropNames<IExperienceManager>[]
               fields.forEach((field) => {
-                $experienceManager.listen(field, (value) => {
-                  dispatch(
-                    updateExperienceManager({
-                      ...experienceManager,
-                      [field]: value
-                    } as IExperienceManager)
-                  )
-                })
+                $experienceManager.listen(field, syncExperienceManager)
               })
             }
             $experienceManager.listen("level", (value) => {
@@ -985,6 +1040,52 @@ export default function Game() {
                 )
               }
             })
+          })
+
+          $player.listen("atlasManager", (atlasManager) => {
+            const $atlasManager = $(atlasManager)
+            if (player.id === uid) {
+              // the schema already holds the new value when a listener fires:
+              // pass it as is, the reducer copies its fields into a plain object
+              const syncAtlasManager = () =>
+                dispatch(updateAtlasManager(atlasManager))
+              syncAtlasManager()
+              const fields = [
+                "emera",
+                "unlockedNodes",
+                "legendaries",
+                "symbols"
+              ] satisfies NonFunctionPropNames<IAtlasManager>[]
+              fields.forEach((field) => {
+                $atlasManager.listen(field, syncAtlasManager)
+              })
+              $atlasManager.unlockedNodes.onChange(() => {
+                gameContainer.gameScene?.board?.updateNpcs()
+                syncAtlasManager()
+              })
+              // legendaries can also be mutated in place (resetLegendaries)
+              $atlasManager.listen("legendaries", (legendaries) => {
+                $(legendaries).onChange(syncAtlasManager)
+              })
+
+              $atlasManager.listen("emera", (value, previousValue) => {
+                if (value > 0 && value > previousValue) {
+                  toast(
+                    <div className="toast-emera">
+                      <span style={{ verticalAlign: "middle" }}>
+                        {value - previousValue}
+                      </span>
+                      <img
+                        className="icon-life"
+                        src="/assets/ui/emera.png"
+                        alt="💎"
+                      />
+                    </div>,
+                    { containerId: "toast-emera" }
+                  )
+                }
+              })
+            }
           })
 
           $player.listen("loadingProgress", (value) => {
@@ -1071,6 +1172,11 @@ export default function Game() {
             dispatch(setSynergies({ id: player.id, value: player.synergies }))
           })
 
+          $player.history.onAdd(() => {
+            if (room.state.phase === GamePhaseState.FIGHT)
+              updateFinishedFights()
+          })
+
           $player.groundHoles.onChange((value) => {
             if (player.id === store.getState().game.playerIdSpectated) {
               const gameScene = getGameScene()
@@ -1102,6 +1208,15 @@ export default function Game() {
             setTimeout(() => board?.tradingPlatform?.updateTrade(board.mode), 1)
           })
 
+          $player.listen("spindaWheel", (wheel: any) => {
+            if (!wheel) return
+            setSpindaSpin({
+              id: wheel.id,
+              rewards: Array.from(wheel.rewards),
+              finalAngle: wheel.finalAngle
+            })
+          })
+
           $player.wanderers.onAdd((wanderer: Wanderer) => {
             if (
               gameContainer.game &&
@@ -1113,9 +1228,21 @@ export default function Game() {
               }
             }
           })
+          $player.wanderers.onRemove((wanderer: Wanderer) => {
+            if (
+              gameContainer.game &&
+              player.id === store.getState().network.uid
+            ) {
+              const g = getGameScene()
+              if (g && g.wandererManager) {
+                g.wandererManager.removeWanderer(wanderer)
+              }
+            }
+          })
         })
 
         $state.players.onRemove((player) => {
+          if (room.state.phase !== GamePhaseState.FIGHT) updateNextFight()
           dispatch(removePlayer(player))
         })
 
@@ -1191,6 +1318,8 @@ export default function Game() {
           <GameSynergies />
           <GameChoice />
           <GameDpsMeter />
+          <GameAtlas />
+          {spindaSpin && <SpindaWheel spin={spindaSpin} onDone={() => setSpindaSpin(null)} />}
           <GameToasts />
           {currentGameEvent === GameEvent.EXPEDITIONS && !spectate && (
             <GameExpeditions />
@@ -1224,3 +1353,4 @@ export default function Game() {
     </main>
   )
 }
+

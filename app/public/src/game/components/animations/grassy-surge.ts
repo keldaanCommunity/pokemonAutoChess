@@ -1,5 +1,4 @@
 import Phaser from "phaser"
-import { BOARD_HEIGHT, BOARD_WIDTH } from "../../../../../config"
 import type {
   AbilityAnimation,
   AbilityAnimationArgs
@@ -7,53 +6,16 @@ import type {
 import { distanceE } from "../../../../../utils/distance"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
+import {
+  addProceduralEffect,
+  clamp01,
+  GROUND_EFFECT_HEIGHT_RATIO,
+  getSurgeAllies
+} from "./helpers"
 
 const CASTER_DURATION = 900
 const ALLY_DURATION = 780
-const MAX_ALLIES = 48
 const GROUND_Y = 8
-
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
-
-function isBoardCell(cell: unknown): cell is { x: number; y: number } {
-  if (!cell || typeof cell !== "object" || !("x" in cell && "y" in cell)) {
-    return false
-  }
-  const { x, y } = cell
-  return (
-    typeof x === "number" &&
-    Number.isInteger(x) &&
-    typeof y === "number" &&
-    Number.isInteger(y) &&
-    x >= 0 &&
-    x < BOARD_WIDTH &&
-    y >= 0 &&
-    y < BOARD_HEIGHT
-  )
-}
-
-function getAllies(
-  data: AbilityAnimationArgs["data"],
-  casterX: number,
-  casterY: number
-) {
-  const cells: unknown = data.allies
-  if (!Array.isArray(cells)) return []
-
-  const seen = new Set<number>()
-  const allies: { x: number; y: number }[] = []
-  for (const cell of cells.slice(0, BOARD_WIDTH * BOARD_HEIGHT)) {
-    if (!isBoardCell(cell) || (cell.x === casterX && cell.y === casterY)) {
-      continue
-    }
-    const key = cell.y * BOARD_WIDTH + cell.x
-    if (seen.has(key)) continue
-    seen.add(key)
-    allies.push({ x: cell.x, y: cell.y })
-    if (allies.length >= MAX_ALLIES) break
-  }
-  return allies
-}
 
 function drawLeaf(
   graphics: Phaser.GameObjects.Graphics,
@@ -105,50 +67,56 @@ function addLeafPuddle(
   const isCaster = role === "caster"
   const scale = 1.25
   const leafCount = isCaster ? 12 : 10
-  const ground = scene.add
-    .graphics({ x, y })
-    .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-    .setScale(scale)
-  const leaves = scene.add
-    .graphics({ x, y })
-    .setDepth(DEPTH.PROJECTILE)
-    .setScale(scale)
-  scene.abilitiesVfxGroup?.add(ground)
-  scene.abilitiesVfxGroup?.add(leaves)
 
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: 1,
+  const [ground, leaves] = addProceduralEffect(scene, {
+    depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.PROJECTILE],
     duration,
     delay,
-    onUpdate: (counter) => {
-      if (!ground.active || !leaves.active) return
-      const time = counter.progress * duration
-      ground.clear()
-      leaves.clear()
+    onUpdate: (_elapsed, progress) => {
+      const time = progress * duration
 
-      const bloom = Phaser.Math.Easing.Sine.Out(clamp(time / 180))
-      const fade = clamp((duration - time) / 240)
-      const alpha = clamp(time / 110) * fade
+      const bloom = Phaser.Math.Easing.Sine.Out(clamp01(time / 180))
+      const fade = clamp01((duration - time) / 240)
+      const alpha = clamp01(time / 110) * fade
       const breathe = 0.96 + Math.sin(time * 0.008) * 0.04
       const puddleScale = (0.72 + bloom * 0.28) * breathe
 
       ground.fillStyle(0x348b42, alpha * 0.24)
-      ground.fillEllipse(-5, GROUND_Y + 2, 62 * puddleScale, 24 * puddleScale)
+      ground.fillEllipse(
+        -5,
+        GROUND_Y + 2,
+        62 * puddleScale,
+        62 * puddleScale * GROUND_EFFECT_HEIGHT_RATIO
+      )
       ground.fillStyle(0x78cd49, alpha * 0.27)
-      ground.fillEllipse(3, GROUND_Y, 43 * puddleScale, 17 * puddleScale)
+      ground.fillEllipse(
+        3,
+        GROUND_Y,
+        43 * puddleScale,
+        43 * puddleScale * GROUND_EFFECT_HEIGHT_RATIO
+      )
       ground.fillStyle(0xc5eb72, alpha * 0.16)
-      ground.fillEllipse(-1, GROUND_Y - 1, 24 * puddleScale, 10 * puddleScale)
+      ground.fillEllipse(
+        -1,
+        GROUND_Y - 1,
+        24 * puddleScale,
+        24 * puddleScale * GROUND_EFFECT_HEIGHT_RATIO
+      )
       if (isCaster) {
         ground.fillStyle(0xe8f69a, alpha * 0.16)
-        ground.fillEllipse(0, GROUND_Y - 2, 28 * puddleScale, 11 * puddleScale)
+        ground.fillEllipse(
+          0,
+          GROUND_Y - 2,
+          28 * puddleScale,
+          28 * puddleScale * GROUND_EFFECT_HEIGHT_RATIO
+        )
       }
 
       for (let leaf = 0; leaf < leafCount; leaf++) {
         const isFront = leaf % 2 === 1
         if (isCaster) {
           const launch = 75 + (leaf % 4) * 28
-          const progress = clamp((time - launch) / 540)
+          const progress = clamp01((time - launch) / 540)
           if (progress <= 0 || progress >= 1) continue
 
           const spread = Phaser.Math.Easing.Sine.Out(progress)
@@ -158,7 +126,7 @@ function addLeafPuddle(
           const lift = Math.sin(progress * Math.PI) * (44 + (leaf % 3) * 6)
           const leafY = GROUND_Y - 6 - lift + spread * (6 + Math.sin(angle) * 4)
           const leafAlpha =
-            alpha * clamp(progress / 0.12) * clamp((1 - progress) / 0.28)
+            alpha * clamp01(progress / 0.12) * clamp01((1 - progress) / 0.28)
           drawLeaf(
             isFront ? leaves : ground,
             leafX,
@@ -187,15 +155,12 @@ function addLeafPuddle(
           leaf % 3 === 0 ? 0xd2ef78 : 0x84cd4d
         )
       }
-    },
-    onComplete: () => {
-      if (ground.active) ground.destroy()
-      if (leaves.active) leaves.destroy()
     }
   })
-
-  ground.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  leaves.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
+  ground.setScale(scale)
+  ground.setPosition(x, y)
+  leaves.setScale(scale)
+  leaves.setPosition(x, y)
 }
 
 export const grassySurgeAnimation: AbilityAnimation = ({
@@ -222,7 +187,7 @@ export const grassySurgeAnimation: AbilityAnimation = ({
     0
   )
 
-  getAllies(data, positionX, positionY).forEach((ally, index) => {
+  getSurgeAllies(data, positionX, positionY).forEach((ally, index) => {
     const [allyX, allyY] = transformEntityCoordinates(ally.x, ally.y, flip)
     const wave = Math.min(
       160,

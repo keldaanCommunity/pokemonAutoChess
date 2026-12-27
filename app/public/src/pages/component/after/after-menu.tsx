@@ -159,6 +159,11 @@ function PlayerStatsTooltip({ player }: { player: IAfterGamePlayer }) {
       value: player.gameStats.totalMoneyEarned
     },
     {
+      icon: "assets/icons/money.svg",
+      label: t("game_stats.total_interests_earned"),
+      value: player.gameStats.totalInterestsEarned
+    },
+    {
       icon: "assets/icons/ATK.png",
       label: t("game_stats.total_player_damage_dealt"),
       value: player.gameStats.totalPlayerDamageDealt

@@ -14,7 +14,7 @@ export class SparkStrategy extends AbilityStrategy {
   ) {
     super.process(pokemon, board, target, crit)
     const damage = [30, 60, 90, 180][pokemon.stars - 1] ?? 180
-    const enemiesHit = new Set<string>()
+    const enemiesHit = new Set<string>([target.id]) // never bounces back to the first target
 
     const propagate = (currentTarget: PokemonEntity, nbBounce = 1) => {
       const newTarget = board
@@ -37,7 +37,7 @@ export class SparkStrategy extends AbilityStrategy {
               positionY: currentTarget.positionY,
               ap: min(-100)(pokemon.ap - nbBounce * 20)
             })
-            const reducedDamage = Math.ceil(damage / Math.pow(2, nbBounce))
+            const reducedDamage = Math.ceil(damage / 2 ** nbBounce)
             newTarget.handleSpecialDamage(
               reducedDamage,
               board,
@@ -46,7 +46,7 @@ export class SparkStrategy extends AbilityStrategy {
               crit,
               true
             )
-            if (nbBounce < 10) {
+            if (nbBounce < 4) {
               // safety to avoid infinite loops
               propagate(newTarget, nbBounce + 1)
             }

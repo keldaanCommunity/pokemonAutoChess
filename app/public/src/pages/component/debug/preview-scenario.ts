@@ -13,6 +13,8 @@ import {
 export const EXTRA_PREVIEW_STATUSES = {
   POISONED_BADLY: "Badly poisoned",
   BALM_MUSHROOM: "Balm Mushroom",
+  TAR_SHOT: "Tar Shot",
+  STELLAR: "Stellar",
   "BOOST/ATK": "Boost Attack",
   "BOOST/DEF": "Boost Defense",
   "BOOST/SPE_DEF": "Boost Special Defense",
@@ -23,16 +25,25 @@ export const EXTRA_PREVIEW_STATUSES = {
 
 export type PreviewStatus = Status | keyof typeof EXTRA_PREVIEW_STATUSES | ""
 
+/** Highest ATK the viewer accepts: enough to preview several auto attack sizes. */
+export const MAX_PREVIEW_ATK = 10000
+
+export const MIN_PREVIEW_AP = -100
+export const MAX_PREVIEW_AP = 1000
+
 export type PreviewScenario = {
   pokemon: Pkm
   orientation: Orientation
   animation: string
   shiny: boolean
   speed?: number
+  atk?: number
+  ap?: number
   status?: PreviewStatus
   caster: PreviewCell
   targetMode: "auto" | "custom" | "none"
   customTarget: PreviewCell
+  dash?: PreviewCell | null
   flip: boolean
   map: DungeonPMDO | "plain"
   weather: Weather
@@ -92,6 +103,16 @@ function isScenario(value: unknown): value is PreviewScenario {
         Number.isFinite(scenario.speed) &&
         scenario.speed >= 0 &&
         scenario.speed <= 300)) &&
+    (scenario.atk === undefined ||
+      (typeof scenario.atk === "number" &&
+        Number.isFinite(scenario.atk) &&
+        scenario.atk >= 0 &&
+        scenario.atk <= MAX_PREVIEW_ATK)) &&
+    (scenario.ap === undefined ||
+      (typeof scenario.ap === "number" &&
+        Number.isFinite(scenario.ap) &&
+        scenario.ap >= MIN_PREVIEW_AP &&
+        scenario.ap <= MAX_PREVIEW_AP)) &&
     (scenario.ability === undefined ||
       scenario.ability === Ability.HYPER_BEAM) &&
     (scenario.status === undefined || isPreviewStatus(scenario.status)) &&
@@ -100,6 +121,9 @@ function isScenario(value: unknown): value is PreviewScenario {
       scenario.targetMode === "custom" ||
       scenario.targetMode === "none") &&
     isPreviewCell(scenario.customTarget) &&
+    (scenario.dash === undefined ||
+      scenario.dash === null ||
+      isPreviewCell(scenario.dash)) &&
     typeof scenario.flip === "boolean" &&
     (scenario.map === "plain" ||
       (scenario.map !== undefined &&

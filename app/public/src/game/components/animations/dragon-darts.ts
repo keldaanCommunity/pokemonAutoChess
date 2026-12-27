@@ -1,16 +1,15 @@
 import Phaser from "phaser"
-import { BOARD_HEIGHT, BOARD_WIDTH } from "../../../../../config"
 import type {
   AbilityAnimation,
   AbilityAnimationArgs
 } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
+import { addProceduralEffect, clamp01, isBoardCell } from "./helpers"
 
 const SHOT_COUNT = 3
 const SHOT_INTERVAL = 150
 const IMPACT_DURATION = 130
-const clamp = (value: number) => Phaser.Math.Clamp(value, 0, 1)
 
 type DartPath = {
   startX: number
@@ -25,18 +24,8 @@ type DartPath = {
 function getDartPath(args: AbilityAnimationArgs): DartPath | null {
   const { positionX, positionY, targetX, targetY, flip } = args
   if (
-    !Number.isInteger(positionX) ||
-    !Number.isInteger(positionY) ||
-    !Number.isInteger(targetX) ||
-    !Number.isInteger(targetY) ||
-    positionX < 0 ||
-    positionX >= BOARD_WIDTH ||
-    positionY < 0 ||
-    positionY >= BOARD_HEIGHT ||
-    targetX < 0 ||
-    targetX >= BOARD_WIDTH ||
-    targetY < 0 ||
-    targetY >= BOARD_HEIGHT ||
+    !isBoardCell(positionX, positionY) ||
+    !isBoardCell(targetX, targetY) ||
     (positionX === targetX && positionY === targetY)
   ) {
     return null
@@ -147,9 +136,9 @@ function drawImpact(
   y: number,
   elapsed: number
 ) {
-  const progress = clamp(elapsed / IMPACT_DURATION)
+  const progress = clamp01(elapsed / IMPACT_DURATION)
   const fade = 1 - progress
-  const appear = clamp(elapsed / 16)
+  const appear = clamp01(elapsed / 16)
   const radius = 8 + progress * 27
 
   graphics.lineStyle(4 - progress * 1.5, 0xffffff, appear * fade)
@@ -157,7 +146,7 @@ function drawImpact(
   graphics.lineStyle(8 - progress * 5, 0xd722ff, appear * fade * 0.85)
   graphics.strokeCircle(x, y, radius + 4)
 
-  const coreAlpha = appear * (1 - clamp(elapsed / 65))
+  const coreAlpha = appear * (1 - clamp01(elapsed / 65))
   graphics.fillStyle(0xf34cff, coreAlpha * 0.9)
   graphics.fillPoints(
     [
@@ -221,26 +210,19 @@ export const dragonDartsAnimation: AbilityAnimation = (args) => {
   if (!path) return
 
   const { scene, delay = 0 } = args
-  const projectile = scene.add.graphics().setDepth(DEPTH.PROJECTILE)
-  const impact = scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
   const duration =
     path.travelDuration + (SHOT_COUNT - 1) * SHOT_INTERVAL + IMPACT_DURATION
-  const tween = scene.tweens.addCounter({
-    from: 0,
-    to: duration,
-    duration,
-    delay: Math.max(0, delay),
-    onUpdate: (counter) => {
-      if (!projectile.active || !impact.active) return
-      const elapsed = counter.getValue() ?? 0
-      projectile.clear()
-      impact.clear()
 
+  const [projectile, impact] = addProceduralEffect(scene, {
+    depths: [DEPTH.PROJECTILE, DEPTH.HIT_FX_ABOVE_POKEMON],
+    duration,
+    delay,
+    onUpdate: (elapsed) => {
       for (let shot = 0; shot < SHOT_COUNT; shot++) {
         const shotElapsed = elapsed - shot * SHOT_INTERVAL
         if (shotElapsed < 0) continue
 
-        const progress = clamp(shotElapsed / path.travelDuration)
+        const progress = clamp01(shotElapsed / path.travelDuration)
         if (progress < 1) {
           const easedProgress = Phaser.Math.Easing.Cubic.Out(progress)
           const tipX = Phaser.Math.Linear(path.startX, path.endX, easedProgress)
@@ -255,15 +237,6 @@ export const dragonDartsAnimation: AbilityAnimation = (args) => {
           )
         }
       }
-    },
-    onComplete: () => {
-      projectile.destroy()
-      impact.destroy()
     }
   })
-
-  scene.abilitiesVfxGroup?.add(projectile)
-  scene.abilitiesVfxGroup?.add(impact)
-  projectile.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
-  impact.once(Phaser.GameObjects.Events.DESTROY, () => tween.stop())
 }

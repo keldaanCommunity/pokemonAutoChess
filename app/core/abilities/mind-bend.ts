@@ -12,7 +12,7 @@ export class MindBendStrategy extends AbilityStrategy {
   ) {
     super.process(pokemon, board, target, crit)
     // Target is Possessed for 2 seconds. If Rune Protect or already possessed, takes 100 special damage instead.
-    if (target.status.runeProtect || target.status.possessed) {
+    if (target.status.safeguard || target.status.possessed) {
       target.handleSpecialDamage(
         [100, 100, 100, 200][pokemon.stars - 1] ?? 200,
         board,

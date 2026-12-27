@@ -6,6 +6,8 @@ import {
   getStoredReplayInfo
 } from "../../../game/recorder"
 import { useAppSelector } from "../../../hooks"
+import { preference } from "../../../preferences"
+import { cc } from "../../utils/jsx"
 
 // "Download replay" button on the after-game screen; uses the game room the recorder retains (rooms.game is
 // cleared at game end), so the just-played match is still downloadable. gated on the stored frame count, shown only for a non-empty capture
@@ -16,6 +18,7 @@ export default function RecorderEndGame() {
   const roomId = room?.roomId
   const [info, setInfo] = useState<{ frames: number; ms: number } | null>(null)
   const [failed, setFailed] = useState(false)
+  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -36,11 +39,19 @@ export default function RecorderEndGame() {
   return (
     <span className="recorder-endgame">
       <button
-        className="bubbly dark"
+        className={cc("bubbly dark", busy ? "loading" : "")}
+        disabled={busy}
         onClick={() => {
           // downloadReplay drains OPFS + reads the file; surface a failure, not a silent no-op
           setFailed(false)
-          downloadReplay(room, uid).catch(() => setFailed(true))
+          const compress = preference("compressReplayDownloads")
+          // busy only if this download packs: even a few ms of busy paints a disabled frame
+          if (compress) setBusy(true)
+          downloadReplay(room, uid, compress)
+            .catch(() => setFailed(true))
+            .finally(() => {
+              if (compress) setBusy(false)
+            })
         }}
       >
         ⬇ {t("replay.endgame.download")}

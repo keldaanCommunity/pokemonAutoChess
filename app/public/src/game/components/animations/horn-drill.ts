@@ -1,24 +1,13 @@
 import Phaser, { type GameObjects } from "phaser"
-import { BOARD_HEIGHT, BOARD_WIDTH } from "../../../../../config"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
+import { clamp01, isBoardCell } from "./helpers"
 
 const TRAVEL = 200
 const DURATION = 700
 const EFFECT_SCALE = 1.3
 const { Clamp, Linear } = Phaser.Math
-
-function isBoardCell(x: number, y: number) {
-  return (
-    Number.isInteger(x) &&
-    Number.isInteger(y) &&
-    x >= 0 &&
-    x < BOARD_WIDTH &&
-    y >= 0 &&
-    y < BOARD_HEIGHT
-  )
-}
 
 function drawHorn(
   graphics: GameObjects.Graphics,
@@ -84,7 +73,7 @@ function drawImpact(
   progress: number,
   index: number
 ) {
-  const fade = 1 - Clamp((progress - 0.55) / 0.45, 0, 1)
+  const fade = 1 - clamp01((progress - 0.55) / 0.45)
   const spread = 1 - (1 - progress) ** 2
 
   for (let i = 0; i < 9; i++) {
@@ -124,7 +113,7 @@ function drawImpact(
     )
   }
 
-  const flash = (1 - Clamp(progress / 0.5, 0, 1)) * 0.95
+  const flash = (1 - clamp01(progress / 0.5)) * 0.95
   graphics.fillStyle(0xffbf57, flash)
   graphics.fillTriangle(-27, -6, 25, 0, -27, 6)
   graphics.fillTriangle(-5, -25, 5, 0, -5, 25)
@@ -181,12 +170,12 @@ export const hornDrillAnimation: AbilityAnimation = ({
     onUpdate: (counter) => {
       if (!effect.active) return
       const time = counter.getValue() ?? 0
-      const travel = Clamp(time / TRAVEL, 0, 1)
-      const fade = 1 - Clamp((time - 540) / 160, 0, 1)
+      const travel = clamp01(time / TRAVEL)
+      const fade = 1 - clamp01((time - 540) / 160)
       horn
         .setPosition(Linear(startX, endX, travel), Linear(startY, endY, travel))
         .setRotation(angle + Math.sin((time * Math.PI * 2) / 180) * 0.1)
-        .setAlpha(fade * Clamp(time / 40, 0, 1))
+        .setAlpha(fade * clamp01(time / 40))
       drawHorn(horn, time, Linear(45, 105, travel) * 1.2)
 
       impact.clear()
