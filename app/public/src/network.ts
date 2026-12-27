@@ -11,7 +11,10 @@ import type { Booster } from "../../types/Booster"
 import { CloseCodes } from "../../types/enum/CloseCodes"
 import type { EloRank } from "../../types/enum/EloRank"
 import type { BotDifficulty } from "../../types/enum/Game"
-import type { MaintenanceOrder } from "../../types/enum/MaintenanceOrder"
+import {
+  MaintenanceOrder,
+  type PlannedRestartParams
+} from "../../types/enum/MaintenanceOrder"
 import type { SpecialGameRule } from "../../types/enum/SpecialGameRule"
 import type { IUserMetadataJSON } from "../../types/interfaces/UserMetadata"
 import { logger } from "../../utils/logger"
@@ -386,8 +389,25 @@ export function giveBooster(params: { uid: string; numberOfBoosters: number }) {
   rooms.lobby?.send(Transfer.GIVE_BOOSTER, params)
 }
 
-export function sendMaintenanceOrder(order: MaintenanceOrder) {
-  rooms.lobby?.send(Transfer.MAINTENANCE, order)
+export function sendMaintenanceOrder(
+  order: Exclude<MaintenanceOrder, MaintenanceOrder.SCHEDULE_RESTART>
+): void
+export function sendMaintenanceOrder(
+  order: MaintenanceOrder.SCHEDULE_RESTART,
+  params: PlannedRestartParams
+): void
+export function sendMaintenanceOrder(
+  order: MaintenanceOrder,
+  params?: PlannedRestartParams
+) {
+  rooms.lobby?.send(
+    Transfer.MAINTENANCE,
+    params ? { order, params } : { order }
+  )
+}
+
+export function schedulePlannedRestart(params: PlannedRestartParams) {
+  sendMaintenanceOrder(MaintenanceOrder.SCHEDULE_RESTART, params)
 }
 
 export function deleteAccount() {

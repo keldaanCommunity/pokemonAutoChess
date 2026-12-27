@@ -61,6 +61,7 @@ import {
 import { openGift } from "../services/gift-shop"
 import { fetchEventLeaderboard } from "../services/leaderboard"
 import { notificationsService } from "../services/notifications"
+import { publishServerAnnouncement } from "../services/server-announcement"
 import {
   type IDragDropCombineMessage,
   type IDragDropItemMessage,
@@ -107,6 +108,11 @@ import type {
   IPokemonCollectionItemForPlayer,
   IUserMetadataForPlayer
 } from "../types/interfaces/UserMetadata"
+import {
+  type IServerAnnouncement,
+  SERVER_ANNOUNCEMENT_CHANNEL,
+  SERVER_ANNOUNCEMENTS
+} from "../types/strings/ServerAnnouncement"
 import { isIn, removeFromArray } from "../utils/array"
 import { getAvatarString } from "../utils/avatar"
 import {
@@ -166,6 +172,12 @@ export default class GameRoom extends Room<{ state: GameState }> {
     this.miniGame = new MiniGame(this)
   }
 
+  private forwardServerAnnouncement(announcement: IServerAnnouncement) {
+    this.clients.forEach((client) =>
+      client.send(SERVER_ANNOUNCEMENT_CHANNEL, announcement)
+    )
+  }
+
   messages = {
     surrender: (client: Client) => {
       const player = this.state.players.get(client.auth?.uid)
@@ -204,6 +216,11 @@ export default class GameRoom extends Room<{ state: GameState }> {
     logger.info("Create Game ", this.roomId)
 
     this.presence.subscribe("room-deleted", this.onRoomDeleted)
+    this.presence.subscribe(
+      SERVER_ANNOUNCEMENT_CHANNEL,
+      (announcement: IServerAnnouncement) =>
+        this.forwardServerAnnouncement(announcement)
+    )
 
     if (gameMode === GameMode.RANKED) {
       // add the elo range in the game room name
@@ -1189,9 +1206,10 @@ export default class GameRoom extends Room<{ state: GameState }> {
             })
             if (nbFinishers === 0) {
               player.titles.add(Title.VICTORIOUS)
-              this.presence.publish(
-                "announcement",
-                `${player.name} won the Victory Road race !`
+              publishServerAnnouncement(
+                SERVER_ANNOUNCEMENTS.VICTORY_ROAD_WINNER,
+                { player: player.name },
+                `${player.name} won the Victory Road race!`
               )
             }
             player.titles.add(Title.FINISHER)
@@ -1241,8 +1259,9 @@ export default class GameRoom extends Room<{ state: GameState }> {
             })
             if (nbFinishers === 0) {
               player.titles.add(Title.RADIANT)
-              this.presence.publish(
-                "announcement",
+              publishServerAnnouncement(
+                SERVER_ANNOUNCEMENTS.RAINBOW_PEAK_WINNER,
+                { player: player.name },
                 `${player.name} reached the summit of Rainbow Peak first!`
               )
             }

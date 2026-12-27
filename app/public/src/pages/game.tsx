@@ -111,7 +111,7 @@ import GameToasts from "./component/game/game-toasts"
 import { MainSidebar } from "./component/main-sidebar/main-sidebar"
 import { Modal } from "./component/modal/modal"
 import SpindaWheel from "./component/spinda-wheel/spinda-wheel"
-import { ConnectionStatusNotification } from "./component/system/connection-status-notification"
+import { SystemNotifications } from "./component/system/system-notifications"
 import { playMusic, preloadMusic } from "./utils/audio"
 import { LocalStoreKeys, localStore } from "./utils/store"
 import {
@@ -1319,7 +1319,9 @@ export default function Game() {
           <GameChoice />
           <GameDpsMeter />
           <GameAtlas />
-          {spindaSpin && <SpindaWheel spin={spindaSpin} onDone={() => setSpindaSpin(null)} />}
+          {spindaSpin && (
+            <SpindaWheel spin={spindaSpin} onDone={() => setSpindaSpin(null)} />
+          )}
           <GameToasts />
           {currentGameEvent === GameEvent.EXPEDITIONS && !spectate && (
             <GameExpeditions />
@@ -1328,7 +1330,7 @@ export default function Game() {
       ) : (
         <GameLoadingScreen connectError={connectError} />
       )}
-      <ConnectionStatusNotification />
+      <SystemNotifications room={room} />
       <Modal
         show={showSurrenderConfirm}
         header={t("game-surrender-modal-title")}
@@ -1353,4 +1355,3 @@ export default function Game() {
     </main>
   )
 }
-

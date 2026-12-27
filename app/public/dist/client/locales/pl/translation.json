@@ -944,5 +944,20 @@
 	},
 	"effect_description": {
 		"DEEP_MINER": "Zyskaj od +{{defensePerDepth}} do +{{maxDefense}} DEF i SPE_DEF, dodatkowe +{{defensePerFullRow}} DEF i SPE_DEF, jeśli zaczynasz w całkowicie wykopanym rzędzie, +{{attackAtMaxDepth}} ATK na maksymalnej głębokości oraz kolejne +{{attackAtFullBoard}} ATK, gdy cała plansza jest wykopana."
+	},
+	"admin_panel": {
+		"planned_restart_tab": "Planowany restart",
+		"tournaments_tab": "Turnieje",
+		"maintenance_tab": "Konserwacja",
+		"restart_invalid_date": "Wprowadź prawidłową datę w przyszłości.",
+		"restart_invalid_reason": "Wprowadź powód restartu.",
+		"restart_date": "Data restartu",
+		"restart_reason": "Powód",
+		"restart_scheduled": "Restart zaplanowany pomyślnie.",
+		"schedule_restart": "Zaplanuj restart"
+	},
+	"server_announcement": {
+		"planned_restart_message": "Restart serwera jest zaplanowany na {{date}} z następującym powodem: {{reason}}.",
+		"planned_restart_room_warning_message": "Restart serwera jest zaplanowany na {{date}} z następującym powodem: {{reason}}. Restart może odbyć się w trakcie tej gry, a wszystkie bieżące dane gry zostaną usunięte tak, jakby gra nigdy się nie odbyła."
 	}
 }

@@ -1514,5 +1514,20 @@
 		"help3": "STELLAR จะเป็นขั้นสุดท้ายของคุณ! ชนะโดยเปิดใช้งาน STELLAR เพื่อจบกิจกรรม!",
 		"runners": "นักปีนเขา",
 		"finishers": "ผู้พิชิตยอดเขา"
+	},
+	"admin_panel": {
+		"planned_restart_tab": "การรีสตาร์ทตามกำหนด",
+		"tournaments_tab": "ทัวร์นาเมนต์",
+		"maintenance_tab": "การบำรุงรักษา",
+		"restart_invalid_date": "กรุณากรอกวันที่ที่ถูกต้องในอนาคต",
+		"restart_invalid_reason": "กรุณากรอกเหตุผลของการรีสตาร์ท",
+		"restart_date": "วันที่รีสตาร์ท",
+		"restart_reason": "เหตุผล",
+		"restart_scheduled": "กำหนดเวลารีสตาร์ทเรียบร้อยแล้ว",
+		"schedule_restart": "กำหนดเวลารีสตาร์ท"
+	},
+	"server_announcement": {
+		"planned_restart_message": "มีการกำหนดให้รีสตาร์ทเซิร์ฟเวอร์ในวันที่ {{date}} ด้วยเหตุผลดังนี้: {{reason}}",
+		"planned_restart_room_warning_message": "มีการกำหนดให้รีสตาร์ทเซิร์ฟเวอร์ในวันที่ {{date}} ด้วยเหตุผลดังนี้: {{reason}} การรีสตาร์ทอาจเกิดขึ้นระหว่างเกมนี้ และข้อมูลเกมปัจจุบันทั้งหมดจะถูกลบราวกับว่าเกมนี้ไม่เคยเกิดขึ้น"
 	}
 }

@@ -49,7 +49,7 @@ import {
 import Chat from "./component/chat/chat"
 import { MainSidebar } from "./component/main-sidebar/main-sidebar"
 import PreparationMenu from "./component/preparation/preparation-menu"
-import { ConnectionStatusNotification } from "./component/system/connection-status-notification"
+import { SystemNotifications } from "./component/system/system-notifications"
 import { playSound, SOUNDS } from "./utils/audio"
 import { LocalStoreKeys, localStore } from "./utils/store"
 import "./preparation.css"
@@ -328,7 +328,7 @@ export default function Preparation() {
           />
         </div>
       </main>
-      <ConnectionStatusNotification />
+      <SystemNotifications room={room} />
     </div>
   )
 }

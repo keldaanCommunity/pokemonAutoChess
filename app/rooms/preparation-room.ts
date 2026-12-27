@@ -9,11 +9,21 @@ import {
 import { getAuth, type UserRecord } from "firebase-admin/auth"
 import { MAX_PLAYERS_PER_GAME } from "../config"
 import UserMetadata from "../models/mongo-models/user-metadata"
+import {
+  getPlannedRestart,
+  isRestartWithinWarningWindow
+} from "../services/planned-restart"
 import { type IPreparationMetadata, Role, Transfer } from "../types"
 import { CloseCodes } from "../types/enum/CloseCodes"
 import type { EloRank } from "../types/enum/EloRank"
 import { type BotDifficulty, GameMode } from "../types/enum/Game"
 import type { IBot } from "../types/models/bot-v2"
+import {
+  type IServerAnnouncement,
+  SERVER_ANNOUNCEMENT_CHANNEL,
+  SERVER_ANNOUNCEMENTS
+} from "../types/strings/ServerAnnouncement"
+import { formatEnglishDate } from "../utils/date"
 import { logger } from "../utils/logger"
 import { schemaValues } from "../utils/schemas"
 import {
@@ -83,6 +93,12 @@ export default class PreparationRoom extends Room<{ state: PreparationState }> {
       ...this.metadata,
       gameStartedAt
     })
+  }
+
+  private forwardServerAnnouncement(announcement: IServerAnnouncement) {
+    this.clients.forEach((client) =>
+      client.send(SERVER_ANNOUNCEMENT_CHANNEL, announcement)
+    )
   }
 
   onCreate(options: {
@@ -355,12 +371,26 @@ export default class PreparationRoom extends Room<{ state: PreparationState }> {
       }
     })
 
-    this.onServerAnnouncement = this.onServerAnnouncement.bind(this)
-    this.presence.subscribe("server-announcement", this.onServerAnnouncement)
+    this.presence.subscribe(
+      SERVER_ANNOUNCEMENT_CHANNEL,
+      (announcement: IServerAnnouncement) =>
+        this.forwardServerAnnouncement(announcement)
+    )
     this.onGameStart = this.onGameStart.bind(this)
     this.presence.subscribe("game-started", this.onGameStart)
     this.onRoomDeleted = this.onRoomDeleted.bind(this)
     this.presence.subscribe("room-deleted", this.onRoomDeleted)
+
+    getPlannedRestart(this.presence).then((plannedRestart) => {
+      if (plannedRestart && isRestartWithinWarningWindow(plannedRestart)) {
+        const { date, reason } = plannedRestart
+        this.state.addAnnouncement(
+          SERVER_ANNOUNCEMENTS.PLANNED_RESTART_ROOM_WARNING,
+          { date, reason },
+          `Servers are planned to restart on ${formatEnglishDate(date)} for the following reason: ${reason}. The restart may happen during this game, and all current game data will be erased as if it never happened.`
+        )
+      }
+    })
   }
 
   async onAuth(client: Client, options, context) {
@@ -470,15 +500,6 @@ export default class PreparationRoom extends Room<{ state: PreparationState }> {
   onDispose() {
     logger.info("Dispose preparation room", this.roomId)
     this.dispatcher.stop()
-  }
-
-  onServerAnnouncement(message: string) {
-    this.state.addMessage({
-      author: "Server Announcement",
-      authorId: "server",
-      payload: message,
-      avatar: "0294/Joyous"
-    })
   }
 
   onGameStart({

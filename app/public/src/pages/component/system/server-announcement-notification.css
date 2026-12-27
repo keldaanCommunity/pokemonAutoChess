@@ -1,0 +1,10 @@
+.server-announcement-notification {
+  display: flex;
+  align-items: flex-start;
+  gap: 1em;
+  max-width: min(32em, calc(100vw - 2em));
+}
+
+.server-announcement-notification button {
+  flex: 0 0 auto;
+}

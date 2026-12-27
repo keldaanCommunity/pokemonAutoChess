@@ -4763,7 +4763,16 @@
 		"refresh_meta_reports": "Refresh meta report",
 		"refresh_sprite_gap_data": "Refresh sprite gap data",
 		"refresh_twitch_streams": "Refresh Twitch streams",
-		"refresh_twitch_blacklist": "Refresh Twitch blacklist"
+		"refresh_twitch_blacklist": "Refresh Twitch blacklist",
+		"tournaments_tab": "Tournaments",
+		"maintenance_tab": "Maintenance",
+		"planned_restart_tab": "Planned Restart",
+		"restart_invalid_date": "Please enter a valid date in the future.",
+		"restart_invalid_reason": "Please enter a reason for the restart.",
+		"restart_date": "Restart date",
+		"restart_reason": "Reason",
+		"restart_scheduled": "Restart scheduled successfully.",
+		"schedule_restart": "Schedule restart"
 	},
 	"banned": "Banned",
 	"ban_user": "Ban User",
@@ -5904,5 +5913,21 @@
 		},
 		"connection_orb": "Connection Orb",
 		"connection_orb_description": "The start of your journey. You can only activate nodes connected to already activated nodes."
+	},
+	"server_announcement": {
+		"planned_restart_message": "Servers are planned to restart on {{date}} for the following reason: {{reason}}. Follow #server-status on Discord for more information.",
+		"planned_restart_room_warning_message": "Servers are planned to restart on {{date}} for the following reason: {{reason}}. The restart may happen during this game, and all current game data will be erased as if it never happened.",
+		"tournament_planned": "A new tournament \"{{name}}\" is planned for {{date}}. Mark your calendar!",
+		"tournament_registration_open": "{{name}} starts in one hour. Tournament registration is now open in the Tournament tab.",
+		"tournament_stage_start": "{{name}} {{stage}} are starting!",
+		"tournament_winner": "{{winner}} won the tournament!",
+		"pokepals_winners": "Congratulations to {{names}} for winning the Poképals contest and earning the Bestie title!",
+		"expeditions_winners": "Congratulations to {{names}} for winning the Expeditions season and earning the Guild Hero title!",
+		"victory_road_start": "Victory Road has started! Be the first to reach the finish line!",
+		"expeditions_start": "Expeditions season has started! Earn bonus experience points by accomplishing various challenges!",
+		"pokepals_start": "Poképals contest has started! Team up with your pal and win in Double Up mode against other teams!",
+		"rainbow_peak_start": "Rainbow Peak has started! Win Classic games with every synergy at its max tier to reach the summit!",
+		"victory_road_winner": "{{player}} won the Victory Road race!",
+		"rainbow_peak_winner": "{{player}} reached the summit of Rainbow Peak first!"
 	}
 }

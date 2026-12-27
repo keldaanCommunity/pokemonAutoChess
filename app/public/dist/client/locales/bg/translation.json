@@ -2568,5 +2568,20 @@
 		"help3": "STELLAR ще бъде последната ви стъпка! Спечелете с активирана STELLAR, за да завършите събитието!",
 		"runners": "Катерачи",
 		"finishers": "Финиширали"
+	},
+	"admin_panel": {
+		"planned_restart_tab": "Планиран рестарт",
+		"tournaments_tab": "Турнири",
+		"maintenance_tab": "Поддръжка",
+		"restart_invalid_date": "Моля, въведете валидна дата в бъдещето.",
+		"restart_invalid_reason": "Моля, въведете причина за рестарта.",
+		"restart_date": "Дата на рестарта",
+		"restart_reason": "Причина",
+		"restart_scheduled": "Рестартът е планиран успешно.",
+		"schedule_restart": "Планирай рестарт"
+	},
+	"server_announcement": {
+		"planned_restart_message": "Планира се рестарт на сървъра на {{date}} със следната причина: {{reason}}.",
+		"planned_restart_room_warning_message": "Планира се рестарт на сървъра на {{date}} със следната причина: {{reason}}. Рестартът може да се случи по време на тази игра и всички текущи данни ще бъдат изтрити, както ако никогда не са се случвали."
 	}
 }

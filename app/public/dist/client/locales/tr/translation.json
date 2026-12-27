@@ -4399,7 +4399,16 @@
 		"refresh_meta_reports": "Meta raporunu yenile",
 		"refresh_sprite_gap_data": "Eksik sprite verisini yenile",
 		"refresh_twitch_streams": "Twitch yayınlarını yenile",
-		"refresh_twitch_blacklist": "Twitch kara listesini yenile"
+		"refresh_twitch_blacklist": "Twitch kara listesini yenile",
+		"planned_restart_tab": "Planlı Yeniden Başlatma",
+		"tournaments_tab": "Turnuvalar",
+		"maintenance_tab": "Bakım",
+		"restart_invalid_date": "Lütfen gelecekte geçerli bir tarih girin.",
+		"restart_invalid_reason": "Lütfen yeniden başlatma için bir neden girin.",
+		"restart_date": "Yeniden başlatma tarihi",
+		"restart_reason": "Neden",
+		"restart_scheduled": "Yeniden başlatma başarıyla planlandı.",
+		"schedule_restart": "Yeniden başlatma planla"
 	},
 	"banned": "Yasaklı",
 	"ban_user": "Kullanıcıyı Yasakla",
@@ -5399,5 +5408,9 @@
 			"username_disclaimer": "Uygunsuz kullanıcı adları hesabının yasaklanmasına yol açar. Buna şunlar dahildir:\n- yasa dışı: nefret söylemi, tehditler, yasa dışı içeriğe göndermeler\n- müstehcen: annenin ya da küçük kardeşinin önünde söyleyemeyeceğin şeyler\n- saldırgan: bazı oyuncuların ismi okuyunca haklı olarak sinirlenebileceği şeyler\n- taklit: ekip üyesi ya da tanınmış başka bir oyuncuymuş gibi davranmak\n- taciz: belirli başka bir kullanıcıyı hedef almak (ör. \"User123_is_a_Loser\")\n- reklam: oyunla ilgisi olmayan dış içerikleri tanıtmak (ör. \"JoinMySiteDOTcom\")\n- unicode/karakter kötüye kullanımı: görünmez karakterler, aşırı Zalgo yazısı ya da UI düzenini bozabilecek karakterler.",
 			"invalid_username": "Geçersiz kullanıcı adı. Kullanıcı adı 3 ile 24 karakter arasında olmalı, bir harfle başlamalı, yalnızca harf, rakam ya da \".-_\" içermeli ve boşluk içermemeli."
 		}
+	},
+	"server_announcement": {
+		"planned_restart_message": "Sunucunun {{date}} tarihinde aşağıdaki nedenle yeniden başlatılması planlanıyor: {{reason}}",
+		"planned_restart_room_warning_message": "Sunucunun {{date}} tarihinde aşağıdaki nedenle yeniden başlatılması planlanıyor: {{reason}}. Yeniden başlatma bu oyun sırasında gerçekleşebilir ve tüm mevcut oyun verileri, oyun hiç gerçekleşmemiş gibi silinecektir."
 	}
 }

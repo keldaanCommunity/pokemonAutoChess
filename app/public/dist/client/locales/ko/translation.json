@@ -4598,7 +4598,16 @@
 		"refresh_meta_reports": "메타 리포트 갱신",
 		"refresh_sprite_gap_data": "스프라이트 갭 데이터 갱신",
 		"refresh_twitch_streams": "Twitch 방송 갱신",
-		"refresh_twitch_blacklist": "Twitch 블랙리스트 갱신"
+		"refresh_twitch_blacklist": "Twitch 블랙리스트 갱신",
+		"planned_restart_tab": "재시작 예정",
+		"tournaments_tab": "토너먼트",
+		"maintenance_tab": "유지 관리",
+		"restart_invalid_date": "미래의 유효한 날짜를 입력하세요.",
+		"restart_invalid_reason": "재시작 사유를 입력하세요.",
+		"restart_date": "재시작 날짜",
+		"restart_reason": "사유",
+		"restart_scheduled": "재시작이 예정되었습니다.",
+		"schedule_restart": "재시작 예정"
 	},
 	"banned": "입장금지됨",
 	"ban_user": "입장금지",
@@ -5909,5 +5918,9 @@
 		}
 	},
 	"portal_stages": "포탈 스테이지",
-	"atlas_items": "아틀라스 도구"
+	"atlas_items": "아틀라스 도구",
+	"server_announcement": {
+		"planned_restart_message": "서버는 다음 사유로 {{date}}에 재시작될 예정입니다: {{reason}}",
+		"planned_restart_room_warning_message": "서버는 다음 사유로 {{date}}에 재시작될 예정입니다: {{reason}}. 재시작이 이번 게임 도중에 발생할 수 있으며, 현재 게임 데이터는 모두 이 게임이 처음부터 없었던 것처럼 삭제됩니다."
+	}
 }

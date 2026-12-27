@@ -78,6 +78,7 @@ export const POWER_SCORE_BY_CATEGORY = {
   "UNIQUE T2": 3,
   "UNIQUE T3": 4,
   "UNIQUE T4": 5,
+  "UNIQUE T2 DUO": 3,
   "UNIQUE T3 DUO": 3,
   "LEGENDARY T2": 5,
   "LEGENDARY T3": 6,

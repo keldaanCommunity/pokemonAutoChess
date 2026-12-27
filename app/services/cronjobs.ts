@@ -1,4 +1,3 @@
-import { matchMaker } from "colyseus"
 import { CronJob } from "cron"
 import dayjs from "dayjs"
 import { getAuth, type UserRecord } from "firebase-admin/auth"
@@ -19,6 +18,7 @@ import { Title } from "../types"
 import { EloRank } from "../types/enum/EloRank"
 import { GameMode } from "../types/enum/Game"
 import { GameEvent, GameEvents } from "../types/events"
+import { SERVER_ANNOUNCEMENTS } from "../types/strings/ServerAnnouncement"
 import { wait } from "../utils/function"
 import { logger } from "../utils/logger"
 import { min } from "../utils/number"
@@ -26,6 +26,7 @@ import { logPreviousDayBoosterCreationStats } from "./booster-monitor"
 import { computeAndStoreAverageElo } from "./elo-average"
 import { fetchMetaReports } from "./meta"
 import { notificationsService } from "./notifications"
+import { publishServerAnnouncement } from "./server-announcement"
 import { refreshSpriteGapData } from "./sprite-gap-scanner"
 
 function getDeterministicSpriteGapSchedule(seed: string): {
@@ -272,8 +273,9 @@ async function changeMonthlyEvent() {
       const winners = await awardTitleToTopEventPlayers(Title.BESTIE)
       if (winners.length > 0) {
         // publish an announcement with the names of the players that won the Poképals event
-        matchMaker.presence.publish(
-          "announcement",
+        publishServerAnnouncement(
+          SERVER_ANNOUNCEMENTS.POKEPALS_WINNERS,
+          { names: winners.join(", ") },
           `Congratulations to ${winners.join(
             " and "
           )} for winning the Poképals contest and earning the Bestie title!`
@@ -283,8 +285,9 @@ async function changeMonthlyEvent() {
       // give the title Guild Hero to the players with the highest eventPoints
       const winners = await awardTitleToTopEventPlayers(Title.GUILD_HERO)
       if (winners.length > 0) {
-        matchMaker.presence.publish(
-          "announcement",
+        publishServerAnnouncement(
+          SERVER_ANNOUNCEMENTS.EXPEDITIONS_WINNERS,
+          { names: winners.join(", ") },
           `Congratulations to ${winners.join(
             " and "
           )} for winning the Expeditions season and earning the Guild Hero title!`
@@ -328,26 +331,30 @@ async function resetEventScores() {
     const newEvent = getCurrentGameEvent()
     switch (newEvent) {
       case GameEvent.VICTORY_ROAD:
-        matchMaker.presence.publish(
-          "announcement",
+        publishServerAnnouncement(
+          SERVER_ANNOUNCEMENTS.VICTORY_ROAD_START,
+          {},
           "Victory Road has started! Be the first to reach the finish line!"
         )
         break
       case GameEvent.EXPEDITIONS:
-        matchMaker.presence.publish(
-          "announcement",
+        publishServerAnnouncement(
+          SERVER_ANNOUNCEMENTS.EXPEDITIONS_START,
+          {},
           "Expeditions season has started! Earn bonus experience points by accomplishing various challenges!"
         )
         break
       case GameEvent.POKEPALS:
-        matchMaker.presence.publish(
-          "announcement",
+        publishServerAnnouncement(
+          SERVER_ANNOUNCEMENTS.POKEPALS_START,
+          {},
           "Poképals contest has started! Team up with your pal and win in Double up mode against other teams!"
         )
         break
       case GameEvent.RAINBOW_PEAK:
-        matchMaker.presence.publish(
-          "announcement",
+        publishServerAnnouncement(
+          SERVER_ANNOUNCEMENTS.RAINBOW_PEAK_START,
+          {},
           "Rainbow Peak has started! Win Classic games with every synergy at its max tier to reach the summit!"
         )
         break

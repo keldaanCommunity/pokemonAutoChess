@@ -22,14 +22,26 @@ import Tournament from "../models/mongo-models/tournament"
 import UserMetadata, {
   toLeanUserMetadata
 } from "../models/mongo-models/user-metadata"
+import { discordService } from "../services/discord"
 import { notificationsService } from "../services/notifications"
+import { setPlannedRestart } from "../services/planned-restart"
+import { publishServerAnnouncement } from "../services/server-announcement"
 import { type Emotion, Role, type Title, Transfer } from "../types"
 import { CloseCodes } from "../types/enum/CloseCodes"
 import type { GameMode } from "../types/enum/Game"
 import type { Language } from "../types/enum/Language"
-import { MaintenanceOrder } from "../types/enum/MaintenanceOrder"
+import {
+  MaintenanceOrder,
+  type MaintenanceOrderMessage
+} from "../types/enum/MaintenanceOrder"
 import type { ITournament } from "../types/interfaces/Tournament"
 import type { IUserMetadataMongo } from "../types/interfaces/UserMetadata"
+import {
+  type IServerAnnouncement,
+  SERVER_ANNOUNCEMENT_CHANNEL,
+  SERVER_ANNOUNCEMENTS
+} from "../types/strings/ServerAnnouncement"
+import { formatEnglishDate } from "../utils/date"
 import { logger } from "../utils/logger"
 import {
   BanUserCommand,
@@ -310,12 +322,18 @@ export default class CustomLobbyRoom extends Room {
       this.dispatcher.dispatch(new DeleteAccountCommand(), { client })
     })
 
-    this.onMessage(Transfer.MAINTENANCE, (client, order: MaintenanceOrder) => {
-      const u = this.users.get(client.auth.uid)
-      if (u && u.role === Role.ADMIN) {
-        this.presence.publish("maintenance", { userId: client.auth.uid, order })
+    this.onMessage(
+      Transfer.MAINTENANCE,
+      (client, message: MaintenanceOrderMessage) => {
+        const u = this.users.get(client.auth.uid)
+        if (u && u.role === Role.ADMIN) {
+          this.presence.publish("maintenance", {
+            userId: client.auth.uid,
+            ...message
+          })
+        }
       }
-    })
+    )
 
     this.onMessage(
       Transfer.SET_ROLE,
@@ -367,10 +385,6 @@ export default class CustomLobbyRoom extends Room {
       }
     )
 
-    this.presence.subscribe("announcement", (message: string) => {
-      this.state.addAnnouncement(message)
-    })
-
     this.presence.subscribe(
       "tournament-match-end",
       ({
@@ -390,9 +404,15 @@ export default class CustomLobbyRoom extends Room {
       }
     )
 
-    this.presence.subscribe("server-announcement", (message: string) => {
-      this.state.addAnnouncement(message)
-    })
+    this.presence.subscribe(
+      SERVER_ANNOUNCEMENT_CHANNEL,
+      (announcement: IServerAnnouncement) =>
+        this.state.addAnnouncement(
+          announcement.i18nKey,
+          announcement.i18nParams,
+          announcement.payload
+        )
+    )
 
     this.presence.subscribe("notification-added", (notif) =>
       notificationsService.onNotificationAdded(notif)
@@ -417,12 +437,29 @@ export default class CustomLobbyRoom extends Room {
 
     this.presence.subscribe(
       "maintenance",
-      ({ userId, order }: { userId: string; order: MaintenanceOrder }) => {
+      async (message: { userId: string } & MaintenanceOrderMessage) => {
+        const { userId, order } = message
         const client = this.clients.find((c) => c.auth && c.auth.uid === userId)
         const notify = (msg: string) =>
           notificationsService.addNotification(userId, "info", msg, client)
 
-        if (order === MaintenanceOrder.HEAP_SNAPSHOT) {
+        if (order === MaintenanceOrder.SCHEDULE_RESTART) {
+          try {
+            const { date, reason } = await setPlannedRestart(
+              this.presence,
+              message.params
+            )
+            discordService.announcePlannedRestart(date, reason)
+            publishServerAnnouncement(
+              SERVER_ANNOUNCEMENTS.PLANNED_RESTART,
+              { date, reason },
+              `Servers are planned to restart on ${formatEnglishDate(date)} for the following reason: ${reason}. Follow #server-status on Discord for more information.`
+            )
+          } catch (error) {
+            logger.error(error)
+            client?.send(Transfer.ALERT, "Invalid restart date or reason")
+          }
+        } else if (order === MaintenanceOrder.HEAP_SNAPSHOT) {
           notify("Heap snapshot written")
         } else if (order === MaintenanceOrder.FETCH_LEADERBOARDS) {
           notify("Leaderboards refreshed")
@@ -594,12 +631,11 @@ export default class CustomLobbyRoom extends Room {
             )
             this.tournamentCronJobs.set(
               tournament.id,
-              new CronJob(
-                startDate,
-                () => this.startTournament(tournament),
-                null,
-                true
-              )
+              CronJob.from({
+                cronTime: startDate,
+                onTick: () => this.startTournament(tournament),
+                start: true
+              })
             )
 
             if (
@@ -610,15 +646,18 @@ export default class CustomLobbyRoom extends Room {
                 "Start tournament registrations opening cron job for",
                 new Date(startDate.getTime() - TOURNAMENT_REGISTRATION_TIME)
               )
-              new CronJob(
-                new Date(startDate.getTime() - TOURNAMENT_REGISTRATION_TIME),
-                () =>
+              CronJob.from({
+                cronTime: new Date(
+                  startDate.getTime() - TOURNAMENT_REGISTRATION_TIME
+                ),
+                onTick: () =>
                   this.state.addAnnouncement(
+                    SERVER_ANNOUNCEMENTS.TOURNAMENT_REGISTRATION_OPEN,
+                    { name: tournament.name },
                     `${tournament.name} is starting in one hour. Tournament registration is now open in the Tournament tab.`
                   ),
-                null,
-                true
-              )
+                start: true
+              })
             }
           }
         })
