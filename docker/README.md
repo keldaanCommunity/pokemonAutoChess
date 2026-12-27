@@ -38,9 +38,10 @@ The application container runs `npm run dev`. Changes to application code under
 when server code changes and rebuilds the client when client code changes.
 Refresh the browser to see client changes.
 
-Changes under `app/public/src/assets/` and `app/public/dist/` are not
-synchronized. Restart with `--build` to repack assets or apply changes to
-tracked files in `app/public/dist/`, such as translations. Changes to package
+Translations and patch notes (`locales/` and `changelog/` in
+`app/public/dist/client/`) are synchronized too. The rest of `app/public/dist/`
+and `app/public/src/assets/` is not: restart with `--build` to repack assets or
+apply changes to other tracked files in `app/public/dist/`. Changes to package
 manifests or `esbuild.js` cause an image rebuild. Changes to other build inputs
 also require restarting with `--build`.
 

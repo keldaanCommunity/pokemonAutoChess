@@ -33,6 +33,10 @@ Setups for particular effects. Basic controls are in [viewer.md](viewer.md). Vie
 
 - Derive inspection times from one shot's launch delay plus its travel time, then inspect its contact and dissipation; another shot still in flight does not prove the chosen impact was seen. Check against a visible target and an empty landing cell on a textured map.
 
+## Recasts and follow-up events
+
+- When a cast can start before the previous effect ends (a guard of several seconds), also check a recast in the middle of it, aimed diagonally: a strike sprite then holds the caster farthest from its cell. The viewer clears everything before a replay and plays a single event: record a [real battle](viewer.md#real-battle) instead, which also shows the other events sent with the cast (`TAUNT_HIT`).
+
 ## Changing the viewer itself
 
 - Keep server logic (targeting, destination rules) out of the viewer, even shared: set cells by hand and fix timing in the animation instead.

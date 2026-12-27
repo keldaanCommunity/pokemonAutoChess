@@ -53,6 +53,9 @@ export function MainSidebar(props: MainSidebarProps) {
   const { t } = useTranslation()
   const profile = useAppSelector((state) => state.network.profile)
   const profileLevel = profile?.level ?? 0
+  const hasTeamPlanner =
+    profileLevel >= GADGETS.team_planner.levelRequired ||
+    process.env.MODE === "dev"
   const [preferences] = usePreferences()
 
   const { isNewPatch, updateVersionChecked } = usePatchVersion()
@@ -101,10 +104,7 @@ export function MainSidebar(props: MainSidebarProps) {
       } else if (key === keybindings.meta_report) {
         e.preventDefault()
         setModal((current) => (current === "meta" ? undefined : "meta"))
-      } else if (
-        key === keybindings.team_planner &&
-        profileLevel >= GADGETS.team_planner.levelRequired
-      ) {
+      } else if (key === keybindings.team_planner && hasTeamPlanner) {
         e.preventDefault()
         setModal((current) =>
           current === "team-builder" ? undefined : "team-builder"
@@ -116,7 +116,7 @@ export function MainSidebar(props: MainSidebarProps) {
     return () => {
       window.removeEventListener("keydown", handleKeydown)
     }
-  }, [preferences.keybindings, profileLevel])
+  }, [preferences.keybindings, hasTeamPlanner])
 
   return (
     <Sidebar
@@ -207,7 +207,7 @@ export function MainSidebar(props: MainSidebarProps) {
           {t("meta")}
         </NavLink>
 
-        {profileLevel >= GADGETS.team_planner.levelRequired && (
+        {hasTeamPlanner && (
           <NavLink
             svg="team-builder"
             location="team-builder"
