@@ -24,11 +24,22 @@ export class SubstituteStrategy extends AbilityStrategy {
       )
       substitute.addMaxHP(bonusHP)
       pokemon.moveTo(coord.x, coord.y, board, false)
-      pokemon.simulation.addPokemon(substitute, x, y, pokemon.team, true)
-      for (const pokemonTargetingCaster of board.cells.filter(
-        (p) => p?.targetEntityId === pokemon.id
-      )) {
-        pokemonTargetingCaster!.targetEntityId = substitute.id
+      const substituteEntity = pokemon.simulation.addPokemon(
+        substitute,
+        x,
+        y,
+        pokemon.team,
+        true
+      )
+      const pokemonsTargetingCaster = board.cells.filter(
+        (p): p is PokemonEntity =>
+          p != null &&
+          (p.targetEntityId === pokemon.id ||
+            (p.targetX === x && p.targetY === y))
+      )
+
+      for (const pokemonTargetingCaster of pokemonsTargetingCaster) {
+        pokemonTargetingCaster.setTarget(substituteEntity)
       }
     }
   }
