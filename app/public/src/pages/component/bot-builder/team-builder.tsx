@@ -282,9 +282,9 @@ export default function TeamBuilder(props: {
         <Synergies synergies={synergies} tooltipPortal={false} />
       </div>
       <div className="actions">
-        {ingame && isAdmin && (
+        {ingame && (isAdmin || process.env.MODE === "dev") && (
           <details>
-            <summary>Admin</summary>
+            <summary>{isAdmin ? "Admin" : "Dev"}</summary>
             <button className="bubbly blue" onClick={overwriteBoard}>
               Overwrite game board
             </button>

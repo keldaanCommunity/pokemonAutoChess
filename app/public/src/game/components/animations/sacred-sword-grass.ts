@@ -20,9 +20,22 @@ import {
   getQuadraticBezierPoint,
   getSpriteFrameTimes,
   isBoardCell,
-  syncPokemonRims,
-  syncPokemonTintOverlay
+  syncPokemonRims
 } from "./helpers"
+import {
+  type Burst,
+  type Cut,
+  createBurst,
+  createShards,
+  drawBurst,
+  drawCut,
+  drawShard,
+  drawSplinter,
+  type Point,
+  type Shard,
+  syncCutTint,
+  vector
+} from "./sacred-sword-marks"
 
 const { FloatBetween } = Phaser.Math
 const { Easing } = Phaser.Math
@@ -37,6 +50,8 @@ const STRIKE_TIME = 10 * DURATION_UNIT_MS
 const DASH_LAUNCH = 85
 /** The cross is cut at the latest then (late or missing move). */
 const MAX_CONTACT = 300
+/** Between the two cuts of the cross. */
+const CUT_GAP = 55
 /** The blade reaches the target before the body does. */
 const CONTACT_REACH = 26
 const BLADE_GROW = 100
@@ -66,18 +81,6 @@ const HEAL_STAGGER = 18
 const HEAL_TRAVEL = 210
 const HEAL_GLOW = 200
 
-// Marks on each enemy cut, in ms from its contact.
-const CUT_GAP = 55
-const CUT_REVEAL = 65
-const CUT_HOLD = 110
-const CUT_THIN_END = 330
-const CUT_FADE_END = 420
-const CUT_WIDTH = 10
-const BURST_LIFE = 170
-const SHARD_LIFE = 260
-const TINT_PEAK = 60
-const TINT_END = 280
-
 const WHITE = 0xffffff
 const MINT = 0xb9ffd0
 const LEAF = 0x55d862
@@ -87,9 +90,10 @@ const YELLOW = 0xffe75c
 const CREAM = 0xfffbe0
 const TINT = 0xc4ffd4
 
-type Point = { x: number; y: number }
-
-const vector = (x: number, y: number) => new Phaser.Math.Vector2(x, y)
+const CUT_STYLE = { width: 10, rim: RIM, colors: [LEAF, MINT, WHITE] } as const
+const BURST_COLORS = [GOLD, YELLOW, CREAM] as const
+const GREEN_SPLINTER = [RIM, LEAF, CREAM] as const
+const GOLD_SPLINTER = [0x8a5a00, YELLOW, WHITE] as const
 
 /**
  * Virizion's forehead, between its horns, from the center of the frame in source
@@ -206,218 +210,6 @@ function drawBlade(
   layer(WHITE, width * 0.17, 1, length * 0.84)
 }
 
-type Cut = {
-  start: number
-  center: Point
-  angle: number
-  length: number
-  /** Side toward which the cut bows as it lingers. */
-  bow: number
-}
-
-/** A cut revealed from end to end, which thins out into a pale green arc. */
-function drawCut(graphics: GameObjects.Graphics, cut: Cut, t: number) {
-  const age = t - cut.start
-  if (age < 0 || age >= CUT_FADE_END) return
-  const head = Easing.Cubic.Out(clamp01(age / CUT_REVEAL))
-  const thin = clamp01((age - CUT_HOLD) / (CUT_THIN_END - CUT_HOLD))
-  const alpha =
-    1 - clamp01((age - CUT_THIN_END) / (CUT_FADE_END - CUT_THIN_END))
-  const width = CUT_WIDTH + (2 - CUT_WIDTH) * Easing.Cubic.Out(thin)
-  const bow = cut.bow * (4 + 14 * Easing.Quadratic.Out(clamp01(age / 330)))
-  const cos = Math.cos(cut.angle)
-  const sin = Math.sin(cut.angle)
-  const steps = 16
-  const layer = (color: number, share: number, grow: number) => {
-    const left: Phaser.Math.Vector2[] = []
-    const right: Phaser.Math.Vector2[] = []
-    for (let i = 0; i <= steps; i++) {
-      const f = (i / steps) * head
-      const along = (f - 0.5) * cut.length
-      const arch = Math.sin(Math.PI * f)
-      const half = (width * share * arch ** 0.7) / 2 + grow
-      const across = bow * (arch - 0.5)
-      const x = cut.center.x + cos * along - sin * across
-      const y = cut.center.y + sin * along + cos * across
-      left.push(vector(x - sin * half, y + cos * half))
-      right.push(vector(x + sin * half, y - cos * half))
-    }
-    graphics
-      .fillStyle(color, alpha)
-      .fillPoints([...left, ...right.reverse()], true)
-  }
-  if (thin < 1) layer(RIM, 1, 1.5 * (1 - thin))
-  layer(thin > 0.5 ? MINT : LEAF, 1, 0)
-  if (width > 3) {
-    layer(MINT, 0.66, 0)
-    layer(WHITE, 0.32, 0)
-  }
-}
-
-type Burst = {
-  start: number
-  center: Point
-  radius: number
-  /** Direction toward which the longest spikes are thrown. */
-  angle: number
-  rays: { angle: number; length: number }[]
-}
-
-function createBurst(
-  start: number,
-  center: Point,
-  radius: number,
-  angle: number
-): Burst {
-  const count = 9
-  return {
-    start,
-    center,
-    radius,
-    angle,
-    rays: Array.from({ length: count }, (_, i) => {
-      const ray = ((i + FloatBetween(-0.25, 0.25)) / count) * Math.PI * 2
-      return {
-        angle: angle + ray,
-        length:
-          (i % 2 ? FloatBetween(0.6, 0.75) : FloatBetween(0.9, 1.05)) *
-          (1 + 0.3 * Math.cos(ray))
-      }
-    })
-  }
-}
-
-/** Small gold flash of the contact: grows, holds, then closes on itself. */
-function drawBurst(graphics: GameObjects.Graphics, burst: Burst, t: number) {
-  const age = t - burst.start
-  if (age < 0 || age >= BURST_LIFE) return
-  const size =
-    burst.radius *
-    (0.45 + 0.55 * Easing.Back.Out(clamp01(age / 50))) *
-    (1 - Easing.Cubic.In(clamp01((age - 90) / (BURST_LIFE - 90))))
-  const layer = (color: number, scale: number) => {
-    const points = burst.rays.flatMap((ray, i) => {
-      const next = burst.rays[(i + 1) % burst.rays.length].angle
-      const between =
-        ray.angle + Phaser.Math.Angle.Normalize(next - ray.angle) / 2
-      return [
-        vector(
-          burst.center.x + Math.cos(ray.angle) * size * ray.length * scale,
-          burst.center.y + Math.sin(ray.angle) * size * ray.length * scale
-        ),
-        vector(
-          burst.center.x + Math.cos(between) * size * 0.4 * scale,
-          burst.center.y + Math.sin(between) * size * 0.4 * scale
-        )
-      ]
-    })
-    graphics.fillStyle(color, 1).fillPoints(points, true)
-  }
-  layer(GOLD, 1)
-  layer(YELLOW, 0.78)
-  layer(CREAM, 0.5)
-}
-
-type Shard = {
-  start: number
-  center: Point
-  angle: number
-  reach: number
-  length: number
-  gold: boolean
-}
-
-function createShards(
-  start: number,
-  center: Point,
-  angle: number,
-  count: number,
-  scale: number
-): Shard[] {
-  return Array.from({ length: count }, (_, i) => {
-    // Most fly on with the blade, a few kick back.
-    const forward = i % 4 !== 3
-    return {
-      start: start + 30 + FloatBetween(0, 30),
-      center,
-      angle: angle + (forward ? 0 : Math.PI) + FloatBetween(-0.9, 0.9),
-      reach: (forward ? FloatBetween(34, 48) : FloatBetween(24, 34)) * scale,
-      length: (forward ? 13 : 10) * scale,
-      gold: i % 3 === 1
-    }
-  })
-}
-
-/** Pointed splinter of light centered on (x, y). */
-function drawSplinter(
-  graphics: GameObjects.Graphics,
-  x: number,
-  y: number,
-  angle: number,
-  length: number,
-  width: number,
-  colors: readonly [rim: number, fill: number, core: number],
-  alpha = 1
-) {
-  const cos = Math.cos(angle)
-  const sin = Math.sin(angle)
-  const layer = (color: number, along: number, across: number) =>
-    graphics
-      .fillStyle(color, alpha)
-      .fillPoints(
-        [
-          vector(x + cos * along, y + sin * along),
-          vector(x - sin * across, y + cos * across),
-          vector(x - cos * along, y - sin * along),
-          vector(x + sin * across, y - cos * across)
-        ],
-        true
-      )
-  layer(colors[0], length / 2 + 2, width / 2 + 1.5)
-  layer(colors[1], length / 2, width / 2)
-  layer(colors[2], length * 0.32, width * 0.25)
-}
-
-const GREEN_SPLINTER = [RIM, LEAF, CREAM] as const
-const GOLD_SPLINTER = [0x8a5a00, YELLOW, WHITE] as const
-
-function drawShard(graphics: GameObjects.Graphics, shard: Shard, t: number) {
-  const p = (t - shard.start) / SHARD_LIFE
-  if (p < 0 || p >= 1) return
-  const travel = 8 + (shard.reach - 8) * Easing.Quadratic.Out(p)
-  const shrink = 1 - Easing.Cubic.In(p)
-  drawSplinter(
-    graphics,
-    shard.center.x + Math.cos(shard.angle) * travel,
-    shard.center.y + Math.sin(shard.angle) * travel,
-    shard.angle,
-    shard.length * shrink,
-    6 * shrink,
-    shard.gold ? GOLD_SPLINTER : GREEN_SPLINTER
-  )
-}
-
-/** Mint flash of an enemy from the moment it is cut, up to `peak`. */
-function syncCutTint(
-  overlay: GameObjects.Sprite | undefined,
-  target: PokemonSprite | undefined,
-  age: number,
-  peak: number
-) {
-  if (!target?.active) return
-  const level =
-    age < 0
-      ? 0
-      : age < TINT_PEAK
-        ? age / TINT_PEAK
-        : 1 - clamp01((age - TINT_PEAK) / (TINT_END - TINT_PEAK))
-  syncPokemonTintOverlay(
-    overlay,
-    target.sprite,
-    peak * level * target.sprite.alpha
-  )
-}
-
 const RIM_LAYERS = [
   { tint: LEAF, radius: 6, alpha: 0.4 },
   { tint: MINT, radius: 3.5, alpha: 0.9 }
@@ -482,7 +274,7 @@ function dashAnimation(args: AbilityAnimationArgs) {
   const rims = addPokemonRims(scene, caster, RIM_LAYERS)
 
   let contactAt: number | undefined
-  let cuts: Cut[] = []
+  let cuts: (Cut & { start: number })[] = []
   let burst: Burst | undefined
   let shards: Shard[] = []
   const trail: { x: number; y: number; at: number }[] = []
@@ -549,8 +341,8 @@ function dashAnimation(args: AbilityAnimationArgs) {
       length: 92,
       bow: k ? side : -side
     }))
-    burst = createBurst(t, center, 27, aimAngle)
-    shards = createShards(t, center, aimAngle, 8, 1)
+    burst = createBurst(center, 27, aimAngle)
+    shards = createShards(center, aimAngle, 8, 1, GREEN_SPLINTER, GOLD_SPLINTER)
   }
 
   const [below, front] = addProceduralEffect(scene, {
@@ -584,10 +376,11 @@ function dashAnimation(args: AbilityAnimationArgs) {
       drawHorn(t)
 
       if (contactAt === undefined) return
-      syncCutTint(tint, target, t - contactAt, 0.55)
-      for (const cut of cuts) drawCut(front, cut, t)
-      if (burst) drawBurst(front, burst, t)
-      for (const shard of shards) drawShard(front, shard, t)
+      const age = t - contactAt
+      syncCutTint(tint, target, age)
+      for (const cut of cuts) drawCut(front, cut, t - cut.start, CUT_STYLE)
+      if (burst) drawBurst(front, burst, age, BURST_COLORS)
+      for (const shard of shards) drawShard(front, shard, age)
     }
   })
 
@@ -702,9 +495,16 @@ function slashAnimation(args: AbilityAnimationArgs) {
       target,
       at,
       overlay: addPokemonTintOverlay(scene, target, TINT),
-      cut: { start: at, center, angle: along, length: 84 * size, bow: -turn },
-      burst: createBurst(at + 10, center, 20 * size, along),
-      shards: createShards(at, center, along, cells.length > 4 ? 3 : 5, size),
+      cut: { center, angle: along, length: 84 * size, bow: -turn },
+      burst: createBurst(center, 20 * size, along),
+      shards: createShards(
+        center,
+        along,
+        cells.length > 4 ? 3 : 5,
+        size,
+        GREEN_SPLINTER,
+        GOLD_SPLINTER
+      ),
       motes: healed
         ? Array.from({ length: motesPerTarget }, (_, i) => ({
             start: at + HEAL_DELAY + i * HEAL_STAGGER + FloatBetween(0, 8),
@@ -734,10 +534,11 @@ function slashAnimation(args: AbilityAnimationArgs) {
       if (lit) lit.out = true
       drawSweep(t)
       for (const victim of victims) {
-        syncCutTint(victim.overlay, victim.target, t - victim.at, 0.55)
-        drawCut(front, victim.cut, t)
-        drawBurst(front, victim.burst, t)
-        for (const shard of victim.shards) drawShard(front, shard, t)
+        const age = t - victim.at
+        syncCutTint(victim.overlay, victim.target, age)
+        drawCut(front, victim.cut, age, CUT_STYLE)
+        drawBurst(front, victim.burst, age - 10, BURST_COLORS)
+        for (const shard of victim.shards) drawShard(front, shard, age)
       }
       drawHeal(t)
     }

@@ -54,6 +54,13 @@ services:
           ignore:
             - public/dist/
             - public/src/assets/
+        # Hand-written files of public/dist, the rest of it is built in the container
+        - action: sync
+          path: ./app/public/dist/client/locales
+          target: /usr/src/app/app/public/dist/client/locales
+        - action: sync
+          path: ./app/public/dist/client/changelog
+          target: /usr/src/app/app/public/dist/client/changelog
         - action: rebuild
           path: ./package.json
         - action: rebuild

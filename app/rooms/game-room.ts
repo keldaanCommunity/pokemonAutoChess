@@ -718,7 +718,7 @@ export default class GameRoom extends Room<{ state: GameState }> {
       (client, board: IDetailledPokemon[]) => {
         if (client.auth) {
           const player = this.state.players.get(client.auth.uid)
-          if (player?.role !== Role.ADMIN) return
+          if (player?.role !== Role.ADMIN && process.env.MODE !== "dev") return
 
           try {
             this.dispatcher.dispatch(new OnOverwriteBoardCommand(), {

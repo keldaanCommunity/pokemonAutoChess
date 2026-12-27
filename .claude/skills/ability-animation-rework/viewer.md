@@ -1,6 +1,6 @@
 # Driving the sprite viewer
 
-How to open, set up, seek and capture the viewer at `http://localhost:9000/sprite-viewer`. What to check is in [verification.md](verification.md); setups for particular effects are in [viewer-scenarios.md](viewer-scenarios.md).
+How to open, set up, seek and capture the viewer at `http://localhost:9000/sprite-viewer`, and how to record a [real battle](#real-battle). What to check is in [verification.md](verification.md); setups for particular effects are in [viewer-scenarios.md](viewer-scenarios.md).
 
 ## Browser access
 
@@ -13,8 +13,9 @@ How to open, set up, seek and capture the viewer at `http://localhost:9000/sprit
 
 ## Served bundle
 
-- Before previewing, confirm the served script contains your edit. The dev build writes it unminified to `app/public/dist/client/index-<hash>.js` (one line-heavy 20 MB file; `curl` the index to confirm the hash). Read it with `node -e` and `includes`/`indexOf` rather than `grep -o` with wide context, which fails on it. Esbuild suffixes colliding top-level names (`GOLD` becomes `GOLD2`, `target` becomes `target3`) and writes enum members as `["HEAVY_SLAM" /* HEAVY_SLAM */]`, so search a string or a constant with a regex allowing a digit suffix (`/HARDENED_RADIUS\d* = 2/`); a miss on `Ability.X`, a bare name or a comment (stripped from the bundle) proves nothing. If the watcher replaced the script meanwhile, re-list the folder; poll a few seconds after saving before calling it stale. The `app` container of `docker-compose.yaml` also answers on port 9000: it receives saved files only while `docker compose watch` runs, and never `public/dist` (translations, changelog) or the assets.
-- Still stale after 30 s: do not wait for the user. Run `node .claude/skills/ability-animation-rework/scripts/serve-preview.mjs` in the background and use `http://127.0.0.1:9124`: it bundles the working tree in memory, rebuilds on save, and takes assets and tilemaps from the running server (`--assets <url>`). Stop it at the end, and tell the user what to start to see the change themselves.
+- Before previewing, confirm the served script contains your edit. The dev build writes it unminified to `app/public/dist/client/index-<hash>.js` (one line-heavy 20 MB file; `curl` the index to confirm the hash). Read it with `node -e` and `includes`/`indexOf` rather than `grep -o` with wide context, which fails on it. Esbuild suffixes colliding top-level names (`GOLD` becomes `GOLD2`, `target` becomes `target3`) and writes enum members as `["HEAVY_SLAM" /* HEAVY_SLAM */]`, so search a string or a constant with a regex allowing a digit suffix (`/HARDENED_RADIUS\d* = 2/`); a miss on `Ability.X`, a bare name or a comment (stripped from the bundle) proves nothing. If the watcher replaced the script meanwhile, re-list the folder; poll a few seconds after saving before calling it stale.
+- The `app` container of `docker-compose.yaml` also answers on port 9000: it receives saved files, translations and changelog included, only while `docker compose watch` runs, and never the assets or the rest of `public/dist`. The bundle does not hold the texts: before saying one is up to date, read the served `/locales/en/translation.json`.
+- Still stale after 30 s: do not wait for the user. Run `node .claude/skills/ability-animation-rework/scripts/serve-preview.mjs` in a background command of its own (a `wait` in the same shell would never return) and use `http://127.0.0.1:9124`: it bundles the working tree in memory, rebuilds on save, and takes assets and tilemaps from the running server (`--assets <url>`). Stop it at the end, and tell the user what to start to see the change themselves.
 - An open page keeps its old script through `#preview-replay`: reload it after each rebuild and set the controls again.
 
 ## Setup
@@ -44,7 +45,7 @@ How to open, set up, seek and capture the viewer at `http://localhost:9000/sprit
 [scripts/record-ability.mjs](scripts/record-ability.mjs) records one cast per Pokemon, one after the other on the same map, cropped to the units: a 60 fps mp4 to present an ability (needs ffmpeg), or with `--times` a single png of labeled stills to check it. It needs a server and runs its own headless Chrome, so the user's tab is not touched.
 
 ```sh
-node .claude/skills/ability-animation-rework/scripts/record-ability.mjs --pokemon "SOBBLE,DRIZZILE,INTELEON" --caster "1,3" --target "6,3" --targets "3,3;4,3;5,3;6,3" --out "snipe-shot.mp4"
+node .claude/skills/ability-animation-rework/scripts/record-ability.mjs --pokemon "SOBBLE,DRIZZILE,INTELEON" --caster "1,3" --target "6,3" --targets "3,3;4,3;5,3;6,3" --out ".claude/reports/snipe-shot.mp4"
 ```
 
 - **Stills**: `--times "83,167,183,300,317,1067" --out sheet.png`, in ms after the cast. Around a contact or a handoff between two phases, take consecutive frames (17 ms apart): an empty, doubled or late frame shows nowhere else.
@@ -54,3 +55,18 @@ node .claude/skills/ability-animation-rework/scripts/record-ability.mjs --pokemo
 - Other options: `--host` (default `http://localhost:9000`), `--orientation` (default `2`, right), `--map` (default `BarrenValley`), `--lead` and `--seconds` per cast (default 0.6 and 2.1: raise it for long abilities), `--size 664x216` when an effect leaves the automatic crop, `--force` to replace a file.
 - Check it before delivering: tile a few frames of each cast. A cast with no effect on the units usually means the wrong payload field.
 - It advances the game loop itself, one 60 Hz frame at a time, so no frame is dropped: it shows exact timings, but says nothing about performance.
+
+## Real battle
+
+[scripts/record-battle.mjs](scripts/record-battle.mjs) makes two chosen boards fight in the real game and records it in about a minute: a video of the board, a sheet of stills per cast of the first Pokemon's ability (`battle-1.png`, ...) and a json of every ability event and unit state. It needs Docker, the images of `docker compose build` and ffmpeg. The game runs in a copy of its own, built from the working tree on ports 19000 and 19099 and removed at the end: the user's containers are not touched.
+
+```sh
+node .claude/skills/ability-animation-rework/scripts/record-battle.mjs --team "TERRAKION@3,3+MAX_ELIXIR+AQUA_EGG;VIRIZION@5,3" --enemies "GRAVELER@4,3;MACHOKE@5,2" --out ".claude/reports/battle.mp4"
+```
+
+- A Pokemon is `PKM@x,y+ITEM+ITEM` (`Pkm` and `Item` keys), on its own side: x 0–7, y 1–3, where 3 is the front row of both sides.
+- Options: `--times` of the stills in ms after each cast (default `100,300,600`), `--ability` to watch another one, `--seconds` of fight (default 30), `--view enemies` for the other player's screen, `--stage` (default 4, a duel), `--force`.
+- Side, map and weather are random: the report says whether the view is flipped, and `--view enemies` shows the other one.
+- Steer the fight with the boards: `MAX_ELIXIR` refills the PP one second after the first cast (a recast during the effect), ranged enemies in the back row make a melee caster walk, several casters overlap their effects.
+- The report lists each cast with its payload and the units it damaged. It runs in real time and also gives the frame rate and the longest gap; a fight frozen by the computer going to sleep is refused: run it again.
+- `"User not found" is not valid JSON` at sign-up is pre-existing.

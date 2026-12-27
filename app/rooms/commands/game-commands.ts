@@ -2476,7 +2476,8 @@ export class OnOverwriteBoardCommand extends Command<GameRoom> {
     board: IDetailledPokemon[]
   }) {
     const player = this.room.state.players.get(playerId)
-    if (!player || player.role !== Role.ADMIN) return
+    if (!player) return
+    if (player.role !== Role.ADMIN && process.env.MODE !== "dev") return
     player.board.clear()
     board.forEach((p) => {
       const pokemon = PokemonFactory.createPokemonFromName(p.name, p)
