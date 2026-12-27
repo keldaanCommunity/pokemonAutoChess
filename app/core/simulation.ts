@@ -725,13 +725,28 @@ export default class Simulation extends Schema implements ISimulation {
           ).filter((nodeId) => AtlasTree.nodes[nodeId].type === "encounter")
           pokemon.addShield(10 * encountersUnlocked.length, pokemon, 0, false)
         }
+        
         if (
-          (player?.atlasManager.unlockedNodes.has("azurill") &&
-            pokemon.rarity === Rarity.COMMON) ||
-          (player?.atlasManager.unlockedNodes.has("bidoof") &&
-            pokemon.rarity === Rarity.UNCOMMON) ||
-          (player?.atlasManager.unlockedNodes.has("loudred") &&
-            pokemon.rarity === Rarity.RARE)
+          player?.atlasManager.unlockedNodes.has("azurill") &&
+          pokemon.rarity === Rarity.COMMON
+        ) {
+          pokemon.addMaxHP(10 * pokemon.stars, pokemon, 0, false)
+          pokemon.addAttack(1 * pokemon.stars, pokemon, 0, false)
+          pokemon.addAbilityPower(10 * pokemon.stars, pokemon, 0, false)
+        }
+
+        if (
+          player?.atlasManager.unlockedNodes.has("bidoof") &&
+          pokemon.rarity === Rarity.UNCOMMON
+        ) {
+          pokemon.addMaxHP(20 * pokemon.stars, pokemon, 0, false)
+          pokemon.addAttack(2 * pokemon.stars, pokemon, 0, false)
+          pokemon.addAbilityPower(10 * pokemon.stars, pokemon, 0, false)
+        }
+
+        if (
+          player?.atlasManager.unlockedNodes.has("loudred") &&
+          pokemon.rarity === Rarity.RARE
         ) {
           pokemon.addMaxHP(30 * pokemon.stars, pokemon, 0, false)
           pokemon.addAttack(3 * pokemon.stars, pokemon, 0, false)

@@ -7,6 +7,8 @@
 # Changes to the Atlas
 
 - New effect for Spinda Atlas Node: Spin'da wheel and get a random reward, possibly activating another random encounter in the atlas
+- Nerf Azurill node: 30→10 HP and 3→1 ATK per STAR level
+- Nerf Bidoof node: 30→20 HP and 3→2 ATK per STAR level
 
 # Changes to Pokemon & Abilities
 
