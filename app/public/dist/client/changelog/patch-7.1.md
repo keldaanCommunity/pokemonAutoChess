@@ -17,7 +17,8 @@
 - Buff Horn Attack (Nidoran Male): 300/400/500/1000 → 500/500/500/1000% of ATK
 - Buff Wiglett line: PP 100 → 70
 - Buff Rollout (Sandshrew): DEF buff 2/5/10 → 3/6/10
-- Rework Sacred Sword of the Grasslands (Virizion): PP 120 → 50. Now dashes through the target, dealing 50 TRUE. Every third cast, also slashes adjacent enemies for 50 SPECIAL and heals for 50% of the damage dealt by the slash
+- Rework Sacred Sword of the Grasslands (Virizion): PP 120 → 50. DASH through the target, dealing [50,SP] TRUE to them. Every third cast, also slash ADJACENT enemies after dashing, dealing [50,SP] SPECIAL and healing for [50,SP]% of the damage dealt by the slash
+- Rework Sacred Sword of the Caverns (Terrakion): PP 120 → 100. Taunt ADJACENT enemies and gain [5,10,15,30] DEF for 3 seconds, then slash enemies in a 2-tile range CONE, dealing [20,35,50,100,SP]% of the PHYSICAL blocked during that time as TRUE (minimum [20,35,50,100]). When casting again before the end of the effect, slash early and restart the effect
 - Change both Indeedee to be 2 STAR. Adjusted abilities to perform the same.
 - Change Payday (TM): Deals 100% of user ATK + 10/20/40/80/160 AP SPECIAL. If the target is KO'd, the allied player receives 1/2/3/4/5 GOLD.
 
@@ -60,6 +61,7 @@
 - New visual animation for Snipe Shot (Sobble line)
 - New visual animation for Muddy Water (West Sea Shellos line), with a splash on every enemy hit
 - New visual animation for Sacred Sword of the Grasslands (Virizion): a blade of light cuts a cross through the target as Virizion dashes, then sweeps around it every third cast, with a cut on every enemy hit
+- New visual animation for Sacred Sword of the Caverns (Terrakion): a golden wave taunts adjacent enemies, then an outline of light and a growing blade show the remaining time before the sword sweeps the cone, with a cut on every enemy hit
 - New auto attack visual for Genesect
 - New auto attack visual for Xerneas
 - New auto attack visual for Xurkitree

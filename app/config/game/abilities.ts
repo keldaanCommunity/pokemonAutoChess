@@ -51,6 +51,10 @@ export const AbilityConfigs = {
     // delay between the dash and the slash of every third cast
     slashDelay: 300
   },
+  [Ability.SACRED_SWORD_CAVERN]: {
+    // time between the cast and the slash that ends it
+    effectDuration: 3000
+  },
   [Ability.STICKY_WEB]: EffectConfigs.STICKY_WEB
 } satisfies Partial<Record<Ability, Readonly<Record<string, number>>>>
 

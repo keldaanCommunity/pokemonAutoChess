@@ -60,6 +60,7 @@ import { FLOWER_TRICK_EXPLOSION_DURATION } from "../components/animations/flower
 import { FUTURE_SIGHT_TIMING } from "../components/animations/future-sight-cast"
 import { GEOMANCY_DURATION } from "../components/animations/geomancy"
 import { MIST_BALL_RETURN_IMPACT_DURATION } from "../components/animations/mist-ball"
+import { SACRED_SWORD_CAVERN_SLASH_DURATION } from "../components/animations/sacred-sword-cavern"
 import { STORED_POWER_TIMING } from "../components/animations/stored-power"
 import { createAutoAttackProjectile } from "../components/auto-attack-projectiles"
 import type { HomingProjectileFlight } from "../components/auto-attack-projectiles/trajectory"
@@ -223,6 +224,12 @@ export class DebugScene extends Phaser.Scene {
       )
     }
     if (ability === Ability.GEOMANCY) return GEOMANCY_DURATION + 100
+    if (ability === Ability.SACRED_SWORD_CAVERN)
+      return (
+        AbilityConfigs[Ability.SACRED_SWORD_CAVERN].effectDuration +
+        SACRED_SWORD_CAVERN_SLASH_DURATION +
+        100
+      )
     if (ability === Ability.DRAGON_PULSE)
       return (
         AbilityConfigs[Ability.DRAGON_PULSE].reverbDelay * 2 +
@@ -1298,6 +1305,13 @@ export class DebugScene extends Phaser.Scene {
               positionY: caster.positionY,
               data: { healReceived: 1, ...args.data, slash: true }
             })
+        )
+      }
+      if (args.ability === Ability.SACRED_SWORD_CAVERN) {
+        // The slash that ends the effect, in the direction the caster faces.
+        this.time.delayedCall(
+          AbilityConfigs[Ability.SACRED_SWORD_CAVERN].effectDuration,
+          () => displayAbility({ ...args, data: { ...args.data, slash: true } })
         )
       }
       if (args.ability === Ability.FUTURE_SIGHT) {
