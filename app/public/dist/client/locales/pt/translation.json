@@ -634,7 +634,8 @@
 		"TERA_SHIFT": "Mudança Tera",
 		"TERA_STARSTORM": "Chuva de Estrelas Tera",
 		"INFERNO_X": "Inferno X",
-		"EXPLOSION_Y": "Explosão Y"
+		"EXPLOSION_Y": "Explosão Y",
+		"TAR_SHOT": "Tiro de Piche"
 	},
 	"pkm": {
 		"DEFAULT": "MissingNo.",
@@ -1874,7 +1875,10 @@
 		"MEGA_ZYGARDE": "Mega Zygarde",
 		"TERAPAGOS": "Terapagos",
 		"TERAPAGOS_TERASTAL": "Terapagos (forma Terastal)",
-		"TERAPAGOS_STELLAR": "Terapagos (forma Estelar)"
+		"TERAPAGOS_STELLAR": "Terapagos (forma Estelar)",
+		"ROLYCOLY": "Rolycoly",
+		"CARKOL": "Carkol",
+		"COALOSSAL": "Coalossal"
 	},
 	"ability_description": {
 		"SOFT_BOILED": "Cura todos os efeitos de status e concede [20,40,80,160,SP] de SHIELD para cada aliado",
@@ -2454,7 +2458,18 @@
 		"FOOD_FIGHT": "Arremessa [6, 8, 10, 16, 24,SP] pratos aleatórios pelos próximos 3s em aliados e inimigos aleatórios. Aliados acertados recebem 50 HP e o efeito do prato, enquanto inimigos recebem 50 SPECIAL",
 		"TWINKLE_TACKLE": "Uma zona mágica ao redor do conjurador deixa todos os inimigos com CHARM por 2s. Então, depois de 2s uma atinge todos os inimigos ADJACENT causando [100, 200, 300, 400, 800,SP] SPECIAL e os empurra com [30,LK]% de chance de empurra-los para fora do tabuleiro.",
 		"BLOOM_DOOM": "Uma explosão de pétalas atinge todos os inimigos num raio de 2 células ao redor do alvo, causando [50, 100, 150, 200, 300,SP] SPECIAL. Os aliados na área são curados [50, 100, 150, 200, 300,SP] HP.",
-		"TERA_SHIFT": "Se transforma permanentemente em sua forma Stellar"
+		"TERA_SHIFT": "Se transforma permanentemente em sua forma Stellar",
+		"SACRED_SWORD_GRASS": "DASH para o alvo, causando [50,SP] TRUE. A cada terceiro salto, corta os inimigos ADJACENT causando [50,SP] e em seguida pulando, curando [50,SP]% do dano causado.",
+		"SPIKY_SHIELD": "Durante [3, 5, 10, 10] segundos as unidades que atacarem o usuário recebem WOUND por 2 segundos e também SPECIAL equivalente a [60, 80, 100, 200,SP]% da DEF do usuário. Quando usado novamente antes do efeito acabar, arremessa espinhos em todas as direções, causando [30, 30, 30, 60,SP] SPECIAL a todos os inimigos",
+		"SMOG": "BOARD_EFFECT: projeta SMOKE nos 3 espaços na frente do usuário, causando [10, 20, 40, 80,SP] SPECIAL",
+		"ROLLOUT": "Aumenta a DEF do usuário em [3, 6, 10, 20,SP] e então causa [200,SP]% da DEF como SPECIAL ao alvo",
+		"LUSTER_PURGE": "Lança uma bola de luz em linha reta, que retorna depois de percorrer 4 casas, causando [10, 20, 30, 60, 120,SP] SPECIAL e diminuindo a SPE_DEF em [5, 5, 5, 10, 15] cada vez que passar pelo inimigo",
+		"MIST_BALL": "Lança uma névoa de bolhas em linha reta, que retorna depois de percorrer 4 casas, causando [10, 20, 30, 60, 120,SP] SPECIAL e diminuindo o AP em [30, 30, 30, 60, 60] cada vez que passar pelo inimigo",
+		"HIDDEN_POWER_N": "Todos os Pokémon aliados ganham [50,SP] SHIELD e explodem, causando [50,SP] SPECIAL a todos os inimigos ADJACENT e a eles mesmos",
+		"HIDDEN_POWER_V": "Um raio atinge todos os inimigos, causando [30,SP] SPECIAL",
+		"POWER_GEM": "Gera [4, 4, 4, 8, 16,SP] gemas que causam 100% do ATK do alvo como SPECIAL",
+		"STRANGE_STEAM": "BOARD_EFFECT: projeta STRANGE_STEAM ao redor do usuário, ganhando 1 de alcance por uso. Aliados nessa zona recebem FAIRY_FIELD e inimigos na zona tem [30, 30, 100, 100,LK]% chance de ficar com CONFUSION por [3,SP,ND=1] segundos",
+		"TWISTER": "Um tufão de vento chicoteia causando [40, 80, 100, 100, 100,SP] SPECIAL a todos os inimigos em [1, 1, 2, 3, 4] casas de distancia ao redor do conjurador e empurra eles em direções aleatórias [1, 2, 3, 4, 5] casas de distancia. Aliados FLYING na área saem com FLY_AWAY"
 	},
 	"effect": {
 		"STAMINA": "Vigor",
@@ -2585,7 +2600,8 @@
 		"HAIL": "Nevasca",
 		"EMBER": "Brasa",
 		"TERASTAL": "Terastal",
-		"TERASTAL_FESTIVAL": "Festival Terastal"
+		"TERASTAL_FESTIVAL": "Festival Terastal",
+		"TERA_RAID": "Tera incursão"
 	},
 	"effect_description": {
 		"STAMINA": "Ganhe {{shield}} de SHIELD. Receba um SILK_SCARF",
@@ -3155,7 +3171,14 @@
 		"PLUME_FOSSIL": "Fóssil Pena",
 		"ROOT_FOSSIL": "Fóssil Raiz",
 		"SAIL_FOSSIL": "Fóssil Barbatana",
-		"SKULL_FOSSIL": "Fóssil Caveira"
+		"SKULL_FOSSIL": "Fóssil Caveira",
+		"DIRE_HIT": "Golpe Certeiro",
+		"DUBIOUS_DISC": "Disco Duvidoso",
+		"EJECT_BUTTON": "Botão de Ejetar",
+		"GRIP_CLAW": "Garra de Agarrar",
+		"LUCKY_PUNCH": "Soco da Sorte",
+		"PROGRESS_DEVICE": "Dispositivo de Progresso Bugado",
+		"UTILITY_UMBRELLA": "Guarda-Chuva Utilitário"
 	},
 	"item_description": {
 		"FOSSIL_STONE": "Um fóssil de um Pokémon que viveu em tempos pré-históricos",
@@ -3591,7 +3614,17 @@
 		"SLIMIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.PURPLE_RAIN)",
 		"STELLARIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.TERA_BLAST)",
 		"STEELIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.CORKSCREW_CRASH)",
-		"WATERIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.HYDRO_VORTEX)"
+		"WATERIUM_Z": "Dê a um portador do Z_RING, alterando seu PP máximo para 150 e sua habilidade para $t(ability.HYDRO_VORTEX)",
+		"CASTELIACONE": "Na próxima batalha receba [30,LK]% chance de infligir FREEZE por 2 segundos ON_HIT. O primeiro ataque sempre causa FREEZE",
+		"WHIPPED_DREAM": "Na próxima batalha receba [30,LK]% chance de infligir CHARM por 2 segundos ON_HIT. O primeiro ataque sempre causa CHARM",
+		"BLACK_SLUDGE": "Causa POISONED ao Pokémon que comer. Caso tenha a sinergia POISON, recupera 5% do HP máximo a cada 2 segundos. Na próxima batalha receba [30,LK]% chance de infligir POISONED por 2 segundos ON_HIT. O primeiro ataque sempre causa POISONED",
+		"DIRE_HIT": "Um esteroide poderoso com alguns efeitos colaterais, tal como infligir POISONED no portador e trocar a cor da pele",
+		"DUBIOUS_DISC": "O portador ganha um desses bonus aleatórios ON_ATTACK: +5 SPEED, +3 ATK, +5% CRIT_CHANCE ou +10% CRIT_POWER",
+		"EJECT_BUTTON": "Quando abaixo de 30% HP, o portador do item é ejetado aos céus e cai no inimigo mais distante, causando [100,SP] SPECIAL",
+		"GRIP_CLAW": "O portador tem [30,LK]% chance de infligir LOCKED por 5 segundos a si mesmo e ao alvo ON_ATTACK em curto alcance",
+		"LUCKY_PUNCH": "ON_ATTACK o portador tem [5,LK]% de chance de acionar o super ataque que chuta o alvo pra fora do tabuleiro",
+		"PROGRESS_DEVICE": "A cada 5 segundos, e até 5 vezes, restaura o HP do portador ao valor que estava quando recebeu o item",
+		"UTILITY_UMBRELLA": "O portador se torna imune a todas as condições negativas, além de dano de tempestade de areia. Quando atacado, quem atacar tem [5,LK]% de chance de ser atingido por um raio, recebendo [100,SP] SPECIAL"
 	},
 	"passive_description": {
 		"NONE": "Sem passiva",
@@ -3795,7 +3828,11 @@
 		"DESTRUCTION": "Ao receber dano, e sobreviver, abaixo de 20% do HP máximo, se transforma em um Casulo da Destruição.",
 		"COCOON_OF_DESTRUCTION": "Não pode se mover ou atacar. Ao atingir 50% do HP máximo, ,se transforma de volta em Yveltal com Asa do Esquecimento e 100 PP máximo.",
 		"WURMPLE": "Wurmple evolui em um Cascoon se sinergia POISON estiver ativa. Caso contrario evolui para SILCOON.",
-		"BOMBIRDIER": "Larga uma pedra toda vez que DASH ou FLY_AWAY, replicando a habilidade sem acionar efeitos ON_CAST."
+		"BOMBIRDIER": "Larga uma pedra toda vez que DASH ou FLY_AWAY, replicando a habilidade sem acionar efeitos ON_CAST.",
+		"METEOR": "$t(pkm.MINIOR) alterna entrer a forma meteoro e forma base. Os ataques da forma base aplicam efeitos adicionais noa alvos e inimigos ADJACENT:\nVermelho: Causa [150, 150, 150, 300,SP]% PHYSICAL\nAzul: Causa [100, 100, 100, 200,SP]% SPECIAL\nLaranja: Causa [50, 50, 50, 100,SP]% TRUE\nVerde: cura os aliados ADJACENT em [100, 100, 100, 200,SP]% do dano causado",
+		"CHARIZARD": "Charizard tem 2 Mega Evoluções: Mega Charizard X se FIRE for a sinergia dominante e Mega Charizard Y caso FLYING seja dominante",
+		"MEWTWO": "Mewtwo tem 2 Mega evoluções: Mewtwo X caso a sinergia dominante for MONSTER e Mewtwo Y caso PSYCHIC seja dominante",
+		"STEAM_ENGINE": "Dobra sua SPEED base se estiver com BURN"
 	},
 	"stat": {
 		"ATK": "Ataque",
@@ -4153,7 +4190,11 @@
 		"ASCENDANT": "Conclua o evento Picos Arco-Íris",
 		"RADIANT": "Conclua o evento Picos Arco-Íris em primeiro lugar",
 		"TERASTAL": "Sinergia máxima com STELLAR em uma partida",
-		"AWAKENED": "Alcance o nível 10"
+		"AWAKENED": "Alcance o nível 10",
+		"GUILD_HERO": "Termine em primeiro no placar das Expedições ao fim do evento",
+		"BESTIE": "Termine em primeiro no placar do Poképals com seu parceiro ao final do evento",
+		"BODYBUILDER": "Consiga treinar um Pokémon FIGHTING até +40 ATK no banco",
+		"MAD_TITAN": "Consiga uma LOOPLET totalmente selada"
 	},
 	"weather": {
 		"NEUTRAL": "Tempo calmo",
@@ -4224,7 +4265,8 @@
 		"signing_out": "Saindo...",
 		"authenticated_as": "Autenticado como",
 		"hover_to_reveal": "Passe o cursor para revelar",
-		"back": "Voltar"
+		"back": "Voltar",
+		"sign_in_with_email": "Cadastre com um email"
 	},
 	"collection": {
 		"title": "Coleção",
@@ -4293,7 +4335,11 @@
 		"invalid": "Inválido",
 		"board_power": "Poder do Tabuleiro",
 		"bot_submitted_success": "Seu bot foi enviado com sucesso. Você pode acompanhar o progresso e tirar dúvidas no canal #bot-creation do Discord.",
-		"bot_submission_failed": "Ocorreu um erro ao enviar seu bot: {{error}}.\nTente novamente mais tarde e, se o problema persistir, publique um #bug-report no Discord."
+		"bot_submission_failed": "Ocorreu um erro ao enviar seu bot: {{error}}.\nTente novamente mais tarde e, se o problema persistir, publique um #bug-report no Discord.",
+		"default_name_warning": "Troque o Avatar antes de submeter",
+		"bot_creation_discord_channel": "Canal do Discord para Criação de Bots",
+		"bot_not_ready_submission": "O seu Bot ainda não está pronto para ser enviado. Por favor, certifique-se que seu bot está com um avatar válido e todos os estágios preenchidos",
+		"guidelines": "Para guias, ajuda e para ver o progresso dos seus bots enviados, por favor junte-se ao canal de👷┃bot-builders no Discord"
 	},
 	"cancel": "Cancelar",
 	"import": "Importar",
@@ -4428,7 +4474,8 @@
 		"theme": "Tema",
 		"theme_info": "Alguns temas podem ser obtidos ao desbloquear títulos específicos.",
 		"fps_limit_unlimited": "Ilimitado",
-		"fps_limit": "Limite de FPS"
+		"fps_limit": "Limite de FPS",
+		"original_map_colors": "Cores de fundo originais"
 	},
 	"jukebox": {
 		"music_volume": "Volume da Música",
@@ -4533,7 +4580,10 @@
 			"selected_cluster": "Selecionar",
 			"cluster_size": "Tamanho",
 			"matches": "Partidas"
-		}
+		},
+		"synergy_report": "Reportar Sinergia",
+		"player_report": "Reportar Jogador",
+		"synergy_report_note": "Nota: esse reporte é para mostrar a média de posicionamento das unidades que têm tal sinergia, não a média de posicionamento das composições jogando com aquela sinergia verticalmente"
 	},
 	"components": "Componentes",
 	"craftable_items": "Construíveis",
@@ -4852,7 +4902,8 @@
 		"xatu": "Vou abrir este baú de tesouros para você...",
 		"lapras": "Preparados para partir? Então, todos a bordo!",
 		"kecleon_preview": "Seu parceiro te enviou um presente, kec kec kec!",
-		"kecleon": "Kecleon"
+		"kecleon": "Kecleon",
+		"magnezone_name": "Oficial Magnezone"
 	},
 	"scribble": {
 		"EVERYONE_IS_HERE": "Todos estão presentes!",
@@ -5229,7 +5280,11 @@
 		"FLY_AWAY": "Move-se para o local mais seguro enquanto ainda estiver no RANGE de um inimigo",
 		"INIMITABLE": "Uma habilidade é inimitável se não puder ser copiada e usada por outro Pokémon.",
 		"ON_HIT": "Efeitos Ao Acertar são ativados quando uma unidade é atingida por um ataque ou uma habilidade. Eles são ativados mesmo se o alvo tiver SHIELD, mas não se o alvo esquivar ou tiver PROTECT.",
-		"ON_ATTACK": "Efeitos Ao Atacar são ativados quando uma unidade realiza um ataque básico em outra unidade que ainda está viva, no momento em que o ataque deveria acertar, independentemente de o ataque realmente acertar ou não."
+		"ON_ATTACK": "Efeitos Ao Atacar são ativados quando uma unidade realiza um ataque básico em outra unidade que ainda está viva, no momento em que o ataque deveria acertar, independentemente de o ataque realmente acertar ou não.",
+		"BASE": "O valor base de um Pokémon corresponde ao valor no inicio da batalha, sem qualquer buff temporário ou debuff aplicado, e sem considerar nenhum item ou sinergia. Apenas buffs permanentes podem afetar o valor base de atributos",
+		"DASH": "Pula para uma casa distante no mesmo tempo que levaria para andar 1 casa. Pode pular por cima de outras unidades dessa forma",
+		"DAMAGE_REDUCTION_OVER_DISTANCE": "Reduz o dano base por uma porcentagem baseada na distancia entre o alvo e o ponto de impacto ou o atacante. Inimigos ADJACENT recebem o dano inteiro, e pra cada casa de distancia o dano é diminuído pela porcentagem correspondente",
+		"ON_CAST": "Efeitos que acionam ON_CAST ocorrem quando a unidade usa sua habilidade, que acontece quando sua barra de PP está cheia"
 	},
 	"victory_road": {
 		"title": "Victory Road",
@@ -5622,6 +5677,9 @@
 			"version": "Este replay foi gravado na versão do jogo {{recorded}}; você está usando a versão {{running}}. Algumas partes podem não ser reproduzidas corretamente.",
 			"serializer": "Este replay foi gravado com um formato de estado diferente ({{recorded}} vs {{running}}). Algumas partes podem não ser reproduzidas corretamente.",
 			"build": "Este replay foi gravado em uma build diferente de {{version}} ({{recorded}} vs {{running}}). Algumas partes podem não ser reproduzidas corretamente."
+		},
+		"paczd": {
+			"unreadable": "Esse arquivo .paczd não pode ser aberto"
 		}
 	},
 	"spectators_watching_one": "{{count}} espectador está assistindo a esta partida",
@@ -5646,7 +5704,8 @@
 		"redsea": "Mar Vermelho",
 		"deerling": "Deerling",
 		"origin": "Origem",
-		"gliscor": "Gliscor"
+		"gliscor": "Gliscor",
+		"jirachi": "Jirachi"
 	},
 	"history": "Histórico",
 	"sprite_tracker": {
@@ -5814,5 +5873,7 @@
 			"keystone": "Este ponto está bloqueado até que consiga alcançar seu primeiro grande ponto, às beiras do Atlas",
 			"unlocked": "Este ponto agora está desbloqueado e pode ser selado com uma EMERA"
 		}
-	}
+	},
+	"previous_fights": "Lutas anteriores",
+	"next_opponent": "Próximo oponente"
 }
