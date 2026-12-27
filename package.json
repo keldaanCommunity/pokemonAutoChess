@@ -74,7 +74,7 @@
   },
   "dependencies": {
     "@colyseus/command": "^1.0.0",
-    "@colyseus/core": "^0.18.29",
+    "@colyseus/core": "^0.18.31",
     "@colyseus/monitor": "^0.18.8",
     "@colyseus/msgpackr": "^1.11.2",
     "@colyseus/redis-driver": "^0.18.7",
