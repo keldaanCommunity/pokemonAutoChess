@@ -14,7 +14,7 @@ What to check after implementing. How to drive the viewer is in [viewer.md](view
 - `python` has Pillow: use it to crop atlas frames, count opaque colors and tile sheets, and keep `ffmpeg`/`ffprobe` for video. Scripted multi-replacement edits work with `open(..., newline='')` to keep LF; assert each old text occurs once.
 - A long ffmpeg filter graph goes in a file read with `-/filter_complex <file>`; this ffmpeg rejects `-filter_complex_script`.
 - Keep `app/public/dist` out of searches (Grep tool with a `!**/dist/**` glob); its bundles turn a recursive grep into minutes of output.
-- Put generated files in a new scratchpad subfolder per run and delete it by absolute path; a relative glob such as `rm -rf cap/*` is blocked by the safety check.
+- Put generated files in a new scratchpad subfolder per run and delete it by its literal absolute path, in a command of its own: the safety check refuses a relative glob (`rm -rf cap/*`) or a path starting with a shell variable, along with everything chained to it.
 
 ## Preview procedure
 
@@ -23,7 +23,7 @@ What to check after implementing. How to drive the viewer is in [viewer.md](view
 3. Make `DebugScene.previewDuration` cover the whole sequence (export a `*_DURATION` past the 2000 ms default) and reproduce delayed follow-up events with the server's timing and data.
 4. Seek and capture each phase: start, mid-progress, contact or recovery, fade, and one frame after completion with nothing left. For sprite-backed layers, also check emergence, full silhouette and frame transitions.
 5. Judge at 100% zoom. Name each layer that does not read at that size and fix it before showing the user (see the minimum sizes in [visual-basics.md](visual-basics.md#readability)).
-6. Test the representative, dense and empty payloads, an absent field and the default preset's payload (what the user sees first); center and edge casts; both flipped views; and a horizontal and a diagonal aim for directional effects. For team cues, include the caster cell when the server does.
+6. Test the representative, dense and empty payloads, an absent field and the default preset's payload (what the user sees first); center and edge casts; both flipped views; and a horizontal and a diagonal aim for directional effects. For team cues, include the caster cell when the server does. For an effect that outlasts the cast, play a [recast during it](viewer-scenarios.md#recasts-and-follow-up-events).
 7. Clear the ability group mid-cast and confirm nothing reappears. In one `page.evaluate`, reach the scene ([viewer-scenarios.md](viewer-scenarios.md#movement)), click `#preview-replay`, wait until `abilitiesVfxGroup.getLength()` is above 0 mid-cast, call `clear(true, true)`, then count the scene's `Graphics` and the caster container's children right away and 250 ms later. The mid-cast count must differ from the idle one: a stopped preview passes silently. Report it as not done if the scene is unreachable.
 8. After extracting or changing a shared helper, preview every consumer.
 9. Leave the viewer playing the reworked Pokemon's fullest scenario and delete temporary frames.
@@ -37,4 +37,5 @@ What to check after implementing. How to drive the viewer is in [viewer.md](view
 
 ## Reporting
 
-- Report code checks, viewer checks and real battle checks separately. The viewer does not exercise server events, authoritative targets, server movement or battle layering; say which of these, mid-cast clearing and simultaneous casts were not verified, and whether a server-side change was picked up.
+- The viewer does not exercise server events, authoritative targets, server movement or battle layering: once the look is settled, record a [real battle](viewer.md#real-battle) with simultaneous casts, a caster that moves and, when the server or the timing changed, each event it sends.
+- Report code checks, viewer checks and real battle checks separately, and say which cases were not verified, mid-cast clearing included.

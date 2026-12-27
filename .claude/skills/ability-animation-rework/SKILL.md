@@ -20,8 +20,8 @@ Five steps: understand, propose, implement, verify, iterate. This file holds the
 | [effects-caster.md](effects-caster.md) | Caster cues, rings and halos, buffs and heals. |
 | [rendering.md](rendering.md) | Anchors, depth, masks, layers inside Pokemon containers, lifecycle, performance. |
 | [verification.md](verification.md) | Code checks, local tooling, what to preview, reporting. |
-| [viewer.md](viewer.md) | Driving the sprite viewer, an outdated server bundle, stills or a video of an ability. |
-| [viewer-scenarios.md](viewer-scenarios.md) | Viewer setups for beams, payloads, forms, orientation, movement. |
+| [viewer.md](viewer.md) | Driving the sprite viewer, an outdated server bundle, stills or a video of an ability, a real battle. |
+| [viewer-scenarios.md](viewer-scenarios.md) | Viewer setups for beams, payloads, forms, orientation, movement, recasts. |
 
 ## 1. Understand the effect
 
@@ -50,6 +50,7 @@ Five steps: understand, propose, implement, verify, iterate. This file holds the
 
 - `./node_modules/.bin/biome check --write <files>`, `git diff --stat`, `./node_modules/.bin/tsc --noEmit` ([verification.md](verification.md)). No new automated tests unless asked.
 - Preview in the viewer ([viewer.md](viewer.md)): served bundle confirmed, `BarrenValley`, 100% zoom, the caster facing its target (`#sprite-viewer-orientation`; a Custom target does not turn it), each phase plus a frame after completion, representative, dense and empty payloads, both flips. When the caster's sprite strikes, its strike frame and the procedural contact appear in the same 60 Hz frame, at default speed and at `#preview-speed` 300.
+- Then record a [real battle](viewer.md#real-battle): simultaneous casts, a moving caster, a recast during a long effect.
 - Before showing the user anything, fix every layer you could not see at 100%, and tone down whatever floods the densest payload: too much for the ability's rarity is a defect to fix, not a weak point to report.
 - Report code checks, viewer checks and battle checks separately, with what was not verified.
 

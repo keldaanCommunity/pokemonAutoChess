@@ -1,11 +1,9 @@
 // Records an ability in the sprite viewer at 100% zoom, one cast per Pokemon: a 60 fps mp4, or with
 // --times a png of labeled stills. Usage and options: see "Stills and videos" in ../viewer.md. Needs `npm run dev` and ffmpeg.
-import { execSync, spawn } from "node:child_process"
-import { existsSync, readdirSync, writeFileSync } from "node:fs"
-import { createRequire } from "node:module"
-import { homedir } from "node:os"
-import { join } from "node:path"
+import { spawn } from "node:child_process"
+import { existsSync, writeFileSync } from "node:fs"
 import { parseArgs } from "node:util"
+import { loadPlaywright } from "./playwright.mjs"
 
 const FPS = 60
 /** px kept around the caster and its targets, for effects wider than their cells. */
@@ -46,27 +44,6 @@ function parseSeconds(name) {
   const value = Number(options[name])
   if (!(value >= 0)) fail(`Bad --${name}: ${options[name]}`)
   return Math.round(value * FPS)
-}
-
-/** Playwright is not a dependency of the game: use a global install, the MCP's copy or npx's cache. */
-function loadPlaywright() {
-  const globalRoot = execSync("npm root -g", { encoding: "utf8" }).trim()
-  const npxCaches = [
-    join(process.env.LOCALAPPDATA ?? homedir(), "npm-cache", "_npx"),
-    join(homedir(), ".npm", "_npx")
-  ].filter(existsSync)
-  const candidates = [
-    join(globalRoot, "playwright"),
-    join(globalRoot, "@playwright", "mcp", "node_modules", "playwright"),
-    ...npxCaches.flatMap((cache) =>
-      readdirSync(cache).map((dir) =>
-        join(cache, dir, "node_modules", "playwright")
-      )
-    )
-  ]
-  const found = candidates.find(existsSync)
-  if (!found) fail("Playwright not found: run `npm i -g playwright`.")
-  return createRequire(import.meta.url)(found)
 }
 
 function buildScenario() {

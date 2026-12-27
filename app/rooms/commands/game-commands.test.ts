@@ -16,6 +16,7 @@ import type Player from "../../models/colyseus-models/player"
 import { PlayerChoice } from "../../models/colyseus-models/player-choice"
 import type { Pokemon } from "../../models/colyseus-models/pokemon"
 import { getPokemonData } from "../../models/precomputed/precomputed-pokemon-data"
+import { Emotion, Role } from "../../types"
 import { GamePhaseState } from "../../types/enum/Game"
 import { Item } from "../../types/enum/Item"
 import { Passive } from "../../types/enum/Passive"
@@ -29,6 +30,7 @@ import type GameState from "../states/game-state"
 import {
   OnDragDropCombineCommand,
   OnDragDropPokemonCommand,
+  OnOverwriteBoardCommand,
   OnPokemonCatchCommand,
   OnSellPokemonCommand,
   OnUpdateCommand,
@@ -547,4 +549,55 @@ test("a gift can only be opened by a player who owns it, and once (62e8ee838)", 
   player.items.push(Item.SMALL_EXP_GIFT)
   assert.equal(openGift(), true, "owned")
   assert.equal(openGift(), false, "already opened")
+})
+
+test("only an admin can overwrite their board, or anyone in dev mode", (t) => {
+  const mode = process.env.MODE
+  t.after(() => {
+    if (mode === undefined) delete process.env.MODE
+    else process.env.MODE = mode
+  })
+
+  const overwrite = (mode: string, role: Role) => {
+    const { room, state } = createTestRoom()
+    room.getTeamSize = GameRoom.prototype.getTeamSize
+    const player = createTestPlayer(state, "player")
+    player.role = role
+    addToBoard(player, { name: Pkm.GEODUDE, x: 0, y: 1 })
+    const command = new OnOverwriteBoardCommand()
+    command.room = room
+    command.state = state
+    process.env.MODE = mode
+    command.execute({
+      playerId: player.id,
+      board: [
+        {
+          name: Pkm.TERRAKION,
+          emotion: Emotion.NORMAL,
+          shiny: false,
+          items: [Item.CHOICE_SPECS],
+          x: 3,
+          y: 2
+        }
+      ]
+    })
+    return schemaValues(player.board)
+  }
+
+  for (const [mode, role] of [
+    ["dev", Role.BASIC],
+    ["production", Role.ADMIN]
+  ] as const) {
+    const board = overwrite(mode, role)
+    assert.equal(board.length, 1, `${role} in ${mode}`)
+    const [unit] = board
+    assert.equal(unit.name, Pkm.TERRAKION)
+    assert.deepEqual([unit.positionX, unit.positionY], [3, 2])
+    assert.deepEqual([...unit.items.values()], [Item.CHOICE_SPECS])
+  }
+
+  for (const role of [Role.BASIC, Role.MODERATOR]) {
+    const names = overwrite("production", role).map((p) => p.name)
+    assert.deepEqual(names, [Pkm.GEODUDE], `${role} in production`)
+  }
 })
