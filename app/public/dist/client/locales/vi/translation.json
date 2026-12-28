@@ -635,7 +635,8 @@
 		"KNOWLEDGE_IS_POWER": "Tri Thức Là Sức Mạnh",
 		"TERA_SHIFT": "Tera Chuyển Hóa",
 		"INFERNO_X": "Hỏa Ngục X",
-		"EXPLOSION_Y": "Bùng Nổ Y"
+		"EXPLOSION_Y": "Bùng Nổ Y",
+		"CIRCLE_THROW": "Vật Vòng Tròn"
 	},
 	"pkm": {
 		"DEFAULT": "MissingNo.",
@@ -2055,7 +2056,9 @@
 		"TERA_STARSTORM": "Một cơn mưa [6,12,20,40,100] Tera Shard rơi xuống các ô ngẫu nhiên trên sàn đấu. Mỗi mảnh có hệ ngẫu nhiên lấy từ các hệ đang kích hoạt của bản thân, gây [40,60,80,120,150,SP] SPECIAL lên kẻ địch trúng đòn và trao hệ tương ứng cho đồng minh trúng đòn, với [10,LK]% tỉ lệ trao vĩnh viễn.",
 		"INFERNO_X": "Gây [400,400,400,400,800,SP]% ATK của bản thân dưới dạng SPECIAL lên mọi Pokémon địch ADJACENT.",
 		"EXPLOSION_Y": "Bay lên không trung rồi rơi xuống giữa đội địch, tạo ra một vụ nổ gây [20,40,60,80,150,SP] SPECIAL lên mọi kẻ địch liền kề.",
-		"TAR_SHOT": "Đổ hắc ín dính lên [2,3,4,5] kẻ địch gần nhất, gây [15,20,30,60,SP] SPECIAL lên mỗi kẻ, giảm SPEED của chúng đi [10,15,20,40,SP] và nhân đôi sát thương BURN mà chúng nhận."
+		"TAR_SHOT": "Đổ hắc ín dính lên [2,3,4,5] kẻ địch gần nhất, gây [15,20,30,60,SP] SPECIAL lên mỗi kẻ, giảm SPEED của chúng đi [10,15,20,40,SP] và nhân đôi sát thương BURN mà chúng nhận.",
+		"CIRCLE_THROW": "Túm lấy mục tiêu rồi ném ra vị trí xa, gây [15,30,60,120,240,SP] SPECIAL. Có thể hất văng mục tiêu khỏi sàn đấu nếu HP tối đa của nó chưa tới một nửa HP tối đa của bản thân.",
+		"SACRED_SWORD_CAVERN": "Khiêu khích kẻ địch ADJACENT và nhận [5,10,15,30] DEF trong 3 giây, sau đó chém kẻ địch theo hình CONE tầm 2 ô, gây [20,35,50,100,SP]% sát thương PHYSICAL đã chặn trong thời gian đó dưới dạng TRUE (tối thiểu [20,35,50,100]). Khi dùng lại trước khi hiệu ứng kết thúc, chém sớm và bắt đầu lại hiệu ứng."
 	},
 	"effect": {
 		"STAMINA": "Dẻo dai",
@@ -2235,7 +2238,11 @@
 		"BULK_UP": "Hồi {{heal}} HP và nhận {{speed}} SPEED",
 		"RAGE": "Hồi {{heal}} HP và nhận {{speed}} SPEED",
 		"ANGER_POINT": "Hồi {{heal}} HP và nhận {{speed}} SPEED",
-		"PURSUIT": "{{flinchChance}}% tỉ lệ gây FLINCH. Khi hạ gục mục tiêu, nhận {{attackPerKo}} ATK, {{abilityPowerPerKo}} AP và {{maxHpPerKoPercent}}% HP tối đa của nó."
+		"PURSUIT": "{{flinchChance}}% tỉ lệ gây FLINCH. Khi hạ gục mục tiêu, nhận {{attackPerKo}} ATK, {{abilityPowerPerKo}} AP và {{maxHpPerKoPercent}}% HP tối đa của nó.",
+		"WATER_VEIL": "-{{statusReductionPercent}}% thời gian và sát thương của trạng thái bất lợi. Sóng hồi {{waveHealPercent}}% HP tối đa và gây {{waveDamagePercent}}% HP tối đa dưới dạng TRUE. Một đợt sóng thứ hai ập đến sau {{secondWaveTimeSeconds}} giây.",
+		"PSYCHIC_TERRAIN": "Tăng sát thương gây ra thêm {{damageBonusPercent}}% (chỉ hệ Siêu Linh)",
+		"POISON_GAS": "Gây POISONED khi đứng trong khí độc (Pokémon hệ POISON miễn nhiễm).",
+		"LIGHTNING_STRIKE": "Trong STORM, có thể đánh vào một ô ngẫu nhiên trên sàn đấu, gây {{lightningDamage}} SPECIAL cho Pokémon ở ô đó. (Pokémon hệ ELECTRIC được siêu nạp thay thế)"
 	},
 	"stat": {
 		"ATK": "Tấn Công",
@@ -2251,7 +2258,8 @@
 		"POWER_POINTS": "Mana (PP)",
 		"MAX_PP": "Mana tối đa",
 		"AP": "Sức Mạnh Phép Thuật",
-		"SHIELD": "Khiên"
+		"SHIELD": "Khiên",
+		"XP": "XP"
 	},
 	"cancel": "Hủy bỏ",
 	"elo": "Elo",
@@ -2270,7 +2278,8 @@
 		"passive_income_hint": "Mỗi lượt, tăng 5 GOLD + thêm 1 GOLD nếu bạn thắng vòng đấu",
 		"streak_income_hint": "Tăng thêm 1 GOLD cho mỗi chuỗi thắng hoặc thua liên tiếp, nhiều nhất là thêm 5 GOLD",
 		"additional_income_hint": "Tăng thêm 1 GOLD mỗi 10 GOLD bạn hiện có, nhiều nhất là {{maxInterest}} GOLD với {{maxInterestGolds}} GOLD bạn hiện có",
-		"refresh_gold_hint": "Tốn 1 GOLD để làm mới của hàng"
+		"refresh_gold_hint": "Tốn 1 GOLD để làm mới của hàng",
+		"gold_needed_to_level_up": "Vàng cần để lên cấp: "
 	},
 	"game_stats": {
 		"damage_dealt": "Sát thương gây ra",
@@ -2291,7 +2300,9 @@
 	"leave_room": "Rời khỏi phòng",
 	"save": "Lưu",
 	"player_choices": {
-		"choose_add_pick": "Chọn thêm 1 Pokemon. Pokemon đó sẽ sẵn sàng được sử dụng cho tất cả mọi người."
+		"choose_add_pick": "Chọn thêm 1 Pokemon. Pokemon đó sẽ sẵn sàng được sử dụng cho tất cả mọi người.",
+		"choose_unique": "Chọn một Pokémon Độc nhất cho đội của bạn. Bạn chỉ được chọn một lần, hãy cân nhắc kỹ!",
+		"choose_legendary": "Chọn một Pokémon Huyền thoại cho đội của bạn. Bạn chỉ được chọn một lần, hãy cân nhắc kỹ!"
 	},
 	"tier": "Bậc",
 	"additional_picks": "Chọn thêm",
@@ -2534,6 +2545,9 @@
 		"data": {
 			"xp": "XP",
 			"experience": "Kinh nghiệm"
+		},
+		"glossary": {
+			"TRUE": "TRUE không bị giảm bởi bất kỳ chỉ số phòng ngự hay hiệu ứng giảm sát thương nào. Nó đến từ một số kỹ năng, vật phẩm hoặc hiệu ứng hệ cụ thể."
 		}
 	},
 	"options": {
@@ -2554,7 +2568,8 @@
 			"avatar_emotes": "Chuyển đổi menu biểu cảm",
 			"atlas": "Mở/đóng tập bản đồ",
 			"avatar_show_emote": "Kích hoạt biểu cảm "
-		}
+		},
+		"record_replays": "Tự động ghi lại trận đấu ở chế độ nền"
 	},
 	"rainbow_peak": {
 		"title": "Đỉnh Cầu Vồng",
@@ -2570,11 +2585,44 @@
 	},
 	"title": {
 		"ASCENDANT": "Thăng Thiên",
-		"RADIANT": "Rực Rỡ"
+		"RADIANT": "Rực Rỡ",
+		"DRAGON_TAMER": "Ngự Long Sư",
+		"TEAM_ROCKET_GRUNT": "Lính Đội Rocket",
+		"KINDLER": "Kẻ Nhóm Lửa",
+		"TELEKINESIST": "Niệm Lực Sư",
+		"SURFER": "Tay Lướt Sóng",
+		"SKIER": "Tay Trượt Tuyết",
+		"POKEFAN": "Tín Đồ Pokémon",
+		"BABYSITTER": "Bảo Mẫu",
+		"STRATEGIST": "Quân Sư",
+		"NURSE": "Y Tá",
+		"ELITE_FOUR_MEMBER": "Tứ Thiên Vương",
+		"GYM_LEADER": "Thủ Lĩnh Gym",
+		"GYM_CHALLENGER": "Kẻ Thách Đấu Gym",
+		"RIVAL": "Kình Địch",
+		"TERASTAL": "Tinh Thể Hóa",
+		"SURVIVOR": "Kẻ Sống Sót",
+		"BOT_BUILDER": "Người Tạo Bot",
+		"BERSERKER": "Cuồng Chiến Binh",
+		"CHEF": "Bếp Trưởng",
+		"FEARSOME": "Đáng Gờm",
+		"GIANT": "Khổng Lồ",
+		"CHOSEN_ONE": "Kẻ Được Chọn",
+		"VANQUISHER": "Kẻ Chinh Phục",
+		"GLUTTON": "Kẻ Phàm Ăn",
+		"RUNNER": "Tay Đua",
+		"VICTORIOUS": "Vinh Quang",
+		"AQUARIOPHILE": "Tín Đồ Thủy Sinh",
+		"TOP_GUN": "Phi Công Siêu Thanh",
+		"RESCUE_TEAM_MEMBER": "Đội Viên Cứu Hộ",
+		"GUILD_HERO": "Anh Hùng Bang Hội"
 	},
 	"title_description": {
 		"ASCENDANT": "Hoàn thành sự kiện Đỉnh Cầu Vồng",
-		"RADIANT": "Hoàn thành sự kiện Đỉnh Cầu Vồng đầu tiên"
+		"RADIANT": "Hoàn thành sự kiện Đỉnh Cầu Vồng đầu tiên",
+		"RUNNER": "Đạt 100 điểm trên Đường Chiến Thắng",
+		"FINISHER": "Hoàn thành cuộc đua Đường Chiến Thắng",
+		"VICTORIOUS": "Về nhất trong cuộc đua Đường Chiến Thắng"
 	},
 	"weather": {
 		"NEUTRAL": "Thời tiết êm dịu",
@@ -3216,7 +3264,25 @@
 		"CHESTO_BERRY": "Tiêu hao khi dưới 50% HP hoặc sau khi bị SLEEP, hồi 50 HP, trao +50 AP và miễn nhiễm SLEEP đến hết giao tranh",
 		"GANLON_BERRY": "Tiêu hao khi dưới 50% HP, hồi 50 HP và nhận 20 DEF",
 		"JABOCA_BERRY": "Tiêu hao khi dưới 50% HP, hồi 50 HP và dùng $t(ability.SPIKY_SHIELD) trong 10 giây",
-		"LANSAT_BERRY": "Tiêu hao khi dưới 50% HP, hồi 50 HP và nhận 50% CRIT_CHANCE"
+		"LANSAT_BERRY": "Tiêu hao khi dưới 50% HP, hồi 50 HP và nhận 50% CRIT_CHANCE",
+		"SMOKE_BALL": "Khi còn dưới 40% HP tối đa, thả bóng khói, nhận 80 SHIELD và nhảy sang một ô khác. Mọi kẻ địch ADJACENT bị PARALYSIS và BLINDED trong 4 giây.",
+		"FLAME_ORB": "Người giữ tăng 75% BASE ATK và miễn nhiễm FREEZE, nhưng chịu BURN suốt giao tranh.",
+		"POKERUS_VIAL": "Trao hệ POISON. Lây nhiễm POKERUS cho người giữ, nhận {{attackGain}} ATK và {{abilityPowerGain}} AP mỗi {{intervalSeconds}} giây và truyền sang đồng minh ADJACENT.",
+		"SPELL_TAG": "Trao hệ GHOST. Khi người giữ bị KO, CURSE kẻ tấn công để nó bị KO sau 10 giây",
+		"SHED_SHELL": "Trao hệ BUG nhưng giảm 50% HP tối đa của người giữ khi bị nhân bản.",
+		"BERSERK_GENE": "Trao hệ MONSTER. Người giữ bị CONFUSION trong 1 giây nếu nhận cộng dồn MONSTER.",
+		"SURFBOARD": "Trao hệ AQUATIC. Người giữ dùng $t(ability.SURF) mỗi TIDAL_WAVE, với cấp kỹ năng bằng cấp hệ AQUATIC hiện tại.",
+		"COOKING_POT": "Trao hệ GOURMET. Khi bị BURN, COOKING_POT được đun nóng dần, cho 10 SPEED mỗi giây.",
+		"RUNNING_SHOES": "Trao hệ FIELD. Người giữ nhận 5 SPEED mỗi ô di chuyển (DASH tính là một ô).",
+		"DYNAMAX_BAND": "Đầu giao tranh, tăng 200% BASE HP.",
+		"NUTRITIOUS_EGG": "Bắt đầu giao tranh tới với +50% BASE ATK, DEF và SPE_DEF.",
+		"RUSTED_SWORD": "Tương truyền một anh hùng đã dùng thanh kiếm này để ngăn chặn thảm họa khủng khiếp thời cổ đại. Trao cho người giữ +50% BASE ATK. Chuyển sang đồng minh có ATK thấp nhất khi người giữ gục ngã.",
+		"BRONZE_DOJO_TICKET": "Dùng lên một Pokémon để đưa nó đến Võ Đường trong 3 màn, trở về với +50 HP tối đa, +5 ATK và +15 AP. Trong thời gian đó, một bản sao sẽ thế chỗ của nó.",
+		"SILVER_DOJO_TICKET": "Dùng lên một Pokémon để đưa nó đến Võ Đường trong 3 màn, trở về với +100 HP tối đa, +10 ATK và +30 AP. Trong thời gian đó, một bản sao sẽ thế chỗ của nó.",
+		"GOLD_DOJO_TICKET": "Dùng lên một Pokémon để đưa nó đến Võ Đường trong 3 màn, trở về với +150 HP tối đa, +15 ATK và +45 AP. Trong thời gian đó, một bản sao sẽ thế chỗ của nó.",
+		"EXPLOSIVE_BAND": "Lần đầu khiên của người dùng bị phá, vật phẩm này phát nổ, gây 50% tổng SHIELD đã nhận từ trước đến giờ dưới dạng SPECIAL lên kẻ địch ADJACENT.",
+		"LONG_WAND": "Đòn đánh hệ Tiên gây thêm 20% ATK dưới dạng SPECIAL ON_HIT. Các đồng minh FAIRY tầm xa nhận +1 RANGE và tăng [1,LK]% CRIT_CHANCE, nhân với khoảng cách giữa kẻ tấn công và mục tiêu.",
+		"POUNCE_WAND": "Đòn đánh hệ Tiên gây thêm 20% ATK dưới dạng SPECIAL ON_HIT. Khi bị đánh trúng ở tầm cận chiến, các đồng minh FAIRY có [10,LK]% tỉ lệ phản 30% sát thương nhận vào lên kẻ địch ADJACENT, chắc chắn xảy ra nếu là đòn chí mạng."
 	},
 	"admin_panel": {
 		"planned_restart_tab": "Khởi động lại theo kế hoạch",
@@ -3231,6 +3297,80 @@
 	},
 	"server_announcement": {
 		"planned_restart_message": "Máy chủ sẽ được khởi động lại vào {{date}} với lý do sau: {{reason}}.",
-		"planned_restart_room_warning_message": "Máy chủ sẽ được khởi động lại vào {{date}} với lý do sau: {{reason}}. Việc khởi động lại có thể xảy ra trong trận đấu này và toàn bộ dữ liệu trận đấu hiện tại sẽ bị xóa như thể trận đấu chưa từng diễn ra."
+		"planned_restart_room_warning_message": "Máy chủ sẽ được khởi động lại vào {{date}} với lý do sau: {{reason}}. Việc khởi động lại có thể xảy ra trong trận đấu này và toàn bộ dữ liệu trận đấu hiện tại sẽ bị xóa như thể trận đấu chưa từng diễn ra.",
+		"expeditions_start": "Mùa giải Thám Hiểm đã bắt đầu! Kiếm điểm kinh nghiệm thưởng bằng cách hoàn thành các thử thách!",
+		"expeditions_winners": "Chúc mừng {{names}} đã thắng mùa giải Thám Hiểm và nhận danh hiệu Anh Hùng Hội Quán!",
+		"pokepals_start": "Giải Đấu Poképals đã bắt đầu! Lập đội cùng bạn đồng hành và chiến thắng ở chế độ Đấu Đôi!",
+		"pokepals_winners": "Chúc mừng {{names}} đã vô địch giải Poképals và nhận danh hiệu Bạn Thân!",
+		"rainbow_peak_start": "Đỉnh Cầu Vồng đã mở! Thắng các trận Cổ Điển với mọi hệ ở bậc tối đa để lên tới đỉnh!",
+		"rainbow_peak_winner": "{{player}} là người đầu tiên chinh phục Đỉnh Cầu Vồng!",
+		"tournament_planned": "Giải đấu mới \"{{name}}\" dự kiến diễn ra vào {{date}}. Hãy đánh dấu lịch của bạn!",
+		"tournament_registration_open": "{{name}} sẽ bắt đầu sau một giờ nữa. Đã mở đăng ký trong mục Giải Đấu.",
+		"tournament_stage_start": "{{stage}} của {{name}} sắp bắt đầu!",
+		"tournament_winner": "{{winner}} đã vô địch giải đấu!",
+		"victory_road_start": "Đường Chiến Thắng đã mở! Hãy là người đầu tiên cán đích!",
+		"victory_road_winner": "{{player}} đã vô địch đường đua Đường Chiến Thắng!"
+	},
+	"passive_description": {
+		"PSYCHIC_TERRAIN": "Trao PSYCHIC_FIELD cho Pokémon hệ Siêu Linh của bạn, tăng {{damageBonusPercent}}% sát thương của chúng",
+		"SUDOWOODO": "Giả làm cây và không tấn công mà thay vào đó nhận [2,4] ATK mỗi giây (có thể cộng dồn).\nBắt đầu tấn công khi thanh PP đầy, và không thể bị SILENCE hay mất PP cho đến lúc đó.",
+		"WOBBUFFET": "Không di chuyển hay tấn công cho đến khi thanh PP đầy, và không thể bị SILENCE hay mất PP cho đến lúc đó.",
+		"DITTO": "Ditto có thể biến hình thành bản sao 1 STAR của Pokémon mà bạn thả nó lên (không áp dụng với Độc nhất, Huyền thoại hay Nở)",
+		"CHIMECHO": "Cộng hưởng với âm thanh của đồng minh ADJACENT, nhận 3 PP khi họ tung kỹ năng.",
+		"MEGA_LAUNCHER": "Kỹ năng của Pokémon này phát ra 3 tiếng kêu SOUND thay vì một",
+		"ILLUMISE_VOLBEAT": "Illumise và Volbeat nhận 5 PP mỗi giây với mỗi Illumise và Volbeat khác còn sống trên sàn đấu",
+		"HUNGER_SWITCH": "$t(pkm.MORPEKO) luân phiên giữa dạng thường và dạng đói cồn cào.\n Đòn đánh ba lần ở dạng thường gây PARALYSIS trong 2 giây.\n Đòn đánh ba lần ở dạng đói cồn cào gây WOUND trong 4 giây.",
+		"RECYCLE": "Pokémon này giúp bạn vứt bỏ vật phẩm tiêu hao không dùng tới. Kéo vật phẩm tiêu hao vào nó để nó nhận vĩnh viễn HP tối đa.\nCó thể trả lại cho bạn TRASH.",
+		"GALARIAN_DARMANITAN_ZEN": "Ở Chế Độ Thiền, không thể di chuyển hay tấn công nữa, nhưng mỗi giây hồi [10,SP] HP, gây [25,SP]% ATK của bản thân dưới dạng SPECIAL lên kẻ địch ADJACENT và gây BURN.",
+		"TADBULB": "Khi bắt đầu dưới LIGHT hoặc khi nhận 50 sát thương trở lên, quá tải và gây 10 SPECIAL lên kẻ địch ADJACENT đồng thời đẩy lùi chúng (hồi chiêu 3 giây). Lần quá tải đầu tiên trao {{speedBonus}} SPEED, {{shield}} SHIELD và ELECTRIC_FIELD."
+	},
+	"emotion": {
+		"Inspired": "Hứng khởi"
+	},
+	"collection": {
+		"buy_booster": "Mua gói thẻ mới với {{cost}} mảnh "
+	},
+	"replay": {
+		"loading_sub": "đang chuẩn bị trận đấu",
+		"library": {
+			"dropzone_pre": "Kéo tệp",
+			"dropzone_post": "vào đây, hoặc"
+		},
+		"about": {
+			"rec_gap": "Nếu người ghi bị mất kết nối giữa trận, đoạn đó của trận đấu sẽ bị thiếu trong bản ghi.",
+			"play_rebuild": "Bản xem lại được dựng lại từ dữ liệu trận đấu đã lưu, không phải từ video. Nghĩa là:",
+			"play_speed": "Tùy chỉnh tốc độ làm trận đấu trôi nhanh hơn, nhưng không ảnh hưởng đến tốc độ của bộ dựng hình. Hoạt ảnh luôn chạy ở tốc độ bình thường nên khi tua nhanh có thể trông hơi giật. Tạm dừng sẽ giữ trận đấu đứng yên, nhưng hoạt ảnh của các đơn vị vẫn lặp lại. Tốc độ tối đa tùy thuộc hiệu năng máy, nên thiết bị chậm hoặc quá tải có thể không theo kịp mức cao nhất."
+		},
+		"eventlog": {
+			"row": {
+				"dig_site": " tại ({{x}},{{y}}), độ sâu {{depth}}"
+			}
+		}
+	},
+	"sprite_tracker": {
+		"summary_line": "SpriteCollab: {{totalSpriteCollab}} sprite | Chưa có trong PAC: {{missingInPac}} sprite — Cập nhật lần cuối: {{lastUpdated}} (mất {{refreshDurationMs}} ms)"
+	},
+	"fight": "Giao tranh",
+	"scribble_description": {
+		"HIGH_ROLLER": "Cửa hàng có thể chứa Pokémon Nở ở màn 0-10, Độc nhất ở màn 10-20 và Huyền thoại sau màn 20."
+	},
+	"town_encounter_description": {
+		"KECLEON": "Kecleon bán vật phẩm hệ với giá {{cost}} GOLD",
+		"KANGASKHAN": "Kangaskhan bán vật phẩm chế tạo hoàn chỉnh với giá {{cost}} GOLD",
+		"MAROWAK": "Marowak khiến giao tranh PvE tiếp theo khó hơn",
+		"SABLEYE": "Sableye đưa ra ngọc hệ giúp tăng cấp hệ của bạn",
+		"LOUDRED": "DẬY ĐI! Pokémon khởi đầu là Hiếm trong ván này."
+	},
+	"loading_hints": {
+		"moderation": "Nếu bạn chứng kiến hành vi xấu trong game, hãy chụp màn hình và báo cho kiểm duyệt viên trên Discord."
+	},
+	"atlas": {
+		"encounter": {
+			"AZURILL": "Mọi Pokémon Thường của bạn nhận 10 HP, 1 ATK và 10 AP mỗi cấp STAR.",
+			"BIDOOF": "Mọi Pokémon Không phổ biến của bạn nhận 20 HP, 2 ATK và 10 AP mỗi cấp STAR."
+		}
+	},
+	"npc_dialog": {
+		"magnezone_name": "Sĩ Quan Magnezone"
 	}
 }
