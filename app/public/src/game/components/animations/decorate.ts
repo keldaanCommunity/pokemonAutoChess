@@ -1,13 +1,9 @@
 import Phaser, { type GameObjects } from "phaser"
 import { CELL_HEIGHT, CELL_WIDTH } from "../../../../../config"
-import type {
-  AbilityAnimation,
-  AbilityAnimationArgs
-} from "../../../../../types/Animation"
+import type { AbilityAnimation } from "../../../../../types/Animation"
 import { Sweets } from "../../../../../types/enum/Item"
 import { Pkm } from "../../../../../types/enum/Pokemon"
 import { max } from "../../../../../utils/number"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   addProceduralEffect,
@@ -15,8 +11,8 @@ import {
   drawEllipseArc,
   findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
-  getPokemonGroundPoint,
-  isBoardCell
+  getCastCells,
+  getPokemonGroundPoint
 } from "./helpers"
 
 const DURATION = 1500
@@ -368,33 +364,17 @@ function drawOrbitRibbons(
   }
 }
 
-export const decorateAnimation: AbilityAnimation = (
-  args: AbilityAnimationArgs
-) => {
-  const { scene, positionX, positionY, targetX, targetY, flip, ap, delay } =
-    args
-  if (
-    !isBoardCell(positionX, positionY) ||
-    !isBoardCell(targetX, targetY) ||
-    (positionX === targetX && positionY === targetY)
-  ) {
-    return
-  }
+export const decorateAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells?.hasTarget) return
+  const { scene, positionX, positionY, targetX, targetY, ap, delay } = args
 
   const casterSprite = findPokemonAt(args.pokemonsOnBoard, positionX, positionY)
   const palette =
     (casterSprite && DECORATE_PALETTES[casterSprite.pokemon.name]) ??
     DEFAULT_PALETTE
-  const [casterCellX, casterCellY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  const [targetCellX, targetCellY] = transformEntityCoordinates(
-    targetX,
-    targetY,
-    flip
-  )
+  const [casterCellX, casterCellY] = cells.caster
+  const [targetCellX, targetCellY] = cells.target
   const targetSprite = findPokemonAt(args.pokemonsOnBoard, targetX, targetY)
   const { x: casterX, y: casterY } = getPokemonGroundPoint(casterSprite, {
     x: casterCellX,

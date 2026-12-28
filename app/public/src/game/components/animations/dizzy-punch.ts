@@ -1,14 +1,13 @@
 import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   addProceduralEffect,
   clamp01,
   findPokemonAt,
+  getCastCells,
   getPokemonGroundPoint,
   getQuadraticBezierPoint,
-  isBoardCell,
   type QuadraticCurve
 } from "./helpers"
 
@@ -337,34 +336,13 @@ function drawConfusionDucks(
   }
 }
 
-export const dizzyPunchAnimation: AbilityAnimation = ({
-  scene,
-  positionX,
-  positionY,
-  pokemonsOnBoard,
-  targetX,
-  targetY,
-  flip,
-  delay = 0
-}) => {
-  if (
-    !isBoardCell(positionX, positionY) ||
-    !isBoardCell(targetX, targetY) ||
-    (positionX === targetX && positionY === targetY)
-  ) {
-    return
-  }
+export const dizzyPunchAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells?.hasTarget) return
+  const { scene, pokemonsOnBoard, targetX, targetY, delay = 0 } = args
 
-  const [casterX, casterY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  const [targetScreenX, targetScreenY] = transformEntityCoordinates(
-    targetX,
-    targetY,
-    flip
-  )
+  const [casterX, casterY] = cells.caster
+  const [targetScreenX, targetScreenY] = cells.target
   const targetSprite = findPokemonAt(pokemonsOnBoard, targetX, targetY)
   const getImpactCenter = () => {
     return getPokemonGroundPoint(
@@ -375,7 +353,6 @@ export const dizzyPunchAnimation: AbilityAnimation = ({
     )
   }
   const distance = Math.hypot(targetScreenX - casterX, targetScreenY - casterY)
-  if (distance === 0) return
 
   const directionX = (targetScreenX - casterX) / distance
   const directionY = (targetScreenY - casterY) / distance

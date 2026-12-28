@@ -1,12 +1,11 @@
 import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   addPokemonTintOverlay,
   clamp01,
   findPokemonAt,
-  isBoardCell,
+  getCastCells,
   syncPokemonTintOverlay
 } from "./helpers"
 
@@ -29,29 +28,14 @@ function drawSparkle(
   graphics.fillTriangle(x + size, y, x, y - size * 0.22, x, y + size * 0.22)
 }
 
-export const ironHeadAnimation: AbilityAnimation = ({
-  scene,
-  positionX,
-  positionY,
-  targetX,
-  targetY,
-  pokemonsOnBoard,
-  flip,
-  delay = 0
-}) => {
-  if (!isBoardCell(positionX, positionY)) return
+export const ironHeadAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells) return
+  const { scene, positionX, positionY, pokemonsOnBoard, delay = 0 } = args
+  const { hasTarget } = cells
 
-  const [casterX, casterY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  const hasTarget =
-    isBoardCell(targetX, targetY) &&
-    (targetX !== positionX || targetY !== positionY)
-  const [targetScreenX, targetScreenY] = hasTarget
-    ? transformEntityCoordinates(targetX, targetY, flip)
-    : [casterX, casterY]
+  const [casterX, casterY] = cells.caster
+  const [targetScreenX, targetScreenY] = cells.target
   const dx = targetScreenX - casterX
   const dy = targetScreenY - casterY
   const distance = Math.hypot(dx, dy)

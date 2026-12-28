@@ -6,8 +6,8 @@ import {
   addProceduralEffect,
   clamp01,
   GROUND_EFFECT_HEIGHT_RATIO,
+  getCastCells,
   getQuadraticBezierPoint,
-  isBoardCell,
   isBoardCellObject
 } from "./helpers"
 
@@ -324,34 +324,13 @@ function drawLock(
   }
 }
 
-export const fairyLockAnimation: AbilityAnimation = ({
-  scene,
-  positionX,
-  positionY,
-  targetX,
-  targetY,
-  flip,
-  data,
-  delay = 0
-}) => {
-  if (
-    !isBoardCell(positionX, positionY) ||
-    !isBoardCell(targetX, targetY) ||
-    (positionX === targetX && positionY === targetY)
-  ) {
-    return
-  }
+export const fairyLockAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells?.hasTarget) return
+  const { scene, targetX, targetY, flip, data, delay = 0 } = args
 
-  const [casterX, casterY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  const [targetScreenX, targetScreenY] = transformEntityCoordinates(
-    targetX,
-    targetY,
-    flip
-  )
+  const [casterX, casterY] = cells.caster
+  const [targetScreenX, targetScreenY] = cells.target
   const caster = { x: casterX, y: casterY + 7 }
   const target = { x: targetScreenX, y: targetScreenY + 7 }
   const adjacentTargets: Point[] = Array.isArray(data.targets)

@@ -1,7 +1,6 @@
 import type { AbilityAnimation } from "../../../../../types/Animation"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { addProceduralEffect, clamp01, isBoardCell } from "./helpers"
+import { addProceduralEffect, clamp01, getCastCells } from "./helpers"
 
 const DURATION = 850
 const TAKEOFF = 100
@@ -9,34 +8,13 @@ const CONTACT = 260
 const SIZE = 1.5
 const MANA_SIZE = 1.25
 
-export const highJumpKickAnimation: AbilityAnimation = ({
-  scene,
-  positionX,
-  positionY,
-  targetX,
-  targetY,
-  flip,
-  data,
-  delay = 0
-}) => {
-  if (
-    !isBoardCell(positionX, positionY) ||
-    !isBoardCell(targetX, targetY) ||
-    (positionX === targetX && positionY === targetY)
-  ) {
-    return
-  }
+export const highJumpKickAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells?.hasTarget) return
+  const { scene, data, delay = 0 } = args
 
-  const [startX, casterY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  const [endX, targetYOnScreen] = transformEntityCoordinates(
-    targetX,
-    targetY,
-    flip
-  )
+  const [startX, casterY] = cells.caster
+  const [endX, targetYOnScreen] = cells.target
   const startY = casterY - 18
   const endY = targetYOnScreen
   const ppLost = data?.ppLost === true

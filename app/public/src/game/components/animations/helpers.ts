@@ -1048,6 +1048,24 @@ export function findPokemonAt(
   )
 }
 
+/**
+ * Screen points of the caster's and target's cells, undefined when the caster
+ * is off the board. Without another board cell to aim at, `hasTarget` is false
+ * and `target` is the caster's cell.
+ */
+export function getCastCells(args: AbilityAnimationArgs) {
+  const { positionX, positionY, targetX, targetY, flip } = args
+  if (!isBoardCell(positionX, positionY)) return
+  const hasTarget =
+    isBoardCell(targetX, targetY) &&
+    (targetX !== positionX || targetY !== positionY)
+  const caster = transformEntityCoordinates(positionX, positionY, flip)
+  const target = hasTarget
+    ? transformEntityCoordinates(targetX, targetY, flip)
+    : caster
+  return { caster, target, hasTarget }
+}
+
 const FULL_SIZE_STARS = 3
 
 /**

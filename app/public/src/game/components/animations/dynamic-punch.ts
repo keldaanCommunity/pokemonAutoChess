@@ -1,9 +1,8 @@
 import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { Ability } from "../../../../../types/enum/Ability"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { clamp01, drawEllipseArc, isBoardCell } from "./helpers"
+import { clamp01, drawEllipseArc, getCastCells } from "./helpers"
 
 const PUNCHES = [0, 1, 2, 3, 4, 5] as const
 const PUNCH_STAGGER = 85
@@ -97,23 +96,13 @@ function drawHalo(
   )
 }
 
-export const dynamicPunchAnimation: AbilityAnimation = ({
-  scene,
-  positionX,
-  positionY,
-  targetX,
-  targetY,
-  flip,
-  ap,
-  delay = 0
-}) => {
-  if (!isBoardCell(positionX, positionY)) return
+export const dynamicPunchAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells) return
+  const { scene, ap, delay = 0 } = args
+  const { hasTarget } = cells
 
-  const [casterX, casterY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
+  const [casterX, casterY] = cells.caster
   const haloBack = scene.add
     .graphics({ x: casterX, y: casterY - 12 })
     .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
@@ -123,20 +112,13 @@ export const dynamicPunchAnimation: AbilityAnimation = ({
   scene.abilitiesVfxGroup?.add(haloBack)
   scene.abilitiesVfxGroup?.add(haloFront)
 
-  const hasTarget =
-    isBoardCell(targetX, targetY) &&
-    (targetX !== positionX || targetY !== positionY)
   const impacts = hasTarget
     ? scene.add.graphics().setDepth(DEPTH.HIT_FX_ABOVE_POKEMON)
     : null
   if (impacts) scene.abilitiesVfxGroup?.add(impacts)
 
   if (hasTarget && impacts) {
-    const [targetScreenX, targetScreenY] = transformEntityCoordinates(
-      targetX,
-      targetY,
-      flip
-    )
+    const [targetScreenX, targetScreenY] = cells.target
     const dx = targetScreenX - casterX
     const dy = targetScreenY - casterY
     const distance = Math.hypot(dx, dy)

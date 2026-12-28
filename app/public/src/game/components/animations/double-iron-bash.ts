@@ -1,13 +1,12 @@
 import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   clamp01,
   drawEllipseArc,
   GROUND_EFFECT_HEIGHT_RATIO,
+  getCastCells,
   getQuadraticBezierPoint,
-  isBoardCell,
   type QuadraticCurve
 } from "./helpers"
 
@@ -431,37 +430,16 @@ function drawImpact(
   }
 }
 
-export const doubleIronBashAnimation: AbilityAnimation = ({
-  scene,
-  positionX,
-  positionY,
-  targetX,
-  targetY,
-  flip,
-  delay = 0
-}) => {
-  if (
-    !isBoardCell(positionX, positionY) ||
-    !isBoardCell(targetX, targetY) ||
-    (positionX === targetX && positionY === targetY)
-  ) {
-    return
-  }
+export const doubleIronBashAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells?.hasTarget) return
+  const { scene, delay = 0 } = args
 
-  const [casterX, casterY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  const [targetScreenX, targetScreenY] = transformEntityCoordinates(
-    targetX,
-    targetY,
-    flip
-  )
+  const [casterX, casterY] = cells.caster
+  const [targetScreenX, targetScreenY] = cells.target
   const dx = targetScreenX - casterX
   const dy = targetScreenY - casterY
   const distance = Math.hypot(dx, dy)
-  if (distance === 0) return
 
   const directionX = dx / distance
   const directionY = dy / distance

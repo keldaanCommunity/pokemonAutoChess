@@ -1,8 +1,7 @@
 import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { isBoardCell } from "./helpers"
+import { getCastCells } from "./helpers"
 
 const LEAD_IN = 65
 const PULSE_COUNT = 3
@@ -95,22 +94,14 @@ function drawContact(fx: GameObjects.Graphics, x: number, elapsed: number) {
   }
 }
 
-export const bugBuzzAnimation: AbilityAnimation = ({
-  scene,
-  positionX,
-  positionY,
-  targetX,
-  targetY,
-  flip,
-  delay = 0
-}) => {
-  if (!isBoardCell(positionX, positionY) || !isBoardCell(targetX, targetY)) {
-    return
-  }
-  const [x, y] = transformEntityCoordinates(positionX, positionY, flip)
-  const [tx, ty] = transformEntityCoordinates(targetX, targetY, flip)
+export const bugBuzzAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells?.hasTarget) return
+  const { scene, delay = 0 } = args
+
+  const [x, y] = cells.caster
+  const [tx, ty] = cells.target
   const distance = Math.hypot(tx - x, ty - y)
-  if (distance === 0) return
 
   const start = Math.min(20, distance * 0.2)
   const travel = Clamp(distance * 0.62, 90, 195)

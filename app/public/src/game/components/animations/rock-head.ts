@@ -2,7 +2,6 @@ import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { Ability } from "../../../../../types/enum/Ability"
 import { Pkm, PkmIndex } from "../../../../../types/enum/Pokemon"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   addPokemonTintOverlay,
@@ -12,10 +11,10 @@ import {
   drawSmokeCloud,
   findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
+  getCastCells,
   getPokemonAnchors,
   getSpriteFrameTimes,
   interpolateColor,
-  isBoardCell,
   syncPokemonTintOverlay
 } from "./helpers"
 
@@ -230,29 +229,22 @@ function drawFragment(
   )
 }
 
-export const rockHeadAnimation: AbilityAnimation = ({
-  scene,
-  positionX,
-  positionY,
-  targetX,
-  targetY,
-  pokemonsOnBoard,
-  flip,
-  delay = 0
-}) => {
-  if (!isBoardCell(positionX, positionY)) return
-
-  const [casterCellX, casterCellY] = transformEntityCoordinates(
+export const rockHeadAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells) return
+  const {
+    scene,
     positionX,
     positionY,
-    flip
-  )
-  const hasTarget =
-    isBoardCell(targetX, targetY) &&
-    (targetX !== positionX || targetY !== positionY)
-  const [targetCellX, targetCellY] = hasTarget
-    ? transformEntityCoordinates(targetX, targetY, flip)
-    : [casterCellX, casterCellY]
+    targetX,
+    targetY,
+    pokemonsOnBoard,
+    delay = 0
+  } = args
+  const { hasTarget } = cells
+
+  const [casterCellX, casterCellY] = cells.caster
+  const [targetCellX, targetCellY] = cells.target
   const caster = findPokemonAt(pokemonsOnBoard, positionX, positionY)
   const target = hasTarget
     ? findPokemonAt(pokemonsOnBoard, targetX, targetY)

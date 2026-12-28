@@ -1,8 +1,7 @@
 import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { addProceduralEffect, clamp01, isBoardCell } from "./helpers"
+import { addProceduralEffect, clamp01, getCastCells } from "./helpers"
 
 const CHARGE_DURATION = 150
 const FLIGHT_DURATION = 270
@@ -324,33 +323,13 @@ function drawImpact(
   }
 }
 
-export const foulPlayAnimation: AbilityAnimation = ({
-  scene,
-  positionX,
-  positionY,
-  targetX,
-  targetY,
-  flip,
-  delay = 0
-}) => {
-  if (
-    !isBoardCell(positionX, positionY) ||
-    !isBoardCell(targetX, targetY) ||
-    (positionX === targetX && positionY === targetY)
-  ) {
-    return
-  }
+export const foulPlayAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells?.hasTarget) return
+  const { scene, delay = 0 } = args
 
-  const [casterX, casterCellY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  const [targetXScreen, targetCellY] = transformEntityCoordinates(
-    targetX,
-    targetY,
-    flip
-  )
+  const [casterX, casterCellY] = cells.caster
+  const [targetXScreen, targetCellY] = cells.target
   const casterY = casterCellY - 8
   const targetScreenY = targetCellY - 8
   const dx = targetXScreen - casterX

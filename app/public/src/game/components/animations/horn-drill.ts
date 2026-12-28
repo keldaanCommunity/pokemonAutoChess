@@ -1,8 +1,7 @@
 import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { clamp01, isBoardCell } from "./helpers"
+import { clamp01, getCastCells } from "./helpers"
 
 const TRAVEL = 200
 const DURATION = 700
@@ -121,33 +120,13 @@ function drawImpact(
   graphics.fillCircle(0, 0, 6)
 }
 
-export const hornDrillAnimation: AbilityAnimation = ({
-  scene,
-  positionX,
-  positionY,
-  targetX,
-  targetY,
-  flip,
-  delay = 0
-}) => {
-  if (
-    !isBoardCell(positionX, positionY) ||
-    !isBoardCell(targetX, targetY) ||
-    (positionX === targetX && positionY === targetY)
-  ) {
-    return
-  }
+export const hornDrillAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells?.hasTarget) return
+  const { scene, delay = 0 } = args
 
-  const [startX, casterY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  const [endX, targetYScreen] = transformEntityCoordinates(
-    targetX,
-    targetY,
-    flip
-  )
+  const [startX, casterY] = cells.caster
+  const [endX, targetYScreen] = cells.target
   const startY = casterY - 12
   const endY = targetYScreen - 12
   const angle = Math.atan2(endY - startY, endX - startX)
