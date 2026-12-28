@@ -1887,7 +1887,6 @@
 		"SYRUP_BOMB": "Der Nutzer löst eine Explosion von klebrigen Zuckersirup aus, welches den Gegner mit dem höchsten SPEED umhüllt und [30,40,50,100,SP] SPECIAL und seine SPEED um [30,SP] reduziert.",
 		"FICKLE_BEAM": "Jeder der 5 Köpfe der Hydra hat eine [50,LK]% Chance [20,30,40,50,100,SP] SPECIAL und 2 Sekunden PARALYSIS auf die Gegner mit der höchsten Geschwindigkeit zu verursachen.",
 		"GRAV_APPLE": "Der Nutzer verursacht [20,40,80,160,SP] PHYSICAL indem er einen Apfel von weit oben fallen lässt. Verursacht doppelten Schaden wenn die DEF des Ziels 0 ist.",
-		"SACRED_SWORD_IRON": "Fügt dem Ziel [40,60,80,160,SP] TRUE + [15,15,15,30,SP] TRUE pro gefallenem Verbündeten zu.",
 		"SECRET_SWORD": "Fügt dem Ziel [50,100,150,300,SP] SPECIAL zu. Nachdem 20 Attacken mit einer FIGHTING - Synergie geblockt wurden, konvertiert den Angrifftyp zu TRUE.",
 		"METAL_BURST": "Füge dem Ziel [10,20,30,50,SP] TRUE zu. Erhöhe den Schaden um 10 % für jeden Angriff, der vom Benutzer FIGHTING blockiert wird",
 		"PSYCHIC": "Verursacht [40,80,160,320,SP] SPECIAL und verbrennt das Ziel und angrenzenden Feinden 15 PP",

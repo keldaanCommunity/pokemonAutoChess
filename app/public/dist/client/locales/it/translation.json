@@ -1820,7 +1820,6 @@
 		"SYRUP_BOMB": "Innesca un'esplosione di sciroppo candito appiccicoso che ricopre il nemico con la SPEED più alta, infliggendo [30,40,50,100,SP] SPECIAL e riducendo la sua SPEED di [30,SP].",
 		"FICKLE_BEAM": "Ciascuna delle 5 teste dell'idra ha un [50,LK]% di chance di infliggere [20,30,40,50,100,SP] SPECIAL e 2 secondi di PARALYSIS sui nemici con la SPEED più alta.",
 		"GRAV_APPLE": "L'utilizzatore infligge [20,40,80,160,SP] PHYSICAL sganciando una mela dall'alto. Il danno è raddoppiato se la DEF del bersaglio è 0.",
-		"SACRED_SWORD_IRON": "Infliggi [40,60,80,160,SP] TRUE al bersaglio + [15,15,15,30,SP] TRUE per ogni alleato ucciso.",
 		"SECRET_SWORD": "Infliggi [50,100,150,300,SP] SPECIAL al bersaglio. Dopo aver bloccato 20 attacchi con la sinergia FIGHTING, il danno diventa TRUE.",
 		"METAL_BURST": "Infliggi [10,20,30,50,SP] TRUE al bersaglio. Il danno aumenta del 10% per ogni attacco bloccato per via della sinergia FIGHTING.",
 		"PSYCHIC": "Infliggi [40,80,160,320,SP] SPECIAL e sottrai 15 PP al bersaglio e ai Pokèmon nemici adiacenti.",

@@ -149,6 +149,7 @@ import {
   rockHeadAnimation,
   sacredSwordCavernAnimation,
   sacredSwordGrassAnimation,
+  sacredSwordIronAnimation,
   schoolingAnimation,
   searingShotAnimation,
   seedFlareAnimation,
@@ -773,11 +774,7 @@ export const AbilitiesAnimations: {
     tint: 0xc19a6b
   }),
   [Ability.SPECTRAL_THIEF]: [onTargetScale2, onCasterScale2],
-  [Ability.SACRED_SWORD_IRON]: onTarget({
-    ability: "SACRED_SWORD",
-    origin: [0.5, 0.2],
-    rotation: Math.PI
-  }),
+  [Ability.SACRED_SWORD_IRON]: sacredSwordIronAnimation,
   [Ability.SACRED_SWORD_GRASS]: sacredSwordGrassAnimation,
   [Ability.SACRED_SWORD_CAVERN]: sacredSwordCavernAnimation,
   [Ability.SECRET_SWORD]: projectile({
