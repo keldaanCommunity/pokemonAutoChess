@@ -1111,9 +1111,17 @@ export const AbilitiesAnimations: {
     tint: 0xffc0c0
   }),
   ["BOARD_EJECT_ORIENTED"]: onSprite(
-    ({ targetSprite, orientation, positionX, positionY, scene, flip }) => {
+    ({
+      targetSprite,
+      orientation,
+      positionX,
+      positionY,
+      scene,
+      flip,
+      data
+    }) => {
       if (!targetSprite) return
-      const [dx, dy] = OrientationVector[orientation]
+      const [dx, dy] = OrientationVector[data?.orientation ?? orientation]
       const [x, y] = transformEntityCoordinates(
         positionX + dx * 8,
         positionY + dy * 8,
@@ -3179,6 +3187,65 @@ export const AbilitiesAnimations: {
             }
           }
         })
+      })(args)
+  ],
+
+  [Ability.CIRCLE_THROW]: [
+    (args) =>
+      onSprite(async ({ targetSprite, casterSprite }) => {
+        const duration = 600
+
+        if (casterSprite && targetSprite) {
+          const orientation = args.data.orientation ?? casterSprite.orientation
+          // OrientationAngle uses a y-up axis; Phaser's ellipse uses screen-space y-down.
+          const finalAngle =
+            -OrientationAngle[orientation] * Phaser.Math.RAD_TO_DEG
+          // Phaser's clockwise arc appears counter-clockwise in y-down screen coordinates.
+          const clockwise = [
+            Orientation.DOWNLEFT,
+            Orientation.LEFT,
+            Orientation.UPLEFT
+          ].includes(casterSprite.orientation)
+          const startAngle =
+            angleBetween(
+              [casterSprite.x, casterSprite.y],
+              [targetSprite.x, targetSprite.y]
+            ) * Phaser.Math.RAD_TO_DEG
+          const pathDirection = clockwise ? -1 : 1
+          const deltaAngle =
+            ((((finalAngle - startAngle) * pathDirection) % 360) + 360) % 360
+          let nbRotations = deltaAngle / 360
+          if (nbRotations < 0.5) nbRotations += 1
+
+          const circularPath = new Phaser.Curves.Ellipse(
+            casterSprite.x,
+            casterSprite.y,
+            54,
+            54,
+            startAngle,
+            startAngle + 360,
+            clockwise
+          )
+          const pathFollower = { t: 0 }
+          const startPoint = circularPath.getPoint(0)
+          targetSprite.moveManager.setEnable(false)
+          targetSprite.setPosition(startPoint.x, startPoint.y)
+
+          args.scene.tweens.add({
+            targets: pathFollower,
+            t: nbRotations,
+            ease: Phaser.Math.Easing.Quadratic.In,
+            duration,
+            onUpdate: () => {
+              // Get point along the path at progress 't' and apply to orbiting sprite
+              const point = circularPath.getPoint(pathFollower.t)
+              targetSprite.setPosition(point.x, point.y)
+            },
+            onComplete() {
+              targetSprite.moveManager.setEnable(true)
+            }
+          })
+        }
       })(args)
   ],
 

@@ -21,6 +21,7 @@
 - Rework Sacred Sword of the Caverns (Terrakion): PP 120 → 100. Taunt ADJACENT enemies and gain [5,10,15,30] DEF for 3 seconds, then slash enemies in a 2-tile range CONE, dealing [20,35,50,100,SP]% of the PHYSICAL blocked during that time as TRUE (minimum [20,35,50,100]). When casting again before the end of the effect, slash early and restart the effect
 - Change both Indeedee to be 2 STAR. Adjusted abilities to perform the same.
 - Change Payday (TM): Deals 100% of user ATK + 10/20/40/80/160 AP SPECIAL. If the target is KO'd, the allied player receives 1/2/3/4/5 GOLD.
+- New ability for Poliwrath: Circle Throw - Grabs the target and hurls it toward a distant spot, dealing 15/30/60/120/240 SPECIAL. Can knock it off the field if the target's max HP is less than half of the user's max HP.
 
 # Animations
 
