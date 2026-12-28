@@ -2120,7 +2120,10 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
     } else if (this.state.stageLevel !== ItemCarouselStages[0]) {
       minigamePhaseDuration += nbPlayersAlive * 2000
     }
-    if (this.state.townEncounter != null) {
+    if (
+      this.state.townEncounter != null &&
+      PortalCarouselStages.includes(this.state.stageLevel) === false
+    ) {
       minigamePhaseDuration += 5000
     }
     this.state.time = minigamePhaseDuration
