@@ -4311,8 +4311,8 @@ export const PokemonAnimations: {
   },
   [Pkm.POLIWRATH]: {
     attack: AnimationType.Attack,
-    ability: AnimationType.RearUp,
-    emote: AnimationType.Shoot,
+    ability: AnimationType.Swing,
+    emote: AnimationType.RearUp,
     hitSprite: HitSprite.WATER
   },
   [Pkm.SHAYMIN_SKY]: {

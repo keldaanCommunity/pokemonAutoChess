@@ -88,6 +88,7 @@ import { ChargeBeamStrategy } from "./charge-beam"
 import { CharmStrategy } from "./charm"
 import { ChatterStrategy } from "./chatter"
 import { ChloroblastStrategy } from "./chloroblast"
+import { CircleThrowStrategy } from "./circle-throw"
 import { CityShuttleStrategy } from "./city-shuttle"
 import { ClangorousSoulStrategy } from "./clangorous-soul"
 import { CloseCombatStrategy } from "./close-combat"
@@ -930,6 +931,7 @@ export const AbilityStrategies: { [key in Ability]: AbilityStrategy } = {
   [Ability.CHARM]: new CharmStrategy(),
   [Ability.CHATTER]: new ChatterStrategy(),
   [Ability.CHLOROBLAST]: new ChloroblastStrategy(),
+  [Ability.CIRCLE_THROW]: new CircleThrowStrategy(),
   [Ability.CITY_SHUTTLE]: new CityShuttleStrategy(),
   [Ability.CLANGOROUS_SOUL]: new ClangorousSoulStrategy(),
   [Ability.CLOSE_COMBAT]: new CloseCombatStrategy(),

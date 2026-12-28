@@ -2391,7 +2391,7 @@ export class Poliwrath extends Pokemon {
   speDef = 6
   maxPP = 100
   range = 1
-  skill = Ability.CRABHAMMER
+  skill = Ability.CIRCLE_THROW
 }
 
 export class Magby extends Pokemon {
