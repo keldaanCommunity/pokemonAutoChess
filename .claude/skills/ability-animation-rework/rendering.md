@@ -38,4 +38,4 @@ Where effects sit on the battlefield and how they are owned and cleaned up.
 
 ## Performance
 
-- Distinguish update cost from render cost: a `Graphics` shape drawn once still replays its commands every frame. Count travel particles plus the maximum per-target additions. For many identical static shapes, a generated texture with sprites is cheaper; keep changing geometry procedural. Claim no FPS figure from a single smooth cast: profile simultaneous casts against a baseline and report device, renderer and frame times.
+- Distinguish update cost from render cost: a `Graphics` shape drawn once still replays its commands every frame. Count travel particles plus the maximum per-target additions. For many identical static shapes, a generated texture with sprites is cheaper; keep changing geometry procedural. Claim no FPS or frame time from a single run, which can vary fourfold on one machine: profile simultaneous casts, or alternate the old and new versions in one script (esbuild with Phaser and the helpers stubbed), and report the medians.

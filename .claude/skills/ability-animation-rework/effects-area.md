@@ -1,4 +1,4 @@
-# Beams, sweeps, terrain, water and smoke
+# Beams, fronts, terrain, water and smoke
 
 Patterns for effects that cover cells or the board. Targeting rules for areas are in [targeting.md](targeting.md#area-and-multi-target-payloads); gradients and blend modes in [visual-basics.md](visual-basics.md#phaser-drawing-pitfalls).
 
@@ -9,6 +9,12 @@ Patterns for effects that cover cells or the board. Targeting rules for areas ar
 - A curtain drawn above the Pokemon tints and hides them: draw its body below them and keep only cores, contact cues and sparkles above.
 - With several emitters where one fires, leave the firing emitter at its source and start the beam at its visible edge; moving the orb while drawing from its origin leaves a gap. A jet leaving a body point starts at about 30% width, widens over its first ~18 px and keeps a small glow on the emitter while attached; a full-width base looks cut off.
 - A beam extended to the board edge is not interchangeable with one ending at its target (`getBoardBeamLine`).
+
+## Spreading fronts
+
+- Size the number of objects to the front's current length: a count that closes it at full radius crams them all around the caster at the start. Start with about a third and let the others join as it spreads (`overheat.ts`).
+- Break the ring with uneven packets, varying lags and a shorter second row. Small gaps are better than larger objects: enlarging them to close the last gaps floods the board.
+- Measure the flooding on stills 17 ms apart: share of the board's pixels in the effect's exact colors, with neutral weather. For a LEGENDARY, 30% at the peak was too much and 17% was accepted.
 
 ## Terrain
 
@@ -27,7 +33,7 @@ Patterns for effects that cover cells or the board. Targeting rules for areas ar
 ## Smoke
 
 - Billowing smoke needs irregular volutes and restrained shading (`drawSmokeCloud`), not transparent circles, mirrored rows or evenly spaced clouds with identical motion. The caller owns each puff's center, drift, delay and phase; precompute them once.
-- Draw every steam or smoke layer of one move in one material (same sprite, one tint family): a procedural cloud beside sprite puffs reads as two effects. Keep a contact cloud in place on its target rather than lifting it to reveal the target: a lifting cloud reads as drifting away.
+- Draw every steam, smoke or flame layer of one move in one material (same sprite, one tint family): a procedural cloud beside sprite puffs, or sprite flames beside drawn ones, reads as two effects. Keep a contact cloud in place on its target rather than lifting it to reveal the target: a lifting cloud reads as drifting away.
 - Separate texture from placement: a texture request keeps density, drift and timing; a placement request moves origin or drift only.
 - Smoke crowning a fire column sits above the flame tips, small and dark: behind same-depth flames it vanishes, and a large flat crimson cloud reads as a stain.
 - To soften a pillar's ground junction, overlap some smoke with its foot instead of two detached side clouds.

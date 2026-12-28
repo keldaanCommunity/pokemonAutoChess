@@ -11,7 +11,7 @@ What to check after implementing. How to drive the viewer is in [viewer.md](view
 
 ## Tooling on this machine
 
-- `python` has Pillow: use it to crop atlas frames, count opaque colors and tile sheets, and keep `ffmpeg`/`ffprobe` for video. Scripted multi-replacement edits work with `open(..., newline='')` to keep LF; assert each old text occurs once.
+- `python` has Pillow: use it to crop atlas frames, count opaque colors and tile sheets, and keep `ffmpeg`/`ffprobe` for video. Scripted multi-replacement edits work with `open(..., newline='')` to keep LF; assert each old text occurs once, and keep a long script in a scratchpad file, so a failed assertion costs a one-line fix.
 - A long ffmpeg filter graph goes in a file read with `-/filter_complex <file>`; this ffmpeg rejects `-filter_complex_script`.
 - Keep `app/public/dist` out of searches (Grep tool with a `!**/dist/**` glob); its bundles turn a recursive grep into minutes of output.
 - Put generated files in a new scratchpad subfolder per run and delete it by its literal absolute path, in a command of its own: the safety check refuses a relative glob (`rm -rf cap/*`) or a path starting with a shell variable, along with everything chained to it.
