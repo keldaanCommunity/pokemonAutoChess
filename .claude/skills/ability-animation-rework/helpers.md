@@ -1,6 +1,6 @@
 # Shared helpers and code organization
 
-Helpers live in `app/public/src/game/components/animations/helpers.ts`; read a helper and its callers before using it, since the summaries below do not list every edge case.
+Helpers live in `app/public/src/game/components/animations/helpers.ts`; read a helper and its callers before using it.
 
 ## Catalog
 
@@ -24,6 +24,7 @@ Helpers live in `app/public/src/game/components/animations/helpers.ts`; read a h
 | Marks of a blade on an enemy | `drawCut`, `createBurst`/`drawBurst`, `createShards`/`drawShard`, `drawSplinter`, `syncCutTint` in `sacred-sword-marks.ts` | Shared by the Sacred Swords. Ages in ms from the contact; the caller passes the colors and cut width and keeps its own blade, sweep and contact times. The same file has `getForehead` (blade held on the head, from a table of points per facing and pose) and `drawReturningSplinter`/`getArrivalGlow` (light flowing back into the caster). |
 | Ground perspective | `GROUND_EFFECT_HEIGHT_RATIO` (0.5) | For every ground halo, ripple, wave and dome footprint. |
 | Caster ground halo | `addCasterHalo(args, x, y, duration, colors?)` | Attached under the caster image, follows the shadow. |
+| Torn flames | `getFlameOutline`, `fillPixelPolygon`, `snap` in `torn-flames.ts` | Drawn flames on the 2 px grid ([recipe](effects-travel-impact.md#material-recipes)). |
 | Pixel flames | `createFlamePool`, `getLifeFrame`, `getLoopFrame`, `FIRE_SPARK_FRAME` | Atlas `FIRE` frames 1–8 are one flame's life (spark, full flames 3–6, wisp), frame 0 the spawn spark; origin `FLAME_ORIGIN_Y`, scale 1.5–2.5. The pool draws images from the cast clock between `begin()` and `end()` (`searing-shot.ts`, `sunsteel-strike.ts`). |
 | Water bubble, snowflake, star, heart, ice shard, coin, petal | `drawWaterBubble`, `drawSnowflake`, `drawFourPointStar`, `drawHeart`, `drawIceShard`, `drawGoldCoin`, `drawFlowerPetal` | Shape primitives; color and alpha come from the caller where parameterized. To spin an axis-aligned shape, draw it at the origin between `save`/`translateCanvas`/`rotateCanvas` and `restore`. |
 | Curves and color | `getQuadraticBezierPoint(path: QuadraticCurve, t)`, `interpolateColor(from, to, t)` | Store a stroke as `path: { start, control, end }` to pass it directly. Prefer Phaser's `Math.Interpolation`, `Linear`, `FloatBetween` for the rest. |

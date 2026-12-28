@@ -50,7 +50,7 @@ Five steps: understand, propose, implement, verify, iterate. This file holds the
 
 - `./node_modules/.bin/biome check --write <files>`, `git diff --stat`, `./node_modules/.bin/tsc --noEmit` ([verification.md](verification.md)). No new automated tests unless asked.
 - Preview in the viewer ([viewer.md](viewer.md)): served bundle confirmed, `BarrenValley`, 100% zoom, the caster facing its target (`#sprite-viewer-orientation`; a Custom target does not turn it), each phase plus a frame after completion, representative, dense and empty payloads, both flips. When the caster's sprite strikes, its strike frame and the procedural contact appear in the same 60 Hz frame, at default speed and at `#preview-speed` 300.
-- Then record a [real battle](viewer.md#real-battle): simultaneous casts, a moving caster, a recast during a long effect.
+- Then record a [real battle](viewer.md#real-battle): simultaneous casts, a moving caster, a tall enemy, a recast during a long effect.
 - Before showing the user anything, fix every layer you could not see at 100% and every shape that keeps the same outline for 100 ms, and tone down whatever floods the board, at the densest payload and at the busiest instant ([effects-area.md](effects-area.md#spreading-fronts)): too much for the ability's rarity is a defect to fix, not a weak point to report.
 - Report code checks, viewer checks and battle checks separately, with what was not verified.
 

@@ -14,6 +14,7 @@ Patterns for effects that cover cells or the board. Targeting rules for areas ar
 
 - Size the number of objects to the front's current length: a count that closes it at full radius crams them all around the caster at the start. Start with about a third and let the others join as it spreads (`overheat.ts`).
 - Break the ring with uneven packets, varying lags and a shorter second row. Small gaps are better than larger objects: enlarging them to close the last gaps floods the board.
+- A swirling front is torn flames bent along the circle, tips trailing inward, whose angle grows with the logarithm of the distance (`fiery-wrath.ts`). Smooth crescents of the same width read as leaves.
 - Measure the flooding on stills 17 ms apart: share of the board's pixels in the effect's exact colors, with neutral weather. For a LEGENDARY, 30% at the peak was too much and 17% was accepted.
 
 ## Terrain

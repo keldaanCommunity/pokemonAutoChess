@@ -263,7 +263,9 @@ const getState = (page) =>
 /** The first town phase sends the maps to load: leaving it too early breaks the map and every later phase change. */
 const areMapsLoaded = (page) =>
   page.evaluate(() => {
-    const { tilemaps, textures } = window.gameContainer.gameScene
+    const scene = window.gameContainer?.gameScene
+    if (!scene) return false
+    const { tilemaps, textures } = scene
     const maps = [...tilemaps]
     return (
       maps.length > 0 &&
