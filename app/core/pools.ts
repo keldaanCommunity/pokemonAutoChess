@@ -168,7 +168,7 @@ export function assignStarters(
     )
 
     if (
-      pokemonsProposed.includes(Pkm.EEVEE) === false &&
+      pokemonsProposed.some((p) => PkmFamily[p] === Pkm.EEVEE) === false &&
       (chance(EEVEE_RATE) || initialCandidatesEmpty) &&
       state.specialGameRule !== SpecialGameRule.FIRST_PARTNER &&
       state.specialGameRule !== SpecialGameRule.UNIQUE_STARTER &&
