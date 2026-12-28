@@ -328,7 +328,8 @@ export const loadedDiceOnAttackEffect = new OnAttackEffect(
           positionX: pokemon.targetX,
           positionY: pokemon.targetY,
           targetX: secondHitTarget.positionX,
-          targetY: secondHitTarget.positionY
+          targetY: secondHitTarget.positionY,
+          ap: 0
         })
 
         if (pokemon.items.has(Item.RAZOR_FANG)) {
