@@ -33,23 +33,34 @@
 }
 
 .sprite-viewer-toolbar.my-box {
-  width: fit-content;
-  max-width: 100%;
+  width: 100%;
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
   justify-content: center;
   gap: 8px;
-  flex-wrap: wrap;
   margin: 0 auto;
-  background-color: var(--color-bg-primary);
-}
 
-.sprite-viewer-toolbar label {
-  display: block;
-}
+  & > div {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
 
-.sprite-viewer-toolbar label:not(.checkbox-container)::after {
-  content: ":";
+    & label {
+      flex: 0 0 8ch;
+    }
+
+    & select,
+    & input {
+      flex: 1;
+    }
+
+    & input[type="number"] {
+      width: 60px;
+      background-color: var(--color-bg-tertiary);
+      color: var(--color-fg-primary);
+      border: var(--border-thin);
+    }
+  }
 }
 
 .sprite-viewer-sprite {

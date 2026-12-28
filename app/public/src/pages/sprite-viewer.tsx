@@ -59,9 +59,6 @@ export function SpriteDebug() {
   const [shiny, setShiny] = useState(scenario.shiny)
   const [orientation, setOrientation] = useState(scenario.orientation)
   const [animationType, setAnimType] = useState(scenario.animation)
-  const [hyperBeam, setHyperBeam] = useState(
-    scenario.ability === Ability.HYPER_BEAM
-  )
   const [status, setStatus] = useState(scenario.status ?? "")
   const [caster, setCaster] = useState(scenario.caster)
   const [targetMode, setTargetMode] = useState<"auto" | "custom" | "none">(
@@ -111,10 +108,9 @@ export function SpriteDebug() {
       dash,
       flip,
       data: payload,
-      ap,
-      ability: hyperBeam ? Ability.HYPER_BEAM : undefined
+      ap
     }),
-    [caster, target, dash, flip, payload, ap, hyperBeam]
+    [caster, target, dash, flip, payload, ap]
   )
   const payloadDirty = payloadText !== JSON.stringify(payload, null, 2)
   const shareUrl = useMemo(
@@ -135,8 +131,7 @@ export function SpriteDebug() {
         flip,
         map,
         weather,
-        data: payload,
-        ability: hyperBeam ? Ability.HYPER_BEAM : undefined
+        data: payload
       }),
     [
       animationType,
@@ -144,7 +139,6 @@ export function SpriteDebug() {
       customTarget,
       dash,
       flip,
-      hyperBeam,
       map,
       orientation,
       payload,
@@ -270,88 +264,24 @@ export function SpriteDebug() {
             <p role="alert">Preview link could not be loaded: {linkError}</p>
           )}
           <div className="sprite-viewer-toolbar my-box">
-            <label htmlFor="pokemon-typeahead">Pokemon</label>
-            <PokemonTypeahead
-              value={pkm}
-              options={Object.values(Pkm).sort((a, b) =>
-                t(`pkm.${a}`).localeCompare(t(`pkm.${b}`))
-              )}
-              onChange={(pkm) => {
-                if (pkm) {
-                  setPkm(pkm)
-                  setSpeed(undefined)
-                  setAtk(undefined)
-                  setAp(undefined)
-                }
-              }}
-            />
-            <label htmlFor="preview-speed">Speed</label>
-            <input
-              id="preview-speed"
-              type="number"
-              min={0}
-              max={300}
-              step={1}
-              value={speed ?? defaultSpeed}
-              aria-label="Speed override"
-              onChange={(event) => {
-                const rawValue = event.currentTarget.value
-                if (rawValue === "") {
-                  setSpeed(undefined)
-                  return
-                }
-                const value = Number(rawValue)
-                if (Number.isFinite(value)) {
-                  setSpeed(Math.max(0, Math.min(300, value)))
-                }
-              }}
-            />
-            <label htmlFor="preview-atk">ATK</label>
-            <input
-              id="preview-atk"
-              type="number"
-              min={0}
-              max={MAX_PREVIEW_ATK}
-              step={1}
-              value={atk ?? defaultAtk}
-              aria-label="ATK override"
-              title="Auto attacks grow one size at twice the base ATK, then at each doubling"
-              onChange={(event) => {
-                const rawValue = event.currentTarget.value
-                if (rawValue === "") {
-                  setAtk(undefined)
-                  return
-                }
-                const value = Number(rawValue)
-                if (Number.isFinite(value)) {
-                  setAtk(Math.max(0, Math.min(MAX_PREVIEW_ATK, value)))
-                }
-              }}
-            />
-            <label htmlFor="preview-ap">AP</label>
-            <input
-              id="preview-ap"
-              type="number"
-              min={MIN_PREVIEW_AP}
-              max={MAX_PREVIEW_AP}
-              step={10}
-              value={ap ?? 0}
-              aria-label="AP override"
-              title="Sent to the ability animation, like the caster's AP in battle"
-              onChange={(event) => {
-                const rawValue = event.currentTarget.value
-                if (rawValue === "") {
-                  setAp(undefined)
-                  return
-                }
-                const value = Number(rawValue)
-                if (Number.isFinite(value)) {
-                  setAp(
-                    Math.max(MIN_PREVIEW_AP, Math.min(MAX_PREVIEW_AP, value))
-                  )
-                }
-              }}
-            />
+            <div>
+              <label htmlFor="pokemon-typeahead">Pokemon</label>
+              <PokemonTypeahead
+                value={pkm}
+                options={Object.values(Pkm).sort((a, b) =>
+                  t(`pkm.${a}`).localeCompare(t(`pkm.${b}`))
+                )}
+                onChange={(pkm) => {
+                  if (pkm) {
+                    setPkm(pkm)
+                    setSpeed(undefined)
+                    setAtk(undefined)
+                    setAp(undefined)
+                  }
+                }}
+              />
+            </div>
+
             <Checkbox
               checked={shiny}
               onToggle={setShiny}
@@ -359,63 +289,144 @@ export function SpriteDebug() {
               isDark
             />
 
-            <label htmlFor="sprite-viewer-orientation">Orientation</label>
-            <select
-              id="sprite-viewer-orientation"
-              value={orientation}
-              onChange={(e) =>
-                setOrientation(e.currentTarget.value as Orientation)
-              }
-            >
-              {Object.entries(Orientation).map(([k, v]) => (
-                <option value={flip ? OrientationFlip[v] : v} key={v}>
-                  {k}
-                </option>
-              ))}
-            </select>
+            <div>
+              <label
+                htmlFor="preview-speed"
+                style={{ flex: "0 0 min-content" }}
+              >
+                <img src="assets/icons/SPEED.png" alt="Speed" title="Speed" />
+              </label>
+              <input
+                id="preview-speed"
+                type="number"
+                min={0}
+                max={300}
+                step={1}
+                value={speed ?? defaultSpeed}
+                aria-label="Speed override"
+                onChange={(event) => {
+                  const rawValue = event.currentTarget.value
+                  if (rawValue === "") {
+                    setSpeed(undefined)
+                    return
+                  }
+                  const value = Number(rawValue)
+                  if (Number.isFinite(value)) {
+                    setSpeed(Math.max(0, Math.min(300, value)))
+                  }
+                }}
+              />
 
-            <label htmlFor="sprite-viewer-anim-type">Anim type</label>
-            <select
-              id="sprite-viewer-anim-type"
-              value={animationType}
-              onChange={(e) => setAnimType(e.currentTarget.value)}
-            >
-              {PREVIEW_ANIMATIONS.map((animation) => (
-                <option key={animation} value={animation}>
-                  {animation}
-                </option>
-              ))}
-            </select>
+              <label htmlFor="preview-atk" style={{ flex: "0 0 min-content" }}>
+                <img src="assets/icons/ATK.png" alt="Attack" title="Attack" />
+              </label>
+              <input
+                id="preview-atk"
+                type="number"
+                min={0}
+                max={MAX_PREVIEW_ATK}
+                step={1}
+                value={atk ?? defaultAtk}
+                aria-label="ATK override"
+                title="Auto attacks grow one size at twice the base ATK, then at each doubling"
+                onChange={(event) => {
+                  const rawValue = event.currentTarget.value
+                  if (rawValue === "") {
+                    setAtk(undefined)
+                    return
+                  }
+                  const value = Number(rawValue)
+                  if (Number.isFinite(value)) {
+                    setAtk(Math.max(0, Math.min(MAX_PREVIEW_ATK, value)))
+                  }
+                }}
+              />
 
-            <Checkbox
-              id="preview-hyper-beam"
-              checked={hyperBeam}
-              onToggle={setHyperBeam}
-              label="Preview Hyper Beam (TM)"
-              isDark
-            />
+              <label htmlFor="preview-ap" style={{ flex: "0 0 min-content" }}>
+                <img src="assets/icons/AP.png" alt="AP" title="AP" />
+              </label>
+              <input
+                id="preview-ap"
+                type="number"
+                min={MIN_PREVIEW_AP}
+                max={MAX_PREVIEW_AP}
+                step={10}
+                value={ap ?? 0}
+                aria-label="AP override"
+                title="Sent to the ability animation, like the caster's AP in battle"
+                onChange={(event) => {
+                  const rawValue = event.currentTarget.value
+                  if (rawValue === "") {
+                    setAp(undefined)
+                    return
+                  }
+                  const value = Number(rawValue)
+                  if (Number.isFinite(value)) {
+                    setAp(
+                      Math.max(MIN_PREVIEW_AP, Math.min(MAX_PREVIEW_AP, value))
+                    )
+                  }
+                }}
+              />
+            </div>
 
-            <label htmlFor="sprite-viewer-status">Status</label>
-            <select
-              id="sprite-viewer-status"
-              value={status}
-              onChange={(e) => {
-                const value = e.currentTarget.value
-                if (isPreviewStatus(value)) setStatus(value)
-              }}
-            >
-              <option value="">None</option>
-              {Object.entries(Status).map(([k, v]) => (
-                <option value={v} key={v}>
-                  {k}
-                </option>
-              ))}
-              {Object.entries(EXTRA_PREVIEW_STATUSES).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
+            <div>
+              <label htmlFor="sprite-viewer-orientation">Orientation</label>
+              <select
+                id="sprite-viewer-orientation"
+                value={orientation}
+                onChange={(e) =>
+                  setOrientation(e.currentTarget.value as Orientation)
+                }
+              >
+                {Object.entries(Orientation).map(([k, v]) => (
+                  <option value={flip ? OrientationFlip[v] : v} key={v}>
+                    {k}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="sprite-viewer-anim-type">Anim type</label>
+              <select
+                id="sprite-viewer-anim-type"
+                value={animationType}
+                onChange={(e) => setAnimType(e.currentTarget.value)}
+              >
+                {PREVIEW_ANIMATIONS.map((animation) => (
+                  <option key={animation} value={animation}>
+                    {animation}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="sprite-viewer-status">Status</label>
+              <select
+                id="sprite-viewer-status"
+                value={status}
+                onChange={(e) => {
+                  const value = e.currentTarget.value
+                  if (isPreviewStatus(value)) setStatus(value)
+                }}
+              >
+                <option value="">None</option>
+                {Object.entries(Status).map(([k, v]) => (
+                  <option value={v} key={v}>
+                    {k}
+                  </option>
+                ))}
+                {Object.entries(EXTRA_PREVIEW_STATUSES).map(
+                  ([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  )
+                )}
+              </select>
+            </div>
           </div>
           <div className="sprite-viewer-controls my-box">
             <section className="sprite-viewer-option-section">

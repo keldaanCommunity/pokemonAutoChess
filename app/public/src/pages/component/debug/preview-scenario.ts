@@ -26,10 +26,10 @@ export const EXTRA_PREVIEW_STATUSES = {
 export type PreviewStatus = Status | keyof typeof EXTRA_PREVIEW_STATUSES | ""
 
 /** Highest ATK the viewer accepts: enough to preview several auto attack sizes. */
-export const MAX_PREVIEW_ATK = 10000
+export const MAX_PREVIEW_ATK = 999
 
 export const MIN_PREVIEW_AP = -100
-export const MAX_PREVIEW_AP = 1000
+export const MAX_PREVIEW_AP = 999
 
 export type PreviewScenario = {
   pokemon: Pkm
