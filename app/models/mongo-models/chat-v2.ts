@@ -28,6 +28,12 @@ const chatSchema = new Schema({
     expires: 7 * 24 * 60 * 60, // stored for 7 days
     default: Date.now,
     required: true
+  },
+  i18nKey: {
+    type: String
+  },
+  i18nParams: {
+    type: String
   }
 })
 

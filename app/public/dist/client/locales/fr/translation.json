@@ -4405,7 +4405,16 @@
 		"refresh_sprite_gap_data": "Recharger les données relatives aux différences des visuels",
 		"refresh_twitch_streams": "Recharger les flux Twitch",
 		"refresh_twitch_blacklist": "Recharger les listes noires de Twitch",
-		"heap_snapshot": "Enregistrer un heap snapshot"
+		"heap_snapshot": "Enregistrer un heap snapshot",
+		"planned_restart_tab": "Redémarrage planifié",
+		"tournaments_tab": "Tournois",
+		"maintenance_tab": "Maintenance",
+		"restart_invalid_date": "Veuillez saisir une date valide dans le futur.",
+		"restart_invalid_reason": "Veuillez saisir une raison pour le redémarrage.",
+		"restart_date": "Date du redémarrage",
+		"restart_reason": "Raison",
+		"restart_scheduled": "Redémarrage planifié avec succès.",
+		"schedule_restart": "Planifier le redémarrage"
 	},
 	"banned": "Banni",
 	"ban_user": "Bannir le joueur",
@@ -5510,5 +5519,9 @@
 		"not_confirmed": "Votre Équipier doit entrer votre nom en retour pour verrouiller l'équipe. ",
 		"enter_pal_name": "Entrer le nom de votre Équipier.",
 		"change_pal": "Changer d'équipier"
+	},
+	"server_announcement": {
+		"planned_restart_message": "Le serveur est prévu pour redémarrer le {{date}} pour la raison suivante : {{reason}}.",
+		"planned_restart_room_warning_message": "Le serveur est prévu pour redémarrer le {{date}} pour la raison suivante : {{reason}}. Le redémarrage peut avoir lieu en cours de partie, et toutes les données de la partie en cours seront effacées comme si la partie n'avait jamais eu lieu."
 	}
 }

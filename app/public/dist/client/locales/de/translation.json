@@ -3804,7 +3804,16 @@
 	"name": "Name",
 	"give_boosters": "Gebe Booster",
 	"admin_panel": {
-		"heap_snapshot": "Heap-Snapshot schreiben"
+		"heap_snapshot": "Heap-Snapshot schreiben",
+		"planned_restart_tab": "Geplanter Neustart",
+		"tournaments_tab": "Turniere",
+		"maintenance_tab": "Wartung",
+		"restart_invalid_date": "Bitte gib ein gültiges Datum in der Zukunft ein.",
+		"restart_invalid_reason": "Bitte gib einen Grund für den Neustart ein.",
+		"restart_date": "Datum des Neustarts",
+		"restart_reason": "Grund",
+		"restart_scheduled": "Neustart erfolgreich geplant.",
+		"schedule_restart": "Neustart planen"
 	},
 	"banned": "Gebannt",
 	"ban_user": "Benutzer blockieren",
@@ -4447,5 +4456,9 @@
 	"bench": "Bank",
 	"alt_forms": "Alternative Formen",
 	"item_component": "Komponente",
-	"unlocked": "Freigeschalten"
+	"unlocked": "Freigeschalten",
+	"server_announcement": {
+		"planned_restart_message": "Der Server soll am {{date}} aus folgendem Grund neu gestartet werden: {{reason}}.",
+		"planned_restart_room_warning_message": "Der Server soll am {{date}} aus folgendem Grund neu gestartet werden: {{reason}}. Der Neustart kann während dieses Spiels erfolgen, und alle aktuellen Spieldaten werden gelöscht, als ob das Spiel nie stattgefunden hätte."
+	}
 }

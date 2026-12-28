@@ -4761,7 +4761,16 @@
 		"refresh_meta_reports": "刷新环境报告",
 		"refresh_sprite_gap_data": "刷新精灵图库状态",
 		"refresh_twitch_streams": "刷新Twitch直播状态",
-		"refresh_twitch_blacklist": "刷新Twitch黑名单"
+		"refresh_twitch_blacklist": "刷新Twitch黑名单",
+		"planned_restart_tab": "计划重启",
+		"tournaments_tab": "锦标赛",
+		"maintenance_tab": "维护",
+		"restart_invalid_date": "请输入有效的将来日期。",
+		"restart_invalid_reason": "请输入重启原因。",
+		"restart_date": "重启日期",
+		"restart_reason": "原因",
+		"restart_scheduled": "重启已成功计划。",
+		"schedule_restart": "计划重启"
 	},
 	"banned": "已封禁",
 	"ban_user": "封禁用户",
@@ -5901,5 +5910,9 @@
 		},
 		"connection_orb": "联系球",
 		"connection_orb_description": "旅程的起点。你只能点亮和已连结的节点相连的节点。"
+	},
+	"server_announcement": {
+		"planned_restart_message": "服务器计划于 {{date}} 重启，原因如下：{{reason}}。",
+		"planned_restart_room_warning_message": "服务器计划于 {{date}} 重启，原因如下：{{reason}}。重启可能在本局游戏进行期间发生，所有当前游戏数据将被清除，就好像本局游戏从未开始过一样。"
 	}
 }

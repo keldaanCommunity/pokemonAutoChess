@@ -4232,7 +4232,16 @@
 	"name": "Nombre",
 	"give_boosters": "Dar sobres",
 	"admin_panel": {
-		"heap_snapshot": "Escribir instantánea de memoria"
+		"heap_snapshot": "Escribir instantánea de memoria",
+		"planned_restart_tab": "Reinicio planificado",
+		"tournaments_tab": "Torneos",
+		"maintenance_tab": "Mantenimiento",
+		"restart_invalid_date": "Introduce una fecha válida en el futuro.",
+		"restart_invalid_reason": "Introduce un motivo para el reinicio.",
+		"restart_date": "Fecha del reinicio",
+		"restart_reason": "Motivo",
+		"restart_scheduled": "Reinicio planificado con éxito.",
+		"schedule_restart": "Planificar reinicio"
 	},
 	"banned": "Baneado",
 	"ban_user": "Banear usuario",
@@ -5078,5 +5087,9 @@
 	"thanks_for_playing": "Gracias por jugar nuestro juego!",
 	"pokepals": {
 		"points": "{{points}} puntos"
+	},
+	"server_announcement": {
+		"planned_restart_message": "Está planificado que el servidor se reinicie el {{date}} por el siguiente motivo: {{reason}}.",
+		"planned_restart_room_warning_message": "Está planificado que el servidor se reinicie el {{date}} por el siguiente motivo: {{reason}}. El reinicio puede ocurrir durante esta partida y todos los datos de la partida actual se borrarán como si la partida nunca hubiera existido."
 	}
 }

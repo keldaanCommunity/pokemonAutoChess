@@ -162,6 +162,8 @@ export interface IChatV2 {
   author: string
   avatar: string
   time: number
+  i18nKey?: string
+  i18nParams?: string
 }
 
 export interface IClient {

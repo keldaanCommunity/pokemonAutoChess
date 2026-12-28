@@ -5,11 +5,12 @@ import type { IBot } from "../types/models/bot-v2"
 import { getAvatarSrc } from "../utils/avatar"
 import { logger } from "../utils/logger"
 
-let discordWebhook: WebhookClient | undefined
+let discordBotCreatorWebhook: WebhookClient | undefined
 let discordBanWebhook: WebhookClient | undefined
+let discordServerStatusWebhook: WebhookClient | undefined
 
 if (process.env.DISCORD_WEBHOOK_URL) {
-  discordWebhook = new WebhookClient({
+  discordBotCreatorWebhook = new WebhookClient({
     url: process.env.DISCORD_WEBHOOK_URL
   })
 }
@@ -17,6 +18,12 @@ if (process.env.DISCORD_WEBHOOK_URL) {
 if (process.env.DISCORD_BAN_WEBHOOK_URL) {
   discordBanWebhook = new WebhookClient({
     url: process.env.DISCORD_BAN_WEBHOOK_URL
+  })
+}
+
+if (process.env.DISCORD_SERVER_STATUS_WEBHOOK_URL) {
+  discordServerStatusWebhook = new WebhookClient({
+    url: process.env.DISCORD_SERVER_STATUS_WEBHOOK_URL
   })
 }
 
@@ -87,7 +94,7 @@ export const discordService = {
       .setThumbnail(toAbsoluteURL(getAvatarSrc(bot.avatar)))
 
     try {
-      discordWebhook?.send({
+      discordBotCreatorWebhook?.send({
         embeds: [dsEmbed]
       })
     } catch (error) {
@@ -109,7 +116,23 @@ export const discordService = {
       )
       .setThumbnail(toAbsoluteURL(getAvatarSrc(botData.avatar)))
     try {
-      discordWebhook?.send({
+      discordBotCreatorWebhook?.send({
+        embeds: [dsEmbed]
+      })
+    } catch (error) {
+      logger.error(error)
+    }
+  },
+
+  announcePlannedRestart(date: string, reason: string) {
+    const timestamp = Math.floor(new Date(date).getTime() / 1000)
+    const dsEmbed = new EmbedBuilder()
+      .setTitle("Planned Server Restart")
+      .setDescription(
+        `Servers are planned to restart on <t:${timestamp}:F> (<t:${timestamp}:R>) for the following reason: ${reason}.`
+      )
+    try {
+      discordServerStatusWebhook?.send({
         embeds: [dsEmbed]
       })
     } catch (error) {

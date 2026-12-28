@@ -4,6 +4,7 @@ import { TournamentSchema } from "../../models/colyseus-models/tournament"
 import chatV2 from "../../models/mongo-models/chat-v2"
 import tournament from "../../models/mongo-models/tournament"
 import type { ITournament } from "../../types/interfaces/Tournament"
+import type { ServerAnnouncementKey } from "../../types/strings/ServerAnnouncement"
 import { logger } from "../../utils/logger"
 
 export default class LobbyState extends Schema {
@@ -15,11 +16,23 @@ export default class LobbyState extends Schema {
     payload: string,
     authorId: string,
     author: string,
-    avatar: string
+    avatar: string,
+    i18n?: { key: string; params: string }
   ) {
     const id = crypto.randomUUID()
     const time = Date.now()
-    const message = new Message(id, payload, authorId, author, avatar, time)
+    const i18nKey = i18n?.key ?? ""
+    const i18nParams = i18n?.params ?? ""
+    const message = new Message(
+      id,
+      payload,
+      authorId,
+      author,
+      avatar,
+      time,
+      i18nKey,
+      i18nParams
+    )
     this.messages.push(message)
     if (author) {
       chatV2.create({
@@ -28,7 +41,9 @@ export default class LobbyState extends Schema {
         authorId: authorId,
         author: author,
         avatar: avatar,
-        time: time
+        time: time,
+        i18nKey,
+        i18nParams
       })
     }
   }
@@ -53,8 +68,16 @@ export default class LobbyState extends Schema {
     chatV2.deleteMany({ authorId: authorId })
   }
 
-  addAnnouncement(message: string) {
-    this.addMessage(message, "server", "Server Announcement", "0294/Joyous")
+  addAnnouncement(
+    i18nKey: ServerAnnouncementKey,
+    i18nParams: Record<string, string> | string,
+    payload: string
+  ) {
+    this.addMessage(payload, "server", "Server Announcement", "0294/Joyous", {
+      key: i18nKey,
+      params:
+        typeof i18nParams === "object" ? JSON.stringify(i18nParams) : i18nParams
+    })
   }
 
   async createTournament(name: string, startDate: string) {

@@ -2020,5 +2020,20 @@
 		"help3": "STELLAR is je laatste stap! Win met STELLAR actief om het evenement te voltooien!",
 		"runners": "Klimmers",
 		"finishers": "Finishers"
+	},
+	"admin_panel": {
+		"planned_restart_tab": "Geplande herstart",
+		"tournaments_tab": "Toernooien",
+		"maintenance_tab": "Onderhoud",
+		"restart_invalid_date": "Voer een geldige datum in de toekomst in.",
+		"restart_invalid_reason": "Voer een reden in voor de herstart.",
+		"restart_date": "Datum van herstart",
+		"restart_reason": "Reden",
+		"restart_scheduled": "Herstart succesvol ingepland.",
+		"schedule_restart": "Herstart inplannen"
+	},
+	"server_announcement": {
+		"planned_restart_message": "De server wordt herstart op {{date}} om de volgende reden: {{reason}}.",
+		"planned_restart_room_warning_message": "De server wordt herstart op {{date}} om de volgende reden: {{reason}}. De herstart kan tijdens dit spel plaatsvinden en alle huidige spelgegevens worden gewist alsof het spel nooit heeft plaatsgevonden."
 	}
 }

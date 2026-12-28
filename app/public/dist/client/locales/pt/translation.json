@@ -5484,7 +5484,16 @@
 		"refresh_meta_reports": "Atualizar relatório da meta",
 		"refresh_sprite_gap_data": "Atualizar dados de sprites ausentes",
 		"refresh_twitch_streams": "Atualizar transmissões da Twitch",
-		"refresh_twitch_blacklist": "Atualizar lista negra da Twitch"
+		"refresh_twitch_blacklist": "Atualizar lista negra da Twitch",
+		"planned_restart_tab": "Reinício planejado",
+		"tournaments_tab": "Torneios",
+		"maintenance_tab": "Manutenção",
+		"restart_invalid_date": "Insira uma data válida no futuro.",
+		"restart_invalid_reason": "Insira um motivo para o reinício.",
+		"restart_date": "Data do reinício",
+		"restart_reason": "Motivo",
+		"restart_scheduled": "Reinício planejado com sucesso.",
+		"schedule_restart": "Planejar reinício"
 	},
 	"synergy_wheel": {
 		"results": "Resultados",
@@ -5872,6 +5881,10 @@
 			"keystone": "Este ponto está bloqueado até que consiga alcançar seu primeiro grande ponto, às beiras do Atlas",
 			"unlocked": "Este ponto agora está desbloqueado e pode ser selado com uma EMERA"
 		}
+	},
+	"server_announcement": {
+		"planned_restart_message": "O reinício do servidor está planejado para {{date}} pelo seguinte motivo: {{reason}}.",
+		"planned_restart_room_warning_message": "O reinício do servidor está planejado para {{date}} pelo seguinte motivo: {{reason}}. O reinício pode acontecer durante esta partida e todos os dados atuais da partida serão apagados como se a partida nunca tivesse acontecido."
 	},
 	"previous_fights": "Lutas anteriores",
 	"next_opponent": "Próximo oponente"

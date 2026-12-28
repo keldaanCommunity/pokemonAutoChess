@@ -3218,5 +3218,20 @@
 		"GANLON_BERRY": "Tiêu hao khi dưới 50% HP, hồi 50 HP và nhận 20 DEF",
 		"JABOCA_BERRY": "Tiêu hao khi dưới 50% HP, hồi 50 HP và dùng $t(ability.SPIKY_SHIELD) trong 10 giây",
 		"LANSAT_BERRY": "Tiêu hao khi dưới 50% HP, hồi 50 HP và nhận 50% CRIT_CHANCE"
+	},
+	"admin_panel": {
+		"planned_restart_tab": "Khởi động lại theo kế hoạch",
+		"tournaments_tab": "Giải đấu",
+		"maintenance_tab": "Bảo trì",
+		"restart_invalid_date": "Vui lòng nhập một ngày hợp lệ trong tương lai.",
+		"restart_invalid_reason": "Vui lòng nhập lý do khởi động lại.",
+		"restart_date": "Ngày khởi động lại",
+		"restart_reason": "Lý do",
+		"restart_scheduled": "Đã lên lịch khởi động lại thành công.",
+		"schedule_restart": "Lên lịch khởi động lại"
+	},
+	"server_announcement": {
+		"planned_restart_message": "Máy chủ sẽ được khởi động lại vào {{date}} với lý do sau: {{reason}}.",
+		"planned_restart_room_warning_message": "Máy chủ sẽ được khởi động lại vào {{date}} với lý do sau: {{reason}}. Việc khởi động lại có thể xảy ra trong trận đấu này và toàn bộ dữ liệu trận đấu hiện tại sẽ bị xóa như thể trận đấu chưa từng diễn ra."
 	}
 }

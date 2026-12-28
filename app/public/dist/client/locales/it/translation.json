@@ -3854,7 +3854,16 @@
 	"name": "Nome",
 	"give_boosters": "Dai booster",
 	"admin_panel": {
-		"heap_snapshot": "Scrivo un heap snapshot"
+		"heap_snapshot": "Scrivo un heap snapshot",
+		"planned_restart_tab": "Riavvio pianificato",
+		"tournaments_tab": "Tornei",
+		"maintenance_tab": "Manutenzione",
+		"restart_invalid_date": "Inserisci una data futura valida.",
+		"restart_invalid_reason": "Inserisci un motivo per il riavvio.",
+		"restart_date": "Data del riavvio",
+		"restart_reason": "Motivo",
+		"restart_scheduled": "Riavvio pianificato con successo.",
+		"schedule_restart": "Pianifica riavvio"
 	},
 	"banned": "Bannato",
 	"ban_user": "Escludi utente",
@@ -4566,5 +4575,9 @@
 			"username_disclaimer": "Username inappropriati possono portare ad un ban del duo account. Questo include volgarità, allusioni sessuali o altresì inadatte ad un pubblico minorile, minacce dirette e indirette, provocazioni politiche e pubblicità.",
 			"invalid_username": "Username invalido. L'username deve contenere tra i 3 e i 24 caratteri, iniziare con una lettera, contenere solo lettere, numeri o or \".-_\" ed essere privo di spazi."
 		}
+	},
+	"server_announcement": {
+		"planned_restart_message": "Il riavvio del server è pianificato per il {{date}} per il seguente motivo: {{reason}}.",
+		"planned_restart_room_warning_message": "Il riavvio del server è pianificato per il {{date}} per il seguente motivo: {{reason}}. Il riavvio può avvenire durante questa partita e tutti i dati di gioco attuali verranno cancellati come se la partita non fosse mai iniziata."
 	}
 }

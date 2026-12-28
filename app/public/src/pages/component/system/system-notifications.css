@@ -1,0 +1,15 @@
+.system-notifications {
+  position: fixed;
+  top: 1em;
+  left: 1em;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75em;
+  max-width: calc(100vw - 2em);
+}
+
+.system-notifications > .my-box {
+  position: static;
+  max-width: 100%;
+}

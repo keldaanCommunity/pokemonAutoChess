@@ -6,6 +6,7 @@ import chatV2 from "../../models/mongo-models/chat-v2"
 import type { EloRank } from "../../types/enum/EloRank"
 import { GameMode } from "../../types/enum/Game"
 import type { SpecialGameRule } from "../../types/enum/SpecialGameRule"
+import type { ServerAnnouncementKey } from "../../types/strings/ServerAnnouncement"
 
 export interface IPreparationState {
   users: MapSchema<GameUser>
@@ -73,16 +74,22 @@ export default class PreparationState
     authorId: string
     author?: string | undefined
     avatar?: string | undefined
+    i18nKey?: string | undefined
+    i18nParams?: string | undefined
   }) {
     const id = crypto.randomUUID()
     const time = Date.now()
+    const i18nKey = params.i18nKey ?? ""
+    const i18nParams = params.i18nParams ?? ""
     const message = new Message(
       id,
       params.payload,
       params.authorId,
       params.author ?? "",
       params.avatar ?? "",
-      time
+      time,
+      i18nKey,
+      i18nParams
     )
     if (params.author) {
       chatV2.create({
@@ -91,7 +98,9 @@ export default class PreparationState
         authorId: message.authorId,
         author: message.author,
         avatar: message.avatar,
-        time: time
+        time: time,
+        i18nKey,
+        i18nParams
       })
     }
     this.messages.push(message)
@@ -102,5 +111,21 @@ export default class PreparationState
     if (messageIndex !== -1) {
       this.messages.splice(messageIndex, 1)
     }
+  }
+
+  addAnnouncement(
+    i18nKey: ServerAnnouncementKey,
+    i18nParams: Record<string, string> | string,
+    payload: string
+  ) {
+    this.addMessage({
+      author: "Server Announcement",
+      authorId: "server",
+      avatar: "0477/Inspired",
+      payload,
+      i18nKey,
+      i18nParams:
+        typeof i18nParams === "object" ? JSON.stringify(i18nParams) : i18nParams
+    })
   }
 }

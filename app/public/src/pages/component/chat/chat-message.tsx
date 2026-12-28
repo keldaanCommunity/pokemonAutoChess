@@ -1,10 +1,12 @@
-import { t } from "i18next"
+import { useTranslation } from "react-i18next"
 import { type IChatV2, Role } from "../../../../../types"
 import { Emotion } from "../../../../../types/enum/Emotion"
 import { PkmIndex } from "../../../../../types/enum/Pokemon"
+import type { ServerAnnouncementKey } from "../../../../../types/strings/ServerAnnouncement"
 import { getPokemonCustomFromAvatar } from "../../../../../utils/avatar"
 import { useAppSelector } from "../../../hooks"
 import { type ChatRoom, removeMessage, searchById } from "../../../network"
+import { formatDate } from "../../utils/date"
 import { cc } from "../../utils/jsx"
 import PokemonPortrait from "../pokemon-portrait"
 
@@ -13,6 +15,7 @@ export default function ChatMessage(props: {
   source: ChatRoom
   isNew?: boolean
 }) {
+  const { t } = useTranslation()
   const user = useAppSelector((state) => state.network.profile)
   const role = user?.role
   const time = new Date(props.message.time).toLocaleTimeString(undefined, {
@@ -25,6 +28,28 @@ export default function ChatMessage(props: {
   const emoteData = isEmote
     ? getPokemonCustomFromAvatar(props.message.avatar)
     : null
+  let text = props.message.payload
+  if (props.message.i18nKey && props.message.i18nParams) {
+    try {
+      const params = JSON.parse(props.message.i18nParams) as Record<
+        string,
+        string
+      >
+      if (params.date) {
+        params.date = formatDate(new Date(params.date), {
+          dateStyle: "medium",
+          timeStyle: "short"
+        })
+      }
+      
+      text = t(
+        props.message.i18nKey as ServerAnnouncementKey,
+        params as { date: string; reason: string }
+      )
+    } catch {
+      text = props.message.payload
+    }
+  }
 
   return (
     <div className={cc("chat-message-container", { "emote-message": isEmote })}>
@@ -73,7 +98,7 @@ export default function ChatMessage(props: {
           className="chat-emote-message"
         />
       ) : (
-        <p className="chat-message">{props.message.payload}</p>
+        <p className="chat-message">{text}</p>
       )}
     </div>
   )

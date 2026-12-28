@@ -3122,5 +3122,20 @@
 		"help3": "STELLARが最後のステップです！STELLARを発動した状態で勝利してイベントを完了しましょう！",
 		"runners": "登山者",
 		"finishers": "完走者"
+	},
+	"admin_panel": {
+		"planned_restart_tab": "再起動予定",
+		"tournaments_tab": "トーナメント",
+		"maintenance_tab": "メンテナンス",
+		"restart_invalid_date": "未来の有効な日時を入力してください。",
+		"restart_invalid_reason": "再起動の理由を入力してください。",
+		"restart_date": "再起動日時",
+		"restart_reason": "理由",
+		"restart_scheduled": "再起動を予定しました。",
+		"schedule_restart": "再起動を予定"
+	},
+	"server_announcement": {
+		"planned_restart_message": "サーバーは {{date}} に再起動する予定です。理由: {{reason}}",
+		"planned_restart_room_warning_message": "サーバーは {{date}} に再起動する予定です。理由: {{reason}}。再起動がこのゲームの途中で行われる可能性があり、現在のゲームデータはすべて、このゲームが最初から行われなかったかのように消去されます。"
 	}
 }

@@ -184,6 +184,9 @@ There are extra server environment variables that you can add in your `.env` / C
 
 - `DISCORD_SERVER`: Add your discord invite url if you have your own discord
 - `MIN_HUMAN_PLAYERS`: You can set a minimum human players per room limit
+- `DISCORD_WEBHOOK_URL`: Add a Discord webhook URL to announce bot creations to a specific Discord channel
+- `DISCORD_BAN_WEBHOOK_URL`: Add a Discord webhook URL to announce player bans to a specific Discord channel
+- `DISCORD_SERVER_STATUS_WEBHOOK_URL`: Add a Discord webhook URL to announce planned server restarts to a specific Discord channel
 
 ### Adding bots
 

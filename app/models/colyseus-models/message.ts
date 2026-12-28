@@ -8,6 +8,8 @@ export default class Message extends Schema implements IChatV2 {
   @type("string") author: string
   @type("string") avatar: string
   @type("number") time: number
+  @type("string") i18nKey: string
+  @type("string") i18nParams: string
 
   constructor(
     id: string,
@@ -15,7 +17,9 @@ export default class Message extends Schema implements IChatV2 {
     authorId: string,
     author: string,
     avatar: string,
-    time: number
+    time: number,
+    i18nKey = "",
+    i18nParams = ""
   ) {
     super()
     this.id = id
@@ -24,5 +28,7 @@ export default class Message extends Schema implements IChatV2 {
     this.author = author
     this.avatar = avatar
     this.time = time
+    this.i18nKey = i18nKey
+    this.i18nParams = i18nParams
   }
 }

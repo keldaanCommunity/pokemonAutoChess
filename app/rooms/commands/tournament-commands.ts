@@ -13,9 +13,11 @@ import {
 import { Tournament } from "../../models/mongo-models/tournament"
 import UserMetadata from "../../models/mongo-models/user-metadata"
 import { notificationsService } from "../../services/notifications"
+import { publishServerAnnouncement } from "../../services/server-announcement"
 import { type IPlayer, Role, Title, Transfer } from "../../types"
 import { GameMode } from "../../types/enum/Game"
 import type { ITournamentPlayer } from "../../types/interfaces/Tournament"
+import { SERVER_ANNOUNCEMENTS } from "../../types/strings/ServerAnnouncement"
 import { logger } from "../../utils/logger"
 import { convertSchemaToRawObject, schemaValues } from "../../utils/schemas"
 import type CustomLobbyRoom from "../custom-lobby-room"
@@ -38,13 +40,14 @@ export class OnCreateTournamentCommand extends Command<
       if (user && user.role && user.role === Role.ADMIN) {
         await this.state.createTournament(name, startDate)
         await this.room.fetchTournaments()
-        this.room.presence.publish(
-          "announcement",
-          `A new tournament "${name}" is planned on ${new Date(
-            startDate
-          ).toLocaleString("en-US", {
-            timeZoneName: "short"
-          })}, mark your calendar !`
+        const date = new Date(startDate).toISOString()
+        const dateStr = new Date(startDate).toLocaleString("en-US", {
+          timeZoneName: "short"
+        })
+        publishServerAnnouncement(
+          SERVER_ANNOUNCEMENTS.TOURNAMENT_PLANNED,
+          { name, date },
+          `A new tournament "${name}" is planned on ${dateStr}, mark your calendar!`
         )
       }
     } catch (error) {
@@ -225,8 +228,11 @@ export class CreateTournamentLobbiesCommand extends Command<
       if (!tournament)
         return logger.error(`Tournament not found: ${tournamentId}`)
 
+      const stage = getTournamentStage(tournament)
       this.state.addAnnouncement(
-        `${tournament.name} ${getTournamentStage(tournament)} are starting !`
+        SERVER_ANNOUNCEMENTS.TOURNAMENT_STAGE_START,
+        { name: tournament.name, stage },
+        `${tournament.name} ${stage} are starting!`
       )
 
       const brackets = makeBrackets(tournament)
@@ -433,9 +439,10 @@ export class EndTournamentCommand extends Command<
 
       const winner = finalists.find((p) => p.ranks.at(-1) === 1)
       if (winner) {
-        this.room.presence.publish(
-          "announcement",
-          `${winner.name} won the tournament !`
+        publishServerAnnouncement(
+          SERVER_ANNOUNCEMENTS.TOURNAMENT_WINNER,
+          { winner: winner.name },
+          `${winner.name} won the tournament!`
         )
       }
 
