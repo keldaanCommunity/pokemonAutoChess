@@ -18,7 +18,7 @@ export class OverheatStrategy extends AbilityStrategy {
     const ap = Math.round(pokemon.ap * (crit ? pokemon.critPower : 1))
     const targetX = target.positionX
     const targetY = target.positionY
-    const cells = board.getCellsInRadius(targetX, targetY, 4, true)
+    const cells = board.getCellsInRadius(positionX, positionY, 4, true)
     const targets: { x: number; y: number }[] = []
     cells.forEach((cell) => {
       const unit = cell.value

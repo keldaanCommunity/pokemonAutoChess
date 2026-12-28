@@ -65,6 +65,7 @@
 - New visual animation for Sacred Sword of the Grasslands (Virizion): a blade of light cuts a cross through the target as Virizion dashes, then sweeps around it every third cast, with a cut on every enemy hit
 - New visual animation for Sacred Sword of the Caverns (Terrakion): a golden wave taunts adjacent enemies, then an outline of light and a growing blade show the remaining time before the sword sweeps the cone, with a cut on every enemy hit
 - New visual animation for Sacred Sword of the Iron Will (Cobalion): a tall blade of light, longer with each fallen ally, falls on the target; if the KO restores PP, its light flows back to Cobalion
+- New visual animation for Overheat (Moltres): a wall of fire spreads from Moltres and bursts on every enemy hit
 - New auto attack visual for Genesect
 - New auto attack visual for Xerneas
 - New auto attack visual for Xurkitree
@@ -125,6 +126,7 @@
 - Meditate (Meditite line) now scales with stars as its description says: +200% of base ATK at 3 stars and +400% at 4 stars, instead of +100%
 - Spirit Break (Impidimp line) now lowers AP by 40 at 4 stars, as its description says
 - Stealth Rocks (Regirock) now keeps a 3 tile cone at 4 stars, as its description says
+- Overheat (Moltres) now hits enemies in a 4-tile radius around Moltres, as its description says, instead of around its target
 - Fixed the descriptions of Zap Cannon, Psyshock and Burn Up not showing their 4 stars values
 - Fixed taking a Chef Hat off taking back more dishes than the chef cooked (such as Nanab Berries obtained another way), or taking them from Pokemon fed by another chef
 - Fixed Do It All Yourself treating 1 and 2 star HATCH avatars as one star higher, giving them less HP, attack and AP than intended
