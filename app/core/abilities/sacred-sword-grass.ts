@@ -15,8 +15,8 @@ export class SacredSwordGrassStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit)
-    const dashDamage = 50
-    const slashDamage = 50
+    const dashDamage = [20, 35, 50, 100][pokemon.stars - 1] ?? 100
+    const slashDamage = [20, 35, 50, 100][pokemon.stars - 1] ?? 100
     const slashHealFactor = 0.5
     const { slashDelay } = AbilityConfigs[Ability.SACRED_SWORD_GRASS]
 

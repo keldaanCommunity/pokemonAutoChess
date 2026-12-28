@@ -17,7 +17,7 @@
 - Buff Horn Attack (Nidoran Male): 300/400/500/1000 → 500/500/500/1000% of ATK
 - Buff Wiglett line: PP 100 → 70
 - Buff Rollout (Sandshrew): DEF buff 2/5/10 → 3/6/10
-- Rework Sacred Sword of the Grasslands (Virizion): PP 120 → 50. DASH through the target, dealing [50,SP] TRUE to them. Every third cast, also slash ADJACENT enemies after dashing, dealing [50,SP] SPECIAL and healing for [50,SP]% of the damage dealt by the slash
+- Rework Sacred Sword of the Grasslands (Virizion): PP 120 → 50. DASH through the target, dealing [20,35,50,100,SP] TRUE to them. Every third cast, also slash ADJACENT enemies after dashing, dealing [20,35,50,100,SP] SPECIAL and healing for [50,SP]% of the damage dealt by the slash
 - Rework Sacred Sword of the Caverns (Terrakion): PP 120 → 100. Taunt ADJACENT enemies and gain [5,10,15,30] DEF for 3 seconds, then slash enemies in a 2-tile range CONE, dealing [20,35,50,100,SP]% of the PHYSICAL blocked during that time as TRUE (minimum [20,35,50,100]). When casting again before the end of the effect, slash early and restart the effect
 - Rework Sacred Sword of the Iron Will (Cobalion): PP 120 → 100. Gain [1,1,2,4] ATK and DEF per fallen ally, then deal [100,200,300,600,SP]% of user's ATK as TRUE to the target. If this KOs the target, regain [1,3,5,10] PP per fallen ally
 - Change both Indeedee to be 2 STAR. Adjusted abilities to perform the same.
