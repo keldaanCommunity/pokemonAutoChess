@@ -8,9 +8,12 @@ import {
   clamp01,
   drawFourPointStar,
   findPokemonAt,
+  getFlashLevel,
   getPokemonAnchors,
+  getQuadraticBezierPoint,
   interpolateColor,
   isBoardCell,
+  type QuadraticCurve,
   syncPokemonTintOverlay
 } from "./helpers"
 
@@ -66,9 +69,7 @@ type Point = { x: number; y: number }
 
 type Streak = {
   start: number
-  entry: Point
-  control: Point
-  exit: Point
+  path: QuadraticCurve
   width: number
 }
 
@@ -79,20 +80,6 @@ type Spark = {
   angle: number
   reach: number
   length: number
-}
-
-function streakPoint(streak: Streak, t: number): Point {
-  const u = 1 - t
-  return {
-    x:
-      u * u * streak.entry.x +
-      2 * u * t * streak.control.x +
-      t * t * streak.exit.x,
-    y:
-      u * u * streak.entry.y +
-      2 * u * t * streak.control.y +
-      t * t * streak.exit.y
-  }
 }
 
 /**
@@ -122,12 +109,12 @@ function drawStreak(
   const core = interpolateColor(CORE, CORE_DIM, thin)
   const coreAlpha = alpha * (1 - thin) ** 2
   const segments = 18
-  let previous = streakPoint(streak, tail)
+  let previous = getQuadraticBezierPoint(streak.path, tail)
   for (let i = 1; i <= segments; i++) {
     const f = tail + ((1 - tail) * i) / segments
     const from = f - (1 - tail) / segments
     if (from >= head) break
-    const point = streakPoint(streak, Math.min(f, head))
+    const point = getQuadraticBezierPoint(streak.path, Math.min(f, head))
     // Tapered over the whole cut, so a moving blade is thick at its head.
     const w =
       width *
@@ -287,12 +274,14 @@ export const dragonClawAnimation: AbilityAnimation = ({
         const shiftAlong = (before - after) / 2
         return {
           start: STREAK_START + k * STREAK_GAP,
-          entry: { x: x - along.x * before, y: y - along.y * before },
-          exit: { x: x + along.x * after, y: y + along.y * after },
-          // Bowed like a swiping claw.
-          control: {
-            x: x + along.x * shiftAlong - across.x * bow,
-            y: y + along.y * shiftAlong - across.y * bow
+          path: {
+            start: { x: x - along.x * before, y: y - along.y * before },
+            // Bowed like a swiping claw.
+            control: {
+              x: x + along.x * shiftAlong - across.x * bow,
+              y: y + along.y * shiftAlong - across.y * bow
+            },
+            end: { x: x + along.x * after, y: y + along.y * after }
           },
           width: STREAK_WIDTH * scale
         }
@@ -362,12 +351,7 @@ export const dragonClawAnimation: AbilityAnimation = ({
   function drawTint(t: number) {
     if (!target) return
     const age = t - CONTACT
-    const alpha =
-      age < 0
-        ? 0
-        : age < TINT_PEAK
-          ? age / TINT_PEAK
-          : 1 - clamp01((age - TINT_PEAK) / (TINT_END - TINT_PEAK))
+    const alpha = getFlashLevel(age, TINT_PEAK, TINT_END)
     syncPokemonTintOverlay(
       tint,
       target.sprite,

@@ -7009,7 +7009,7 @@ export class Cobalion extends Pokemon {
   speed = 60
   def = 16
   speDef = 8
-  maxPP = 120
+  maxPP = 100
   range = 1
   skill = Ability.SACRED_SWORD_IRON
 }

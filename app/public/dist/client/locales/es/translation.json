@@ -1934,7 +1934,6 @@
 		"SYRUP_BOMB": "El usuario lanza una explosión de sirope de caramelo que recubre al enemigo con la SPEED más alta, infligiendo [30,40,50,100,SP] SPECIAL y reduciendo [30,SP] puntos su SPEED.",
 		"FICKLE_BEAM": "Cada una de las 5 cabezas de la hidra tiene un [50,LK]% de probabilidad de infligir [20,30,40,50,100,SP] de SPECIAL y 2 segundos de PARALYSIS en los enemigos con la SPEED más alta.",
 		"GRAV_APPLE": "El usuario inflige [20,40,80,160,SP] PHYSICAL haciendo caer una manzana desde arriba. El daño se duplica si la DEF del objetivo es 0.",
-		"SACRED_SWORD_IRON": "Inflige [40,60,80,160,SP] TRUE al objetivo + [15,15,15,30,SP] TRUE por aliado caído.",
 		"SECRET_SWORD": "Inflige [50,100,150,300,SP] SPECIAL al objetivo. Tras bloquear 20 ataques con sinergia FIGHTING, el daño se vuelve TRUE.",
 		"METAL_BURST": "Inflige [10,20,30,50,SP] de TRUE al objetivo. Aumenta el daño en 10% de cada ataque bloqueado por la sinergia FIGHTING del usuario",
 		"PSYCHIC": "Inflige [40,80,160,320,SP] de SPECIAL y consume 15 PP al objetivo y enemigos adyacentes",

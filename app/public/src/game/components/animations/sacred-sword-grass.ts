@@ -4,7 +4,7 @@ import type {
   AbilityAnimationArgs
 } from "../../../../../types/Animation"
 import { Ability } from "../../../../../types/enum/Ability"
-import { Pkm, PkmIndex } from "../../../../../types/enum/Pokemon"
+import { Pkm } from "../../../../../types/enum/Pokemon"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import type PokemonSprite from "../pokemon-sprite"
@@ -17,7 +17,6 @@ import {
   findPokemonAt,
   getImpactCells,
   getPokemonAnchors,
-  getQuadraticBezierPoint,
   getSpriteFrameTimes,
   isBoardCell,
   syncPokemonRims
@@ -29,8 +28,10 @@ import {
   createShards,
   drawBurst,
   drawCut,
+  drawReturningSplinter,
   drawShard,
-  drawSplinter,
+  getArrivalGlow,
+  getForehead,
   type Point,
   type Shard,
   syncCutTint,
@@ -95,82 +96,56 @@ const BURST_COLORS = [GOLD, YELLOW, CREAM] as const
 const GREEN_SPLINTER = [RIM, LEAF, CREAM] as const
 const GOLD_SPLINTER = [0x8a5a00, YELLOW, WHITE] as const
 
-/**
- * Virizion's forehead, between its horns, from the center of the frame in source
- * pixels: facing down, down-right, right, up-right and up (the other facings are
- * mirrored). In each, Shoot frames 0-2, 3, 4-10 and 11, then any other animation.
- */
-const FOREHEAD: readonly (readonly (readonly [number, number])[])[] = [
-  [
-    [-1, -28],
-    [-1, -12],
-    [-1, -7],
-    [-1, -15],
-    [-1, -15]
-  ],
-  [
-    [1, -27],
-    [10, -13],
-    [15, -8],
-    [9, -15],
-    [8, -16]
-  ],
-  [
-    [1, -23],
-    [11, -15],
-    [16, -15],
-    [11, -17],
-    [10, -17]
-  ],
-  [
-    [1, -20],
-    [6, -14],
-    [11, -19],
-    [7, -20],
-    [6, -19]
-  ],
-  [
-    [-1, -20],
-    [-1, -14],
-    [-1, -19],
-    [-1, -21],
-    [-1, -20]
-  ]
-]
-
-/** World position of the caster's forehead; the top of the body for another Pokemon. */
-function getForehead(
-  pokemon: PokemonSprite | undefined,
-  fallback: Point,
-  aim: Point
-): Point {
-  const sprite = pokemon?.active ? pokemon.sprite : undefined
-  if (sprite?.active && sprite.texture.key === PkmIndex[Pkm.VIRIZION]) {
-    const match = /\/(\w+)\/Anim\/(\d)\/(\d+)/.exec(String(sprite.frame.name))
-    if (match) {
-      const direction = Number(match[2])
-      const mirrored = direction > 4
-      const frame = Number(match[3])
-      const pose =
-        match[1] !== "Shoot"
-          ? 4
-          : frame < 3
-            ? 0
-            : frame === 3
-              ? 1
-              : frame < 11
-                ? 2
-                : 3
-      const [x, y] = FOREHEAD[mirrored ? 8 - direction : direction][pose]
-      const point = sprite
-        .getWorldTransformMatrix()
-        .transformPoint(mirrored ? -x : x, y)
-      return { x: point.x, y: point.y }
-    }
-  }
-  const anchors = getPokemonAnchors(pokemon, fallback)
-  return { x: anchors.x + aim.x * 12, y: anchors.top + 10 }
+/** Poses of Virizion: Shoot frames 0-2, 3, 4-10 and 11, then any other animation. */
+function getPose(animation: string, frame: number) {
+  if (animation !== "Shoot") return 4
+  if (frame < 3) return 0
+  if (frame === 3) return 1
+  return frame < 11 ? 2 : 3
 }
+
+/** Virizion's forehead, between its horns. */
+const FOREHEAD = {
+  pkm: Pkm.VIRIZION,
+  points: [
+    [
+      [-1, -28],
+      [-1, -12],
+      [-1, -7],
+      [-1, -15],
+      [-1, -15]
+    ],
+    [
+      [1, -27],
+      [10, -13],
+      [15, -8],
+      [9, -15],
+      [8, -16]
+    ],
+    [
+      [1, -23],
+      [11, -15],
+      [16, -15],
+      [11, -17],
+      [10, -17]
+    ],
+    [
+      [1, -20],
+      [6, -14],
+      [11, -19],
+      [7, -20],
+      [6, -19]
+    ],
+    [
+      [-1, -20],
+      [-1, -14],
+      [-1, -19],
+      [-1, -21],
+      [-1, -20]
+    ]
+  ],
+  getPose
+} as const
 
 /** Blade of light: a tapered sword from `from`, white inside, leaf green outside. */
 function drawBlade(
@@ -392,7 +367,7 @@ function dashAnimation(args: AbilityAnimationArgs) {
     const lowered = Easing.Cubic.In(clamp01((t - launch) / (strike - launch)))
     drawBlade(
       front,
-      getForehead(caster, cell, aim),
+      getForehead(caster, FOREHEAD, cell, aim),
       raisedAngle + swing * lowered,
       BLADE_LENGTH * grow * left,
       13 * left
@@ -579,7 +554,7 @@ function slashAnimation(args: AbilityAnimationArgs) {
 
     if (t >= SWEEP) return
     const opened = Easing.Cubic.Out(clamp01(t / SWEEP_OPEN))
-    const forehead = getForehead(caster, cell, aim)
+    const forehead = getForehead(caster, FOREHEAD, cell, aim)
     const hub = pointAt(head, 22)
     const base = {
       x: Phaser.Math.Linear(forehead.x, hub.x, opened),
@@ -602,45 +577,18 @@ function slashAnimation(args: AbilityAnimationArgs) {
     const end = { x: anchors.x, y: anchors.center }
     for (const { motes } of victims) {
       for (const mote of motes) {
-        const p = (t - mote.start) / HEAL_TRAVEL
-        if (p < 0 || p >= 1) continue
-        const dx = end.x - mote.from.x
-        const dy = end.y - mote.from.y
-        const length = Math.hypot(dx, dy) || 1
-        const path = {
-          start: mote.from,
-          control: {
-            x: mote.from.x + dx * 0.4 - (dy / length) * mote.sway,
-            y: mote.from.y + dy * 0.4 + (dx / length) * mote.sway - 12
-          },
-          end
-        }
-        const u = Easing.Quadratic.In(p)
-        const point = getQuadraticBezierPoint(path, u)
-        const next = getQuadraticBezierPoint(path, Math.min(1, u + 0.05))
-        const scale = clamp01(p / 0.2) * (1 - 0.35 * p)
-        drawSplinter(
+        drawReturningSplinter(
           front,
-          point.x,
-          point.y,
-          Math.atan2(next.y - point.y, next.x - point.x),
-          24 * scale,
-          11 * scale,
+          mote.from,
+          end,
+          mote.sway,
+          (t - mote.start) / HEAL_TRAVEL,
           GREEN_SPLINTER
         )
       }
     }
     if (!caster?.active) return
-    const glow = arrivals.reduce((level, at) => {
-      const age = t - at
-      if (age < -30) return level
-      return Math.max(
-        level,
-        age < 0
-          ? 1 + age / 30
-          : 1 - Easing.Quadratic.In(clamp01(age / HEAL_GLOW))
-      )
-    }, 0)
+    const glow = getArrivalGlow(arrivals, t, HEAL_GLOW)
     syncPokemonRims(rims, caster.sprite, glow * caster.sprite.alpha)
   }
 }

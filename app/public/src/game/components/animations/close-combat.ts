@@ -1,14 +1,13 @@
 import Phaser from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   addProceduralEffect,
   clamp01,
   findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
-  getShadowLocalCenter,
-  isBoardCell
+  getCastCells,
+  getShadowLocalCenter
 } from "./helpers"
 
 const DURATION = 920
@@ -57,34 +56,13 @@ function drawSlash(
   graphics.fillPoints(points, true)
 }
 
-export const closeCombatAnimation: AbilityAnimation = ({
-  scene,
-  positionX,
-  positionY,
-  pokemonsOnBoard,
-  targetX,
-  targetY,
-  flip,
-  delay = 0
-}) => {
-  if (
-    !isBoardCell(positionX, positionY) ||
-    !isBoardCell(targetX, targetY) ||
-    (positionX === targetX && positionY === targetY)
-  ) {
-    return
-  }
+export const closeCombatAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells?.hasTarget) return
+  const { scene, positionX, positionY, pokemonsOnBoard, delay = 0 } = args
 
-  const [casterX, casterY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  const [targetScreenX, targetScreenY] = transformEntityCoordinates(
-    targetX,
-    targetY,
-    flip
-  )
+  const [casterX, casterY] = cells.caster
+  const [targetScreenX, targetScreenY] = cells.target
 
   const casterSprite = findPokemonAt(pokemonsOnBoard, positionX, positionY)
   // The ground layer lives in the caster's container, under its image; the

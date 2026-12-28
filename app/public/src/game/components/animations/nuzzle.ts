@@ -9,6 +9,7 @@ import {
   drawFourPointStar,
   drawHeart,
   findPokemonAt,
+  getFlashLevel,
   getPokemonAnchors,
   isBoardCell,
   syncPokemonTintOverlay
@@ -28,9 +29,9 @@ const CHEEK_SPARK_STARTS = [0, 60, 120]
 const TRAIL_INTERVAL = 30
 const TRAIL_LIFETIME = 260
 const TRAIL_POOL = 18
-const TINT_RISE = 60
+const TINT_PEAK = 60
 const TINT_HOLD = 250
-const TINT_FADE = 450
+const TINT_END = 450
 const TINT_ALPHA = 0.7
 const ARC_COUNT = 3
 const ARC_LIFETIME = 360
@@ -346,12 +347,7 @@ export const nuzzleAnimation: AbilityAnimation = ({
       const bodyHalf = Math.max(14, targetAnchors.y - targetAnchors.center)
 
       // Yellow electric coat on the target.
-      const tint =
-        contact < TINT_RISE
-          ? contact / TINT_RISE
-          : contact < TINT_HOLD
-            ? 1
-            : 1 - clamp01((contact - TINT_HOLD) / (TINT_FADE - TINT_HOLD))
+      const tint = getFlashLevel(contact, TINT_PEAK, TINT_END, TINT_HOLD)
       syncPokemonTintOverlay(overlay, target?.sprite, TINT_ALPHA * tint)
 
       // Rubbing crescents swirling around the body.

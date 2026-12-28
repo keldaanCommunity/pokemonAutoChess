@@ -5,6 +5,7 @@ import {
   clamp01,
   findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
+  getQuadraticBezierPoint,
   getShadowLocalCenter,
   isBoardCellObject
 } from "./helpers"
@@ -32,10 +33,14 @@ export const soulTrapAnimation: AbilityAnimation = ({
   const souls = targets.flatMap(({ x, y }) => {
     const [startX, startY] = transformEntityCoordinates(x, y, flip)
     return [0, 1].map((side) => ({
-      startX,
-      startY: startY - 12,
-      controlX: startX + (casterX - startX) * (side ? 0.25 : 0.75),
-      controlY: startY - 12 + (casterY - startY) * (side ? 0.75 : 0.25),
+      path: {
+        start: { x: startX, y: startY - 12 },
+        control: {
+          x: startX + (casterX - startX) * (side ? 0.25 : 0.75),
+          y: startY - 12 + (casterY - startY) * (side ? 0.75 : 0.25)
+        },
+        end: { x: casterX, y: casterY - 12 }
+      },
       delay: side * 0.06,
       phase: side * Math.PI
     }))
@@ -97,20 +102,12 @@ export const soulTrapAnimation: AbilityAnimation = ({
           continue
         }
         const point = (p: number) => {
-          const inverse = 1 - p
+          const center = getQuadraticBezierPoint(soul.path, p)
           const swirl = Math.sin(Math.PI * p) * 5
           const angle = p * Math.PI * 2 + soul.phase
           return {
-            x:
-              inverse * inverse * soul.startX +
-              2 * inverse * p * soul.controlX +
-              p * p * casterX +
-              Math.cos(angle) * swirl,
-            y:
-              inverse * inverse * soul.startY +
-              2 * inverse * p * soul.controlY +
-              p * p * (casterY - 12) +
-              Math.sin(angle) * swirl
+            x: center.x + Math.cos(angle) * swirl,
+            y: center.y + Math.sin(angle) * swirl
           }
         }
         const opacity = Math.min(1, t / 0.12, (1 - t) / 0.18)

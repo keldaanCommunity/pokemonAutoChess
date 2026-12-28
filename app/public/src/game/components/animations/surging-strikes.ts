@@ -1,7 +1,6 @@
 import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { Ability } from "../../../../../types/enum/Ability"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   addPokemonRims,
@@ -10,9 +9,9 @@ import {
   DURATION_UNIT_MS,
   drawEllipseArc,
   findPokemonAt,
+  getCastCells,
   getPokemonAnchors,
   getSpriteFrameTimes,
-  isBoardCell,
   syncPokemonRims
 } from "./helpers"
 
@@ -311,29 +310,22 @@ function drawDrops(
   }
 }
 
-export const surgingStrikesAnimation: AbilityAnimation = ({
-  scene,
-  positionX,
-  positionY,
-  pokemonsOnBoard,
-  targetX,
-  targetY,
-  flip,
-  delay = 0
-}) => {
-  if (!isBoardCell(positionX, positionY)) return
-  const hasTarget =
-    isBoardCell(targetX, targetY) &&
-    !(positionX === targetX && positionY === targetY)
-
-  const [casterCellX, casterCellY] = transformEntityCoordinates(
+export const surgingStrikesAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells) return
+  const {
+    scene,
     positionX,
     positionY,
-    flip
-  )
-  const [targetCellX, targetCellY] = hasTarget
-    ? transformEntityCoordinates(targetX, targetY, flip)
-    : [casterCellX, casterCellY]
+    pokemonsOnBoard,
+    targetX,
+    targetY,
+    delay = 0
+  } = args
+  const { hasTarget } = cells
+
+  const [casterCellX, casterCellY] = cells.caster
+  const [targetCellX, targetCellY] = cells.target
   const caster = findPokemonAt(pokemonsOnBoard, positionX, positionY)
   const target = hasTarget
     ? findPokemonAt(pokemonsOnBoard, targetX, targetY)

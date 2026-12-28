@@ -12,6 +12,7 @@ import {
   clamp01,
   findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
+  getFlashLevel,
   getPokemonAnchors,
   isBoardCell,
   syncPokemonRims,
@@ -199,14 +200,16 @@ function acidContactAnimation({
     delay,
     companions: [tint],
     onUpdate: (elapsed) => {
-      const rise = clamp01(elapsed / CONTACT_TINT_PEAK)
-      const decay = clamp01(
-        (elapsed - CONTACT_TINT_HOLD) / (CONTACT_TINT_END - CONTACT_TINT_HOLD)
-      )
       syncPokemonTintOverlay(
         tint,
         attacker?.sprite,
-        CONTACT_TINT_ALPHA * rise * (1 - decay)
+        CONTACT_TINT_ALPHA *
+          getFlashLevel(
+            elapsed,
+            CONTACT_TINT_PEAK,
+            CONTACT_TINT_END,
+            CONTACT_TINT_HOLD
+          )
       )
       const body = getBodyFrame(getPokemonAnchors(attacker, fallback))
       for (const tendril of tendrils) {

@@ -12,6 +12,7 @@ import {
   drawFourPointStar,
   findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
+  getFlashLevel,
   getImpactCells,
   getSpriteVerticalAnchors,
   isBoardCell,
@@ -26,8 +27,9 @@ const CONTACT = 280
 const VINE_RETRACT_END = 460
 const VINE_ROOT = 0.3
 const IMPACT_DURATION = 140
-const TINT_PEAK = CONTACT + 50
-const TINT_END = CONTACT + 220
+// From the contact.
+const TINT_PEAK = 50
+const TINT_END = 220
 const DRAIN_START = 300
 const ORBS_PER_TARGET = 3
 const ORB_STAGGER = 40
@@ -440,10 +442,7 @@ export const megaDrainAnimation: AbilityAnimation = ({
     delay,
     companions: targets.map((target) => target.overlay),
     onUpdate: (time) => {
-      const tint =
-        time < TINT_PEAK
-          ? 0.45 * clamp01((time - CONTACT) / (TINT_PEAK - CONTACT))
-          : 0.45 * (1 - clamp01((time - TINT_PEAK) / (TINT_END - TINT_PEAK)))
+      const tint = 0.45 * getFlashLevel(time - CONTACT, TINT_PEAK, TINT_END)
       for (const target of targets) {
         syncPokemonTintOverlay(
           target.overlay,

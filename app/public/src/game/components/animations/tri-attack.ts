@@ -1,8 +1,7 @@
 import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimationArgs } from "../../../../../types/Animation"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { addProceduralEffect, clamp01, isBoardCell } from "./helpers"
+import { addProceduralEffect, clamp01, getCastCells } from "./helpers"
 
 const ORB_REVEAL = 220
 const FLIGHT = 250
@@ -275,17 +274,11 @@ function drawIceImpact(
   }
 }
 
-export const triAttackAnimation = ({
-  scene,
-  positionX,
-  positionY,
-  targetX,
-  targetY,
-  flip,
-  delay = 0,
-  data
-}: AbilityAnimationArgs) => {
-  if (!isBoardCell(positionX, positionY)) return
+export const triAttackAnimation = (args: AbilityAnimationArgs) => {
+  const cells = getCastCells(args)
+  if (!cells) return
+  const { scene, delay = 0, data } = args
+  const { hasTarget } = cells
 
   const element: Element = isElement(data?.element) ? data.element : "fire"
   const elements: Element[] = ["fire", "electric", "ice"]
@@ -294,17 +287,8 @@ export const triAttackAnimation = ({
     { x: 0, y: -68 },
     { x: 25, y: -56 }
   ]
-  const [casterX, casterY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  const validTarget =
-    isBoardCell(targetX, targetY) &&
-    (targetX !== positionX || targetY !== positionY)
-  const [targetCellX, targetCellY] = validTarget
-    ? transformEntityCoordinates(targetX, targetY, flip)
-    : [casterX, casterY]
+  const [casterX, casterY] = cells.caster
+  const [targetCellX, targetCellY] = cells.target
   const targetPoint = { x: targetCellX, y: targetCellY - 16 }
   const selectedOrbIndex = elements.indexOf(element)
   const selectedOrb = orbOffsets[selectedOrbIndex]
@@ -410,7 +394,7 @@ export const triAttackAnimation = ({
         )
       }
 
-      if (validTarget && flightTime >= 0 && flightTime < FLIGHT + 90) {
+      if (hasTarget && flightTime >= 0 && flightTime < FLIGHT + 90) {
         const progress = clamp01(flightTime / FLIGHT)
         const fade = clamp01(1 - (flightTime - FLIGHT) / 90)
         const endX = Linear(startPoint.x, targetPoint.x, progress)
@@ -418,7 +402,7 @@ export const triAttackAnimation = ({
         drawBeam(endX, endY, progress, fade, time)
       }
 
-      if (validTarget && flightTime >= FLIGHT) {
+      if (hasTarget && flightTime >= FLIGHT) {
         const impactTime = flightTime - FLIGHT
         const progress = clamp01(impactTime / 90)
         const fade = clamp01(1 - impactTime / IMPACT_DURATION)

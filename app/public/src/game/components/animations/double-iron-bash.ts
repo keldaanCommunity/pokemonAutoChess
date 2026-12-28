@@ -1,12 +1,13 @@
 import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   clamp01,
   drawEllipseArc,
   GROUND_EFFECT_HEIGHT_RATIO,
-  isBoardCell
+  getCastCells,
+  getQuadraticBezierPoint,
+  type QuadraticCurve
 } from "./helpers"
 
 const SPIN_DURATION = 650
@@ -264,36 +265,9 @@ function drawSpin(
   }
 }
 
-function quadraticPoint(
-  startX: number,
-  startY: number,
-  controlX: number,
-  controlY: number,
-  endX: number,
-  endY: number,
-  progress: number
-) {
-  const inverse = 1 - progress
-  return {
-    x:
-      inverse * inverse * startX +
-      2 * inverse * progress * controlX +
-      progress * progress * endX,
-    y:
-      inverse * inverse * startY +
-      2 * inverse * progress * controlY +
-      progress * progress * endY
-  }
-}
-
 function drawRibbon(
   graphics: GameObjects.Graphics,
-  startX: number,
-  startY: number,
-  controlX: number,
-  controlY: number,
-  endX: number,
-  endY: number,
+  path: QuadraticCurve,
   progress: number,
   width: number,
   color: number,
@@ -301,6 +275,7 @@ function drawRibbon(
 ) {
   if (progress <= 0) return
 
+  const { start, control, end } = path
   const tail = Math.max(0, progress - 0.48)
   const points: Phaser.Math.Vector2[] = []
   for (const side of [1, -1]) {
@@ -310,19 +285,11 @@ function drawRibbon(
         side === 1
           ? tail + (progress - tail) * localProgress
           : progress - (progress - tail) * localProgress
-      const point = quadraticPoint(
-        startX,
-        startY,
-        controlX,
-        controlY,
-        endX,
-        endY,
-        t
-      )
+      const point = getQuadraticBezierPoint(path, t)
       const tangentX =
-        2 * (1 - t) * (controlX - startX) + 2 * t * (endX - controlX)
+        2 * (1 - t) * (control.x - start.x) + 2 * t * (end.x - control.x)
       const tangentY =
-        2 * (1 - t) * (controlY - startY) + 2 * t * (endY - controlY)
+        2 * (1 - t) * (control.y - start.y) + 2 * t * (end.y - control.y)
       const tangentLength = Math.hypot(tangentX, tangentY) || 1
       const taper = Math.sin(Math.PI * localProgress) ** 0.7
       const offset = (side === 1 ? 1 : -1) * width * taper
@@ -358,67 +325,29 @@ function drawStrike(
   const side = index === 0 ? -1 : 1
   const normalX = -directionY
   const normalY = directionX
-  const startX = casterX + directionX * 15 + normalX * side * 13
-  const startY = casterY - 14 + directionY * 15 + normalY * side * 13
-  const endX = hitX
-  const endY = hitY
-  const controlX = (startX + endX) / 2 + normalX * side * 27
-  const controlY = (startY + endY) / 2 + normalY * side * 27
+  const start = {
+    x: casterX + directionX * 15 + normalX * side * 13,
+    y: casterY - 14 + directionY * 15 + normalY * side * 13
+  }
+  const control = {
+    x: (start.x + hitX) / 2 + normalX * side * 27,
+    y: (start.y + hitY) / 2 + normalY * side * 27
+  }
+  const end = { x: hitX, y: hitY }
+  const path = { start, control, end }
   const alpha = clamp01(elapsed / 22)
 
-  drawRibbon(
-    graphics,
-    startX,
-    startY,
-    controlX,
-    controlY,
-    endX,
-    endY,
-    progress,
-    9,
-    0x343b43,
-    alpha * 0.38
-  )
-  drawRibbon(
-    graphics,
-    startX,
-    startY,
-    controlX,
-    controlY,
-    endX,
-    endY,
-    progress,
-    5,
-    0xcbd3da,
-    alpha * 0.6
-  )
-  drawRibbon(
-    graphics,
-    startX,
-    startY,
-    controlX,
-    controlY,
-    endX,
-    endY,
-    progress,
-    1.5,
-    0xffffff,
-    alpha * 0.78
-  )
+  drawRibbon(graphics, path, progress, 9, 0x343b43, alpha * 0.38)
+  drawRibbon(graphics, path, progress, 5, 0xcbd3da, alpha * 0.6)
+  drawRibbon(graphics, path, progress, 1.5, 0xffffff, alpha * 0.78)
 
-  const tip = quadraticPoint(
-    startX,
-    startY,
-    controlX,
-    controlY,
-    endX,
-    endY,
-    progress
-  )
+  const tip = getQuadraticBezierPoint(path, progress)
   const tangentX =
-    2 * (1 - progress) * (controlX - startX) + 2 * progress * (endX - controlX)
+    2 * (1 - progress) * (control.x - start.x) +
+    2 * progress * (end.x - control.x)
   const tangentY =
-    2 * (1 - progress) * (controlY - startY) + 2 * progress * (endY - controlY)
+    2 * (1 - progress) * (control.y - start.y) +
+    2 * progress * (end.y - control.y)
   const length = Math.hypot(tangentX, tangentY) || 1
   fist
     .setVisible(true)
@@ -501,37 +430,16 @@ function drawImpact(
   }
 }
 
-export const doubleIronBashAnimation: AbilityAnimation = ({
-  scene,
-  positionX,
-  positionY,
-  targetX,
-  targetY,
-  flip,
-  delay = 0
-}) => {
-  if (
-    !isBoardCell(positionX, positionY) ||
-    !isBoardCell(targetX, targetY) ||
-    (positionX === targetX && positionY === targetY)
-  ) {
-    return
-  }
+export const doubleIronBashAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells?.hasTarget) return
+  const { scene, delay = 0 } = args
 
-  const [casterX, casterY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  const [targetScreenX, targetScreenY] = transformEntityCoordinates(
-    targetX,
-    targetY,
-    flip
-  )
+  const [casterX, casterY] = cells.caster
+  const [targetScreenX, targetScreenY] = cells.target
   const dx = targetScreenX - casterX
   const dy = targetScreenY - casterY
   const distance = Math.hypot(dx, dy)
-  if (distance === 0) return
 
   const directionX = dx / distance
   const directionY = dy / distance

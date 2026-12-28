@@ -3,9 +3,8 @@ import type {
   AbilityAnimation,
   AbilityAnimationArgs
 } from "../../../../../types/Animation"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { addProceduralEffect, clamp01, isBoardCell } from "./helpers"
+import { addProceduralEffect, clamp01, getCastCells } from "./helpers"
 
 const SHOT_COUNT = 3
 const SHOT_INTERVAL = 150
@@ -22,31 +21,16 @@ type DartPath = {
 }
 
 function getDartPath(args: AbilityAnimationArgs): DartPath | null {
-  const { positionX, positionY, targetX, targetY, flip } = args
-  if (
-    !isBoardCell(positionX, positionY) ||
-    !isBoardCell(targetX, targetY) ||
-    (positionX === targetX && positionY === targetY)
-  ) {
-    return null
-  }
+  const cells = getCastCells(args)
+  if (!cells?.hasTarget) return null
 
-  const [casterX, casterCellY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  const [targetScreenX, targetCellY] = transformEntityCoordinates(
-    targetX,
-    targetY,
-    flip
-  )
+  const [casterX, casterCellY] = cells.caster
+  const [targetScreenX, targetCellY] = cells.target
   const casterY = casterCellY - 20
   const targetScreenY = targetCellY - 20
   const deltaX = targetScreenX - casterX
   const deltaY = targetScreenY - casterY
   const distance = Math.hypot(deltaX, deltaY)
-  if (distance === 0) return null
 
   const dx = deltaX / distance
   const dy = deltaY / distance

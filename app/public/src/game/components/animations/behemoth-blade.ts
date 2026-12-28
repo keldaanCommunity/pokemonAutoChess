@@ -1,9 +1,8 @@
 import Phaser from "phaser"
 import { CELL_WIDTH } from "../../../../../config"
 import type { AbilityAnimation } from "../../../../../types/Animation"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { clamp01, isBoardCell } from "./helpers"
+import { clamp01, getCastCells } from "./helpers"
 
 const impactRayAngles = [-2.8, -2.2, -1.55, -0.85, -0.25, 0.35, 1, 1.7, 2.4]
 
@@ -28,30 +27,13 @@ function drawSlashBand(
   graphics.fillPoints(points, true)
 }
 
-export const behemothBladeAnimation: AbilityAnimation = ({
-  scene,
-  pokemonsOnBoard,
-  positionX,
-  positionY,
-  targetX,
-  targetY,
-  flip,
-  delay = 0
-}) => {
-  if (
-    !isBoardCell(positionX, positionY) ||
-    !isBoardCell(targetX, targetY) ||
-    (positionX === targetX && positionY === targetY)
-  ) {
-    return
-  }
+export const behemothBladeAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells?.hasTarget) return
+  const { scene, pokemonsOnBoard, delay = 0 } = args
 
-  const [startX, startY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  const [endX, endY] = transformEntityCoordinates(targetX, targetY, flip)
+  const [startX, startY] = cells.caster
+  const [endX, endY] = cells.target
   const angle = Math.atan2(endY - startY, endX - startX)
   const heightOffset = 18
   const directionX = Math.cos(angle)

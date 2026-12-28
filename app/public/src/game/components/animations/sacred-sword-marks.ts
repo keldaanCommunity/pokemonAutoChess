@@ -1,9 +1,17 @@
 import Phaser, { type GameObjects } from "phaser"
+import { type Pkm, PkmIndex } from "../../../../../types/enum/Pokemon"
 import type PokemonSprite from "../pokemon-sprite"
-import { clamp01, syncPokemonTintOverlay } from "./helpers"
+import {
+  clamp01,
+  getFlashLevel,
+  getPokemonAnchors,
+  getQuadraticBezierPoint,
+  syncPokemonTintOverlay
+} from "./helpers"
 
-// Marks left on an enemy by the blades of the Sacred Sword animations: a cut, the
-// burst and the shards of its contact, and a flash. Ages are in ms from the contact.
+// Shared by the Sacred Sword animations: the marks left on an enemy by a blade (a
+// cut, the burst and the shards of its contact, and a flash, with ages in ms from
+// the contact), the caster's forehead, and the light flowing back into the caster.
 
 const { FloatBetween } = Phaser.Math
 const { Easing } = Phaser.Math
@@ -236,15 +244,101 @@ export function syncCutTint(
   age: number
 ) {
   if (!target?.active) return
-  const level =
-    age < 0
-      ? 0
-      : age < TINT_PEAK
-        ? age / TINT_PEAK
-        : 1 - clamp01((age - TINT_PEAK) / (TINT_END - TINT_PEAK))
+  const level = getFlashLevel(age, TINT_PEAK, TINT_END)
   syncPokemonTintOverlay(
     overlay,
     target.sprite,
     0.55 * level * target.sprite.alpha
   )
+}
+
+/** Where the caster's forehead is on its sprite. */
+type Forehead = {
+  pkm: Pkm
+  /**
+   * From the center of the frame in source pixels: facing down, down-right, right,
+   * up-right and up (the other facings are mirrored), then for each pose.
+   */
+  points: readonly (readonly (readonly [number, number])[])[]
+  /** Pose of a frame of an animation. */
+  getPose: (animation: string, frame: number) => number
+}
+
+/** World position of the caster's forehead; the top of the body for another Pokemon. */
+export function getForehead(
+  pokemon: PokemonSprite | undefined,
+  { pkm, points, getPose }: Forehead,
+  fallback: Point,
+  aim: Point
+): Point {
+  const sprite = pokemon?.active ? pokemon.sprite : undefined
+  if (sprite?.active && sprite.texture.key === PkmIndex[pkm]) {
+    const match = /\/(\w+)\/Anim\/(\d)\/(\d+)/.exec(String(sprite.frame.name))
+    if (match) {
+      const direction = Number(match[2])
+      const mirrored = direction > 4
+      const pose = getPose(match[1], Number(match[3]))
+      const [x, y] = points[mirrored ? 8 - direction : direction][pose]
+      const point = sprite
+        .getWorldTransformMatrix()
+        .transformPoint(mirrored ? -x : x, y)
+      return { x: point.x, y: point.y }
+    }
+  }
+  const anchors = getPokemonAnchors(pokemon, fallback)
+  return { x: anchors.x + aim.x * 12, y: anchors.top + 10 }
+}
+
+/** Splinter of light flowing along a curve into the caster, `p` in [0, 1[ on its way. */
+export function drawReturningSplinter(
+  graphics: GameObjects.Graphics,
+  start: Point,
+  end: Point,
+  /** Sideways offset of the curve. */
+  sway: number,
+  p: number,
+  colors: SplinterColors,
+  size = 1
+) {
+  if (p < 0 || p >= 1) return
+  const dx = end.x - start.x
+  const dy = end.y - start.y
+  const length = Math.hypot(dx, dy) || 1
+  const path = {
+    start,
+    control: {
+      x: start.x + dx * 0.4 - (dy / length) * sway,
+      y: start.y + dy * 0.4 + (dx / length) * sway - 12
+    },
+    end
+  }
+  const u = Easing.Quadratic.In(p)
+  const point = getQuadraticBezierPoint(path, u)
+  const next = getQuadraticBezierPoint(path, Math.min(1, u + 0.05))
+  const scale = size * clamp01(p / 0.2) * (1 - 0.35 * p)
+  drawSplinter(
+    graphics,
+    point.x,
+    point.y,
+    Math.atan2(next.y - point.y, next.x - point.x),
+    24 * scale,
+    11 * scale,
+    colors
+  )
+}
+
+/** Glow in [0, 1] of a caster at `t`: lit up by each arrival, then fading over `fade` ms. */
+export function getArrivalGlow(
+  arrivals: readonly number[],
+  t: number,
+  fade: number
+) {
+  return arrivals.reduce((level, at) => {
+    const age = t - at
+    if (age < -30) return level
+    return Math.max(
+      level,
+      age < 0 ? 1 + age / 30 : 1 - Easing.Quadratic.In(clamp01(age / fade))
+    )
+  }, 0)
 }

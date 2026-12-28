@@ -1,13 +1,12 @@
 import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   addAbilitySprite,
   addProceduralEffect,
   clamp01,
   GROUND_EFFECT_HEIGHT_RATIO,
-  isBoardCell
+  getCastCells
 } from "./helpers"
 
 function drawLeaf(
@@ -40,29 +39,14 @@ function drawLeaf(
   )
 }
 
-export const powerWhipAnimation: AbilityAnimation = ({
-  scene,
-  positionX,
-  positionY,
-  targetX,
-  targetY,
-  flip,
-  ap,
-  delay = 0
-}) => {
-  if (!isBoardCell(positionX, positionY)) return
+export const powerWhipAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells) return
+  const { scene, ap, delay = 0 } = args
+  const { hasTarget } = cells
 
-  const [casterX, casterY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  const hasTarget =
-    isBoardCell(targetX, targetY) &&
-    (targetX !== positionX || targetY !== positionY)
-  const [endX, endY] = hasTarget
-    ? transformEntityCoordinates(targetX, targetY, flip)
-    : [casterX, casterY]
+  const [casterX, casterY] = cells.caster
+  const [endX, endY] = cells.target
   const dx = endX - casterX
   const dy = endY - casterY
   const length = Math.hypot(dx, dy)

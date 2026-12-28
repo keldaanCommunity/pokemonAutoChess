@@ -5,7 +5,11 @@ import type {
 } from "../../../../../types/Animation"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { addProceduralEffect, isBoardCell } from "./helpers"
+import {
+  addProceduralEffect,
+  getQuadraticBezierPoint,
+  isBoardCell
+} from "./helpers"
 
 const OUTBOUND_DURATION = 360
 const IMPACT_DURATION = 160
@@ -67,7 +71,7 @@ function drawOrb(
 
 function drawWindTrail(
   graphics: GameObjects.Graphics,
-  pathAt: (progress: number) => [number, number],
+  pathAt: (progress: number) => { x: number; y: number },
   progress: number,
   time: number
 ) {
@@ -76,10 +80,10 @@ function drawWindTrail(
 
   const end = progress
   const start = progress - length
-  const [headX, headY] = pathAt(Math.min(1, end))
-  const [tailX, tailY] = pathAt(Math.max(0, start))
-  const dx = headX - tailX
-  const dy = headY - tailY
+  const head = pathAt(Math.min(1, end))
+  const tail = pathAt(Math.max(0, start))
+  const dx = head.x - tail.x
+  const dy = head.y - tail.y
   const magnitude = Math.hypot(dx, dy) || 1
   const normalX = -dy / magnitude
   const normalY = dx / magnitude
@@ -90,8 +94,8 @@ function drawWindTrail(
     for (let i = 0; i < segments; i++) {
       const from = start + (length * i) / segments
       const to = start + (length * (i + 1)) / segments
-      const [x1, y1] = pathAt(Math.max(0, from))
-      const [x2, y2] = pathAt(Math.min(1, to))
+      const point1 = pathAt(Math.max(0, from))
+      const point2 = pathAt(Math.min(1, to))
       const wave1 = Math.sin(from * 32 + time * 0.012 + strand) * 3
       const wave2 = Math.sin(to * 32 + time * 0.012 + strand) * 3
       const fade = (i / segments) * 0.62
@@ -101,10 +105,10 @@ function drawWindTrail(
         fade * (0.8 - Math.abs(strand) * 0.15)
       )
       graphics.lineBetween(
-        x1 + normalX * (strand * 5 + wave1),
-        y1 + normalY * (strand * 5 + wave1),
-        x2 + normalX * (strand * 5 + wave2),
-        y2 + normalY * (strand * 5 + wave2)
+        point1.x + normalX * (strand * 5 + wave1),
+        point1.y + normalY * (strand * 5 + wave1),
+        point2.x + normalX * (strand * 5 + wave2),
+        point2.y + normalY * (strand * 5 + wave2)
       )
     }
   }
@@ -208,27 +212,22 @@ export const heartSwapAnimation: AbilityAnimation = ({
   const dx = targetWorldX - casterX
   const dy = targetWorldY - casterY
   const distance = Math.hypot(dx, dy) || 1
-  const controlX = (casterX + targetWorldX) / 2 - (dy / distance) * 12
-  const controlY = (casterY + targetWorldY) / 2 + (dx / distance) * 12
-  const pathAt = (progress: number): [number, number] => {
-    const inverse = 1 - progress
-    return [
-      inverse * inverse * casterX +
-        2 * inverse * progress * controlX +
-        progress * progress * targetWorldX,
-      inverse * inverse * casterY +
-        2 * inverse * progress * controlY +
-        progress * progress * targetWorldY
-    ]
+  const path = {
+    start: { x: casterX, y: casterY },
+    control: {
+      x: (casterX + targetWorldX) / 2 - (dy / distance) * 12,
+      y: (casterY + targetWorldY) / 2 + (dx / distance) * 12
+    },
+    end: { x: targetWorldX, y: targetWorldY }
   }
+  const pathAt = (progress: number) => getQuadraticBezierPoint(path, progress)
 
   const [graphics] = addProceduralEffect(scene, {
     depths: [DEPTH.HIT_FX_ABOVE_POKEMON],
     duration: DURATION,
     delay,
     onUpdate: (time) => {
-      let orbX: number
-      let orbY: number
+      let orb = path.start
       let travelProgress: number
       let returning = false
       let orbAlpha = 1
@@ -237,10 +236,10 @@ export const heartSwapAnimation: AbilityAnimation = ({
         travelProgress = Phaser.Math.Easing.Cubic.InOut(
           time / OUTBOUND_DURATION
         )
-        ;[orbX, orbY] = pathAt(travelProgress)
+        orb = pathAt(travelProgress)
       } else if (time < OUTBOUND_DURATION + IMPACT_DURATION) {
         travelProgress = 1
-        ;[orbX, orbY] = pathAt(travelProgress)
+        orb = pathAt(travelProgress)
         drawImpact(
           graphics,
           targetWorldX,
@@ -254,13 +253,11 @@ export const heartSwapAnimation: AbilityAnimation = ({
         travelProgress = Phaser.Math.Easing.Cubic.InOut(
           (time - OUTBOUND_DURATION - IMPACT_DURATION) / RETURN_DURATION
         )
-        ;[orbX, orbY] = pathAt(1 - travelProgress)
+        orb = pathAt(1 - travelProgress)
       } else {
         travelProgress = 1
         receiveProgress = (time - RETURN_END) / RECEIVE_DURATION
         orbAlpha = 1 - Phaser.Math.Easing.Cubic.Out(receiveProgress)
-        orbX = casterX
-        orbY = casterY
         drawReceiveHalo(graphics, casterX, casterY, receiveProgress, time)
       }
 
@@ -274,7 +271,7 @@ export const heartSwapAnimation: AbilityAnimation = ({
           time
         )
       }
-      drawOrb(graphics, orbX, orbY, time, orbAlpha)
+      drawOrb(graphics, orb.x, orb.y, time, orbAlpha)
     }
   })
 }

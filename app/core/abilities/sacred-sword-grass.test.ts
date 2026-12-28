@@ -118,3 +118,30 @@ test("every third cast, Virizion slashes the enemies adjacent to where it lands 
     assert.equal(ally.hp, allyHP)
   }
 })
+
+test("the damage of the dash and of the slash scales with the stars, but not the heal ratio", () => {
+  for (const { stars, damage } of [
+    { stars: 1, damage: 20 },
+    { stars: 2, damage: 35 },
+    { stars: 3, damage: 50 },
+    { stars: 4, damage: 100 },
+    { stars: 5, damage: 100 }
+  ]) {
+    const battle = createTestBattle()
+    const virizion = battle.spawn(Pkm.VIRIZION, 3, 1, Team.BLUE_TEAM, { stars })
+    virizion.maxHP = 1000
+    virizion.hp = 100
+    // the next cast is the third one
+    virizion.count.ult = 2
+    const target = spawnDummy(battle, 3, 2)
+    const message = `${stars} stars`
+
+    cast(battle, virizion, target)
+    assert.equal(1000 - target.hp, damage, message)
+
+    battle.advance(500)
+    assert.equal(1000 - target.hp, 2 * damage, message)
+    // half of the damage, rounded by the heal
+    assert.equal(virizion.hp, 100 + Math.round(damage / 2), message)
+  }
+})

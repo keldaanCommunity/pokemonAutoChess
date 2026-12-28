@@ -1,11 +1,7 @@
 import Phaser from "phaser"
-import type {
-  AbilityAnimation,
-  AbilityAnimationArgs
-} from "../../../../../types/Animation"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
+import type { AbilityAnimation } from "../../../../../types/Animation"
 import { DEPTH } from "../../depths"
-import { addProceduralEffect, clamp01, isBoardCell } from "./helpers"
+import { addProceduralEffect, clamp01, getCastCells } from "./helpers"
 
 const CHARGE_DURATION = 140
 const TRAVEL_START = 140
@@ -216,39 +212,16 @@ function drawHealing(
   }
 }
 
-export const drainPunchAnimation: AbilityAnimation = ({
-  scene,
-  positionX,
-  positionY,
-  targetX,
-  targetY,
-  flip,
-  ap,
-  data,
-  delay = 0
-}: AbilityAnimationArgs) => {
-  if (
-    !isBoardCell(positionX, positionY) ||
-    !isBoardCell(targetX, targetY) ||
-    (positionX === targetX && positionY === targetY)
-  ) {
-    return
-  }
+export const drainPunchAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells?.hasTarget) return
+  const { scene, ap, data, delay = 0 } = args
 
-  const [casterX, casterY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  const [targetScreenX, targetScreenY] = transformEntityCoordinates(
-    targetX,
-    targetY,
-    flip
-  )
+  const [casterX, casterY] = cells.caster
+  const [targetScreenX, targetScreenY] = cells.target
   const dx = targetScreenX - casterX
   const dy = targetScreenY - casterY
   const distance = Math.hypot(dx, dy)
-  if (distance === 0) return
 
   const directionX = dx / distance
   const directionY = dy / distance

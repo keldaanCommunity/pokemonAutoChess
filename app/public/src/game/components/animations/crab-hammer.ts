@@ -1,18 +1,14 @@
 import Phaser from "phaser"
 import { CELL_WIDTH } from "../../../../../config"
-import type {
-  AbilityAnimation,
-  AbilityAnimationArgs
-} from "../../../../../types/Animation"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
+import type { AbilityAnimation } from "../../../../../types/Animation"
 import { DEPTH } from "../../depths"
 import {
   addAbilitySprite,
   findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
+  getCastCells,
   getPokemonGroundPoint,
-  getShadowLocalCenter,
-  isBoardCell
+  getShadowLocalCenter
 } from "./helpers"
 
 const ORB_TRAVEL_DURATION = 70
@@ -71,37 +67,13 @@ function drawWaterOrb(graphics: Phaser.GameObjects.Graphics, scale: number) {
   )
 }
 
-export const crabHammerAnimation: AbilityAnimation = (
-  args: AbilityAnimationArgs
-) => {
-  const {
-    scene,
-    positionX,
-    positionY,
-    targetX,
-    targetY,
-    flip,
-    ap,
-    delay = 0
-  } = args
-  if (
-    !isBoardCell(positionX, positionY) ||
-    !isBoardCell(targetX, targetY) ||
-    (positionX === targetX && positionY === targetY)
-  ) {
-    return
-  }
+export const crabHammerAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells?.hasTarget) return
+  const { scene, positionX, positionY, targetX, targetY, ap, delay = 0 } = args
 
-  const [casterX, casterY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  const [targetScreenX, targetScreenY] = transformEntityCoordinates(
-    targetX,
-    targetY,
-    flip
-  )
+  const [casterX, casterY] = cells.caster
+  const [targetScreenX, targetScreenY] = cells.target
   const casterSprite = findPokemonAt(args.pokemonsOnBoard, positionX, positionY)
   const targetSprite = findPokemonAt(args.pokemonsOnBoard, targetX, targetY)
   const { x: endX, y: endY } = getPokemonGroundPoint(targetSprite, {

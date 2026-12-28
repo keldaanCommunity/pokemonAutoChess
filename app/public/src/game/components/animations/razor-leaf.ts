@@ -9,6 +9,7 @@ import {
   clamp01,
   findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
+  getFlashLevel,
   getImpactCells,
   getOrientationLineEnd,
   getPokemonAnchors,
@@ -362,12 +363,7 @@ export const razorLeafAnimation: AbilityAnimation = ({
     const local = elapsed - contact.at
     const body = getPokemonAnchors(contact.sprite, contact.fallback)
 
-    const tint =
-      local < 0
-        ? 0
-        : local < TINT_PEAK
-          ? local / TINT_PEAK
-          : 1 - clamp01((local - TINT_PEAK) / (TINT_END - TINT_PEAK))
+    const tint = getFlashLevel(local, TINT_PEAK, TINT_END)
     syncPokemonTintOverlay(
       contact.overlay,
       contact.sprite?.sprite,

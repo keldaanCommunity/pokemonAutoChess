@@ -1,6 +1,5 @@
 import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   addProceduralEffect,
@@ -8,8 +7,8 @@ import {
   drawDrainOrb,
   drawFourPointStar,
   findPokemonAt,
-  getSpriteVerticalAnchors,
-  isBoardCell
+  getCastCells,
+  getSpriteVerticalAnchors
 } from "./helpers"
 
 const BITE = 200
@@ -202,34 +201,22 @@ function drawHealGlow(
   }
 }
 
-export const leechLifeAnimation: AbilityAnimation = ({
-  scene,
-  pokemonsOnBoard,
-  positionX,
-  positionY,
-  targetX,
-  targetY,
-  flip,
-  data,
-  delay = 0
-}) => {
-  if (
-    !isBoardCell(positionX, positionY) ||
-    !isBoardCell(targetX, targetY) ||
-    (positionX === targetX && positionY === targetY)
-  )
-    return
-
-  const [casterCellX, casterCellY] = transformEntityCoordinates(
+export const leechLifeAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells?.hasTarget) return
+  const {
+    scene,
+    pokemonsOnBoard,
     positionX,
     positionY,
-    flip
-  )
-  const [targetCellX, targetCellY] = transformEntityCoordinates(
     targetX,
     targetY,
-    flip
-  )
+    data,
+    delay = 0
+  } = args
+
+  const [casterCellX, casterCellY] = cells.caster
+  const [targetCellX, targetCellY] = cells.target
   const casterSprite = findPokemonAt(pokemonsOnBoard, positionX, positionY)
   const targetSprite = findPokemonAt(pokemonsOnBoard, targetX, targetY)
   const casterAnchors = getSpriteVerticalAnchors(casterSprite?.sprite)

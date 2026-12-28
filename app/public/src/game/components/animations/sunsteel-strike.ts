@@ -18,6 +18,7 @@ import {
   findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
   getBoardBounds,
+  getFlashLevel,
   getImpactCells,
   getLifeFrame,
   getPokemonAnchors,
@@ -78,7 +79,7 @@ const CONTACT_PER_CELL = 40
 const SPARK_DURATION = 140
 const BURST_DURATION = 240
 const GERBE_LIFETIME = 220
-const TINT_RISE = 60
+const TINT_PEAK = 60
 const TINT_END = 280
 
 // Palette sampled from the SUNSTEEL_STRIKE sprite.
@@ -190,10 +191,11 @@ function playTakeoff(
         tint,
         caster?.sprite,
         0.75 *
-          clamp01(elapsed / TAKEOFF_TINT_PEAK) *
-          clamp01(
-            (TAKEOFF_DURATION - elapsed) /
-              (TAKEOFF_DURATION - TAKEOFF_TINT_HOLD)
+          getFlashLevel(
+            elapsed,
+            TAKEOFF_TINT_PEAK,
+            TAKEOFF_DURATION,
+            TAKEOFF_TINT_HOLD
           )
       )
 
@@ -648,9 +650,7 @@ function playImpact(
     syncPokemonTintOverlay(
       victim.tint,
       victim.sprite?.sprite,
-      0.5 *
-        clamp01(age / TINT_RISE) *
-        clamp01((TINT_END - age) / (TINT_END - TINT_RISE))
+      0.5 * getFlashLevel(age, TINT_PEAK, TINT_END)
     )
     const target = getPokemonAnchors(victim.sprite, victim.fallback)
     const spark = victim.spark

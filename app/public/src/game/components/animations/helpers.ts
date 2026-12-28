@@ -18,7 +18,7 @@ import type {
 } from "../../../../../types/Animation"
 import type { Ability } from "../../../../../types/enum/Ability"
 import type { Orientation } from "../../../../../types/enum/Game"
-import { distanceM } from "../../../../../utils/distance"
+import { distanceE, distanceM } from "../../../../../utils/distance"
 import { wait } from "../../../../../utils/function"
 import { logger } from "../../../../../utils/logger"
 import { angleBetween, max } from "../../../../../utils/number"
@@ -54,9 +54,7 @@ export function getGlaciateCrystalFrames(scene: AbilityAnimationArgs["scene"]) {
 }
 
 export type AbilityCoordinates =
-  | [number, number, boolean?]
-  | "target"
-  | "caster"
+  [number, number, boolean?] | "target" | "caster"
 
 /** True for integer coordinates inside the combat board. */
 export function isBoardCell(x: unknown, y: unknown): x is number {
@@ -709,15 +707,27 @@ export function interpolateColor(from: number, to: number, t: number) {
   )
 }
 
-/** Evaluates a quadratic Bézier curve at progress t. */
-export function getQuadraticBezierPoint(
-  curve: {
-    start: { x: number; y: number }
-    control: { x: number; y: number }
-    end: { x: number; y: number }
-  },
-  t: number
+/**
+ * Level in [0, 1] of a brief flash, `age` ms after it starts: rises until `peak`,
+ * stays full until `hold`, then falls back to 0 at `end`. It is 0 at any other age.
+ */
+export function getFlashLevel(
+  age: number,
+  peak: number,
+  end: number,
+  hold = peak
 ) {
+  return clamp01(age / peak) * (1 - clamp01((age - hold) / (end - hold)))
+}
+
+export type QuadraticCurve = {
+  start: { x: number; y: number }
+  control: { x: number; y: number }
+  end: { x: number; y: number }
+}
+
+/** Evaluates a quadratic Bézier curve at progress t. */
+export function getQuadraticBezierPoint(curve: QuadraticCurve, t: number) {
   const inverse = 1 - t
   return {
     x:
@@ -1036,6 +1046,24 @@ export function findPokemonAt(
     (pokemon) =>
       pokemon.active && pokemon.positionX === x && pokemon.positionY === y
   )
+}
+
+/**
+ * Screen points of the caster's and target's cells, undefined when the caster
+ * is off the board. Without another board cell to aim at, `hasTarget` is false
+ * and `target` is the caster's cell.
+ */
+export function getCastCells(args: AbilityAnimationArgs) {
+  const { positionX, positionY, targetX, targetY, flip } = args
+  if (!isBoardCell(positionX, positionY)) return
+  const hasTarget =
+    isBoardCell(targetX, targetY) &&
+    (targetX !== positionX || targetY !== positionY)
+  const caster = transformEntityCoordinates(positionX, positionY, flip)
+  const target = hasTarget
+    ? transformEntityCoordinates(targetX, targetY, flip)
+    : caster
+  return { caster, target, hasTarget }
 }
 
 const FULL_SIZE_STARS = 3
@@ -1382,6 +1410,43 @@ export function getSurgeAllies(
     if (allies.length >= 48) break
   }
   return allies
+}
+
+export type SurgeCue = {
+  x: number
+  y: number
+  delay: number
+  isCaster: boolean
+  /** Shifts the motion of an ally's cue from the others'. */
+  phase: number
+}
+
+/**
+ * Plays the cue of a terrain on its caster, then on each ally of `data.allies` in
+ * a wave that reaches the closest first.
+ */
+export function playSurge(
+  { scene, positionX, positionY, flip, delay, data }: AbilityAnimationArgs,
+  playCue: (scene: AbilityAnimationArgs["scene"], cue: SurgeCue) => void
+) {
+  const baseDelay = Math.max(0, delay ?? 0)
+  const [x, y] = transformEntityCoordinates(positionX, positionY, flip)
+  playCue(scene, { x, y, delay: baseDelay, isCaster: true, phase: 0 })
+
+  getSurgeAllies(data, positionX, positionY).forEach((ally, index) => {
+    const [x, y] = transformEntityCoordinates(ally.x, ally.y, flip)
+    const wave = Math.min(
+      160,
+      distanceE(positionX, positionY, ally.x, ally.y) * 22
+    )
+    playCue(scene, {
+      x,
+      y,
+      delay: baseDelay + 110 + wave,
+      isCaster: false,
+      phase: index * 0.48
+    })
+  })
 }
 
 function scheduleAbilityStart(

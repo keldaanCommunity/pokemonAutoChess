@@ -1,8 +1,7 @@
 import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { addProceduralEffect, clamp01, isBoardCell } from "./helpers"
+import { addProceduralEffect, clamp01, getCastCells } from "./helpers"
 
 const CHARGE_DURATION = 180
 const IMPACT_DURATION = 420
@@ -241,20 +240,13 @@ function drawImpact(
 }
 
 export const headSmashAnimation: AbilityAnimation = (args) => {
-  const { scene, positionX, positionY, targetX, targetY, flip } = args
-  if (!isBoardCell(positionX, positionY)) return
+  const cells = getCastCells(args)
+  if (!cells) return
+  const { scene } = args
+  const { hasTarget } = cells
 
-  const [casterX, casterY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  const hasTarget =
-    isBoardCell(targetX, targetY) &&
-    (targetX !== positionX || targetY !== positionY)
-  const [targetScreenX, targetScreenY] = hasTarget
-    ? transformEntityCoordinates(targetX, targetY, flip)
-    : [casterX, casterY]
+  const [casterX, casterY] = cells.caster
+  const [targetScreenX, targetScreenY] = cells.target
   const casterCenterY = casterY - 20
   const targetCenterY = targetScreenY - 20
   const aimX = targetScreenX - casterX

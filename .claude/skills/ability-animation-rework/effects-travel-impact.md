@@ -26,6 +26,7 @@ Patterns for anything that travels from the caster and lands on a target. Genera
 ## Held weapons
 
 - A swing rotates the blade around a grip kept near the relevant sprite feature; it does not translate to the target. Orient a transverse slash perpendicular to the transformed caster-to-target axis and sync its crossing with the swing. Attach the weapon to the moving `PokemonSprite` above the image and below the health bar. Locate the caster conservatively (its model position may already have changed) and never fall back to a nearest, unrelated sprite.
+- The wake of a swung blade is thin: about 30 ms behind it, over the outer quarter of its length. A wider one reads as area damage, and one this deep on a short arc as an arrowhead: grow its depth with the arc (full from 0.4 rad). Fade the blade within about 110 ms of contact so that it uncovers the cut (`sacred-sword-iron.ts`).
 
 ## Contact
 

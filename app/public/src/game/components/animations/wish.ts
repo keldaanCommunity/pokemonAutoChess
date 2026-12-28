@@ -7,10 +7,10 @@ import type {
 import { distanceC } from "../../../../../utils/distance"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import type PokemonSprite from "../pokemon-sprite"
 import {
   addProceduralEffect,
   clamp01,
+  findPokemonAt,
   getSpriteVerticalAnchors,
   interpolateColor,
   isBoardCell
@@ -75,12 +75,6 @@ type WishPath = {
 }
 
 const { Linear: lerp, FloatBetween: randomFloat } = Phaser.Math
-
-function findSprite(sprites: PokemonSprite[], x: number, y: number) {
-  return sprites.find((sprite) => {
-    return sprite.positionX === x && sprite.positionY === y
-  })
-}
 
 function drawTwinkle(
   graphics: Phaser.GameObjects.Graphics,
@@ -209,7 +203,7 @@ export const wishAnimation: AbilityAnimation = ({
     flip
   )
   const casterBox = getSpriteVerticalAnchors(
-    findSprite(sprites, positionX, positionY)?.sprite
+    findPokemonAt(sprites, positionX, positionY)?.sprite
   )
   const casterHead = casterBox
     ? { x: casterBox.x, y: casterBox.top + 4 }
@@ -233,7 +227,7 @@ export const wishAnimation: AbilityAnimation = ({
   if (isBoardCell(targetX, targetY)) {
     const [allyX, allyY] = transformEntityCoordinates(cell.x, cell.y, flip)
     const allyBox = getSpriteVerticalAnchors(
-      findSprite(sprites, cell.x, cell.y)?.sprite
+      findPokemonAt(sprites, cell.x, cell.y)?.sprite
     )
     const end = allyBox
       ? { x: allyBox.x, y: allyBox.center }

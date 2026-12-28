@@ -1,21 +1,18 @@
 import Phaser, { type GameObjects } from "phaser"
 import { CELL_HEIGHT, CELL_WIDTH } from "../../../../../config"
-import type {
-  AbilityAnimation,
-  AbilityAnimationArgs
-} from "../../../../../types/Animation"
+import type { AbilityAnimation } from "../../../../../types/Animation"
 import { Sweets } from "../../../../../types/enum/Item"
 import { Pkm } from "../../../../../types/enum/Pokemon"
 import { max } from "../../../../../utils/number"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   addProceduralEffect,
   clamp01,
+  drawEllipseArc,
   findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
-  getPokemonGroundPoint,
-  isBoardCell
+  getCastCells,
+  getPokemonGroundPoint
 } from "./helpers"
 
 const DURATION = 1500
@@ -99,32 +96,6 @@ const DECORATE_PALETTES: Partial<Record<Pkm, DecoratePalette>> = {
   )
 }
 
-function drawEllipseArc(
-  graphics: GameObjects.Graphics,
-  centerX: number,
-  centerY: number,
-  radiusX: number,
-  radiusY: number,
-  start: number,
-  end: number,
-  color: number,
-  width: number,
-  alpha: number
-) {
-  if (alpha <= 0) return
-  const steps = 20
-  graphics.lineStyle(width, color, alpha)
-  graphics.beginPath()
-  for (let i = 0; i <= steps; i++) {
-    const angle = start + ((end - start) * i) / steps
-    const x = centerX + Math.cos(angle) * radiusX
-    const y = centerY + Math.sin(angle) * radiusY
-    if (i === 0) graphics.moveTo(x, y)
-    else graphics.lineTo(x, y)
-  }
-  graphics.strokePath()
-}
-
 function drawSparkle(
   graphics: GameObjects.Graphics,
   x: number,
@@ -169,6 +140,7 @@ function drawDome(
   back.fillEllipse(0, 0, radiusX * 2, groundRadiusY * 2)
   back.fillStyle(palette.dome, alpha * 0.2)
   back.fillPoints([...shell, ...base], true)
+  if (alpha <= 0) return
   drawEllipseArc(
     back,
     0,
@@ -178,8 +150,8 @@ function drawDome(
     Math.PI,
     Math.PI * 2,
     palette.orbits[0],
-    4,
-    alpha * 0.55
+    alpha * 0.55,
+    4
   )
   drawEllipseArc(
     back,
@@ -190,8 +162,8 @@ function drawDome(
     Math.PI,
     Math.PI * 2,
     palette.highlight,
-    1.5,
-    alpha * 0.9
+    alpha * 0.9,
+    1.5
   )
   drawEllipseArc(
     back,
@@ -202,8 +174,8 @@ function drawDome(
     Math.PI,
     Math.PI * 2,
     palette.orbits[0],
-    2,
-    alpha * 0.45
+    alpha * 0.45,
+    2
   )
   drawEllipseArc(
     front,
@@ -214,8 +186,8 @@ function drawDome(
     0,
     Math.PI,
     palette.orbits[0],
-    3,
-    alpha * 0.7
+    alpha * 0.7,
+    3
   )
   drawEllipseArc(
     front,
@@ -226,8 +198,8 @@ function drawDome(
     0,
     Math.PI,
     palette.highlight,
-    1.2,
-    alpha * 0.85
+    alpha * 0.85,
+    1.2
   )
 }
 
@@ -392,33 +364,17 @@ function drawOrbitRibbons(
   }
 }
 
-export const decorateAnimation: AbilityAnimation = (
-  args: AbilityAnimationArgs
-) => {
-  const { scene, positionX, positionY, targetX, targetY, flip, ap, delay } =
-    args
-  if (
-    !isBoardCell(positionX, positionY) ||
-    !isBoardCell(targetX, targetY) ||
-    (positionX === targetX && positionY === targetY)
-  ) {
-    return
-  }
+export const decorateAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells?.hasTarget) return
+  const { scene, positionX, positionY, targetX, targetY, ap, delay } = args
 
   const casterSprite = findPokemonAt(args.pokemonsOnBoard, positionX, positionY)
   const palette =
     (casterSprite && DECORATE_PALETTES[casterSprite.pokemon.name]) ??
     DEFAULT_PALETTE
-  const [casterCellX, casterCellY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  const [targetCellX, targetCellY] = transformEntityCoordinates(
-    targetX,
-    targetY,
-    flip
-  )
+  const [casterCellX, casterCellY] = cells.caster
+  const [targetCellX, targetCellY] = cells.target
   const targetSprite = findPokemonAt(args.pokemonsOnBoard, targetX, targetY)
   const { x: casterX, y: casterY } = getPokemonGroundPoint(casterSprite, {
     x: casterCellX,

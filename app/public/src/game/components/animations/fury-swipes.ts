@@ -13,9 +13,12 @@ import {
   clamp01,
   drawFourPointStar,
   findPokemonAt,
+  getFlashLevel,
   getPokemonAnchors,
+  getQuadraticBezierPoint,
   interpolateColor,
   isBoardCell,
+  type QuadraticCurve,
   syncPokemonTintOverlay
 } from "./helpers"
 
@@ -242,9 +245,7 @@ type Point = { x: number; y: number }
 
 type Blade = {
   /** Offsets from the target's ground point at the cast, so blades follow it. */
-  entry: Point
-  control: Point
-  exit: Point
+  path: QuadraticCurve
   width: number
 }
 
@@ -271,18 +272,6 @@ type Flash = {
   origin: Point
   size: number
   finish: boolean
-}
-
-function bladePoint(blade: Blade, t: number): Point {
-  const u = 1 - t
-  return {
-    x:
-      u * u * blade.entry.x +
-      2 * u * t * blade.control.x +
-      t * t * blade.exit.x,
-    y:
-      u * u * blade.entry.y + 2 * u * t * blade.control.y + t * t * blade.exit.y
-  }
 }
 
 /**
@@ -350,11 +339,13 @@ export const furySwipesAnimation: AbilityAnimation = ({
       const shiftAlong = (before - after) / 2
       const bow = 5 * scale
       return {
-        entry: { x: x - along.x * before, y: y - along.y * before },
-        exit: { x: x + along.x * after, y: y + along.y * after },
-        control: {
-          x: x + along.x * shiftAlong - across.x * bow,
-          y: y + along.y * shiftAlong - across.y * bow
+        path: {
+          start: { x: x - along.x * before, y: y - along.y * before },
+          control: {
+            x: x + along.x * shiftAlong - across.x * bow,
+            y: y + along.y * shiftAlong - across.y * bow
+          },
+          end: { x: x + along.x * after, y: y + along.y * after }
         },
         width: BLADE_WIDTH * scale
       }
@@ -496,11 +487,11 @@ export const furySwipesAnimation: AbilityAnimation = ({
     const segments = 16
     const span = head - tail
     if (span <= 0) return
-    let previous = shifted(bladePoint(blade, tail))
+    let previous = shifted(getQuadraticBezierPoint(blade.path, tail))
     for (let i = 1; i <= segments; i++) {
       const from = tail + (span * (i - 1)) / segments
       const to = tail + (span * i) / segments
-      const point = shifted(bladePoint(blade, to))
+      const point = shifted(getQuadraticBezierPoint(blade.path, to))
       // Tapered at both ends of the visible part.
       const w =
         width * Math.sin((Math.PI * (from + to - 2 * tail)) / 2 / span) ** 0.6
@@ -559,14 +550,9 @@ export const furySwipesAnimation: AbilityAnimation = ({
     let strength = 0
     for (const flash of flashes) {
       if (flash.start - REVEAL >= goneAt) continue
-      const age = t - flash.start
-      if (age < 0 || age >= TINT_END) continue
       const peak = flash.finish ? FINISH_TINT_ALPHA : TINT_ALPHA
-      const a =
-        age < TINT_PEAK
-          ? age / TINT_PEAK
-          : 1 - (age - TINT_PEAK) / (TINT_END - TINT_PEAK)
-      strength = Math.max(strength, peak * a)
+      const level = getFlashLevel(t - flash.start, TINT_PEAK, TINT_END)
+      strength = Math.max(strength, peak * level)
     }
     syncPokemonTintOverlay(tint, target.sprite, strength * target.sprite.alpha)
   }

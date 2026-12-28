@@ -1,8 +1,7 @@
 import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { clamp01, isBoardCell } from "./helpers"
+import { clamp01, getCastCells } from "./helpers"
 
 const TRAVEL = 300
 const RETURN_START = 520
@@ -87,33 +86,13 @@ function sparkle(
   graphics.fillTriangle(x + size, y, x, y - size * 0.3, x, y + size * 0.3)
 }
 
-export const hornLeechAnimation: AbilityAnimation = ({
-  scene,
-  positionX,
-  positionY,
-  targetX,
-  targetY,
-  flip,
-  data,
-  delay = 0
-}) => {
-  if (
-    !isBoardCell(positionX, positionY) ||
-    !isBoardCell(targetX, targetY) ||
-    (positionX === targetX && positionY === targetY)
-  )
-    return
+export const hornLeechAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells?.hasTarget) return
+  const { scene, data, delay = 0 } = args
 
-  const [casterX, casterCellY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  const [targetScreenX, targetCellY] = transformEntityCoordinates(
-    targetX,
-    targetY,
-    flip
-  )
+  const [casterX, casterCellY] = cells.caster
+  const [targetScreenX, targetCellY] = cells.target
   const casterY = casterCellY - 18
   const targetScreenY = targetCellY - 18
   const angle = Math.atan2(targetScreenY - casterY, targetScreenX - casterX)

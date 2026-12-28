@@ -1,15 +1,11 @@
 import Phaser from "phaser"
-import type {
-  AbilityAnimation,
-  AbilityAnimationArgs
-} from "../../../../../types/Animation"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
+import type { AbilityAnimation } from "../../../../../types/Animation"
 import { DEPTH } from "../../depths"
 import {
   addProceduralEffect,
   clamp01,
   drawSmokeCloud,
-  isBoardCell
+  getCastCells
 } from "./helpers"
 
 const TAU = Math.PI * 2
@@ -28,28 +24,15 @@ type BeamLine = {
   length: number
 }
 
-function getBeamLine(args: AbilityAnimationArgs): BeamLine | null {
-  const { positionX, positionY, targetX, targetY, flip } = args
-  if (!isBoardCell(positionX, positionY) || !isBoardCell(targetX, targetY)) {
-    return null
-  }
-
-  const [casterX, casterY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  const [targetWorldX, targetWorldY] = transformEntityCoordinates(
-    targetX,
-    targetY,
-    flip
-  )
+function getBeamLine(
+  [casterX, casterY]: [number, number],
+  [targetWorldX, targetWorldY]: [number, number]
+): BeamLine {
   const targetYAligned = targetWorldY - 20
   const sourceY = casterY - 20
   const targetDx = targetWorldX - casterX
   const targetDy = targetYAligned - sourceY
   const distance = Math.hypot(targetDx, targetDy)
-  if (distance === 0) return null
 
   const dx = targetDx / distance
   const dy = targetDy / distance
@@ -339,22 +322,15 @@ function drawImpact(
 }
 
 export const dragonEnergyAnimation: AbilityAnimation = (args) => {
-  const line = getBeamLine(args)
-  if (!line) return
+  const cells = getCastCells(args)
+  if (!cells?.hasTarget) return
+  const line = getBeamLine(cells.caster, cells.target)
 
   const { scene } = args
-  const [casterX, casterY] = transformEntityCoordinates(
-    args.positionX,
-    args.positionY,
-    args.flip
-  )
+  const [casterX, casterY] = cells.caster
   const chargeX = casterX + line.dx * (34 - line.length * 0.02)
   const chargeY = casterY - 20 + line.dy * (34 - line.length * 0.02)
-  const [targetX, targetY] = transformEntityCoordinates(
-    args.targetX,
-    args.targetY,
-    args.flip
-  )
+  const [targetX, targetY] = cells.target
   const impactX = targetX
   const impactY = targetY - 20
   const duration = BEAM_START + BEAM_TRAVEL + IMPACT_DURATION

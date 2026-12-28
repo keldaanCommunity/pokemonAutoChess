@@ -1,13 +1,12 @@
 import Phaser from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   clamp01,
   findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
-  getPokemonGroundPoint,
-  isBoardCell
+  getCastCells,
+  getPokemonGroundPoint
 } from "./helpers"
 
 type Point = { x: number; y: number }
@@ -36,35 +35,13 @@ function pointOnBezier(
   }
 }
 
-export const pummelingPaybackAnimation: AbilityAnimation = ({
-  scene,
-  positionX,
-  positionY,
-  pokemonsOnBoard,
-  targetX,
-  targetY,
-  flip,
-  ap,
-  delay = 0
-}) => {
-  if (
-    !isBoardCell(positionX, positionY) ||
-    !isBoardCell(targetX, targetY) ||
-    (positionX === targetX && positionY === targetY)
-  ) {
-    return
-  }
+export const pummelingPaybackAnimation: AbilityAnimation = (args) => {
+  const cells = getCastCells(args)
+  if (!cells?.hasTarget) return
+  const { scene, positionX, positionY, pokemonsOnBoard, ap, delay = 0 } = args
 
-  const [casterX, casterY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  const [targetCenterX, targetCenterY] = transformEntityCoordinates(
-    targetX,
-    targetY,
-    flip
-  )
+  const [casterX, casterY] = cells.caster
+  const [targetCenterX, targetCenterY] = cells.target
   const casterSprite = findPokemonAt(pokemonsOnBoard, positionX, positionY)
   const shadowCenter = getPokemonGroundPoint(casterSprite, {
     x: casterSprite?.x ?? casterX,
@@ -73,7 +50,6 @@ export const pummelingPaybackAnimation: AbilityAnimation = ({
   const dx = targetCenterX - casterX
   const dy = targetCenterY - casterY
   const length = Math.hypot(dx, dy)
-  if (length === 0) return
 
   const directionX = dx / length
   const directionY = dy / length
