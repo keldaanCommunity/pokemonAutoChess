@@ -39,6 +39,7 @@ export { featherAnimation } from "./feather"
 export { fellStingerAnimation } from "./fell-stinger"
 export { fickleBeamAnimation } from "./fickle-beam"
 export { fieryDanceAnimation, fieryDanceHitAnimation } from "./fiery-dance"
+export { fieryWrathAnimation } from "./fiery-wrath"
 export { fishiousRendAnimation } from "./fishious-rend"
 export { fleurCannonAnimation } from "./fleur-cannon"
 export {

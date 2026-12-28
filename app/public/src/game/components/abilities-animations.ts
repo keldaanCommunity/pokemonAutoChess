@@ -80,6 +80,7 @@ import {
   fickleBeamAnimation,
   fieryDanceAnimation,
   fieryDanceHitAnimation,
+  fieryWrathAnimation,
   fishiousRendAnimation,
   fleurCannonAnimation,
   flowerTrickAnimation,
@@ -863,12 +864,7 @@ export const AbilitiesAnimations: {
   [Ability.GEOMANCY]: geomancyAnimation,
   [Ability.BLIZZARD]: blizzardAnimation,
   [Ability.OVERHEAT]: overheatAnimation,
-  [Ability.FIERY_WRATH]: onCaster({
-    ability: Ability.FIRE_BLAST,
-    scale: 4,
-    depth: DEPTH.ABILITY_BELOW_POKEMON,
-    tint: 0xb000ff
-  }),
+  [Ability.FIERY_WRATH]: fieryWrathAnimation,
   ["LINK_CABLE_link"]: (args) => {
     const distance = distanceE(
       args.positionX,

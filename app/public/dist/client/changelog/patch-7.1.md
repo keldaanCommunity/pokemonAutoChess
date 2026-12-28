@@ -66,6 +66,7 @@
 - New visual animation for Sacred Sword of the Caverns (Terrakion): a golden wave taunts adjacent enemies, then an outline of light and a growing blade show the remaining time before the sword sweeps the cone, with a cut on every enemy hit
 - New visual animation for Sacred Sword of the Iron Will (Cobalion): a tall blade of light, longer with each fallen ally, falls on the target; if the KO restores PP, its light flows back to Cobalion
 - New visual animation for Overheat (Moltres): a wall of fire spreads from Moltres and bursts on every enemy hit
+- New visual animation for Fiery Wrath (Galarian Moltres): a swirling aura spreads around Galarian Moltres and dark flames erupt under every enemy hit
 - New auto attack visual for Genesect
 - New auto attack visual for Xerneas
 - New auto attack visual for Xurkitree
