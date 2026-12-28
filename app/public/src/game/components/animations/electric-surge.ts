@@ -3,14 +3,13 @@ import type {
   AbilityAnimation,
   AbilityAnimationArgs
 } from "../../../../../types/Animation"
-import { distanceE } from "../../../../../utils/distance"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   addProceduralEffect,
   clamp01,
   GROUND_EFFECT_HEIGHT_RATIO,
-  getSurgeAllies
+  playSurge,
+  type SurgeCue
 } from "./helpers"
 
 const CASTER_DURATION = 900
@@ -116,13 +115,10 @@ function drawSpark(
 
 function addElectricPulse(
   scene: AbilityAnimationArgs["scene"],
-  x: number,
-  y: number,
-  delay: number,
-  duration: number,
-  isCaster: boolean,
-  phase: number
+  { x, y, delay, isCaster, phase }: SurgeCue
 ) {
+  const duration = isCaster ? CASTER_DURATION : ALLY_DURATION
+
   const [ground, front] = addProceduralEffect(scene, {
     depths: [DEPTH.ABILITY_BELOW_POKEMON, DEPTH.PROJECTILE],
     duration,
@@ -217,36 +213,5 @@ function addElectricPulse(
   front.setPosition(x, y)
 }
 
-export const electricSurgeAnimation: AbilityAnimation = ({
-  scene,
-  positionX,
-  positionY,
-  flip,
-  delay,
-  data
-}: AbilityAnimationArgs) => {
-  const baseDelay = Math.max(0, delay ?? 0)
-  const [casterX, casterY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  addElectricPulse(scene, casterX, casterY, baseDelay, CASTER_DURATION, true, 0)
-
-  getSurgeAllies(data, positionX, positionY).forEach((ally, index) => {
-    const [allyX, allyY] = transformEntityCoordinates(ally.x, ally.y, flip)
-    const wave = Math.min(
-      160,
-      distanceE(positionX, positionY, ally.x, ally.y) * 22
-    )
-    addElectricPulse(
-      scene,
-      allyX,
-      allyY,
-      baseDelay + 110 + wave,
-      ALLY_DURATION,
-      false,
-      index * 0.48
-    )
-  })
-}
+export const electricSurgeAnimation: AbilityAnimation = (args) =>
+  playSurge(args, addElectricPulse)

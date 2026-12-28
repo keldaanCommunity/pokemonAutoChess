@@ -1,10 +1,9 @@
 import Phaser, { type GameObjects } from "phaser"
 import type { AbilityAnimation } from "../../../../../types/Animation"
 import { Ability } from "../../../../../types/enum/Ability"
-import { Pkm, PkmIndex } from "../../../../../types/enum/Pokemon"
+import { Pkm } from "../../../../../types/enum/Pokemon"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import type PokemonSprite from "../pokemon-sprite"
 import {
   addPokemonRims,
   addPokemonTintOverlay,
@@ -26,8 +25,11 @@ import {
   createShards,
   drawBurst,
   drawCut,
+  drawReturningSplinter,
   drawShard,
   drawSplinter,
+  getArrivalGlow,
+  getForehead,
   type Point,
   type Shard,
   syncCutTint,
@@ -96,54 +98,7 @@ const RIM_LAYERS = [
   { tint: ICE, radius: 3.5, alpha: 0.95 }
 ] as const
 
-/**
- * Cobalion's forehead, between its horns, from the center of the frame in source
- * pixels: facing down, down-right, right, up-right and up (the other facings are
- * mirrored). In each, Shoot frames 0-1, 2, 3, 4-10 and 11, then any other animation.
- */
-const FOREHEAD: readonly (readonly (readonly [number, number])[])[] = [
-  [
-    [0, -25],
-    [0, -27],
-    [0, -15],
-    [0, -11],
-    [0, -14],
-    [0, -16]
-  ],
-  [
-    [2, -23],
-    [0, -25],
-    [8, -17],
-    [13, -12],
-    [10, -15],
-    [7, -17]
-  ],
-  [
-    [0, -26],
-    [-2, -26],
-    [9, -19],
-    [14, -19],
-    [9, -20],
-    [9, -19]
-  ],
-  [
-    [1, -24],
-    [-1, -22],
-    [8, -24],
-    [13, -29],
-    [10, -25],
-    [8, -21]
-  ],
-  [
-    [0, -27],
-    [0, -25],
-    [0, -25],
-    [0, -29],
-    [0, -26],
-    [0, -24]
-  ]
-]
-
+/** Poses of Cobalion: Shoot frames 0-1, 2, 3, 4-10 and 11, then any other animation. */
 function getPose(animation: string, frame: number) {
   if (animation !== "Shoot") return 5
   if (frame < 2) return 0
@@ -151,31 +106,53 @@ function getPose(animation: string, frame: number) {
   return frame < 11 ? 3 : 4
 }
 
-/** World position of the caster's forehead; the top of the body for another Pokemon. */
-function getForehead(
-  pokemon: PokemonSprite | undefined,
-  fallback: Point,
-  aim: Point
-): Point {
-  const sprite = pokemon?.active ? pokemon.sprite : undefined
-  if (sprite?.active && sprite.texture.key === PkmIndex[Pkm.COBALION]) {
-    const match = /\/(\w+)\/Anim\/(\d)\/(\d+)/.exec(String(sprite.frame.name))
-    if (match) {
-      const direction = Number(match[2])
-      const mirrored = direction > 4
-      const [x, y] =
-        FOREHEAD[mirrored ? 8 - direction : direction][
-          getPose(match[1], Number(match[3]))
-        ]
-      const point = sprite
-        .getWorldTransformMatrix()
-        .transformPoint(mirrored ? -x : x, y)
-      return { x: point.x, y: point.y }
-    }
-  }
-  const anchors = getPokemonAnchors(pokemon, fallback)
-  return { x: anchors.x + aim.x * 12, y: anchors.top + 10 }
-}
+/** Cobalion's forehead, between its horns. */
+const FOREHEAD = {
+  pkm: Pkm.COBALION,
+  points: [
+    [
+      [0, -25],
+      [0, -27],
+      [0, -15],
+      [0, -11],
+      [0, -14],
+      [0, -16]
+    ],
+    [
+      [2, -23],
+      [0, -25],
+      [8, -17],
+      [13, -12],
+      [10, -15],
+      [7, -17]
+    ],
+    [
+      [0, -26],
+      [-2, -26],
+      [9, -19],
+      [14, -19],
+      [9, -20],
+      [9, -19]
+    ],
+    [
+      [1, -24],
+      [-1, -22],
+      [8, -24],
+      [13, -29],
+      [10, -25],
+      [8, -21]
+    ],
+    [
+      [0, -27],
+      [0, -25],
+      [0, -25],
+      [0, -29],
+      [0, -26],
+      [0, -24]
+    ]
+  ],
+  getPose
+} as const
 
 /** Long sword of light bent backward toward its tip, white inside and cyan outside. */
 function drawBlade(
@@ -334,7 +311,7 @@ export const sacredSwordIronAnimation: AbilityAnimation = (args) => {
       // Times of the raised blade, stretched or compressed to the sprite's strike.
       const windup = (t * STRIKE_TIME) / strike
       const age = t - strike
-      const forehead = getForehead(caster, cell, aim)
+      const forehead = getForehead(caster, FOREHEAD, cell, aim)
       if (!struck && age >= 0) strikeTarget(forehead)
 
       if (caster?.active) {
@@ -344,7 +321,8 @@ export const sacredSwordIronAnimation: AbilityAnimation = (args) => {
         syncPokemonRims(
           rims,
           caster.sprite,
-          Math.max(lit, getReturnGlow(t)) * caster.sprite.alpha
+          Math.max(lit, getArrivalGlow(arrivals, t, RETURN_GLOW)) *
+            caster.sprite.alpha
         )
       }
       // The cut is a frame old, to be seen as the head comes down. The blade that
@@ -480,49 +458,19 @@ export const sacredSwordIronAnimation: AbilityAnimation = (args) => {
     const anchors = getPokemonAnchors(caster, cell)
     const end = { x: anchors.x, y: anchors.center }
     for (const { start, offset, sway } of returns) {
-      const p = (t - start) / RETURN_TRAVEL
-      if (p < 0 || p >= 1) continue
       const origin = {
         x: targetAnchors.x + offset.x,
         y: targetAnchors.center + offset.y
       }
-      const dx = end.x - origin.x
-      const dy = end.y - origin.y
-      const length = Math.hypot(dx, dy) || 1
-      const path = {
-        start: origin,
-        control: {
-          x: origin.x + dx * 0.4 - (dy / length) * sway,
-          y: origin.y + dy * 0.4 + (dx / length) * sway - 12
-        },
-        end
-      }
-      const u = Easing.Quadratic.In(p)
-      const point = getQuadraticBezierPoint(path, u)
-      const next = getQuadraticBezierPoint(path, Math.min(1, u + 0.05))
-      const scale = splinterScale * clamp01(p / 0.2) * (1 - 0.35 * p)
-      drawSplinter(
+      drawReturningSplinter(
         front,
-        point.x,
-        point.y,
-        Math.atan2(next.y - point.y, next.x - point.x),
-        24 * scale,
-        11 * scale,
-        CYAN_SPLINTER
+        origin,
+        end,
+        sway,
+        (t - start) / RETURN_TRAVEL,
+        CYAN_SPLINTER,
+        splinterScale
       )
     }
-  }
-
-  function getReturnGlow(t: number) {
-    return arrivals.reduce((level, at) => {
-      const since = t - at
-      if (since < -30) return level
-      return Math.max(
-        level,
-        since < 0
-          ? 1 + since / 30
-          : 1 - Easing.Quadratic.In(clamp01(since / RETURN_GLOW))
-      )
-    }, 0)
   }
 }

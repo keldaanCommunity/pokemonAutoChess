@@ -16,6 +16,7 @@ import {
   clamp01,
   findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
+  getFlashLevel,
   getPokemonAnchors,
   interpolateColor,
   isBoardCell,
@@ -520,12 +521,7 @@ function syncHitTint(
   local: number,
   peak: number
 ) {
-  const strength =
-    local < 0
-      ? 0
-      : local < TINT_PEAK
-        ? local / TINT_PEAK
-        : 1 - clamp01((local - TINT_PEAK) / (TINT_END - TINT_PEAK))
+  const strength = getFlashLevel(local, TINT_PEAK, TINT_END)
   overlay?.setTint(interpolateColor(WHITE, LIGHT, clamp01(local / 100)))
   syncPokemonTintOverlay(overlay, pokemon?.sprite, strength * peak)
 }

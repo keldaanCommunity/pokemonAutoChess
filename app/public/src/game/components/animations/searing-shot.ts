@@ -20,6 +20,7 @@ import {
   findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
   getBoardBounds,
+  getFlashLevel,
   getImpactCells,
   getLifeFrame,
   getLoopFrame,
@@ -45,7 +46,7 @@ const SPARK_DURATION = 140
 const SPARK_FADE = 40
 const EXPLOSION_DURATION = 240
 const GERBE_LIFETIME = 220
-const TINT_RISE = 60
+const TINT_PEAK = 60
 const TINT_END = 280
 const PATCH_FADE = 200
 const SMOKE_PUFFS = 3
@@ -357,9 +358,11 @@ export const searingShotAnimation: AbilityAnimation = ({
       casterTint,
       casterSprite?.sprite,
       0.6 *
-        clamp01(elapsed / PILLAR_TINT_PEAK) *
-        clamp01(
-          (PILLAR_TINT_END - elapsed) / (PILLAR_TINT_END - PILLAR_TINT_HOLD)
+        getFlashLevel(
+          elapsed,
+          PILLAR_TINT_PEAK,
+          PILLAR_TINT_END,
+          PILLAR_TINT_HOLD
         )
     )
 
@@ -457,9 +460,7 @@ export const searingShotAnimation: AbilityAnimation = ({
     syncPokemonTintOverlay(
       victim.tint,
       victim.sprite?.sprite,
-      0.5 *
-        clamp01(age / TINT_RISE) *
-        clamp01((TINT_END - age) / (TINT_END - TINT_RISE))
+      0.5 * getFlashLevel(age, TINT_PEAK, TINT_END)
     )
     if (age < -STREAK_FALL || age >= EXPLOSION_DURATION + GERBE_LIFETIME) return
     const target = getPokemonAnchors(victim.sprite, victim.fallback)

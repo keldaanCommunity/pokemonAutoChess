@@ -9,6 +9,7 @@ import {
   clamp01,
   findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
+  getFlashLevel,
   getImpactCells,
   getOrientationLineEnd,
   getPokemonAnchors,
@@ -467,12 +468,7 @@ export const psychoCutAnimation: AbilityAnimation = ({
     const anchors = getPokemonAnchors(contact.sprite, contact.fallback)
     const center: Point = { x: anchors.x, y: anchors.center }
 
-    const tint =
-      first < 0
-        ? 0
-        : first < TINT_PEAK
-          ? first / TINT_PEAK
-          : 1 - clamp01((first - TINT_PEAK) / (TINT_END - TINT_PEAK))
+    const tint = getFlashLevel(first, TINT_PEAK, TINT_END)
     syncPokemonTintOverlay(
       contact.overlay,
       contact.sprite?.sprite,

@@ -8,6 +8,7 @@ import {
   addProceduralEffect,
   clamp01,
   findPokemonAt,
+  getFlashLevel,
   getImpactCells,
   getPokemonAnchors,
   isBoardCell,
@@ -447,12 +448,7 @@ export const auraSphereAnimation: AbilityAnimation = ({
 
   const drawContact = (elapsed: number, contact: (typeof contacts)[number]) => {
     const local = elapsed - contact.at
-    const tint =
-      local < 0
-        ? 0
-        : local < TINT_PEAK
-          ? local / TINT_PEAK
-          : 1 - clamp01((local - TINT_PEAK) / (TINT_END - TINT_PEAK))
+    const tint = getFlashLevel(local, TINT_PEAK, TINT_END)
     syncPokemonTintOverlay(
       contact.overlay,
       contact.sprite?.sprite,

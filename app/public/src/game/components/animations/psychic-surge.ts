@@ -3,10 +3,13 @@ import type {
   AbilityAnimation,
   AbilityAnimationArgs
 } from "../../../../../types/Animation"
-import { distanceE } from "../../../../../utils/distance"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { addProceduralEffect, clamp01, getSurgeAllies } from "./helpers"
+import {
+  addProceduralEffect,
+  clamp01,
+  playSurge,
+  type SurgeCue
+} from "./helpers"
 
 const CASTER_DURATION = 900
 const ALLY_DURATION = 780
@@ -66,13 +69,9 @@ function drawSparkle(
 
 function addPsychicParticles(
   scene: AbilityAnimationArgs["scene"],
-  x: number,
-  y: number,
-  delay: number,
-  duration: number,
-  isCaster: boolean,
-  phase: number
+  { x, y, delay, isCaster, phase }: SurgeCue
 ) {
+  const duration = isCaster ? CASTER_DURATION : ALLY_DURATION
   const orbCount = isCaster ? 8 : 5
 
   const [back, front] = addProceduralEffect(scene, {
@@ -151,44 +150,5 @@ function addPsychicParticles(
   front.setPosition(x, y)
 }
 
-export const psychicSurgeAnimation: AbilityAnimation = ({
-  scene,
-  positionX,
-  positionY,
-  flip,
-  delay,
-  data
-}: AbilityAnimationArgs) => {
-  const baseDelay = Math.max(0, delay ?? 0)
-  const [casterX, casterY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  addPsychicParticles(
-    scene,
-    casterX,
-    casterY,
-    baseDelay,
-    CASTER_DURATION,
-    true,
-    0
-  )
-
-  getSurgeAllies(data, positionX, positionY).forEach((ally, index) => {
-    const [allyX, allyY] = transformEntityCoordinates(ally.x, ally.y, flip)
-    const wave = Math.min(
-      160,
-      distanceE(positionX, positionY, ally.x, ally.y) * 22
-    )
-    addPsychicParticles(
-      scene,
-      allyX,
-      allyY,
-      baseDelay + 110 + wave,
-      ALLY_DURATION,
-      false,
-      index * 0.48
-    )
-  })
-}
+export const psychicSurgeAnimation: AbilityAnimation = (args) =>
+  playSurge(args, addPsychicParticles)

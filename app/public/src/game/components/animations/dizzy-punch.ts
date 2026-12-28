@@ -7,7 +7,9 @@ import {
   clamp01,
   findPokemonAt,
   getPokemonGroundPoint,
-  isBoardCell
+  getQuadraticBezierPoint,
+  isBoardCell,
+  type QuadraticCurve
 } from "./helpers"
 
 const LEAD_IN = 65
@@ -18,28 +20,6 @@ const DUCK_DELAYS = [0, 10, 20, 30, 40, 50, 60, 70]
 const DUCK_ANGLES = [-2.9, -2.55, -2.2, -1.85, -1.5, -1.15, -0.8, -0.45]
 const DUCK_SCALES = [0.78, 0.9, 0.72, 0.85, 0.75, 0.88, 0.74, 0.82]
 const DUCK_DURATION = DUCK_FLIGHT_DURATION + DUCK_DELAYS[DUCK_DELAYS.length - 1]
-
-function quadraticPoint(
-  startX: number,
-  startY: number,
-  controlX: number,
-  controlY: number,
-  endX: number,
-  endY: number,
-  progress: number
-) {
-  const inverse = 1 - progress
-  return {
-    x:
-      inverse * inverse * startX +
-      2 * inverse * progress * controlX +
-      progress * progress * endX,
-    y:
-      inverse * inverse * startY +
-      2 * inverse * progress * controlY +
-      progress * progress * endY
-  }
-}
 
 function drawAnticipation(
   graphics: GameObjects.Graphics,
@@ -77,38 +57,18 @@ function drawAnticipation(
 
 function drawStrike(
   graphics: GameObjects.Graphics,
-  startX: number,
-  startY: number,
-  controlX: number,
-  controlY: number,
-  endX: number,
-  endY: number,
+  path: QuadraticCurve,
   progress: number
 ) {
   const eased = Phaser.Math.Easing.Cubic.Out(progress)
   const tail = Math.max(0, eased - 0.42)
-  const headPoint = quadraticPoint(
-    startX,
-    startY,
-    controlX,
-    controlY,
-    endX,
-    endY,
-    eased
-  )
-  const tailPoint = quadraticPoint(
-    startX,
-    startY,
-    controlX,
-    controlY,
-    endX,
-    endY,
-    tail
-  )
+  const headPoint = getQuadraticBezierPoint(path, eased)
+  const tailPoint = getQuadraticBezierPoint(path, tail)
+  const { start, control, end } = path
   const tangentX =
-    2 * (1 - eased) * (controlX - startX) + 2 * eased * (endX - controlX)
+    2 * (1 - eased) * (control.x - start.x) + 2 * eased * (end.x - control.x)
   const tangentY =
-    2 * (1 - eased) * (controlY - startY) + 2 * eased * (endY - controlY)
+    2 * (1 - eased) * (control.y - start.y) + 2 * eased * (end.y - control.y)
   const tangentLength = Math.hypot(tangentX, tangentY) || 1
   const directionX = tangentX / tangentLength
   const directionY = tangentY / tangentLength
@@ -119,13 +79,8 @@ function drawStrike(
   graphics.beginPath()
   graphics.moveTo(tailPoint.x, tailPoint.y)
   for (let step = 1; step <= 6; step++) {
-    const point = quadraticPoint(
-      startX,
-      startY,
-      controlX,
-      controlY,
-      endX,
-      endY,
+    const point = getQuadraticBezierPoint(
+      path,
       tail + ((eased - tail) * step) / 6
     )
     graphics.lineTo(point.x, point.y)
@@ -136,13 +91,8 @@ function drawStrike(
   graphics.beginPath()
   graphics.moveTo(tailPoint.x, tailPoint.y)
   for (let step = 1; step <= 6; step++) {
-    const point = quadraticPoint(
-      startX,
-      startY,
-      controlX,
-      controlY,
-      endX,
-      endY,
+    const point = getQuadraticBezierPoint(
+      path,
       tail + ((eased - tail) * step) / 6
     )
     graphics.lineTo(point.x, point.y)
@@ -152,13 +102,8 @@ function drawStrike(
   graphics.beginPath()
   graphics.moveTo(tailPoint.x, tailPoint.y)
   for (let step = 1; step <= 6; step++) {
-    const point = quadraticPoint(
-      startX,
-      startY,
-      controlX,
-      controlY,
-      endX,
-      endY,
+    const point = getQuadraticBezierPoint(
+      path,
       tail + ((eased - tail) * step) / 6
     )
     graphics.lineTo(point.x, point.y)
@@ -434,12 +379,18 @@ export const dizzyPunchAnimation: AbilityAnimation = ({
 
   const directionX = (targetScreenX - casterX) / distance
   const directionY = (targetScreenY - casterY) / distance
-  const startX = casterX + directionX * 12
-  const startY = casterY - 15 + directionY * 12
-  const endX = targetScreenX - directionX * 8
-  const endY = targetScreenY - 14 - directionY * 8
-  const controlX = (startX + endX) / 2
-  const controlY = (startY + endY) / 2 - 34
+  const start = {
+    x: casterX + directionX * 12,
+    y: casterY - 15 + directionY * 12
+  }
+  const end = {
+    x: targetScreenX - directionX * 8,
+    y: targetScreenY - 14 - directionY * 8
+  }
+  const control = {
+    x: (start.x + end.x) / 2,
+    y: (start.y + end.y) / 2 - 34
+  }
   const impactStart = LEAD_IN + TRAVEL_DURATION
   const duration = impactStart + Math.max(IMPACT_DURATION, DUCK_DURATION)
 
@@ -453,12 +404,7 @@ export const dizzyPunchAnimation: AbilityAnimation = ({
       } else if (elapsed < impactStart) {
         drawStrike(
           fx,
-          startX,
-          startY,
-          controlX,
-          controlY,
-          endX,
-          endY,
+          { start, control, end },
           (elapsed - LEAD_IN) / TRAVEL_DURATION
         )
       }

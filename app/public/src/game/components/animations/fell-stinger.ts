@@ -11,7 +11,9 @@ import {
   clamp01,
   DURATION_UNIT_MS,
   findPokemonAt,
+  getFlashLevel,
   getPokemonAnchors,
+  getQuadraticBezierPoint,
   getSpriteFrameTimes,
   isBoardCell,
   syncPokemonTintOverlay
@@ -25,8 +27,9 @@ const CHARGE_END = 150
 const CHARGE_SPARKS = [110, 230]
 const CONTACT = 280
 const BACKSPRAY_LIFETIME = 220
-const TINT_PEAK = CONTACT + 60
-const TINT_END = 520
+// From the contact.
+const TINT_PEAK = 60
+const TINT_END = 240
 const ORB_POINT = 300
 const ORB_GROW = [330, 420]
 const ORB_COLLAPSE = [420, 480]
@@ -444,9 +447,7 @@ export const fellStingerAnimation: AbilityAnimation = ({
   ) => {
     // The target briefly turns into a dark silhouette.
     const tint =
-      TINT_ALPHA *
-      clamp01((elapsed - CONTACT) / (TINT_PEAK - CONTACT)) *
-      (1 - clamp01((elapsed - TINT_PEAK) / (TINT_END - TINT_PEAK)))
+      TINT_ALPHA * getFlashLevel(elapsed - CONTACT, TINT_PEAK, TINT_END)
     const sourceAlpha = targetSprite?.sprite.alpha ?? 1
     syncPokemonTintOverlay(overlay, targetSprite?.sprite, tint * sourceAlpha)
     syncPokemonTintOverlay(
@@ -586,23 +587,28 @@ export const fellStingerAnimation: AbilityAnimation = ({
       const p = (elapsed - mote.start) / KO_TRAVEL
       if (p < 0 || p >= 1) continue
       // Curve out of the target first, then accelerate into the stinger.
-      const controlX = x + rawX * 0.2 + nx * mote.bend - (rawX / length) * 20
-      const controlY = y + rawY * 0.2 + ny * mote.bend - (rawY / length) * 20
+      const path = {
+        start: { x, y },
+        control: {
+          x: x + rawX * 0.2 + nx * mote.bend - (rawX / length) * 20,
+          y: y + rawY * 0.2 + ny * mote.bend - (rawY / length) * 20
+        },
+        end: { x: toX, y: toY }
+      }
       for (const [echo, alpha] of [
         [0.12, 0.3],
         [0.06, 0.55],
         [0, 1]
       ]) {
         const t = Phaser.Math.Easing.Quadratic.In(Math.max(0, p - echo))
-        const px = (1 - t) ** 2 * x + 2 * (1 - t) * t * controlX + t * t * toX
-        const py = (1 - t) ** 2 * y + 2 * (1 - t) * t * controlY + t * t * toY
+        const point = getQuadraticBezierPoint(path, t)
         const size = mote.size * (1 - echo * 3)
         front.fillStyle(VIOLET, 0.45 * alpha)
-        front.fillCircle(px, py, size * 1.8)
+        front.fillCircle(point.x, point.y, size * 1.8)
         front.fillStyle(LILAC, alpha)
-        front.fillCircle(px, py, size)
+        front.fillCircle(point.x, point.y, size)
         front.fillStyle(WHITE, alpha)
-        front.fillCircle(px, py, size * 0.45)
+        front.fillCircle(point.x, point.y, size * 0.45)
       }
     }
 

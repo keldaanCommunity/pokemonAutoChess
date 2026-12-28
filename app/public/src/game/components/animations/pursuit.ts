@@ -10,6 +10,7 @@ import {
   DURATION_UNIT_MS,
   drawFourPointStar,
   findPokemonAt,
+  getFlashLevel,
   getPokemonAnchors,
   getSpriteFrameTimes,
   isBoardCell,
@@ -234,12 +235,10 @@ export const pursuitAnimation: AbilityAnimation = ({
       if (sinceContact < 0) return
 
       if (target) {
-        const rise = clamp01(sinceContact / TINT_PEAK)
-        const fall = clamp01((TINT_END - sinceContact) / (TINT_END - TINT_PEAK))
         syncPokemonTintOverlay(
           tint,
           target.sprite,
-          TINT_ALPHA * Math.min(rise, fall)
+          TINT_ALPHA * getFlashLevel(sinceContact, TINT_PEAK, TINT_END)
         )
       }
 

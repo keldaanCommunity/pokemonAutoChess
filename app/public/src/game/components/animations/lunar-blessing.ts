@@ -3,7 +3,11 @@ import type { AbilityAnimation } from "../../../../../types/Animation"
 import { distanceE } from "../../../../../utils/distance"
 import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
-import { clamp01, GROUND_EFFECT_HEIGHT_RATIO } from "./helpers"
+import {
+  clamp01,
+  drawFourPointStar,
+  GROUND_EFFECT_HEIGHT_RATIO
+} from "./helpers"
 
 type Layer = Phaser.GameObjects.Graphics
 
@@ -55,31 +59,6 @@ function drawCrescent(
   g.fillCircle(cx, cy, radius * 1.25)
   g.fillStyle(color, alpha)
   g.fillPoints(points, true)
-}
-
-function drawSparkle(
-  g: Layer,
-  x: number,
-  y: number,
-  size: number,
-  color: number,
-  alpha: number
-) {
-  g.fillStyle(color, alpha)
-  const v = (px: number, py: number) => new Phaser.Math.Vector2(px, py)
-  g.fillPoints(
-    [
-      v(x, y - size),
-      v(x + size * 0.3, y - size * 0.3),
-      v(x + size, y),
-      v(x + size * 0.3, y + size * 0.3),
-      v(x, y + size),
-      v(x - size * 0.3, y + size * 0.3),
-      v(x - size, y),
-      v(x - size * 0.3, y - size * 0.3)
-    ],
-    true
-  )
 }
 
 function drawOrbit(
@@ -320,7 +299,7 @@ export const lunarBlessingAnimation: AbilityAnimation = ({
         for (let i = 0; i < 8; i++) {
           const ang = i * 2.4
           const rise = ((t - 500) * 0.03 + i * 9) % 50
-          drawSparkle(
+          drawFourPointStar(
             front,
             Math.cos(ang) * (16 + (i % 3) * 10),
             GROUND_Y - rise,
@@ -432,7 +411,7 @@ export const lunarBlessingAnimation: AbilityAnimation = ({
         for (let i = 0; i < 9; i++) {
           const p = clamp01((t - i * 80) / 800)
           if (p <= 0 || p >= 1) continue
-          drawSparkle(
+          drawFourPointStar(
             allyFront,
             (i - 4) * 6 + Math.sin(p * 5 + i) * 4,
             GROUND_Y - 4 - p * 46,

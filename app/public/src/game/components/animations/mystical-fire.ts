@@ -9,6 +9,7 @@ import {
   clamp01,
   drawFourPointStar,
   findPokemonAt,
+  getFlashLevel,
   getPokemonAnchors,
   interpolateColor,
   isBoardCell,
@@ -28,8 +29,9 @@ const FLASH_DURATION = 160
 const EXPLOSION_DURATION = 160
 const SPARKS_DURATION = 300
 const STAR_SPRAY_DURATION = 350
-const IMPACT_TINT_PEAK = IMPACT + 60
-const IMPACT_TINT_END = IMPACT + 280
+// From the impact.
+const IMPACT_TINT_PEAK = 60
+const IMPACT_TINT_END = 280
 const IMPACT_TINT_ALPHA = 0.5
 const BURN_FLAMES = 12
 const BURN_START = IMPACT + 60
@@ -377,10 +379,7 @@ export const mysticalFireAnimation: AbilityAnimation = ({
       tintOverlay,
       targetSprite?.sprite,
       IMPACT_TINT_ALPHA *
-        clamp01((elapsed - IMPACT) / (IMPACT_TINT_PEAK - IMPACT)) *
-        clamp01(
-          (IMPACT_TINT_END - elapsed) / (IMPACT_TINT_END - IMPACT_TINT_PEAK)
-        )
+        getFlashLevel(elapsed - IMPACT, IMPACT_TINT_PEAK, IMPACT_TINT_END)
     )
 
     // Fire cloud bursting out of the contact point, then rising away.

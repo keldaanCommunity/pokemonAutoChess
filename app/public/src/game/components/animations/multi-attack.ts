@@ -14,10 +14,13 @@ import {
   drawFourPointStar,
   findPokemonAt,
   GROUND_EFFECT_HEIGHT_RATIO,
+  getFlashLevel,
   getImpactCells,
   getPokemonAnchors,
+  getQuadraticBezierPoint,
   interpolateColor,
   isBoardCell,
+  type QuadraticCurve,
   syncPokemonTintOverlay
 } from "./helpers"
 import { getTypePalette, type TypePalette } from "./type-palettes"
@@ -95,9 +98,7 @@ type Point = { x: number; y: number }
 
 type Slash = {
   start: number
-  entry: Point
-  control: Point
-  exit: Point
+  path: QuadraticCurve
 }
 
 type Spark = {
@@ -109,18 +110,6 @@ type Spark = {
 }
 
 type Ember = { start: number; x: number; y: number; sway: number }
-
-function slashPoint(slash: Slash, t: number): Point {
-  const u = 1 - t
-  return {
-    x:
-      u * u * slash.entry.x +
-      2 * u * t * slash.control.x +
-      t * t * slash.exit.x,
-    y:
-      u * u * slash.entry.y + 2 * u * t * slash.control.y + t * t * slash.exit.y
-  }
-}
 
 /** A claw mark cut in the sweep's direction, then thinned to a fine line. */
 function drawSlash(
@@ -138,11 +127,11 @@ function drawSlash(
   const alpha =
     1 - clamp01((age - SLASH_THIN_END) / (SLASH_FADE_END - SLASH_THIN_END))
   const segments = 14
-  let previous = slashPoint(slash, 0)
+  let previous = getQuadraticBezierPoint(slash.path, 0)
   for (let i = 1; i <= segments; i++) {
     const f = i / segments
     if (f - 1 / segments > head) break
-    const point = slashPoint(slash, Math.min(f, head))
+    const point = getQuadraticBezierPoint(slash.path, Math.min(f, head))
     // Tapered at both ends like a claw stroke.
     const w = width * Math.sin(Math.PI * (f - 0.5 / segments)) ** 0.6
     body.lineStyle(Math.max(1, w), palette.glow, alpha)
@@ -308,20 +297,20 @@ export const multiAttackAnimation: AbilityAnimation = ({
       const shift = (k ? 8 : -8) + FloatBetween(-1.5, 1.5)
       const x = mid.x + out.x * shift
       const y = mid.y + out.y * shift
-      const entry = {
-        x: x - (along.x * length) / 2 + out.x * lean,
-        y: y - (along.y * length) / 2 + out.y * lean
-      }
-      const exit = {
-        x: x + (along.x * length) / 2 - out.x * lean,
-        y: y + (along.y * length) / 2 - out.y * lean
-      }
       slashes.push({
         start: at + k * SLASH_GAP,
-        entry,
-        exit,
-        // Bowed outward, like the crescent that made it.
-        control: { x: x + out.x * 6, y: y + out.y * 6 }
+        path: {
+          start: {
+            x: x - (along.x * length) / 2 + out.x * lean,
+            y: y - (along.y * length) / 2 + out.y * lean
+          },
+          // Bowed outward, like the crescent that made it.
+          control: { x: x + out.x * 6, y: y + out.y * 6 },
+          end: {
+            x: x + (along.x * length) / 2 - out.x * lean,
+            y: y + (along.y * length) / 2 - out.y * lean
+          }
+        }
       })
     }
     const center = { x: anchors.x, y: anchors.center }
@@ -410,11 +399,7 @@ export const multiAttackAnimation: AbilityAnimation = ({
   /** Brief flash of the memory's color on each victim as it is slashed. */
   function drawTints(t: number) {
     for (const tint of tints) {
-      const age = t - tint.at
-      const alpha =
-        age < TINT_PEAK
-          ? clamp01(age / TINT_PEAK)
-          : 1 - clamp01((age - TINT_PEAK) / (TINT_END - TINT_PEAK))
+      const alpha = getFlashLevel(t - tint.at, TINT_PEAK, TINT_END)
       syncPokemonTintOverlay(
         tint.overlay,
         tint.sprite.sprite,

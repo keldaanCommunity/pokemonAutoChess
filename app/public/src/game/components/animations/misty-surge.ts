@@ -3,23 +3,18 @@ import type {
   AbilityAnimation,
   AbilityAnimationArgs
 } from "../../../../../types/Animation"
-import { distanceE } from "../../../../../utils/distance"
-import { transformEntityCoordinates } from "../../../pages/utils/utils"
 import { DEPTH } from "../../depths"
 import {
   addProceduralEffect,
   clamp01,
   GROUND_EFFECT_HEIGHT_RATIO,
-  getSurgeAllies
+  playSurge,
+  type SurgeCue
 } from "./helpers"
 
 function addMistyCue(
   scene: AbilityAnimationArgs["scene"],
-  x: number,
-  y: number,
-  delay: number,
-  isCaster: boolean,
-  phase: number
+  { x, y, delay, isCaster, phase }: SurgeCue
 ) {
   const duration = isCaster ? 900 : 780
 
@@ -109,35 +104,5 @@ function addMistyCue(
   front.setPosition(x, y)
 }
 
-export const mistySurgeAnimation: AbilityAnimation = ({
-  scene,
-  positionX,
-  positionY,
-  flip,
-  delay,
-  data
-}: AbilityAnimationArgs) => {
-  const baseDelay = Math.max(0, delay ?? 0)
-  const [casterX, casterY] = transformEntityCoordinates(
-    positionX,
-    positionY,
-    flip
-  )
-  addMistyCue(scene, casterX, casterY, baseDelay, true, 0)
-
-  getSurgeAllies(data, positionX, positionY).forEach((ally, index) => {
-    const [allyX, allyY] = transformEntityCoordinates(ally.x, ally.y, flip)
-    const wave = Math.min(
-      160,
-      distanceE(positionX, positionY, ally.x, ally.y) * 22
-    )
-    addMistyCue(
-      scene,
-      allyX,
-      allyY,
-      baseDelay + 110 + wave,
-      false,
-      index * 0.48
-    )
-  })
-}
+export const mistySurgeAnimation: AbilityAnimation = (args) =>
+  playSurge(args, addMistyCue)
