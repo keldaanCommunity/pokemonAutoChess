@@ -70,4 +70,5 @@ When a session teaches something worth keeping, update the skill once the user's
 - **Put it where the routing table sends that topic.** `SKILL.md` only takes rules that apply to every rework. If no file fits, add a section to the closest one and its row in the table.
 - **Keep only what recurs.** A one-off user preference, a machine hiccup or a fact about one ability that no other rework needs goes to memory or nowhere.
 - **Delete what is obsolete**: rules now enforced by a helper, workarounds for fixed bugs, examples whose file was renamed.
+- **Scripts count too.** Write a throwaway one in the scratchpad. Add it to `scripts/` only once a second session needed it, as an option of an existing script when possible, and remove one that recent reworks no longer use.
 - **Stay within budget.** `SKILL.md` under 1,400 words, each reference under 1,800 words. Check with `wc -w .claude/skills/ability-animation-rework/*.md`. Over budget, merge or prune first; split by topic only if every rule is still needed, and update the table.
