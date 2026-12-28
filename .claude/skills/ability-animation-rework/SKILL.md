@@ -16,7 +16,7 @@ Five steps: understand, propose, implement, verify, iterate. This file holds the
 | [feedback.md](feedback.md) | Writing the proposal, timing versus damage, reading feedback. |
 | [visual-basics.md](visual-basics.md) | Always before drawing: readable sizes, palettes, ground ratio, resizing, Phaser pitfalls. |
 | [effects-travel-impact.md](effects-travel-impact.md) | Projectiles, strikes, held weapons, contact bursts. |
-| [effects-area.md](effects-area.md) | Beams, sweeps, terrain, falling water, smoke. |
+| [effects-area.md](effects-area.md) | Beams, sweeps, spreading fronts, terrain, falling water, smoke. |
 | [effects-caster.md](effects-caster.md) | Caster cues, rings and halos, buffs and heals. |
 | [rendering.md](rendering.md) | Anchors, depth, masks, layers inside Pokemon containers, lifecycle, performance. |
 | [verification.md](verification.md) | Code checks, local tooling, what to preview, reporting. |
@@ -44,14 +44,14 @@ Five steps: understand, propose, implement, verify, iterate. This file holds the
 - Positions come from `transformEntityCoordinates` with `flip`; Pokemon from `findPokemonAt`; ground and body points from `getPokemonAnchors` with the transformed cell as fallback. Contacts land on the target's shadow center.
 - Draw through `addProceduralEffect` with precomputed randomness; sprites and tint overlays go in its `companions`. Use `clamp01` for fades and phase progress. Choose depths from `depths.ts` deliberately.
 - Preserve unrelated mappings, assets, sounds and gameplay.
-- Add one line under `# Changes to Pokemon & Abilities` in the highest `patch-X.Y.md` of `app/public/dist/client/changelog` (`- New visual animation for Hex (Litwick line)`), unless the ability already has one; mention any change players would notice.
+- Add one line under `# Animations` in the highest `patch-X.Y.md` of `app/public/dist/client/changelog` (`- New visual animation for Hex (Litwick line)`), unless the ability already has one; mention any change players would notice. An approved gameplay change gets its own line, under `# Bugfix` when it makes the code match the description.
 
 ## 4. Verify
 
 - `./node_modules/.bin/biome check --write <files>`, `git diff --stat`, `./node_modules/.bin/tsc --noEmit` ([verification.md](verification.md)). No new automated tests unless asked.
 - Preview in the viewer ([viewer.md](viewer.md)): served bundle confirmed, `BarrenValley`, 100% zoom, the caster facing its target (`#sprite-viewer-orientation`; a Custom target does not turn it), each phase plus a frame after completion, representative, dense and empty payloads, both flips. When the caster's sprite strikes, its strike frame and the procedural contact appear in the same 60 Hz frame, at default speed and at `#preview-speed` 300.
-- Then record a [real battle](viewer.md#real-battle): simultaneous casts, a moving caster, a recast during a long effect.
-- Before showing the user anything, fix every layer you could not see at 100%, and tone down whatever floods the densest payload: too much for the ability's rarity is a defect to fix, not a weak point to report.
+- Then record a [real battle](viewer.md#real-battle): simultaneous casts, a moving caster, a tall enemy, a recast during a long effect.
+- Before showing the user anything, fix every layer you could not see at 100% and every shape that keeps the same outline for 100 ms, and tone down whatever floods the board, at the densest payload and at the busiest instant ([effects-area.md](effects-area.md#spreading-fronts)): too much for the ability's rarity is a defect to fix, not a weak point to report.
 - Report code checks, viewer checks and battle checks separately, with what was not verified.
 
 ## 5. Iterate
