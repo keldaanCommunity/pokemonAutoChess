@@ -347,7 +347,7 @@ export class MiniGame {
       this.avatars!.set(avatar.id, avatar)
       const body = Bodies.circle(x, y, AVATAR_RADIUS)
       body.label = avatar.id
-      body.collisionFilter.mask = 0 // disable collision until release time
+      body.isStatic = true // makes players immovable until release time
       this.bodies.set(avatar.id, body)
       Composite.add(this.engine.world, body)
     })
@@ -808,6 +808,7 @@ export class MiniGame {
     const body = this.bodies.get(id)
     if (body && avatar && avatar.timer <= 0) {
       if (!avatar.itemId) {
+        body.isStatic = false
         body.collisionFilter.mask = 1 // activate collision if moving avatar without item
       }
 
