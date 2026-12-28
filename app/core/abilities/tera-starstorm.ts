@@ -12,8 +12,8 @@ export class TeraStarstormStrategy extends AbilityStrategy {
   requiresTarget = false
   process(pokemon: PokemonEntity, board: Board, target: null, crit: boolean) {
     super.process(pokemon, board, target, crit)
-    const activeSynergies = Object.values(Synergy).filter((type) =>
-      pokemon.hasSynergyEffect(type)
+    const activeSynergies = Object.values(Synergy).filter(
+      (type) => pokemon.hasSynergyEffect(type) && type !== Synergy.STELLAR
     )
     const damage = [40, 60, 80, 120, 150][pokemon.stars - 1] ?? 150
     const numberOfProjectiles = [6, 12, 20, 40, 100][pokemon.stars - 1] ?? 100

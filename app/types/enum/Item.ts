@@ -743,7 +743,7 @@ export const TeraShards = [
   Item.FOSSIL_SHARD,
   Item.SOUND_SHARD,
   Item.STELLAR_SHARD
-]
+] as const
 
 export type TeraShard = (typeof TeraShards)[number]
 

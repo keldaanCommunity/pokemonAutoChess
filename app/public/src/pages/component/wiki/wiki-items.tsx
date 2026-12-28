@@ -372,7 +372,9 @@ export default function WikiItems() {
         </h3>
         <p>{addIconsToDescription(t("wiki.items.tera_shards_description"))}</p>
         <ul>
-          <ItemList items={TeraShards} />
+          <ItemList
+            items={TeraShards.filter((i) => i !== Item.STELLAR_SHARD)}
+          />
         </ul>
       </article>
 
