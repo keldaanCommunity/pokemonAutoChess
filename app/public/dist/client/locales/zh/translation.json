@@ -4761,14 +4761,14 @@
 		"refresh_sprite_gap_data": "刷新精灵图库状态",
 		"refresh_twitch_streams": "刷新Twitch直播状态",
 		"refresh_twitch_blacklist": "刷新Twitch黑名单",
-		"planned_restart_tab": "计划重启",
+		"planned_restart_tab": "重启预告",
 		"tournaments_tab": "锦标赛",
 		"maintenance_tab": "维护",
-		"restart_invalid_date": "请输入有效的将来日期。",
-		"restart_invalid_reason": "请输入重启原因。",
+		"restart_invalid_date": "请输入有效的尚未到来的日期。",
+		"restart_invalid_reason": "请输入服务器重启的原因。",
 		"restart_date": "重启日期",
 		"restart_reason": "原因",
-		"restart_scheduled": "重启已成功计划。",
+		"restart_scheduled": "计划重启安排成功。",
 		"schedule_restart": "计划重启"
 	},
 	"banned": "已封禁",
@@ -5912,7 +5912,19 @@
 		"connection_orb_description": "旅程的起点。你只能点亮和已连结的节点相连的节点。"
 	},
 	"server_announcement": {
-		"planned_restart_message": "服务器计划于 {{date}} 重启，原因如下：{{reason}}。",
-		"planned_restart_room_warning_message": "服务器计划于 {{date}} 重启，原因如下：{{reason}}。重启可能在本局游戏进行期间发生，所有当前游戏数据将被清除，就好像本局游戏从未开始过一样。"
+		"planned_restart_message": "服务器计划于{{date}}重启，原因如下：{{reason}}。请前往Discord服务器的#server-status频道以获取更多信息。",
+		"planned_restart_room_warning_message": "服务器计划于{{date}}重启，原因如下：{{reason}}。若重启发生于本局游戏进行期间，本局游戏数据将被清除，视同其不存在。",
+		"tournament_planned": "锦标赛“{{name}}”预计将于{{date}}举办。做好准备！",
+		"tournament_registration_open": "锦标赛“{{name}}”将在一小时以内举办。锦标赛注册现已在“锦标赛”选项卡中开放。",
+		"tournament_stage_start": "{{name}}的{{stage}}即将开始！",
+		"tournament_winner": "{{winner}}赢得了这场锦标赛！",
+		"pokepals_winners": "恭喜{{names}}取得了本轮口袋之友活动冠军，赢得了“挚友”头衔！",
+		"expeditions_winners": "恭喜{{names}}在本轮探险排行榜中拔得头筹，取得了“公会英雄”头衔！",
+		"victory_road_start": "胜利之路比赛现已开始！争取成为第一个冲线的玩家吧！",
+		"expeditions_start": "探险排行榜开始计分了！完成挑战，获得更多经验值吧！",
+		"pokepals_start": "口袋之友活动现已开始！和你的搭档组队，在双打模式中战胜其他队伍吧！",
+		"rainbow_peak_start": "彩虹山顶活动现已开始！用每种不同的共鸣效果在经典模式下各取得冠军，攀登巅峰！",
+		"victory_road_winner": "{{player}}赢得了胜利之路！",
+		"rainbow_peak_winner": "{{player}}是第一位登顶彩虹山顶的玩家！"
 	}
 }
