@@ -2152,7 +2152,6 @@
 		"PRISMATIC_LASER": "Bản thân bắn một tia laser lăng kính rộng 3 ô theo đường thẳng dọc, gây [30,40,50,60,120,SP] SPECIAL và đẩy lùi mọi kẻ địch trên đường đi.",
 		"NATURAL_GIFT": "Hồi [30,60,90,150,SP] HP cho Pokémon đồng minh bị thương nặng nhất và trao SAFEGUARD cho nó trong [1,2,3,6] giây.",
 		"NIGHT_SHADE": "Gây [12.5,16.5,25,35,ND=1]% + [12.5,16.5,25,35,SP,ND=1]% HP tối đa của mục tiêu dưới dạng TRUE.",
-		"CHARGE_BEAM": "Bắn một chùm điện tập trung lan tới tối đa 3 Pokémon địch ADJACENT, gây [15,30,60,120,SP] SPECIAL lên mỗi mục tiêu.",
 		"POPULATION_BOMB": "Gây 10 SPECIAL [4,8,12,16,32,SP] lần lên mục tiêu.",
 		"SCREECH": "Giảm DEF của tất cả kẻ địch trong bán kính 2 ô đi [2,4,8,16,SP].",
 		"SAND_TOMB": "Gây [10,20,40,80,SP] SPECIAL lên mục tiêu và gây SILENCE cùng PARALYSIS trong [3,5,8,16] giây.",

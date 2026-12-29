@@ -55,6 +55,7 @@ import {
   bugBiteAnimation,
   bugBuzzAnimation,
   bulldozeAnimation,
+  chargeBeamAnimation,
   closeCombatAnimation,
   crabHammerAnimation,
   darkAuraAnimation,
@@ -631,6 +632,7 @@ export const AbilitiesAnimations: {
     depth: DEPTH.ABILITY_BELOW_POKEMON,
     origin: [0.5, 0.8]
   }),
+  [Ability.CHARGE_BEAM]: chargeBeamAnimation,
   [Ability.DISCHARGE]: onCasterScale3,
   [Ability.SHOCKWAVE]: onCasterScale3,
   [Ability.OVERDRIVE]: onCasterScale2,
