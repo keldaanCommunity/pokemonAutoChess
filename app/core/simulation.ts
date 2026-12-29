@@ -844,24 +844,34 @@ export default class Simulation extends Schema implements ISimulation {
 
   applyEffect(pokemon: PokemonEntity, effect: EffectEnum) {
     const player = pokemon.player
-
-    if(effect in SynergyEffects){
-       const synergy = (
+    const synergy = (
       Object.entries(SynergyTiers) as [Synergy, EffectEnum[]][]
     ).find(([, tiers]) => tiers.includes(effect))?.[0]
-    SynergyEffects[effect]?.forEach((effectOrEffectFn) => {
+    const hasSynergy = synergy !== undefined && pokemon.hasSynergy(synergy)
+    const synergyEffects = SynergyEffects[effect]
+
+    if (synergyEffects?.length) {
+      synergyEffects.forEach((effectOrEffectFn) => {
         const effectInstance =
           typeof effectOrEffectFn === "function"
             ? effectOrEffectFn(effect)
-            : effectOrEffectFn        
-        if (effectInstance instanceof SynergyEffect) {
-          if((synergy && pokemon.hasSynergy(synergy)) || effectInstance.doesNotRequireType){
+            : effectOrEffectFn
+        const canApply =
+          hasSynergy ||
+          (effectInstance instanceof SynergyEffect &&
+            effectInstance.doesNotRequireType)
+
+        if (canApply) {
+          pokemon.effects.add(effect)
+          if (effectInstance instanceof SynergyEffect) {
             effectInstance.apply({ pokemon })
+          } else {
+            pokemon.effectsSet.add(effectInstance)
           }
-        } else if(synergy && pokemon.hasSynergy(synergy)) {
-          pokemon.effectsSet.add(effectInstance)
         }
       })
+    } else if (hasSynergy) {
+      pokemon.effects.add(effect)
     }
 
     switch (effect) {
