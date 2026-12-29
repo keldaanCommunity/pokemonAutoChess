@@ -33,10 +33,12 @@ function fail(message) {
   process.exit(1)
 }
 
-/** "6,3" -> { x: 6, y: 3 } */
+/** "6,3" -> { x: 6, y: 3 }. The viewer drops the whole scenario when a cell is off the board. */
 function parseCell(text) {
+  if (!/^[0-7],[0-5]$/.test(text.trim())) {
+    fail(`Bad cell: ${text} (x from 0 to 7, y from 0 to 5)`)
+  }
   const [x, y] = text.split(",").map(Number)
-  if (!Number.isInteger(x) || !Number.isInteger(y)) fail(`Bad cell: ${text}`)
   return { x, y }
 }
 
@@ -146,14 +148,14 @@ async function recordCast({
     speed,
     atk
   )
-  // Sprites load in real time; a few more frames let every unit reach its idle.
+  // Sprites and map load in real time; a few more frames let every unit reach its idle.
   let settle = 20
   for (let i = 0; i < 2000 && settle > 0; i++) {
     step(frameDuration)
     await new Promise((resolve) => setTimeout(resolve, 5))
-    if (ready) settle--
+    if (ready && scene.map) settle--
   }
-  if (!ready) throw new Error(`${pokemon} did not load`)
+  if (settle > 0) throw new Error(`${pokemon} or the map did not load`)
   // An unknown name silently gives a default Pokemon.
   if (scene.pokemonSprite.pokemon.name !== pokemon) {
     throw new Error(`Unknown Pokemon: ${pokemon}`)
@@ -168,15 +170,27 @@ async function recordCast({
   const fit = (span, max) => Math.min(max, Math.ceil(span / 2) * 2)
   const [minX, maxX] = [Math.min(...xs), Math.max(...xs)]
   const [minY, maxY] = [Math.min(...ys), Math.max(...ys)]
-  const width = fit(size?.[0] ?? maxX - minX + margin.x, canvas.width)
-  const height = fit(size?.[1] ?? maxY - minY + margin.y, canvas.height)
-  const place = (center, span, max) =>
-    Math.round(Math.min(Math.max(center - span / 2, 0), max - span))
-  const left = place((minX + maxX) / 2 - camera.scrollX, width, canvas.width)
+  // The canvas shows a band outside the map: the crop stays on the map.
+  const map = scene.map.layers[0].tilemapLayer.getBounds()
+  const minLeft = Math.max(0, map.left - camera.scrollX)
+  const maxRight = Math.min(canvas.width, map.right - camera.scrollX)
+  const minTop = Math.max(0, map.top - camera.scrollY)
+  const maxBottom = Math.min(canvas.height, map.bottom - camera.scrollY)
+  const width = fit(size?.[0] ?? maxX - minX + margin.x, maxRight - minLeft)
+  const height = fit(size?.[1] ?? maxY - minY + margin.y, maxBottom - minTop)
+  const place = (center, span, min, max) =>
+    Math.round(Math.min(Math.max(center - span / 2, min), max - span))
+  const left = place(
+    (minX + maxX) / 2 - camera.scrollX,
+    width,
+    minLeft,
+    maxRight
+  )
   const top = place(
     (minY + maxY) / 2 - camera.scrollY - 8,
     height,
-    canvas.height
+    minTop,
+    maxBottom
   )
 
   const crop = document.createElement("canvas")

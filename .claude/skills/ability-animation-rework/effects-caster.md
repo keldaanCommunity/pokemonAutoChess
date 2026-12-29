@@ -17,7 +17,7 @@ Patterns for effects centered on the caster or on allies. Team payloads are in [
 
 ## Healing and recovery
 
-- A heal or buff needs a visible recovery cue built from the ability's own material and story, not another ability's cue (a clean-water sheen rinsing mud, not a generic green glow with stars). Avoid medical crosses and rigid squares unless the reference shows them.
+- A heal or buff needs a visible recovery cue built from the ability's own material and story, not another ability's cue (a clean-water sheen rinsing mud, not a generic green glow with stars). Avoid medical crosses and rigid squares unless the reference shows them. In battle, a gain of ATK, DEF, SPE_DEF, AP, SPEED or SHIELD already plays the game's tinted `BOOST` ring at the unit's feet (`battle-manager.ts`), which the viewer does not show: add no second generic cue, and check both together in a real battle.
 - If the user asks to borrow another ability's cue, preview it inside the new sequence before extracting it to `helpers.ts`.
 - One shared area ring centered on the destination can replace copies around each ally; it starts at zero radius and scales its band, highlights and secondary rings together. Add small cues only on authoritative affected allies, and check dense and empty ally lists.
 - For a requested fixed-size ground halo with an inner wave, keep the outer contour still and animate a bounded ripple inside it.
