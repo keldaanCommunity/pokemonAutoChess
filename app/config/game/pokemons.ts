@@ -355,9 +355,7 @@ export function getAllAltForms(pkm: Pkm): Pkm[] {
 }
 
 export type PkmWithTroopers =
-  | Pkm.FALINKS_BRASS
-  | Pkm.AVALUGG
-  | Pkm.HISUI_AVALUGG
+  Pkm.FALINKS_BRASS | Pkm.AVALUGG | Pkm.HISUI_AVALUGG
 
 export const Troopers = [Pkm.FALINKS_TROOPER, Pkm.BERGMITE] as const
 

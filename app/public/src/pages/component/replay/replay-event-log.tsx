@@ -155,12 +155,7 @@ const CAT_LABEL_KEY = {
 const COMBAT_CATS: Category[] = ["combat", "status", "stats", "moves"]
 // combat message types to drill-down sub-keys (unlisted uses prettyName)
 type CombatSubKey =
-  | "casts"
-  | "damage"
-  | "heals"
-  | "text"
-  | "board_effects"
-  | "weather"
+  "casts" | "damage" | "heals" | "text" | "board_effects" | "weather"
 const COMBAT_SUBKEY: Record<string, CombatSubKey> = {
   ABILITY: "casts",
   POKEMON_DAMAGE: "damage",
@@ -180,11 +175,7 @@ const SUB_LABEL_KEY = {
 // drill-down sections for the merged combat chip. single-pov gap: casts/damage/heal/text are camera-scoped
 // (broadcastToSpectators, only the recorder's board), while board effects/weather/status/stats are recovered for every board
 type SectionKey =
-  | "casts_pov"
-  | "board_weather"
-  | "status_all"
-  | "stats_all"
-  | "moves_all"
+  "casts_pov" | "board_weather" | "status_all" | "stats_all" | "moves_all"
 const COMBAT_SECTIONS: {
   cat: Category
   labelKey: SectionKey

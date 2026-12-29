@@ -18,7 +18,8 @@ function buildMatrix(brightness: number, saturation: number): number[] {
     b * k * LR, b * (k * LG + s), b * k * LB, 0, 0,
     b * k * LR, b * k * LG, b * (k * LB + s), 0, 0,
     0, 0, 0, 1, 0
-  ]}
+  ]
+}
 
 /**
  * Applies a brightness/saturation correction to every layer of a dungeon map.

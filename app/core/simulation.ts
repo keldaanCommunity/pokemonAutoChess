@@ -725,7 +725,7 @@ export default class Simulation extends Schema implements ISimulation {
           ).filter((nodeId) => AtlasTree.nodes[nodeId].type === "encounter")
           pokemon.addShield(10 * encountersUnlocked.length, pokemon, 0, false)
         }
-        
+
         if (
           player?.atlasManager.unlockedNodes.has("azurill") &&
           pokemon.rarity === Rarity.COMMON

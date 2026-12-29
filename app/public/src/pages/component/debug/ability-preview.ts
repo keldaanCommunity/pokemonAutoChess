@@ -4,11 +4,7 @@ import type { Ability } from "../../../../../types/enum/Ability"
 export type PreviewCell = { x: number; y: number }
 export type AbilityPreviewData = Record<string, unknown>
 export type AbilityPreviewPreset =
-  | "target"
-  | "adjacent"
-  | "enemies"
-  | "allies"
-  | "none"
+  "target" | "adjacent" | "enemies" | "allies" | "none"
 
 export type AbilityPreviewOptions = {
   caster: PreviewCell
