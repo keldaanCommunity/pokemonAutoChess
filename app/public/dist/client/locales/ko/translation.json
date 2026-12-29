@@ -2133,7 +2133,6 @@
 		"PRISMATIC_LASER": "3칸 너비의 프리즘 레이저를 수직으로 발사해\n[30,40,50,60,120,SP]의 SPECIAL를 입히고\n그 안의 상대를 밀쳐낸다.",
 		"NATURAL_GIFT": "가장 체력이 낮은 같은 편의 HP를\n[30,60,90,150,SP] 회복시키고\n[1,2,3,6]초 동안 SAFEGUARD 상태로 만든다.",
 		"NIGHT_SHADE": "상대의 최대 HP의 [12.5,16.5,25,35,SP,ND=1]% + [12.5,16.5,25,35,ND=1]%만큼\nTRUE를 입힌다.",
-		"CHARGE_BEAM": "최대 3마리의 ADJACENT 상대에게\n퍼지는 전격을 쏘아올려\n각각 [15,30,60,120,SP]의 SPECIAL를 입힌다.",
 		"POPULATION_BOMB": "상대에게 10 SPECIAL를 [4,8,12,16,32,SP]번 입힌다.",
 		"SCREECH": "반경 2칸 안의 모든 상대의\nDEF를 [2,4,8,16,SP] 떨어뜨린다.",
 		"SAND_TOMB": "상대에게 [10,20,40,80,SP]의 SPECIAL를 입히고\n[3,5,8,16]초 동안 SILENCE과\nPARALYSIS 상태로 만든다.",

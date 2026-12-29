@@ -20,6 +20,7 @@
 - Rework Sacred Sword of the Grasslands (Virizion): PP 120 → 50. DASH through the target, dealing [20,35,50,100,SP] TRUE to them. Every third cast, also slash ADJACENT enemies after dashing, dealing [20,35,50,100,SP] SPECIAL and healing for [50,SP]% of the damage dealt by the slash
 - Rework Sacred Sword of the Caverns (Terrakion): PP 120 → 100. Taunt ADJACENT enemies and gain [5,10,15,30] DEF for 3 seconds, then slash enemies in a 2-tile range CONE, dealing [20,35,50,100,SP]% of the PHYSICAL blocked during that time as TRUE (minimum [20,35,50,100]). When casting again before the end of the effect, slash early and restart the effect
 - Rework Sacred Sword of the Iron Will (Cobalion): PP 120 → 100. Gain [1,1,2,4] ATK and DEF per fallen ally, then deal [100,200,300,600,SP]% of user's ATK as TRUE to the target. If this KOs the target, regain [1,3,5,10] PP per fallen ally
+- Buff Charge Beam (Xurkitree): after the damage, the residual charge increases the user's AP by [10,20,30,40]
 - Change both Indeedee to be 2 STAR. Adjusted abilities to perform the same.
 - Change Payday (TM): Deals 100% of user ATK + 10/20/40/80/160 AP SPECIAL. If the target is KO'd, the allied player receives 1/2/3/4/5 GOLD.
 - New ability for Poliwrath: Circle Throw - Grabs the target and hurls it toward a distant spot, dealing 15/30/60/120/240 SPECIAL. Can knock it off the field if the target's max HP is less than half of the user's max HP.
@@ -68,6 +69,7 @@
 - New visual animation for Sacred Sword of the Iron Will (Cobalion): a tall blade of light, longer with each fallen ally, falls on the target; if the KO restores PP, its light flows back to Cobalion
 - New visual animation for Overheat (Moltres): a wall of fire spreads from Moltres and bursts on every enemy hit
 - New visual animation for Fiery Wrath (Galarian Moltres): a swirling aura spreads around Galarian Moltres and dark flames erupt under every enemy hit
+- New visual animation for Charge Beam (Xurkitree): the beam jumps from one enemy hit to the next
 - New auto attack visual for Genesect
 - New auto attack visual for Xerneas
 - New auto attack visual for Xurkitree

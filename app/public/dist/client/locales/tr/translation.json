@@ -2055,7 +2055,6 @@
 		"PRISMATIC_LASER": "Kullanan dikey düz bir hat boyunca 3 kare genişliğinde prizmatik bir lazer atar, [30,40,50,60,120,SP] SPECIAL verir ve yolundaki düşmanları iter.",
 		"NATURAL_GIFT": "En çok hasar almış müttefik Pokémon'u [30,60,90,150,SP] HP iyileştirir ve ona [1,2,3,6] saniyelik SAFEGUARD verir.",
 		"NIGHT_SHADE": "Hedefin maks HP değerinin [12.5,16.5,25,35,ND=1]% + [12.5,16.5,25,35,SP,ND=1]% kadar TRUE verir.",
-		"CHARGE_BEAM": "En fazla 3 ADJACENT düşman Pokémon'a yayılan yoğun bir elektrik demeti atar, her birine [15,30,60,120,SP] SPECIAL verir.",
 		"POPULATION_BOMB": "Hedefe [4,8,12,16,32,SP] kez 10 SPECIAL verir.",
 		"SCREECH": "2 kare yarıçapındaki tüm düşmanların DEF değerini [2,4,8,16,SP] azaltır.",
 		"SAND_TOMB": "Hedefe [10,20,40,80,SP] SPECIAL verir ve ona [3,5,8,16] saniyelik SILENCE ve PARALYSIS uygular.",

@@ -8,6 +8,8 @@ Patterns for effects that cover cells or the board. Targeting rules for areas ar
 - A sweep across the board needs a marked leading edge (thin bright line with fading ends, short tinted wash behind); fade it once the sweep reaches the far side.
 - A curtain drawn above the Pokemon tints and hides them: draw its body below them and keep only cores, contact cues and sparkles above.
 - With several emitters where one fires, leave the firing emitter at its source and start the beam at its visible edge; moving the orb while drawing from its origin leaves a gap. A jet leaving a body point starts at about 30% width, widens over its first ~18 px and keeps a small glow on the emitter while attached; a full-width base looks cut off.
+- An electric beam is an uneven body struck again with a new shape every 50 ms or so, crossed by two or three short arcs (`charge-beam.ts`): arcs wound evenly along it read as a rope. Paint outline, shade, body and core one layer at a time over all the shapes, so that beam and balls merge, and drop a shape once only its outline is left (a dark dot).
+- A beam between units follows their visible bodies: read `getPokemonAnchors` every frame, since lunges and hops carry them off their cells, and stop following past about 1.2 cells, or a dash stretches it across the board. Release it on the discharge frame of the caster's sprite, read live and waited for up to 100 ms: in battle the animation starts later than the ability event.
 - A beam extended to the board edge is not interchangeable with one ending at its target (`getBoardBeamLine`).
 
 ## Spreading fronts
