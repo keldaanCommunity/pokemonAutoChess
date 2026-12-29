@@ -55,6 +55,8 @@ export default defineConfig({
       "translation:replay.eventlog.phase.*",
       "translation:replay.eventlog.section.*",
       "translation:replay.eventlog.sub.*",
+      // SERVER_ANNOUNCEMENTS keys sent by the server, then passed to t() in chat-message.tsx and server-announcement-notification.tsx
+      "translation:server_announcement.*",
       // DisplayText values rendered with t(message.text)
       "translation:already_held",
       "translation:bark",

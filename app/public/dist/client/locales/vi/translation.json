@@ -4966,8 +4966,7 @@
 			"reading": "Đang đọc bản xem lại…",
 			"choose_another": "Chọn tệp khác",
 			"no_summary": "Không có bản xem trước cho bản ghi này",
-			"compress_downloads": "Nén tệp tải xuống (.paczd)",
-			"keep_after": "bản gần đây nhất"
+			"compress_downloads": "Nén tệp tải xuống (.paczd)"
 		},
 		"about": {
 			"rec_gap": "Nếu người ghi bị mất kết nối giữa trận, đoạn đó của trận đấu sẽ bị thiếu trong bản ghi.",
