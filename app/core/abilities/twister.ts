@@ -14,7 +14,7 @@ export class TwisterStrategy extends AbilityStrategy {
     crit: boolean
   ) {
     super.process(pokemon, board, target, crit, true)
-    const damage = [40, 80, 100, 100, 100][pokemon.stars - 1] ?? 100
+    const damage = [40, 80, 80, 80, 80][pokemon.stars - 1] ?? 80
     const radius = [1, 1, 2, 3, 4][pokemon.stars - 1] ?? 4
     pokemon.broadcastAbility({ data: { radius } })
     const cells =

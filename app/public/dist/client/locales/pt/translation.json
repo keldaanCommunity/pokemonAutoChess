@@ -2466,7 +2466,7 @@
 		"HIDDEN_POWER_V": "Um raio atinge todos os inimigos, causando [30,SP] SPECIAL",
 		"POWER_GEM": "Gera [4, 4, 4, 8, 16,SP] gemas que causam 100% do ATK do alvo como SPECIAL",
 		"STRANGE_STEAM": "BOARD_EFFECT: projeta STRANGE_STEAM ao redor do usuário, ganhando 1 de alcance por uso. Aliados nessa zona recebem FAIRY_FIELD e inimigos na zona tem [30, 30, 100, 100,LK]% chance de ficar com CONFUSION por [3,SP,ND=1] segundos",
-		"TWISTER": "Um tufão de vento chicoteia causando [40, 80, 100, 100, 100,SP] SPECIAL a todos os inimigos em [1, 1, 2, 3, 4] casas de distancia ao redor do conjurador e empurra eles em direções aleatórias [1, 2, 3, 4, 5] casas de distancia. Aliados FLYING na área saem com FLY_AWAY"
+		"TWISTER": "Um tufão de vento chicoteia causando [40,80,80,80,80,SP] SPECIAL a todos os inimigos em [1,1,2,3,4] casas de distancia ao redor do conjurador e empurra eles em direções aleatórias [1, 2, 3, 4, 5] casas de distancia. Aliados FLYING na área saem com FLY_AWAY"
 	},
 	"effect": {
 		"STAMINA": "Vigor",

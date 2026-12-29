@@ -2493,7 +2493,7 @@
 		"SNORE": "Gây [20,40,60,120,SP] SPECIAL lên 3 Pokémon địch phía trước, khiến chúng FLINCH trong 3 giây.",
 		"STUFF_CHEEKS": "Nếu bản thân đang giữ bất kỳ quả mọng nào, lập tức ăn một quả và nhận [100,SP]% lượng HP được hồi thành SHIELD thay thế. Nếu không, hái và trang bị một quả mọng ngẫu nhiên để giữ lại cho các giao tranh sau nếu có thể.",
 		"TWINEEDLE": "Gây [25,50,80,160,SP] SPECIAL lên mục tiêu hai lần. Đòn đầu mặc định có thể chí mạng, đòn thứ hai có [50,LK]% tỉ lệ gây POISONED trong 4 giây.",
-		"TWISTER": "Tạo ra một cơn lốc xoáy gây [40,80,100,100,100,SP] SPECIAL lên kẻ địch trong bán kính [1,1,2,3,4] ô quanh bản thân và đẩy chúng tới một vị trí ngẫu nhiên cách [1,2,3,4,5] ô. Đồng minh FLYING trong khu vực cất cánh và FLY_AWAY.",
+		"TWISTER": "Tạo ra một cơn lốc xoáy gây [40,80,80,80,80,SP] SPECIAL lên kẻ địch trong bán kính [1,1,2,3,4] ô quanh bản thân và đẩy chúng tới một vị trí ngẫu nhiên cách [1,2,3,4,5] ô. Đồng minh FLYING trong khu vực cất cánh và FLY_AWAY.",
 		"WAVE_SPLASH": "Bản thân bao phủ trong nước, nhận [20,20,20,50,SP]% HP tối đa dưới dạng SHIELD, sau đó lao cả thân mình vào mục tiêu, gây [20,20,20,50,SP]% HP tối đa dưới dạng SPECIAL."
 	},
 	"effect": {

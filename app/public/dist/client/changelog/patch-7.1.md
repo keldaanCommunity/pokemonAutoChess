@@ -26,6 +26,7 @@
 - New ability for Poliwrath: Circle Throw - Grabs the target and hurls it toward a distant spot, dealing 15/30/60/120/240 SPECIAL. Can knock it off the field if the target's max HP is less than half of the user's max HP.
 - Kingler now gets MONSTER type on evolution.
 - Partial revert of Heavy Slam (Aron line) nerf from 6.8, Heavy Slam gives 10/20/40/80 SHIELD to user.
+- Nerf Twister (Dratini): 40/80/100/100/100 → 40/80/80/80/80 SPECIAL
 
 # Animations
 
