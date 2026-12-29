@@ -3787,7 +3787,7 @@
 		"APPLIN": "Applin will evolve when given an apple:\nTART_APPLE: $t(pkm.FLAPPLE)\nSWEET_APPLE: $t(pkm.APPLETUN)\nSIRUPY_APPLE: $t(pkm.DIPPLIN)",
 		"DIPPLIN": "Dipplin is looking for a SIRUPY_APPLE.",
 		"WELL_BAKED": "The Pokémon doesn't suffer from BURN damage. Instead, it gains 20 DEF when burning.",
-		"CONVERSION": "Conversion: Get the highest synergy of your opponent and its effects at the start of the fight.",
+		"CONVERSION": "Conversion: this unit get the effects of the highest synergy of your opponent at the start of the fight.",
 		"CREAM": "$t(pkm.MILCERY) is looking for a delicious flavor...",
 		"VANILLA_CREAM": "Upon casting, the VANILLA_FLAVOR adds [80,SP] SHIELD to the decorated ally",
 		"RUBY_CREAM": "Upon casting, the RUBY_FLAVOR adds [40,SP] SPEED to the decorated ally",
