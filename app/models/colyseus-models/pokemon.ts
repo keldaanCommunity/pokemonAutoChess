@@ -17466,7 +17466,11 @@ export class Krabby extends Pokemon {
 }
 
 export class Kingler extends Pokemon {
-  types = new SetSchema<Synergy>([Synergy.WATER, Synergy.NORMAL])
+  types = new SetSchema<Synergy>([
+    Synergy.WATER,
+    Synergy.NORMAL,
+    Synergy.MONSTER
+  ])
   rarity = Rarity.UNCOMMON
   stars = 2
   hp = 150

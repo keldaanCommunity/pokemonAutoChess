@@ -23,6 +23,7 @@
 - Change both Indeedee to be 2 STAR. Adjusted abilities to perform the same.
 - Change Payday (TM): Deals 100% of user ATK + 10/20/40/80/160 AP SPECIAL. If the target is KO'd, the allied player receives 1/2/3/4/5 GOLD.
 - New ability for Poliwrath: Circle Throw - Grabs the target and hurls it toward a distant spot, dealing 15/30/60/120/240 SPECIAL. Can knock it off the field if the target's max HP is less than half of the user's max HP.
+- Kingler now gets MONSTER type on evolution.
 
 # Animations
 
