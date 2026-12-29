@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
+import { Tab, TabList, TabPanel, Tabs } from "react-tabs"
 import pkg from "../../../../package.json"
 import type GameState from "../../../rooms/states/game-state"
 import { GameMode, GamePhaseState } from "../../../types/enum/Game"
@@ -596,7 +597,7 @@ function RecordingSummary({
 }
 
 // the /replay landing screen: a library of browser-stored (OPFS) recordings plus open an external `.colreplay`.
-// rows watch/download/delete; "keep most recent N" edits the retention pref the recorder's prune honors
+// rows watch/download/delete; "keep most recent N" edits the selected tab's retention pref the recorder's prune honors
 function ReplayLibrary({
   onLoadStart,
   onManifest,
@@ -622,7 +623,11 @@ function ReplayLibrary({
   } | null>(null)
   const [reading, setReading] = useState(false)
   const [keep, setKeep] = usePreference("keepReplays")
+  const [keepSpectated, setKeepSpectated] = usePreference(
+    "keepSpectatedReplays"
+  )
   const [recording] = usePreference("recordReplays")
+  const [tab, setTab] = useState(0)
   const fail = (e: unknown) => onError(String((e as Error)?.message ?? e))
   // every open takes the next value, so a slower open that settles later is dropped
   const openToken = useRef(0)
@@ -724,6 +729,15 @@ function ReplayLibrary({
             />
             <Checkbox
               isDark
+              checked={preferences.recordSpectatedReplays}
+              disabled={!preferences.recordReplays}
+              onToggle={(checked) =>
+                setPreferences({ recordSpectatedReplays: checked })
+              }
+              label={t("replay.library.record_spectated")}
+            />
+            <Checkbox
+              isDark
               checked={preferences.compressReplayDownloads}
               onToggle={(checked) =>
                 setPreferences({ compressReplayDownloads: checked })
@@ -736,124 +750,149 @@ function ReplayLibrary({
         <div className="replay-landing-cols">
           <div className="replay-landing-right">
             <div className="replay-library">
-              <div className="replay-library-head">
-                <span className="replay-library-label">
-                  {t("replay.library.saved_here")}
-                </span>
-                <label className="replay-keep">
-                  {t("replay.library.keep_before")}&nbsp;
-                  <select
-                    value={keep}
-                    onChange={(e) => setKeep(Number(e.target.value))}
-                  >
-                    {[1, 2, 3, 5, 10, 20, 50, 100].map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                  &nbsp;{t("replay.library.keep_after")}
-                </label>
-              </div>
+              <Tabs selectedIndex={tab} onSelect={(index) => setTab(index)}>
+                <div className="replay-library-head">
+                  <TabList>
+                    <Tab>{t("replay.library.tab_played")}</Tab>
+                    <Tab>{t("replay.library.tab_spectated")}</Tab>
+                  </TabList>
+                  <label className="replay-keep">
+                    {tab === 1
+                      ? t("replay.library.keep_spectated")
+                      : t("replay.library.keep_played")}
+                    &nbsp;
+                    <select
+                      value={tab === 1 ? keepSpectated : keep}
+                      onChange={(e) =>
+                        (tab === 1 ? setKeepSpectated : setKeep)(
+                          Number(e.target.value)
+                        )
+                      }
+                    >
+                      {[1, 2, 3, 5, 10, 20, 50, 100].map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
 
-              {files === null ? (
-                <div className="replay-library-empty">
-                  {t("replay.library.loading")}
-                </div>
-              ) : files.length === 0 ? (
-                <div className="replay-library-empty">
-                  {!replaysSupported ? (
-                    t("replay.library.empty_unsupported")
-                  ) : (
-                    <>
-                      {t("replay.library.empty")}{" "}
-                      {recording
-                        ? t("replay.library.empty_on")
-                        : t("replay.library.empty_off")}
-                    </>
-                  )}
-                </div>
-              ) : (
-                <ul className="replay-library-list">
-                  {files.map((f) => (
-                    <li key={f.roomId}>
-                      <RecordingSummary
-                        name={f.summary?.name}
-                        recordedAt={f.recordedAt}
-                        fallbackMs={f.mtime}
-                        bytes={f.bytes}
-                        game={f.game}
-                        summary={f.summary}
-                        actions={
-                          confirmDelete === f.roomId ? (
-                            <>
-                              <span className="replay-confirm-q">
-                                {t("replay.library.delete_q")}
-                              </span>
-                              <button
-                                className="bubbly red replay-row-btn"
-                                onClick={() => remove(f.roomId)}
-                              >
-                                {t("yes")}
-                              </button>
-                              <button
-                                className="bubbly replay-row-btn"
-                                onClick={() => setConfirmDelete(null)}
-                              >
-                                {t("no")}
-                              </button>
-                            </>
+                {[false, true].map((spectator) => {
+                  const tabFiles = (files ?? []).filter(
+                    (f) => !!f.spectator === spectator
+                  )
+                  return (
+                    <TabPanel key={spectator ? "spectated" : "played"}>
+                      {files === null ? (
+                        <div className="replay-library-empty">
+                          {t("replay.library.loading")}
+                        </div>
+                      ) : tabFiles.length === 0 ? (
+                        <div className="replay-library-empty">
+                          {!replaysSupported ? (
+                            t("replay.library.empty_unsupported")
                           ) : (
                             <>
-                              <button
-                                className="bubbly blue replay-row-btn"
-                                onClick={() => watchStored(f.roomId)}
-                              >
-                                <img
-                                  src="/assets/ui/play.svg"
-                                  alt="▶"
-                                  width={24}
-                                  height={24}
-                                />{" "}
-                                {t("replay.library.watch")}
-                              </button>
-                              <button
-                                className={cc(
-                                  "bubbly replay-row-btn",
-                                  busy.has(f.roomId) ? "loading" : ""
-                                )}
-                                disabled={busy.has(f.roomId)}
-                                title={t("replay.library.download_tip")}
-                                onClick={() => download(f)}
-                              >
-                                <img
-                                  src="/assets/ui/save.svg"
-                                  alt="⬇"
-                                  width={24}
-                                  height={24}
-                                />{" "}
-                                {t("replay.library.download_tip")}
-                              </button>
-                              <button
-                                className="bubbly red replay-row-btn"
-                                title={t("delete")}
-                                onClick={() => setConfirmDelete(f.roomId)}
-                              >
-                                <img
-                                  src="/assets/ui/trash.svg"
-                                  alt="🗑"
-                                  width={24}
-                                  height={24}
-                                />{" "}
-                              </button>
+                              {t("replay.library.empty")}{" "}
+                              {!recording ||
+                              (spectator && !preferences.recordSpectatedReplays)
+                                ? t("replay.library.empty_off")
+                                : t("replay.library.empty_on")}
                             </>
-                          )
-                        }
-                      />
-                    </li>
-                  ))}
-                </ul>
-              )}
+                          )}
+                        </div>
+                      ) : (
+                        <ul className="replay-library-list">
+                          {tabFiles.map((f) => (
+                            <li key={f.roomId}>
+                              <RecordingSummary
+                                name={
+                                  spectator
+                                    ? t("replay.library.spectated")
+                                    : f.summary?.name
+                                }
+                                recordedAt={f.recordedAt}
+                                fallbackMs={f.mtime}
+                                bytes={f.bytes}
+                                game={f.game}
+                                summary={f.summary}
+                                actions={
+                                  confirmDelete === f.roomId ? (
+                                    <>
+                                      <span className="replay-confirm-q">
+                                        {t("replay.library.delete_q")}
+                                      </span>
+                                      <button
+                                        className="bubbly red replay-row-btn"
+                                        onClick={() => remove(f.roomId)}
+                                      >
+                                        {t("yes")}
+                                      </button>
+                                      <button
+                                        className="bubbly replay-row-btn"
+                                        onClick={() => setConfirmDelete(null)}
+                                      >
+                                        {t("no")}
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <button
+                                        className="bubbly blue replay-row-btn"
+                                        onClick={() => watchStored(f.roomId)}
+                                      >
+                                        <img
+                                          src="/assets/ui/play.svg"
+                                          alt="▶"
+                                          width={24}
+                                          height={24}
+                                        />{" "}
+                                        {t("replay.library.watch")}
+                                      </button>
+                                      <button
+                                        className={cc(
+                                          "bubbly replay-row-btn",
+                                          busy.has(f.roomId) ? "loading" : ""
+                                        )}
+                                        disabled={busy.has(f.roomId)}
+                                        title={t("replay.library.download_tip")}
+                                        onClick={() => download(f)}
+                                      >
+                                        <img
+                                          src="/assets/ui/save.svg"
+                                          alt="⬇"
+                                          width={24}
+                                          height={24}
+                                        />{" "}
+                                        {t("replay.library.download_tip")}
+                                      </button>
+                                      <button
+                                        className="bubbly red replay-row-btn"
+                                        title={t("delete")}
+                                        onClick={() =>
+                                          setConfirmDelete(f.roomId)
+                                        }
+                                      >
+                                        <img
+                                          src="/assets/ui/trash.svg"
+                                          alt="🗑"
+                                          width={24}
+                                          height={24}
+                                        />{" "}
+                                      </button>
+                                    </>
+                                  )
+                                }
+                              />
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </TabPanel>
+                  )
+                })}
+              </Tabs>
             </div>
           </div>
 

@@ -5345,10 +5345,7 @@
 		},
 		"library": {
 			"title": "Rediffusions",
-			"saved_here": "Enregistré dans le navigateur",
 			"open_file": "Ouvrir un fichier",
-			"keep_before": "Conserver les",
-			"keep_after": "plus récentes",
 			"loading": "Chargement des rediffusions enregistrées...",
 			"empty": "Aucune rediffusion enregistrée sur ce navigateur",
 			"empty_on": "Elles apparaîtront ici après avoir fini une partie.",
