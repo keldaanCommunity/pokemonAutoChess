@@ -11,6 +11,8 @@ import {
 } from "../../config"
 import { EffectConfigs } from "../../config/game/effects"
 import {
+  AMORPHOUS_HP_BUFF_PER_SYNERGY_TIER,
+  AMORPHOUS_SPEED_BUFF_PER_SYNERGY_TIER,
   FIRE_ATK_BUFF_PER_SYNERGY_TIER,
   GROUND_ATK_BUFF_PER_SYNERGY_TIER,
   GROUND_DEF_BUFF_PER_SYNERGY_TIER,
@@ -83,7 +85,9 @@ import {
   type OnKillEffectArgs,
   OnSimulationStartEffect,
   OnSpawnEffect,
-  OnStageStartEffect
+  OnStageStartEffect,
+  PeriodicEffect,
+  SynergyEffect
 } from "./effect"
 import { drumBeat, PassiveEffects } from "./passives"
 
@@ -1071,6 +1075,23 @@ const growBerryTreesEffect = new OnStageStartEffect(({ player }) => {
   }
 })
 
+const grassHealEffect = (effect: EffectEnum) =>
+  new PeriodicEffect(
+    ({ pokemon }) => {
+      const heal =
+        pokemon.effects.has(EffectEnum.SPORE) ||
+        pokemon.effects.has(EffectEnum.OVERGROW)
+          ? EffectConfigs.SPORE.heal
+          : pokemon.effects.has(EffectEnum.GROWTH)
+            ? EffectConfigs.GROWTH.heal
+            : EffectConfigs.INGRAIN.heal
+      pokemon.handleHeal(heal, pokemon, 0, false)
+      pokemon.broadcastAbility({ skill: "GRASS_HEAL" })
+    },
+    effect,
+    SynergyConfigs.GRASS.healIntervalSeconds * 1000
+  )
+
 const groundDigEffect = new OnStageStartEffect(({ player, room }) => {
   if (getSynergyTier(player.synergies, Synergy.GROUND) > 0) {
     player.board.forEach((pokemon, pokemonId) => {
@@ -1211,19 +1232,316 @@ export class FossilPowerEffect extends BeforeTakingDamageEffect {
   }
 }
 
+const fairyWandsEffects = new SynergyEffect(
+  ({ pokemon }: { pokemon: PokemonEntity }) => {
+    if (pokemon.player?.items.includes(Item.LONG_WAND) && pokemon.range > 1) {
+      pokemon.range += 1
+    }
+    if (pokemon.player?.items.includes(Item.POUNCE_WAND)) {
+      pokemon.effectsSet.add(pounceWandEffect)
+    }
+  }
+)
+
+const steelTeamWideDefenseEffect = new SynergyEffect(
+  ({ pokemon }) => {
+    pokemon.addDefense(SynergyConfigs.STEEL.teamDefense, pokemon, 0, false)
+  },
+  { doesNotRequireType: true }
+)
+
+const aquaticTeamWideStatusReductionEffect = new SynergyEffect(() => {}, {
+  doesNotRequireType: true
+})
+
+const iceTeamWideSpeDefEffect = (specialDefense: number) =>
+  new SynergyEffect(
+    ({ pokemon }) => {
+      pokemon.addSpecialDefense(specialDefense, pokemon, 0, false)
+    },
+    { doesNotRequireType: true }
+  )
+
+const spotlightEffect = (effect: EffectEnum) =>
+  new SynergyEffect(
+    ({ pokemon }) => {
+      if (!pokemon.inSpotlight) {
+        pokemon.effects.delete(effect)
+        return
+      }
+
+      pokemon.status.light = true
+      if (
+        effect === EffectEnum.SHINING_RAY ||
+        effect === EffectEnum.LIGHT_PULSE ||
+        effect === EffectEnum.ETERNAL_LIGHT ||
+        effect === EffectEnum.MAX_ILLUMINATION
+      ) {
+        const { baseAttackBonusPercent, abilityPower } =
+          EffectConfigs.SHINING_RAY
+        pokemon.addAttack(
+          Math.ceil(pokemon.baseAtk * (baseAttackBonusPercent / 100)),
+          pokemon,
+          0,
+          false
+        )
+        pokemon.addAbilityPower(abilityPower, pokemon, 0, false)
+      }
+
+      if (
+        effect === EffectEnum.ETERNAL_LIGHT ||
+        effect === EffectEnum.MAX_ILLUMINATION
+      ) {
+        const { safeguardDurationSeconds, defenseBonusPercent } =
+          EffectConfigs.ETERNAL_LIGHT
+        pokemon.status.triggerSafeguard(
+          safeguardDurationSeconds * 1000,
+          pokemon,
+          pokemon
+        )
+        pokemon.addDefense(
+          (defenseBonusPercent / 100) * pokemon.baseDef,
+          pokemon,
+          0,
+          false
+        )
+        pokemon.addSpecialDefense(
+          (defenseBonusPercent / 100) * pokemon.baseSpeDef,
+          pokemon,
+          0,
+          false
+        )
+      }
+
+      if (effect === EffectEnum.MAX_ILLUMINATION) {
+        pokemon.addShield(
+          EffectConfigs.MAX_ILLUMINATION.shield,
+          pokemon,
+          0,
+          false
+        )
+        pokemon.status.addResurrection(pokemon)
+      }
+    },
+    { doesNotRequireType: true }
+  )
+
+const amorphousTeamWideBuffEffect = (effect: EffectEnum) =>
+  new SynergyEffect(
+    ({ pokemon }) => {
+      const activeSynergies =
+        pokemon.player?.synergies.countActiveSynergies() ?? 0
+      const tier =
+        SynergyTiers[Synergy.AMORPHOUS].findIndex(
+          (tierEffect) => tierEffect === effect
+        ) + 1
+      const speedFactor = AMORPHOUS_SPEED_BUFF_PER_SYNERGY_TIER[tier] ?? 0
+      const hpFactor = AMORPHOUS_HP_BUFF_PER_SYNERGY_TIER[tier] ?? 0
+      pokemon.addSpeed(speedFactor * activeSynergies, pokemon, 0, false)
+      pokemon.addMaxHP(hpFactor * activeSynergies, pokemon, 0, false)
+    },
+    { doesNotRequireType: true }
+  )
+
+const ghostDodgeEffect = new SynergyEffect(({ pokemon }) => {
+  pokemon.addDodgeChance(
+    SynergyConfigs.GHOST.effectChance.value / 100,
+    pokemon,
+    0,
+    false
+  )
+})
+const dragonBuffEffect = (effect: EffectEnum) =>
+  new SynergyEffect(({ pokemon }) => {
+    const player = pokemon.player
+    if (!player) return
+
+    const dragonLevel = schemaValues(player.board).reduce(
+      (acc, p) =>
+        acc + (p.hasSynergy(Synergy.DRAGON) && !isOnBench(p) ? p.stars : 0),
+      0
+    )
+    if (
+      effect === EffectEnum.DRAGON_SCALES ||
+      effect === EffectEnum.DRAGON_DANCE
+    ) {
+      const shield = dragonLevel * EffectConfigs.DRAGON_SCALES.shieldPerStar
+      pokemon.addShield(shield, pokemon, 0, false)
+    }
+    if (effect === EffectEnum.DRAGON_DANCE) {
+      const { abilityPowerPerStar, speedPerStar } = EffectConfigs.DRAGON_DANCE
+      pokemon.addAbilityPower(
+        dragonLevel * abilityPowerPerStar,
+        pokemon,
+        0,
+        false
+      )
+      pokemon.addSpeed(dragonLevel * speedPerStar, pokemon, 0, false)
+    }
+  })
+const artificialBuffEffect = (effect: EffectEnum) =>
+  new SynergyEffect(({ pokemon }) => {
+    if (pokemon.items.size === 0) {
+      pokemon.effects.delete(effect)
+      return
+    }
+
+    const nbItems = max(3)(
+      pokemon.items.size + (pokemon.items.has(Item.WONDER_BOX) ? 1 : 0)
+    )
+    const itemBonusPercent = {
+      [EffectEnum.TOOL_SCRAPPER]: 0,
+      [EffectEnum.LINK_CABLE]: EffectConfigs.LINK_CABLE.itemBonusPercent,
+      [EffectEnum.GOOGLE_SPECS]: EffectConfigs.GOOGLE_SPECS.itemBonusPercent
+    }[effect]
+    pokemon.addAttack(
+      (itemBonusPercent / 100) * pokemon.baseAtk * nbItems,
+      pokemon,
+      0,
+      false
+    )
+    pokemon.addAbilityPower(itemBonusPercent * nbItems, pokemon, 0, false)
+    pokemon.addShield(
+      (itemBonusPercent / 100) * pokemon.maxHP * nbItems,
+      pokemon,
+      0,
+      false
+    )
+  })
+
 //TODO: move more synergy effects from applyEffect to here
 export const SynergyEffects: Partial<
   Record<EffectEnum, (Effect<any> | ((effect: EffectEnum) => Effect<any>))[]>
 > = {
+  [EffectEnum.STEEL_SURGE]: [steelTeamWideDefenseEffect],
+  [EffectEnum.STEEL_SPIKE]: [steelTeamWideDefenseEffect],
+  [EffectEnum.CORKSCREW_CRASH]: [steelTeamWideDefenseEffect],
+  [EffectEnum.MAX_MELTDOWN]: [steelTeamWideDefenseEffect],
+  [EffectEnum.SWIFT_SWIM]: [aquaticTeamWideStatusReductionEffect],
+  [EffectEnum.HYDRATION]: [aquaticTeamWideStatusReductionEffect],
+  [EffectEnum.WATER_VEIL]: [aquaticTeamWideStatusReductionEffect],
+  [EffectEnum.SURGE_SURFER]: [aquaticTeamWideStatusReductionEffect],
+  [EffectEnum.CHILLY]: [
+    iceTeamWideSpeDefEffect(EffectConfigs.CHILLY.specialDefense)
+  ],
+  [EffectEnum.FROSTY]: [
+    iceTeamWideSpeDefEffect(EffectConfigs.FROSTY.specialDefense)
+  ],
+  [EffectEnum.FREEZING]: [
+    iceTeamWideSpeDefEffect(EffectConfigs.FREEZING.specialDefense)
+  ],
+  [EffectEnum.SHEER_COLD]: [
+    iceTeamWideSpeDefEffect(EffectConfigs.SHEER_COLD.specialDefense)
+  ],
+  [EffectEnum.SHINING_RAY]: [spotlightEffect(EffectEnum.SHINING_RAY)],
+  [EffectEnum.LIGHT_PULSE]: [spotlightEffect(EffectEnum.LIGHT_PULSE)],
+  [EffectEnum.ETERNAL_LIGHT]: [spotlightEffect(EffectEnum.ETERNAL_LIGHT)],
+  [EffectEnum.MAX_ILLUMINATION]: [spotlightEffect(EffectEnum.MAX_ILLUMINATION)],
+  [EffectEnum.QUICK_FEET]: [
+    new SynergyEffect(({ pokemon }) => {
+      pokemon.addSpeed(EffectConfigs.QUICK_FEET.speed, pokemon, 0, false)
+    })
+  ],
+  [EffectEnum.RUN_AWAY]: [
+    new SynergyEffect(({ pokemon }) => {
+      pokemon.addSpeed(EffectConfigs.RUN_AWAY.speed, pokemon, 0, false)
+    })
+  ],
+  [EffectEnum.HUSTLE]: [
+    new SynergyEffect(({ pokemon }) => {
+      const { baseAttackBonusPercent, speed } = EffectConfigs.HUSTLE
+      pokemon.addAttack(
+        Math.ceil((baseAttackBonusPercent / 100) * pokemon.baseAtk),
+        pokemon,
+        0,
+        false
+      )
+      pokemon.addSpeed(speed, pokemon, 0, false)
+    })
+  ],
+  [EffectEnum.BERSERK]: [
+    new SynergyEffect(({ pokemon }) => {
+      pokemon.effectsSet.add(wildBerserkEffect)
+      const { baseAttackBonusPercent, speed } = EffectConfigs.HUSTLE
+      pokemon.addAttack(
+        Math.ceil((baseAttackBonusPercent / 100) * pokemon.baseAtk),
+        pokemon,
+        0,
+        false
+      )
+      pokemon.addSpeed(speed, pokemon, 0, false)
+    })
+  ],
+  [EffectEnum.FLUID]: [amorphousTeamWideBuffEffect(EffectEnum.FLUID)],
+  [EffectEnum.SHAPELESS]: [amorphousTeamWideBuffEffect(EffectEnum.SHAPELESS)],
+  [EffectEnum.ETHEREAL]: [amorphousTeamWideBuffEffect(EffectEnum.ETHEREAL)],
+  [EffectEnum.CURSE_OF_VULNERABILITY]: [ghostDodgeEffect],
+  [EffectEnum.CURSE_OF_WEAKNESS]: [ghostDodgeEffect],
+  [EffectEnum.CURSE_OF_TORMENT]: [ghostDodgeEffect],
+  [EffectEnum.CURSE_OF_FATE]: [ghostDodgeEffect],
+  [EffectEnum.DRAGON_ENERGY]: [dragonBuffEffect(EffectEnum.DRAGON_ENERGY)],
+  [EffectEnum.DRAGON_SCALES]: [dragonBuffEffect(EffectEnum.DRAGON_SCALES)],
+  [EffectEnum.DRAGON_DANCE]: [dragonBuffEffect(EffectEnum.DRAGON_DANCE)],
+  [EffectEnum.TOOL_SCRAPPER]: [artificialBuffEffect(EffectEnum.TOOL_SCRAPPER)],
+  [EffectEnum.LINK_CABLE]: [artificialBuffEffect(EffectEnum.LINK_CABLE)],
+  [EffectEnum.GOOGLE_SPECS]: [artificialBuffEffect(EffectEnum.GOOGLE_SPECS)],
+  [EffectEnum.HONE_CLAWS]: [
+    new SynergyEffect(({ pokemon }) => {
+      const { critChancePercent, critPowerPercent } = EffectConfigs.HONE_CLAWS
+      pokemon.addCritChance(critChancePercent, pokemon, 0, false)
+      pokemon.addCritPower(critPowerPercent, pokemon, 0, false)
+    })
+  ],
+  [EffectEnum.ASSURANCE]: [
+    new SynergyEffect(({ pokemon }) => {
+      const { critChancePercent, critPowerPercent } = EffectConfigs.ASSURANCE
+      pokemon.addCritChance(critChancePercent, pokemon, 0, false)
+      pokemon.addCritPower(critPowerPercent, pokemon, 0, false)
+    })
+  ],
+  [EffectEnum.BEAT_UP]: [
+    new SynergyEffect(({ pokemon }) => {
+      const { critChancePercent, critPowerPercent } = EffectConfigs.BEAT_UP
+      pokemon.addCritChance(critChancePercent, pokemon, 0, false)
+      pokemon.addCritPower(critPowerPercent, pokemon, 0, false)
+    })
+  ],
+  [EffectEnum.ANCIENT_POWER]: [
+    () => new FossilPowerEffect(EffectEnum.ANCIENT_POWER)
+  ],
+  [EffectEnum.ELDER_POWER]: [
+    () => new FossilPowerEffect(EffectEnum.ELDER_POWER)
+  ],
+  [EffectEnum.FORGOTTEN_POWER]: [
+    () => new FossilPowerEffect(EffectEnum.FORGOTTEN_POWER)
+  ],
+  [EffectEnum.FLAME_BODY]: [() => new FireHitEffect(EffectEnum.FLAME_BODY)],
+  [EffectEnum.WILDFIRE]: [() => new FireHitEffect(EffectEnum.WILDFIRE)],
+  [EffectEnum.BLAZE]: [() => new FireHitEffect(EffectEnum.BLAZE)],
+  [EffectEnum.DESOLATE_LAND]: [
+    () => new FireHitEffect(EffectEnum.DESOLATE_LAND)
+  ],
+  [EffectEnum.INGRAIN]: [growBerryTreesEffect, grassHealEffect],
+  [EffectEnum.GROWTH]: [growBerryTreesEffect, grassHealEffect],
+  [EffectEnum.SPORE]: [growBerryTreesEffect, grassHealEffect],
+  [EffectEnum.OVERGROW]: [growBerryTreesEffect, grassHealEffect],
+  [EffectEnum.STAMINA]: [normalShieldEffect],
+  [EffectEnum.STRENGTH]: [normalShieldEffect],
+  [EffectEnum.ENDURE]: [normalShieldEffect],
+  [EffectEnum.PURE_POWER]: [normalShieldEffect],
+  [EffectEnum.RISING_VOLTAGE]: [electricTripleAttackEffect],
+  [EffectEnum.POWER_SURGE]: [electricTripleAttackEffect],
+  [EffectEnum.SUPERCHARGED]: [electricTripleAttackEffect],
+  [EffectEnum.GUTS]: [(effect) => new FightingKnockbackEffect(effect)],
+  [EffectEnum.STURDY]: [(effect) => new FightingKnockbackEffect(effect)],
+  [EffectEnum.DEFIANT]: [(effect) => new FightingKnockbackEffect(effect)],
+  [EffectEnum.COACHING]: [(effect) => new FightingKnockbackEffect(effect)],
+  [EffectEnum.BULK_UP]: [() => new OnFieldDeathEffect(EffectEnum.BULK_UP)],
+  [EffectEnum.RAGE]: [() => new OnFieldDeathEffect(EffectEnum.RAGE)],
+  [EffectEnum.ANGER_POINT]: [
+    () => new OnFieldDeathEffect(EffectEnum.ANGER_POINT)
+  ],
   [EffectEnum.HEART_OF_THE_SWARM]: [bugSwarmSpawnEffect],
-  [EffectEnum.INGRAIN]: [growBerryTreesEffect],
-  [EffectEnum.GROWTH]: [growBerryTreesEffect],
-  [EffectEnum.SPORE]: [growBerryTreesEffect],
-  [EffectEnum.OVERGROW]: [growBerryTreesEffect],
-  [EffectEnum.TILLER]: [groundDigEffect],
-  [EffectEnum.DIGGER]: [groundDigEffect],
-  [EffectEnum.DRILLER]: [groundDigEffect],
-  [EffectEnum.DEEP_MINER]: [groundDigEffect],
   [EffectEnum.PURSUIT]: [
     monsterFlinchOnAttackEffect(EffectEnum.PURSUIT),
     () => new MonsterKillEffect(EffectEnum.PURSUIT)
@@ -1239,5 +1557,94 @@ export const SynergyEffects: Partial<
   [EffectEnum.MERCILESS]: [
     monsterFlinchOnAttackEffect(EffectEnum.MERCILESS),
     () => new MonsterKillEffect(EffectEnum.MERCILESS)
+  ],
+  [EffectEnum.PRECOGNITION]: [
+    new SynergyEffect(({ pokemon }) =>
+      pokemon.addAbilityPower(
+        EffectConfigs.PRECOGNITION.abilityPower,
+        pokemon,
+        0,
+        false
+      )
+    )
+  ],
+  [EffectEnum.AURA]: [
+    new SynergyEffect(({ pokemon }) =>
+      pokemon.addAbilityPower(
+        EffectConfigs.AURA.abilityPower,
+        pokemon,
+        0,
+        false
+      )
+    )
+  ],
+  [EffectEnum.TRANSCENDENCE]: [
+    new SynergyEffect(({ pokemon }) =>
+      pokemon.addAbilityPower(
+        EffectConfigs.TRANSCENDENCE.abilityPower,
+        pokemon,
+        0,
+        false
+      )
+    )
+  ],
+  [EffectEnum.MEDITATE]: [humanHealEffect],
+  [EffectEnum.FOCUS_ENERGY]: [humanHealEffect],
+  [EffectEnum.CALM_MIND]: [humanHealEffect],
+  [EffectEnum.TAILWIND]: [(effect) => new FlyingProtectionEffect(effect)],
+  [EffectEnum.FEATHER_DANCE]: [(effect) => new FlyingProtectionEffect(effect)],
+  [EffectEnum.MAX_AIRSTREAM]: [(effect) => new FlyingProtectionEffect(effect)],
+  [EffectEnum.SKYDIVE]: [(effect) => new FlyingProtectionEffect(effect)],
+  [EffectEnum.COTTONWEED]: [onFlowerMonDeath],
+  [EffectEnum.FLYCATCHER]: [onFlowerMonDeath],
+  [EffectEnum.FRAGRANT]: [onFlowerMonDeath],
+  [EffectEnum.FLOWER_POWER]: [onFlowerMonDeath],
+  [EffectEnum.BATTLE_ARMOR]: [
+    new SynergyEffect(({ pokemon }) =>
+      pokemon.addDefense(EffectConfigs.BATTLE_ARMOR.defense, pokemon, 0, false)
+    )
+  ],
+  [EffectEnum.MOUTAIN_RESISTANCE]: [
+    new SynergyEffect(({ pokemon }) =>
+      pokemon.addDefense(
+        EffectConfigs.MOUTAIN_RESISTANCE.defense,
+        pokemon,
+        0,
+        false
+      )
+    )
+  ],
+  [EffectEnum.DIAMOND_STORM]: [
+    new SynergyEffect(({ pokemon }) =>
+      pokemon.addDefense(EffectConfigs.DIAMOND_STORM.defense, pokemon, 0, false)
+    )
+  ],
+  [EffectEnum.AROMATIC_MIST]: [fairyWandsEffects],
+  [EffectEnum.FAIRY_AURA]: [fairyWandsEffects],
+  [EffectEnum.PIXILATE]: [fairyWandsEffects],
+  [EffectEnum.MOON_FORCE]: [
+    fairyWandsEffects,
+    new SynergyEffect(({ pokemon }) => {
+      pokemon.addLuck(EffectConfigs.MOON_FORCE.luck, pokemon, 0, false)
+    })
+  ],
+  [EffectEnum.LARGO]: [() => new SoundCryEffect(EffectEnum.LARGO)],
+  [EffectEnum.ALLEGRO]: [() => new SoundCryEffect(EffectEnum.ALLEGRO)],
+  [EffectEnum.PRESTO]: [() => new SoundCryEffect(EffectEnum.PRESTO)],
+  [EffectEnum.TILLER]: [
+    groundDigEffect,
+    () => new GroundHoleEffect(EffectEnum.TILLER)
+  ],
+  [EffectEnum.DIGGER]: [
+    groundDigEffect,
+    () => new GroundHoleEffect(EffectEnum.DIGGER)
+  ],
+  [EffectEnum.DRILLER]: [
+    groundDigEffect,
+    () => new GroundHoleEffect(EffectEnum.DRILLER)
+  ],
+  [EffectEnum.DEEP_MINER]: [
+    groundDigEffect,
+    () => new GroundHoleEffect(EffectEnum.DEEP_MINER)
   ]
 }

@@ -75,6 +75,7 @@
 # Changes to Synergies
 
 - Change Ground 8: Gain from +4 to +20 DEF and SPE_DEF, +5 extra DEF and SPE_DEF if starting in a fully dug row, +10 ATK at max depth, and +5 extra ATK when your board is fully dug
+- Artificial 2 tier renamed to "Tool Scrapper" to avoid confusion with the item Dubious Disc
 
 # Changes to Items
 

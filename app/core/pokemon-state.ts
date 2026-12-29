@@ -933,24 +933,6 @@ export default abstract class PokemonState {
       pokemon.toIdleState()
     }
 
-    if (pokemon.hasSynergyEffect(Synergy.GRASS)) {
-      if (pokemon.grassHealCooldown - dt <= 0) {
-        const heal =
-          pokemon.effects.has(EffectEnum.SPORE) ||
-          pokemon.effects.has(EffectEnum.OVERGROW)
-            ? EffectConfigs.SPORE.heal
-            : pokemon.effects.has(EffectEnum.GROWTH)
-              ? EffectConfigs.GROWTH.heal
-              : EffectConfigs.INGRAIN.heal
-        pokemon.handleHeal(heal, pokemon, 0, false)
-        pokemon.grassHealCooldown =
-          SynergyConfigs.GRASS.healIntervalSeconds * 1000
-        pokemon.broadcastAbility({ skill: "GRASS_HEAL" })
-      } else {
-        pokemon.grassHealCooldown = pokemon.grassHealCooldown - dt
-      }
-    }
-
     if (pokemon.simulation.weather === Weather.SANDSTORM) {
       pokemon.sandstormDamageTimer -= dt
       if (pokemon.sandstormDamageTimer <= 0 && !pokemon.simulation.finished) {

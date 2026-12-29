@@ -942,8 +942,12 @@
 		"ASCENDANT": "Ukończ wydarzenie Tęczowe Szczyty",
 		"RADIANT": "Ukończ wydarzenie Tęczowe Szczyty jako pierwszy"
 	},
+	"effect": {
+		"TOOL_SCRAPPER": "Skrobak do narzędzi"
+	},
 	"effect_description": {
-		"DEEP_MINER": "Zyskaj od +{{defensePerDepth}} do +{{maxDefense}} DEF i SPE_DEF, dodatkowe +{{defensePerFullRow}} DEF i SPE_DEF, jeśli zaczynasz w całkowicie wykopanym rzędzie, +{{attackAtMaxDepth}} ATK na maksymalnej głębokości oraz kolejne +{{attackAtFullBoard}} ATK, gdy cała plansza jest wykopana."
+		"DEEP_MINER": "Zyskaj od +{{defensePerDepth}} do +{{maxDefense}} DEF i SPE_DEF, dodatkowe +{{defensePerFullRow}} DEF i SPE_DEF, jeśli zaczynasz w całkowicie wykopanym rzędzie, +{{attackAtMaxDepth}} ATK na maksymalnej głębokości oraz kolejne +{{attackAtFullBoard}} ATK, gdy cała plansza jest wykopana.",
+		"TOOL_SCRAPPER": "Otrzymaj narzędzie. Zostanie usunięte po utracie synergii."
 	},
 	"admin_panel": {
 		"planned_restart_tab": "Planowany restart",
