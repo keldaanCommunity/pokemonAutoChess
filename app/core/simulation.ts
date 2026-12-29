@@ -856,8 +856,14 @@ export default class Simulation extends Schema implements ISimulation {
     if ((synergy && pokemon.hasSynergy(synergy)) || doesNotRequireType) {
       pokemon.effects.add(effect)
       synergyEffects?.forEach((effectOrEffectFn) => {
-        if (effectOrEffectFn instanceof SynergyEffect) {
-          effectOrEffectFn.apply({ pokemon })
+        const effectInstance =
+          typeof effectOrEffectFn === "function"
+            ? effectOrEffectFn(effect)
+            : effectOrEffectFn
+        if (effectInstance instanceof SynergyEffect) {
+          effectInstance.apply({ pokemon })
+        } else {
+          pokemon.effectsSet.add(effectInstance)
         }
       })
     }
@@ -984,17 +990,6 @@ export default class Simulation extends Schema implements ISimulation {
 
       default:
         break
-    }
-
-    if (pokemon.effects.has(effect)) {
-      SynergyEffects[effect]?.forEach((effectOrEffectFn) => {
-        if (effectOrEffectFn instanceof SynergyEffect) return
-        pokemon.effectsSet.add(
-          typeof effectOrEffectFn === "function"
-            ? effectOrEffectFn(effect)
-            : effectOrEffectFn
-        )
-      })
     }
   }
 
