@@ -1409,7 +1409,6 @@ const artificialBuffEffect = (effect: EffectEnum) =>
     )
   })
 
-//TODO: move more synergy effects from applyEffect to here
 export const SynergyEffects: Partial<
   Record<EffectEnum, (Effect<any> | ((effect: EffectEnum) => Effect<any>))[]>
 > = {
