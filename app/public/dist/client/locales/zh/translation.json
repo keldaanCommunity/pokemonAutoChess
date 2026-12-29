@@ -1878,7 +1878,8 @@
 		"TERA_STARSTORM": "晶光星群",
 		"INFERNO_X": "烈火深渊Ｘ",
 		"EXPLOSION_Y": "大爆炸Ｙ",
-		"TAR_SHOT": "沥青射击"
+		"TAR_SHOT": "沥青射击",
+		"CIRCLE_THROW": "巴投"
 	},
 	"ability_description": {
 		"DEFAULT": "",
@@ -1989,7 +1990,7 @@
 		"ELECTRIC_SURGE": "除使用者自身外，提升所有我方ELECTRIC宝可梦[10,10,10,20,SP]点SPEED。",
 		"PSYCHIC_SURGE": "除使用者自身外，所有我方PSYCHIC宝可梦获得[20,25,30,60,SP]点SHIELD。",
 		"MIND_BLOWN": "将大头扔到空中，爆开形成[3,4,5,8,SP]朵烟花，对自身造成TRUE，数值相当于最大HP的50%。烟花会轰炸随机敌方宝可梦周围的2格半径，具体效果根据烟花颜色决定——\n粉色：造成20点PHYSICAL，被击中的敌方宝可梦陷入BURN 5秒；\n蓝色：造成20点SPECIAL，被击中的敌方宝可梦陷入FATIGUE 5秒；\n黄色：造成20点TRUE；\n白色：使范围内的我方宝可梦获得20点SHIELD，并移除其异常状态。",
-		"PAYDAY": "对目标造成SPECIAL，数值相当于使用者100%的ATK + [10,20,40,80,160,SP]点。若目标因此倒下，玩家获得[1,2,3,4,5] GOLD。",
+		"PAYDAY": "对目标造成SPECIAL，数值相当于[10,20,40,80,160,SP]加使用者100%的ATK。若目标因此倒下，玩家获得[1,2,3,4,5] GOLD。",
 		"PICKUP": "对目标造成[30,60,120,240,SP]点SPECIAL，并偷取其一件道具。若没有可以偷取的道具，改为偷取对方玩家[1,2,3] GOLD。",
 		"BEAT_UP": "召唤[1,2,3,5,7]只戴鲁比（具有[100,SP]%的HP，没有携带道具）。",
 		"BLUE_FLARE": "对目标和ADJACENT敌方宝可梦造成[12,25,50,100,SP]点SPECIAL。每有一级FIRE共鸣，该伤害提升[10,10,10,20,SP]。",
@@ -2005,6 +2006,9 @@
 		"SYRUP_BOMB": "使粘稠的麦芽糖浆爆炸，对SPEED最高的敌方宝可梦造成[30,40,50,100,SP]点SPECIAL，并降低其[30,SP]点SPEED。",
 		"FICKLE_BEAM": "密集大蛇的5个头各自有[50,LK]%的概率对SPEED最高的敌方宝可梦造成[20,30,40,50,100,SP]点SPECIAL，并使其陷入PARALYSIS 2秒。",
 		"GRAV_APPLE": "从高处落下苹果，对目标造成[20,40,80,160,SP]点PHYSICAL。若目标的DEF为0，造成双倍伤害。",
+		"SACRED_SWORD_IRON": "每有一只倒下的我方宝可梦，便提升[1,1,2,4]点ATK和DEF，随后对目标造成TRUE，数值相当于使用者[100,200,300,600,SP]%的ATK。若目标因此倒下，每有一只倒下的我方宝可梦，便恢复[1,3,5,10]点PP。",
+		"SACRED_SWORD_GRASS": "DASH穿过目标，对其造成[20,35,50,100,SP]点TRUE。每第3次，还会在DASH终点斩击所有ADJACENT敌方宝可梦，对他们造成[20,35,50,100,SP]点SPECIAL，使用者自身恢复斩击造成伤害的[50,SP]%。",
+		"SACRED_SWORD_CAVERN": "嘲讽ADJACENT敌方宝可梦，并提升[5,10,15,30]点DEF，持续3秒，随后斩击2格半径的CONE内的所有敌方宝可梦，对他们造成TRUE，数值相当于在持续时间内通过DEF，FIGHTING共鸣或皮皮玩偶减免的PHYSICAL之和的[20,35,50,100,SP]%（至少造成[20,35,50,100]点）。若在持续时间内再次释放招式，提前发起斩击，然后重新触发之前的效果。",
 		"SECRET_SWORD": "对目标造成[50,100,150,300,SP]点SPECIAL。通过FIGHTING共鸣格挡20次伤害后，改为造成TRUE。",
 		"METAL_BURST": "对目标造成[10,20,30,50,SP]点TRUE。使用者每通过FIGHTING共鸣格挡一次伤害，此招式造成的伤害提升10%。",
 		"PSYCHIC": "对目标和ADJACENT敌方宝可梦造成[40,80,160,320,SP]点SPECIAL，并移除他们15点PP。",
@@ -2490,7 +2494,8 @@
 		"TERA_STARSTORM": "[6,12,20,40,100]枚太晶碎块落到全场任意格子上，每枚随机拥有我方当前激活的共鸣之一。这些太晶碎块对击中的敌方宝可梦造成[40,60,80,120,150,SP]点SPECIAL，并使击中的我方宝可梦在本轮的剩余时间内获得对应的共鸣（有[10,LK]%的概率永久获得）。",
 		"INFERNO_X": "对所有ADJACENT敌方宝可梦造成SPECIAL，数值相当于使用者[400,400,400,400,800,SP]%的ATK。",
 		"EXPLOSION_Y": "升入空中，砸向敌方队伍中央，对所有ADJACENT敌方宝可梦造成[20,40,60,80,150,SP]点SPECIAL。",
-		"TAR_SHOT": "对最近的[2,3,4,5]只敌方宝可梦泼洒黏糊糊的沥青，对他们各造成[15,20,30,60,SP]点SPECIAL，降低他们[10,15,20,40,SP]点SPEED，并使他们受到的BURN伤害翻倍。"
+		"TAR_SHOT": "对最近的[2,3,4,5]只敌方宝可梦泼洒黏糊糊的沥青，对他们各造成[15,20,30,60,SP]点SPECIAL，降低他们[10,15,20,40,SP]点SPEED，并使他们受到的BURN伤害翻倍。",
+		"CIRCLE_THROW": "将目标扔飞至远处的一个格子，对其造成[15,30,60,120,240,SP]点SPECIAL。若目标的最大HP低于使用者最大HP的一半，将其直接扔出场地。"
 	},
 	"effect": {
 		"STAMINA": "持久力",
@@ -2660,7 +2665,7 @@
 		"TILLER": "根据坑洞深度提升{{defensePerDepth}}至{{maxDefense}}点DEF和SPE_DEF，深度最大时额外提升{{attackAtMaxDepth}}点ATK。",
 		"DIGGER": "根据坑洞深度提升{{defensePerDepth}}至{{maxDefense}}点DEF和SPE_DEF，深度最大时额外提升{{attackAtMaxDepth}}点ATK。",
 		"DRILLER": "根据坑洞深度提升{{defensePerDepth}}至{{maxDefense}}点DEF和SPE_DEF，深度最大时额外提升{{attackAtMaxDepth}}点ATK。",
-		"DEEP_MINER": "根据坑洞深度获得+{{defensePerDepth}}至+{{maxDefense}}点DEF和SPE_DEF；若开始时所在的横排已完全挖掘，额外获得+{{defensePerFullRow}}点DEF和SPE_DEF；最大深度时获得+{{attackAtMaxDepth}}点ATK，整个场地完全挖掘后再额外获得+{{attackAtFullBoard}}点ATK。",
+		"DEEP_MINER": "根据坑洞深度提升{{defensePerDepth}}至{{maxDefense}}点DEF和SPE_DEF，深度最大时额外提升{{attackAtMaxDepth}}点ATK。此外，若初始位置所在横排已被完全发掘，再提升{{defensePerFullRow}}点DEF和SPE_DEF；若整个我方半场均已被完全发掘，则再提升{{attackAtFullBoard}}点ATK。",
 		"POISONOUS": "{{poisonChance}}%使目标陷入POISONED。",
 		"VENOMOUS": "{{poisonChance}}%使目标陷入POISONED。POISONED的最大层数增加{{maxStacksBonus}}层。",
 		"TOXIC": "{{poisonChance}}%使目标陷入POISONED。POISONED的最大层数增加{{maxStacksBonus}}层。",
@@ -3235,7 +3240,7 @@
 		"UPGRADE": "携带者ON_ATTACK提升5点SPEED（可以叠加）",
 		"REAPER_CLOTH": "携带者的招式也可以按CRIT_CHANCE的概率暴击。若招式已经可以暴击，则改为提升50%的CRIT_POWER。",
 		"POKEMONOMICON": "携带者造成SPECIAL时还会使目标陷入BURN 3秒，同时降低其1点SPE_DEF。",
-		"POWER_LENS": "将受到的SPECIAL的20%反弹至进攻方，每点SPE_DEF额外+1%",
+		"POWER_LENS": "受到的SPECIAL的20%反弹至进攻方。携带者的每点SPE_DEF提升反弹百分比1个百分点。",
 		"SHELL_BELL": "携带者造成任意伤害时，恢复伤害额的33%",
 		"HEAVY_DUTY_BOOTS": "携带者免疫LOCKED，无视BOARD_EFFECT，且无法被强制位移。",
 		"AQUA_EGG": "携带者每次ON_CAST恢复20%的PP，本轮战斗中每释放过一次招式再额外恢复2点",
@@ -3265,7 +3270,7 @@
 		"POKE_DOLL": "所有受到的PHYSICAL或SPECIAL减免30%。提升敌方宝可梦指定携带者为目标的概率。",
 		"RED_ORB": "攻击伤害的25%改为TRUE",
 		"MAX_REVIVE": "携带者获得RESURRECTION，免疫第一次击倒并会恢复至最大HP",
-		"ROCKY_HELMET": "提升25点DEF，且被暴击时受到的额外暴击伤害降低70%。",
+		"ROCKY_HELMET": "提升25点DEF。受到的CRIT_POWER减少70%。",
 		"AGUAV_BERRY": "HP低于50%时消耗此道具，恢复50% HP，但陷入CONFUSION 3秒",
 		"APICOT_BERRY": "HP低于50%时消耗此道具，恢复50点HP，并提升20点SPE_DEF",
 		"ASPEAR_BERRY": "HP低于50%或陷入FREEZE时消耗此道具，恢复50点HP，提升15点SPEED，且在本场战斗剩余时间中免疫FREEZE",
@@ -3320,7 +3325,7 @@
 		"OLD_ROD": "每轮玩家对战结束后，钓起一只宝可梦，将其加入你的备战区。能够获得常见和罕见WATER宝可梦，以及鲤鱼王。",
 		"GOOD_ROD": "每轮玩家对战结束后，钓起一只宝可梦，将其加入你的备战区。能够获得稀有WATER宝可梦，以及丑丑鱼。",
 		"SUPER_ROD": "每轮玩家对战结束后，钓起一只宝可梦，将其加入你的备战区。能够获得史诗WATER宝可梦，以及弱丁鱼。",
-		"DYNAMAX_BAND": "战斗开始时，提升200%的最大HP。",
+		"DYNAMAX_BAND": "战斗开始时，提升200%的BASE HP。",
 		"SHINY_STONE": "携带者也被视作LIGHT宝可梦。",
 		"RARE_CANDY": "立刻进化一只未进化完全的宝可梦，并将其出售价格降低至进化前水平。",
 		"GOLD_MASK": "战斗开始时，在携带者周围召唤3只与其至少一项共鸣相同的宝可梦。被召唤宝可梦的稀有度和星级随场地等级提升。",
@@ -4761,14 +4766,14 @@
 		"refresh_sprite_gap_data": "刷新精灵图库状态",
 		"refresh_twitch_streams": "刷新Twitch直播状态",
 		"refresh_twitch_blacklist": "刷新Twitch黑名单",
-		"planned_restart_tab": "计划重启",
+		"planned_restart_tab": "重启预告",
 		"tournaments_tab": "锦标赛",
 		"maintenance_tab": "维护",
-		"restart_invalid_date": "请输入有效的将来日期。",
-		"restart_invalid_reason": "请输入重启原因。",
+		"restart_invalid_date": "请输入有效的尚未到来的日期。",
+		"restart_invalid_reason": "请输入服务器重启的原因。",
 		"restart_date": "重启日期",
 		"restart_reason": "原因",
-		"restart_scheduled": "重启已成功计划。",
+		"restart_scheduled": "计划重启安排成功。",
 		"schedule_restart": "计划重启"
 	},
 	"banned": "已封禁",
@@ -5149,6 +5154,7 @@
 		"good_job": "干得好！",
 		"here_are_your_reward": "这是你的奖励：\n{{reward}}",
 		"magnemite": "你有看见逃犯吗？",
+		"magnezone_name": "自爆磁怪警官",
 		"magnezone": "听着，这种事我们警察干就好。放心，只要我获得更多情报，一定会先通知你们的。",
 		"xatu": "让我帮你打开这个宝箱……",
 		"lapras": "准备好了吗？那我们出发了！",
@@ -5911,7 +5917,19 @@
 		"connection_orb_description": "旅程的起点。你只能点亮和已连结的节点相连的节点。"
 	},
 	"server_announcement": {
-		"planned_restart_message": "服务器计划于 {{date}} 重启，原因如下：{{reason}}。",
-		"planned_restart_room_warning_message": "服务器计划于 {{date}} 重启，原因如下：{{reason}}。重启可能在本局游戏进行期间发生，所有当前游戏数据将被清除，就好像本局游戏从未开始过一样。"
+		"planned_restart_message": "服务器计划于{{date}}重启，原因如下：{{reason}}。请前往Discord服务器的#server-status频道以获取更多信息。",
+		"planned_restart_room_warning_message": "服务器计划于{{date}}重启，原因如下：{{reason}}。若重启发生于本局游戏进行期间，本局游戏数据将被清除，视同其不存在。",
+		"tournament_planned": "锦标赛“{{name}}”预计将于{{date}}举办。做好准备！",
+		"tournament_registration_open": "锦标赛“{{name}}”将在一小时以内举办。锦标赛注册现已在“锦标赛”选项卡中开放。",
+		"tournament_stage_start": "{{name}}的{{stage}}即将开始！",
+		"tournament_winner": "{{winner}}赢得了这场锦标赛！",
+		"pokepals_winners": "恭喜{{names}}取得了本轮口袋之友活动冠军，赢得了“挚友”头衔！",
+		"expeditions_winners": "恭喜{{names}}在本轮探险排行榜中拔得头筹，取得了“公会英雄”头衔！",
+		"victory_road_start": "胜利之路比赛现已开始！争取成为第一个冲线的玩家吧！",
+		"expeditions_start": "探险排行榜开始计分了！完成挑战，获得更多经验值吧！",
+		"pokepals_start": "口袋之友活动现已开始！和你的搭档组队，在双打模式中战胜其他队伍吧！",
+		"rainbow_peak_start": "彩虹山顶活动现已开始！用每种不同的共鸣效果在经典模式下各取得冠军，攀登巅峰！",
+		"victory_road_winner": "{{player}}赢得了胜利之路！",
+		"rainbow_peak_winner": "{{player}}是第一位登顶彩虹山顶的玩家！"
 	}
 }
