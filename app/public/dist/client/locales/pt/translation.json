@@ -3418,7 +3418,7 @@
 		"SCROLL_OF_WATERS": "Nele estão escritos os verdadeiros segredos do caminho da água. Quando usado em um $t(pkm.KUBFU), fará com que ele evolua para $t(pkm.URSHIFU_RAPID).",
 		"SCROLL_OF_DARKNESS": "Nele estão escritos os verdadeiros segredos do caminho das trevas. Quando usado em um $t(pkm.KUBFU), fará com que ele evolua para $t(pkm.URSHIFU_SINGLE).",
 		"RICH_MULCH": "Use-o em um Vaso de Flores para evoluir o Pokémon que está dentro, ou em uma árvore de frutos silvestres para que ele cresça completamente.",
-		"AMAZE_MULCH": "Use-o em um Vaso de Flores para conceder permanentemente +50 HP máximo e +30 AP ao Pokémon dentro dele, ou em uma árvore de frutos silvestres para que ela cresça completamente e se torne dourada.",
+		"AMAZE_MULCH": "Use-o em um Vaso de Flores para conceder permanentemente +50 HP máximo, +5 ATK e +30 AP ao Pokémon dentro dele, ou em uma árvore de frutos silvestres para que ela cresça completamente e se torne dourada.",
 		"BRONZE_DOJO_TICKET": "Use-o em um Pokémon para enviá-lo ao Dojo por 3 estágios, retornando com +50 HP máximo, +5 ATK e +15 AP. Um Pokémon substituto assume o seu lugar enquanto isso.",
 		"SILVER_DOJO_TICKET": "Use-o em um Pokémon para enviá-lo ao Dojo por 3 estágios, retornando com +100 HP máximo, +10 ATK e +30 AP. Um Pokémon substituto assume o seu lugar enquanto isso.",
 		"GOLD_DOJO_TICKET": "Use-o em um Pokémon para enviá-lo ao Dojo por 3 estágios, retornando com +150 HP máximo, +15 ATK e +45 AP. Um Pokémon substituto assume o seu lugar enquanto isso.",

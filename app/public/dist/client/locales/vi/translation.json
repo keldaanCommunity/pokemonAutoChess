@@ -4627,7 +4627,7 @@
 		"LARGE_LEEK": "Nhận 100% CRIT_POWER và cho phép kỹ năng đánh chí mạng trong giao tranh tới. Nếu kỹ năng vốn đã có thể đánh chí mạng, thay vào đó tăng CRIT_POWER thêm 50%.",
 		"POWER_LENS": "20% sát thương SPECIAL nhận vào được phản lại kẻ tấn công, +1% cho mỗi điểm SPE_DEF.",
 		"ROCKY_HELMET": "+25 DEF. Giảm 70% sát thương chí mạng cộng thêm từ mọi đòn chí mạng nhận vào.",
-		"AMAZE_MULCH": "Dùng lên chậu hoa để vĩnh viễn trao 50 HP tối đa và 30 AP cho Pokémon bên trong, hoặc lên cây quả mọng để cây trưởng thành hoàn toàn và hóa vàng.",
+		"AMAZE_MULCH": "Dùng lên chậu hoa để vĩnh viễn trao 50 HP tối đa, 5 ATK và 30 AP cho Pokémon bên trong, hoặc lên cây quả mọng để cây trưởng thành hoàn toàn và hóa vàng.",
 		"AUSPICIOUS_ARMOR": "Một bộ giáp kỳ lạ có thể khiến một loài Pokémon nhất định tiến hóa. Những điều ước tốt lành ẩn chứa bên trong.",
 		"BALL": "Một quả bóng làm từ quả mọng lớn và cứng. ON_CAST, ném bóng cho đồng minh FIELD xa nhất để chuyền BALL và 50 SHIELD. Nếu không thấy đồng minh FIELD nào trong tầm nhìn còn ô vật phẩm trống, thay vào đó ném bóng vào kẻ địch xa nhất, gây [30,SP]% SPEED của người dùng dưới dạng sát thương PHYSICAL",
 		"BERRIES": "Hái một quả mọng ngẫu nhiên cho Đầu Bếp giữ. Nếu hết ô vật phẩm trống, quả mọng sẽ vào túi đồ.",

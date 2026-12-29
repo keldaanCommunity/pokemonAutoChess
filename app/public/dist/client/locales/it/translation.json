@@ -2958,7 +2958,7 @@
 		"SCROLL_OF_WATERS": "Scritti su questo rotolo sono gli antichi segreti della via dell'acqua. Se usato su $t(pkm.KUBFU), ne causa l'evoluzione in $t(pkm.URSHIFU_RAPID).",
 		"SCROLL_OF_DARKNESS": "Scritti su questo rotolo sono gli antichi segreti della via dell'oscurità. Se usato su $t(pkm.KUBFU), ne causa l'evoluzione in $t(pkm.URSHIFU_SINGLE).",
 		"RICH_MULCH": "Usalo su un vaso per evolvere il Pokémon al suo interno, o su un albero di bacche per farlo crescere al massimo.",
-		"AMAZE_MULCH": "Usalo su un vaso per dare 50 HP massimi e 30 AP al Pokémon al suo interno, o su un albero di bacche per farlo crescere al massimo e renderlo un albero dorato veramente portentoso.",
+		"AMAZE_MULCH": "Usalo su un vaso per dare permanentemente 50 HP massimi, 5 ATK e 30 AP al Pokémon al suo interno, o su un albero di bacche per farlo crescere al massimo e renderlo un albero dorato veramente portentoso.",
 		"BRONZE_DOJO_TICKET": "Usalo su un Pokémon per mandarlo al Dojo per 3 round. Ritornerà con +50 HP massimi, +5 ATK and +15 AP. Nel frattempo, un sostituto prenderà il suo posto.",
 		"SILVER_DOJO_TICKET": "Usalo su un Pokémon per mandarlo al Dojo per 3 round. Ritornerà con +100 HP massimi, +10 ATK and +30 AP. Nel frattempo, un sostituto prenderà il suo posto.",
 		"GOLD_DOJO_TICKET": "Usalo su un Pokémon per mandarlo al Dojo per 3 round. Ritornerà con +150 HP massimi, +15 ATK and +45 AP. Nel frattempo, un sostituto prenderà il suo posto.",

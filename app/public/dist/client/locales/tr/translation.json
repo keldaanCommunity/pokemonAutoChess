@@ -3219,7 +3219,7 @@
 		"SCROLL_OF_WATERS": "Üzerinde suyun yolunun gerçek sırları yazılıdır. Bir $t(pkm.KUBFU) üzerinde kullanılırsa onu $t(pkm.URSHIFU_RAPID) formuna evrimleştirir.",
 		"SCROLL_OF_DARKNESS": "Üzerinde karanlığın yolunun gerçek sırları yazılıdır. Bir $t(pkm.KUBFU) üzerinde kullanılırsa onu $t(pkm.URSHIFU_SINGLE) formuna evrimleştirir",
 		"RICH_MULCH": "Bir saksıda kullanarak içindeki Pokémon'u evrimleştir ya da bir meyve ağacında kullanarak onu tamamen büyüt.",
-		"AMAZE_MULCH": "Bir saksıda kullanarak içindeki Pokémon'a kalıcı olarak 50 maks HP ve 30 AP ver ya da bir meyve ağacında kullanarak onu tamamen büyütüp altına dönüştür.",
+		"AMAZE_MULCH": "Bir saksıda kullanarak içindeki Pokémon'a kalıcı olarak 50 maks HP, 5 ATK ve 30 AP ver ya da bir meyve ağacında kullanarak onu tamamen büyütüp altına dönüştür.",
 		"BRONZE_DOJO_TICKET": "Bir Pokémon üzerinde kullanarak onu 3 aşamalığına Dojo'ya gönder; +50 maks HP, +5 ATK ve +15 AP ile döner. Bu arada yerine bir yedek geçer.",
 		"SILVER_DOJO_TICKET": "Bir Pokémon üzerinde kullanarak onu 3 aşamalığına Dojo'ya gönder; +100 maks HP, +10 ATK ve +30 AP ile döner. Bu arada yerine bir yedek geçer.",
 		"GOLD_DOJO_TICKET": "Bir Pokémon üzerinde kullanarak onu 3 aşamalığına Dojo'ya gönder; +150 maks HP, +15 ATK ve +45 AP ile döner. Bu arada yerine bir yedek geçer.",

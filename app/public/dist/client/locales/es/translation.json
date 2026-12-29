@@ -3175,7 +3175,7 @@
 		"SCROLL_OF_WATERS": "Los secretos de la senda del agua están escritos en este pergamino. Cuando se utiliza en $t(pkm.KUBFU), hará que evolucione a $t(pkm.URSHIFU_RAPID).",
 		"SCROLL_OF_DARKNESS": "Los secretos de la senda de las sombras están escritos en este pergamino. Cuando se utiliza en $t(pkm.KUBFU), hará que evolucione a $t(pkm.URSHIFU_SINGLE)",
 		"RICH_MULCH": "Úsalo en una maceta para hacer evolucionar al Pokémon que haya dentro.",
-		"AMAZE_MULCH": "Úsalo en una maceta para otorgar 50 de HP máximos y 30 de AP al Pokémon que haya dentro.",
+		"AMAZE_MULCH": "Úsalo en una maceta para otorgar permanentemente 50 de HP máximos, 5 de ATK y 30 de AP al Pokémon que haya dentro.",
 		"BRONZE_DOJO_TICKET": "Úsalo sobre un Pokémon para mandarlo a entrenar al Dojo durante 3 rondas. Volverá con +50 de HP máximos, +5 de ATK y +15 de AP. Un sustituto ocupará su sitio mientras tanto.",
 		"SILVER_DOJO_TICKET": "Úsalo sobre un Pokémon para mandarlo a entrenar al Dojo durante 3 rondas. Volverá con +100 de HP máximos, +10 de ATK y +30 de AP. Un sustituto ocupará su sitio mientras tanto.",
 		"GOLD_DOJO_TICKET": "Úsalo sobre un Pokémon para mandarlo a entrenar al Dojo durante 3 rondas. Volverá con +150 de HP máximos, +15 de ATK y +45 de AP. Un sustituto ocupará su sitio mientras tanto.",

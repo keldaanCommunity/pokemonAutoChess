@@ -1808,7 +1808,8 @@ export const ItemEffects: {
     new OnItemDroppedEffect(({ pokemon, player, item }) => {
       if (FlowerPotMons.includes(pokemon.name)) {
         pokemon.addMaxHP(50)
-        pokemon.ap += 30
+        pokemon.addAttack(5)
+        pokemon.addAbilityPower(30)
         removeFromArray(player.items, item)
       }
       return false // prevent item from being equipped
