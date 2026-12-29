@@ -31,12 +31,14 @@ export class HeavySlamStrategy extends AbilityStrategy {
       ap: Math.round(pokemon.ap * (crit ? pokemon.critPower : 1)),
       data: { impactDelay }
     })
+    const shield = [10, 20, 40][pokemon.stars - 1] ?? 40
     let damage = [15, 30, 60, 120][pokemon.stars - 1] ?? 120
     if (pokemon.maxHP > target.maxHP) {
       damage = Math.round(
         damage * (1 + (0.5 * (pokemon.maxHP - target.maxHP)) / target.maxHP)
       )
     }
+    pokemon.addShield(shield, pokemon, 0, false)
     pokemon.commands.push(
       new DelayedCommand(() => {
         board

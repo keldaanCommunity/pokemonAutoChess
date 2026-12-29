@@ -2216,7 +2216,7 @@
 		"POWER_WHIP": "거대한 덩굴을 뻗어 상대에게 [15,30,60,120,SP] +\n자신의 현재 HP의 [30,SP]%만큼\nSPECIAL를 입힌다.",
 		"DARK_HARVEST": "가장 상대가 많은 곳의 중심으로 이동한다.\n3초 동안 SILENCE **상태가 되며**\nADJACENT 상대에게 초 당 [5,10,20,40,SP]의\nSPECIAL를 입히고\n데미지의 30%를 흡수한다.",
 		"PSYSHOCK": "상대의 PP를 [20,40,80,160,SP] 없앤 만큼\n자신에게 SHIELD를 부여한다.\n상대의 PP를 0으로 만들었다면\nPP를 없애지 못한 만큼의 수치가\nSPECIAL로 전환된다.",
-		"HEAVY_SLAM": "땅을 강타하여 ADJACENT 상대에게\n[15,30,60,120,SP]의 SPECIAL를 입힌다.\n자신의 최대 HP가 상대보다 높을 수록\n기술의 위력이 증가한다.",
+		"HEAVY_SLAM": "땅을 강타하여 ADJACENT 상대에게\n[15,30,60,120,SP]의 SPECIAL를 입히고\n자신에게 [10,20,40,80]의 SHIELD를 부여한다.\n자신의 최대 HP가 상대보다 높을 수록\n기술의 위력이 증가한다.",
 		"RAPID_SPIN": "상대에게 [20,50,100,200,SP]의 SPECIAL를 입히고\nATK의 [50,SP]%만큼\nDEF와 SPE_DEF를 올린다.",
 		"BOUNCE": "가장 먼 상대를 향해 [1,2,3,4]번 튀어올라\n매번 ADJACENT 상대에게\n[15,20,25,30,SP]의 SPECIAL를 입힌다.",
 		"BLOOD_MOON": "피와 같이 붉은 보름달에서\n혼신의 기백을 직선으로 발사해\n적중한 모든 상대에게\nATK의 [200,200,200,400,SP]%만큼 SPECIAL를 입히고\n3초 동안  WOUND 상태로 만든다.",

@@ -2139,7 +2139,7 @@
 		"POWER_WHIP": "Hedefe dev bir sarmaşık savurur, [15,30,60,120,SP] + kullananın mevcut HP değerinin [30,SP]% kadar SPECIAL verir.",
 		"DARK_HARVEST": "En kalabalık düşman Pokémon grubunun içine ışınlanır. Kullanana 3 saniyelik SILENCE uygular ve ADJACENT düşman Pokémonların HP değerini emer; saniyede [5,10,20,40,SP] SPECIAL verir ve verilen hasarın %30'u kadar iyileşir.",
 		"PSYSHOCK": "Hedefin [20,40,80,160,SP] PP değerini yakar ve aynı miktarda SHIELD kazanır. Hedefin PP değeri kalmadıysa yakılamayan PP miktarı SPECIAL olarak verilir.",
-		"HEAVY_SLAM": "Yere çarparak ADJACENT rakiplere [15,30,60,120,SP] SPECIAL verir. Kullananın maks HP değeri hedefinkinden ne kadar yüksekse yetenek o kadar güçlü olur.",
+		"HEAVY_SLAM": "Yere çarparak ADJACENT rakiplere [15,30,60,120,SP] SPECIAL verir ve [10,20,40,80] SHIELD kazanır. Kullananın maks HP değeri hedefinkinden ne kadar yüksekse yetenek o kadar güçlü olur.",
 		"RAPID_SPIN": "[20,50,100,200,SP] SPECIAL verir ve ATK değerinin [50,SP]% kadar DEF ve SPE_DEF kazanır",
 		"BOUNCE": "En uzaktaki düşman Pokémon'a doğru [1,2,3,4] kez zıplar, her seferinde tüm ADJACENT düşman Pokémonlara [15,20,25,30,SP] SPECIAL verir.",
 		"BLOOD_MOON": "Ursaluna tüm enerjisini alnındaki kan kırmızısı aya toplar ve bir hat boyunca fırlatır; isabet eden tüm düşman Pokémonlara ATK değerinin [200,200,200,400,SP]% kadar SPECIAL verir ve 3 saniyelik WOUND uygular.",
