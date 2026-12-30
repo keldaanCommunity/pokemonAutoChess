@@ -1097,13 +1097,13 @@
 	},
 	"game_stats": {
 		"damage_dealt": "ความเสียหาย",
-		"damage_blocked": "ป้องกันความเสียหาย",
+		"damage_mitigated": "ป้องกันความเสียหาย",
 		"heal_shield": "รักษา และ โล่ ที่ ฟื้นฟู/สร้าง ขึ้น",
 		"physical_damage_dealt": "ความเสียหายกายภาพที่กระทำ",
 		"special_damage_dealt": "ความเสียหายเวทย์ที่กระทำ",
 		"true_damage_dealt": "ความเสียหายโดยตรงที่กระทำ",
-		"physical_damage_reduced": "การป้องกันความเสียหายกายภาพ",
-		"special_damage_reduced": "การป้องกันความเสียหายเวทมนต์",
+		"physical_damage_mitigated": "การป้องกันความเสียหายกายภาพ",
+		"special_damage_mitigated": "การป้องกันความเสียหายเวทมนต์",
 		"shield_damage_taken": "การหักล้างจากโล่ป้องกัน",
 		"hp_healed": "HP ที่ฟื้นฟู",
 		"shield_given": "โล่ป้องกันที่เพิ่มขึ้นมา"

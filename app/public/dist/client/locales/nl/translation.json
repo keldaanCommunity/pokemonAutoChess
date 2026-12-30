@@ -1772,7 +1772,7 @@
 	},
 	"game_stats": {
 		"damage_dealt": "Schade aangericht",
-		"damage_blocked": "Schade geblokkeerd",
+		"damage_mitigated": "Schade geblokkeerd",
 		"heal_shield": "Genezing en schild gegeven"
 	},
 	"lvl": "niveau",

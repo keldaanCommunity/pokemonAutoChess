@@ -2733,7 +2733,7 @@
 	},
 	"game_stats": {
 		"damage_dealt": "与えたダメージ",
-		"damage_blocked": "ブロックしたダメージ",
+		"damage_mitigated": "ブロックしたダメージ",
 		"heal_shield": "回復とシールドが付与される"
 	},
 	"lvl": "レベル",

@@ -2287,7 +2287,7 @@
 	},
 	"game_stats": {
 		"damage_dealt": "щети_етикет",
-		"damage_blocked": "Щетите са блокирани",
+		"damage_mitigated": "Щетите са блокирани",
 		"heal_shield": "Дадено лечение и щит"
 	},
 	"lvl": "Lvl",
