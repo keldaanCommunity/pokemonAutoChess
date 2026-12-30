@@ -2237,7 +2237,7 @@
 		"POWER_WHIP": "Phóng một dây leo khổng lồ về phía mục tiêu, gây [15,30,60,120,SP] + [30,SP]% HP hiện tại của bản thân dưới dạng SPECIAL.",
 		"DARK_HARVEST": "Dịch chuyển vào nhóm Pokémon địch đông nhất. Gây SILENCE lên bản thân trong 3 giây và hút HP của Pokémon địch ADJACENT, gây [5,10,20,40,SP] SPECIAL mỗi giây và hồi máu bằng 30% sát thương đã gây.",
 		"PSYSHOCK": "Đốt [20,40,80,160,SP] PP của mục tiêu và nhận SHIELD tương đương. Nếu mục tiêu không còn PP, lượng PP chưa bị đốt sẽ được gây dưới dạng SPECIAL.",
-		"HEAVY_SLAM": "Đập mạnh xuống đất, gây [15,30,60,120,SP] SPECIAL cho kẻ địch ADJACENT và nhận [10,20,40,80] SHIELD. HP tối đa của bản thân càng cao hơn mục tiêu bao nhiêu, sức mạnh kỹ năng càng lớn bấy nhiêu.",
+		"HEAVY_SLAM": "Đập mạnh xuống đất, gây [15,30,60,120,SP] SPECIAL cho kẻ địch ADJACENT và nhận [10,20,40,40] SHIELD. HP tối đa của bản thân càng cao hơn mục tiêu bao nhiêu, sức mạnh kỹ năng càng lớn bấy nhiêu.",
 		"RAPID_SPIN": "Gây [20,50,100,200,SP] SPECIAL và nhận [50,SP]% ATK dưới dạng DEF và SPE_DEF",
 		"BOUNCE": "Nảy [1,2,3,4] lần đến Pokémon địch xa nhất, mỗi lần gây [15,20,25,30,SP] SPECIAL cho toàn bộ Pokémon địch ADJACENT.",
 		"BLOOD_MOON": "Ursaluna dồn toàn bộ năng lượng vào mặt trăng đỏ máu trên trán và phóng nó theo một đường thẳng, gây [200,200,200,400,SP]% ATK dưới dạng SPECIAL và gây WOUND trong 3 giây cho toàn bộ Pokémon địch trúng đòn.",
