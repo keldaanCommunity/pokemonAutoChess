@@ -1908,7 +1908,7 @@
 		"UPROAR": "Deal [5,10,20,40,SP] SPECIAL every second for 3 seconds to all enemies at RANGE ; during this time, allies in the area are immune to SLEEP.",
 		"PETAL_DANCE": "Release [3,4,5,6] petals spread between the closest enemies, each dealing [20,30,50,100,SP] SPECIAL.",
 		"HYPER_VOICE": "Deal [25,50,100,200,400,SP] SPECIAL to all enemy Pokémon in the same row as the target and has [30,LK]% chance to inflict CONFUSION for [1,2,3,6,6] seconds.",
-		"SHADOW_CLONE": "Summon a clone with [50,50,90,120,240,SP]% of the user's max HP. The clone steals one random item from your current target.",
+		"SHADOW_CLONE": "Summon a clone with [50,50,75,100,200,SP]% of the user's max HP. The clone steals one random item from your current target.",
 		"VOLT_SWITCH": "DASH to the farthest enemy reachable and deal [25,50,100,200,SP] SPECIAL to all enemy Pokémon in the path.",
 		"NUZZLE": "DASH to the farthest opponent, deal [25,50,100,200,SP] SPECIAL and inflict it with PARALYSIS for [3,3,3,6] seconds.",
 		"LIQUIDATION": "Deal [20,40,80,160,SP] SPECIAL and lower the target's DEF by [4,8,16,32,SP].",

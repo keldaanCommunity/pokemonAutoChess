@@ -1726,7 +1726,7 @@
 		"ECHO": "Infligge [3,6,9,12,SP] SPECIAL alla squadra Pokèmon nemica, aumentando il danno di [3,6,9,12,SP] ogni volta che il Pokèmon usa la sua abilità.",
 		"PETAL_DANCE": "Infligge [20,30,50,100,SP] SPECIAL ai [3,4,5,6] nemici più vicini",
 		"HYPER_VOICE": "Infligge [25,50,100,200,400,SP] SPECIAL a tutti i Pokémon nemici nella fila del bersaglio e infliggili [30,LK]% CONFUSION per [1,2,3,6,6] secondi",
-		"SHADOW_CLONE": "Crea un clone con il [50,50,90,120,240,SP]% degli HP massimi. Il clone ruba un oggetto a caso al bersaglio attuale.",
+		"SHADOW_CLONE": "Crea un clone con il [50,50,75,100,200,SP]% degli HP massimi. Il clone ruba un oggetto a caso al bersaglio attuale.",
 		"VOLT_SWITCH": "Scatta nelle retrovie nemiche, infliggendo [25,50,100,200,SP] SPECIAL a tutti i Pokèmon nemici colpiti",
 		"NUZZLE": "Scatta verso il Pokèmon nemico più lontano, infliggendo [25,50,100,200,SP] SPECIAL e infliggili PARALYSIS per [3,3,3,6] secondi.",
 		"LIQUIDATION": "Infligge [20,40,80,160,SP] SPECIAL e riduce di [4,8,16,32,SP] la DEF dal bersaglio.",

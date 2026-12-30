@@ -513,7 +513,7 @@ export class MegaBanette extends Pokemon {
   speed = 46
   def = 8
   speDef = 10
-  maxPP = 100
+  maxPP = 120
   range = 1
   skill = Ability.SHADOW_CLONE
 }

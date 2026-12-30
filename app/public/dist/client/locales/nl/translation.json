@@ -938,7 +938,7 @@
 		"ECHO": "Breng [3,6,9,12,SP] SPECIAL toe aan alle vijandelijke Pokémon. Elke keer als de gebruiker deze vaardigheid gebruikt gaat de schade omhoog met [3,6,9,12,SP]",
 		"PETAL_DANCE": "Deel [20,30,50,100,SP] SPECIAL uit aan de [3,4,5,6] dichtstbijzijnde vijanden",
 		"HYPER_VOICE": "Breng [25,50,100,200,400,SP] SPECIAL uit aan alle vijandelijke Pokémon in de rij van het doelwit en zorg ervoor dat ze [1,2,3,6,6] seconden CONFUSION [30,LK]%",
-		"SHADOW_CLONE": "Spawnt een kloon met [50,50,90,120,240,SP]% van de maximale HP. De kloon steelt een willekeurig item van je huidige doelwit.",
+		"SHADOW_CLONE": "Spawnt een kloon met [50,50,75,100,200,SP]% van de maximale HP. De kloon steelt een willekeurig item van je huidige doelwit.",
 		"VOLT_SWITCH": "Ren naar de achterkant van het vijandelijke team en breng [25,50,100,200,SP] SPECIAL toe aan alle geraakte vijandelijke Pokémon",
 		"LIQUIDATION": "Breng [20,40,80,160,SP] SPECIAL toe en verlaag de DEF van het doelwit met [4,8,16,32,SP]",
 		"TOXIC": "Pas de POISONED status toe op de [1,2,3,4] dichtstbijzijnde vijandelijke Pokémon voor [1.5,3,4.5,9,ND=1] + [1.5,3,4.5,9,SP,ND=1] seconden",

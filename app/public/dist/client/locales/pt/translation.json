@@ -1900,7 +1900,7 @@
 		"ECHO": "Inflige [3,6,9,12,SP] de SPECIAL em todos os inimigos em um alcance de 3 espaços em torno do usuário. A cada lançamento, o dano aumenta em [3,6,9,12,SP] e o alcance aumenta em 1.",
 		"PETAL_DANCE": "Inflige [20,30,50,100,SP] de SPECIAL aos [3,4,5,6] inimigos mais próximos",
 		"HYPER_VOICE": "Inflige [25,50,100,200,400,SP] de SPECIAL a todos os Pokémon inimigos na linha do alvo e com [30,LK]% de chance de aplicar CONFUSION por [1,2,3,6,6] segundos",
-		"SHADOW_CLONE": "Invoca um clone com [50,50,90,120,240,SP]% do HP máximo do usuário. O clone rouba um item aleatório do seu alvo atual.",
+		"SHADOW_CLONE": "Invoca um clone com [50,50,75,100,200,SP]% do HP máximo do usuário. O clone rouba um item aleatório do seu alvo atual.",
 		"VOLT_SWITCH": "Corra até o inimigo mais distante alcançável e inflige [25,50,100,200,SP] de SPECIAL em todos os inimigos no caminho",
 		"NUZZLE": "Corra até o inimigo mais distante e inflige [25,50,100,200,SP] de SPECIAL e aplica PARALYSIS por [3,3,3,6] segundos",
 		"LIQUIDATION": "Inflige [20,40,80,160,SP] de SPECIAL e reduz a DEF do alvo em [4,8,16,32,SP]",

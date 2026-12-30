@@ -1900,7 +1900,7 @@
 		"TRI_ATTACK": "Gây [60,120,250,500,SP] SPECIAL. Có thể gây FREEZE trong 3 giây, BURN trong 5 giây hoặc PARALYSIS trong 7 giây lên mục tiêu.",
 		"ECHO": "Gây [3,6,9,12,SP] SPECIAL lên tất cả Pokémon địch trong bán kính 3 ô quanh bản thân. Sau mỗi lần sử dụng, sát thương tăng thêm [3,6,9,12,SP] và phạm vi tăng thêm 1 ô.",
 		"PETAL_DANCE": "Gây [20,30,50,100,SP] SPECIAL tới [3,4,5,6] đối thủ gần nhất ",
-		"SHADOW_CLONE": "Tạo ra một bản thể với [50,50,90,120,240,SP]% max HP. Bản sao đó sẽ đánh cắp một vật phẩm ngẫu nhiên từ mục tiêu hiện tại của bạn.",
+		"SHADOW_CLONE": "Tạo ra một bản thể với [50,50,75,100,200,SP]% max HP. Bản sao đó sẽ đánh cắp một vật phẩm ngẫu nhiên từ mục tiêu hiện tại của bạn.",
 		"VOLT_SWITCH": "Tốc biến đến hậu tuyến của địch, gây [25,50,100,200,SP] SPECIAL tới Pokémon đối thủ trúng phải",
 		"NUZZLE": "Tốc biến đến đối thủ ở xa nhất, gây [25,50,100,200,SP] SPECIAL và gây hiệu ứng PARALYSIS trong [3,3,3,6] giây",
 		"LIQUIDATION": "Gây [20,40,80,160,SP] SPECIAL và giảm [4,8,16,32,SP] phòng thủ của mục tiêu",
