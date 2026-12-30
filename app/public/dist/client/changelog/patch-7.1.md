@@ -93,6 +93,7 @@
 - Change RED_ORB base stats: 10 ATK → 8 ATK 3 DEF
 - Change FLAME_ORB base stats: 5 ATK 3 DEF → 10 ATK ; ATK buff: 100 → 75%
 - Buff POKE_DOLL: 3 DEF / 3 SPE_DEF → 5 DEF / 5 SPE_DEF
+- GOLD_BOW can no longer be found in TREASURE_BOX. Instead, EMERA can be found.
 
 # Gameplay
 

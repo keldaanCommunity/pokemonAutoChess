@@ -2295,8 +2295,8 @@ export function openTreasureChest(
       rewardsIcons = [Item.MUSHROOMS]
       rewards = [Item.TINY_MUSHROOM, Item.BIG_MUSHROOM, Item.BALM_MUSHROOM]
       break
-    case "goldBow":
-      rewards = [Item.GOLD_BOW]
+    case "emera":
+      rewards = [Item.EMERA]
       break
     case "gold":
     default:
@@ -2319,6 +2319,8 @@ export function openTreasureChest(
       player.addMoney(moneyGained, true, null)
       const client = room.clients.find((cli) => cli.auth.uid === player.id)
       client?.send(Transfer.PLAYER_INCOME, moneyGained)
+    } else if (rewards[0] === Item.EMERA) {
+      player.atlasManager.emera += 1
     } else {
       player.items.push(...rewards)
     }

@@ -86,7 +86,7 @@ export type TreasureBoxReward =
   | "componentsAndTickets"
   | "itemComponents"
   | "craftableItems"
-  | "goldBow"
+  | "emera"
 
 export function getTreasureBoxReward(): TreasureBoxReward {
   return (
@@ -97,7 +97,7 @@ export function getTreasureBoxReward(): TreasureBoxReward {
       itemComponents: 0.1,
       componentsAndTickets: 0.1,
       craftableItems: 0.15,
-      goldBow: 0.05
+      emera: 0.05
     }) ?? "itemComponents"
   )
 }
