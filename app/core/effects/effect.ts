@@ -30,7 +30,7 @@ export abstract class Effect<EffectArgs, EffectReturnArgs = void> {
 
 // applied for each active synergy effect on fight start, or when spawned, or when gaining synergy dynamically during fight
 export class SynergyEffect extends Effect<{ pokemon: PokemonEntity }> {
-  doesNotRequireType: boolean // true when the effect is granted regardless of the Pokemon's type
+  readonly doesNotRequireType: boolean // true when the effect is granted regardless of the Pokemon's type
 
   constructor(
     effect: (args: { pokemon: PokemonEntity }) => void,
