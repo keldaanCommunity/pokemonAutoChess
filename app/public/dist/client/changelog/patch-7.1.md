@@ -84,6 +84,7 @@
 - Change Ground 8: Gain from +4 to +20 DEF and SPE_DEF, +5 extra DEF and SPE_DEF if starting in a fully dug row, +10 ATK at max depth, and +5 extra ATK when your board is fully dug
 - Buff AMAZE_MULCH: now also gives 5 ATK
 - FLORA mulch cap reduced at 6th and 7th level: 27→26, 36→35
+- Synergy order introduced in 7.0 has been updated to better match with their unit frequency, taking regional variations into account
 
 # Changes to Items
 
