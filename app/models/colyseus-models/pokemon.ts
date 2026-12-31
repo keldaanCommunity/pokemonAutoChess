@@ -2339,13 +2339,7 @@ export class Poliwhirl extends Pokemon {
     type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: (pokemon: IPokemon, player: IPlayer) => {
-      if (
-        Math.max(
-          ...schemaValues(player.board)
-            .filter((pkm) => pkm.name === this.name)
-            .map((v) => v.positionY)
-        ) === 3
-      ) {
+      if (player.synergies.hasSynergyActive(Synergy.FIGHTING)) {
         return Pkm.POLIWRATH
       } else {
         return Pkm.POLITOED

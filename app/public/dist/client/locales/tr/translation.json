@@ -3347,7 +3347,7 @@
 		"EGG": "İçinde bir şeyin kıpırdadığını hissedebiliyorsun",
 		"HATCH": "Yumurtadan çıkan Pokémonlar 5 aşama sonra otomatik olarak evrimleşir",
 		"SYNCHRO": "Pokémon POISONED, BURN, WOUND ya da SILENCE etkisine maruz kalırsa, bunu uygulayan düşman da aynı olumsuz durumu yaşar",
-		"TADPOLE": "Poliwhirl ön sıraya yerleştirilirse Poliwrath, aksi halde Politoed olarak evrimleşir",
+		"TADPOLE": "Dövüş sinerjisi aktifse Poliwhirl Poliwrath'e, aksi halde Politoed'e evrimleşir",
 		"BIVALVE": "Clamperl, DARK ve PSYCHIC arasındaki baskın sinerjine göre Huntail ya da Gorebyss olarak evrimleşir",
 		"DROUGHT": "Havayı DROUGHT olarak değiştirir",
 		"ZENITH": "Havayı ZENITH olarak değiştirir",

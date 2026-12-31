@@ -3645,7 +3645,7 @@
 		"EGG": "Você pode sentir algo se movendo por dentro",
 		"HATCH": "Os pokémons eclodidos evoluem automaticamente após 5 estágios",
 		"SYNCHRO": "Se o pokémon for afetado por POISONED, BURN, WOUND ou SILENCE, o caster inimigo sofrerá o mesmo status negativo",
-		"TADPOLE": "Poliwhirl evoluirá para Poliwrath se colocado na linha de frente, Politoed caso contrário",
+		"TADPOLE": "Poliwhirl evoluirá para Poliwrath se a sinergia FIGHTING estiver ativa, Politoed caso contrário",
 		"DROUGHT": "Alterar tempo para DROUGHT",
 		"ZENITH": "Alterar tempo para ZENITH",
 		"RAIN": "Alterar tempo para RAIN",

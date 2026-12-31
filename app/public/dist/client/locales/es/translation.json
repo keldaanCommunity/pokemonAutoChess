@@ -3330,7 +3330,7 @@
 		"EGG": "Puedes sentir algo moviéndose dentro",
 		"HATCH": "Los Pokémon eclosionados evolucionan automáticamente después de 5 etapas",
 		"SYNCHRO": "Si el pokémon es POISONED, BURN, WOUND o SILENCE, el lanzador enemigo sufrirá el mismo estado negativo",
-		"TADPOLE": "Poliwhirl evolucionará a Poliwrath si se coloca en la linea frontal, Politoed de lo contrario",
+		"TADPOLE": "Poliwhirl evolucionará a Poliwrath si FIGHTING está activo, Politoed de lo contrario",
 		"DROUGHT": "Cambia el clima a DROUGHT",
 		"ZENITH": "Cambia el clima a ZENITH",
 		"RAIN": "Cambia el clima a RAIN",

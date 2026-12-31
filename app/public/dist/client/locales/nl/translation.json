@@ -1380,7 +1380,7 @@
 		"EGG": "Je voelt iets van binnen bewegen",
 		"HATCH": "Uitgebroede pokemons evolueren automatisch na 5 fasen",
 		"SYNCHRO": "Als de pokemon wordt beïnvloed door POISONED, BURN, WOUND of SILENCE, krijgt de vijandelijke caster dezelfde negatieve status",
-		"TADPOLE": "Poliwhirl zal evolueren naar Poliwrath als hij op de frontlane wordt geplaatst, anders Politoed",
+		"TADPOLE": "Poliwhirl evolueert naar Poliwrath als FIGHTING actief is, anders naar Politoed",
 		"DROUGHT": "Verander het weer in DROUGHT",
 		"ZENITH": "Verander het weer in ZENITH",
 		"RAIN": "Verander het weer in RAIN",

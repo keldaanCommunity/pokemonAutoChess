@@ -4721,7 +4721,7 @@
 		"EGG": "Có thể cảm nhận được điều gì đó đang cựa quậy bên trong",
 		"HATCH": "Pokémon nở ra tự động tiến hóa sau 5 màn",
 		"SYNCHRO": "Nếu Pokémon bị ảnh hưởng bởi POISONED, BURN, WOUND hoặc SILENCE, kẻ địch tung chiêu sẽ chịu cùng trạng thái bất lợi đó",
-		"TADPOLE": "Poliwhirl sẽ tiến hóa thành Poliwrath nếu được đặt ở tuyến trước, ngược lại thành Politoed",
+		"TADPOLE": "Poliwhirl sẽ tiến hóa thành Poliwrath nếu hệ FIGHTING đấu đang hoạt động, ngược lại thành Politoed",
 		"BIVALVE": "Clamperl sẽ tiến hóa thành Huntail hoặc Gorebyss tùy theo hệ chủ đạo của bạn giữa DARK và PSYCHIC",
 		"DROUGHT": "Đổi thời tiết thành DROUGHT",
 		"ZENITH": "Đổi thời tiết thành ZENITH",

@@ -3027,7 +3027,7 @@
 		"EGG": "Puoi sentire qualcosa che si muove dentro",
 		"HATCH": "I pokemon Schiusi si evolvono automaticamente dopo 5 livelli",
 		"SYNCHRO": "Se il Pokèmon è affetto da POISONED, BURN, WOUND o SILENCE, il nemico che ha lanciato l'abilità subirà lo stesso status alterato",
-		"TADPOLE": "Poliwhirl si evolverà in Poliwrath se posizionato in prima linea, altrimenti in Politoed",
+		"TADPOLE": "Poliwhirl si evolverà in Poliwrath se la sinergia FIGHTING è attiva, altrimenti in Politoed",
 		"BIVALVE": "Clamperl si evolve in Huntail o Gorebyss in base alla tua sinergia dominante tra DARK e PSYCHIC.",
 		"DROUGHT": "Cambia il tempo in DROUGHT",
 		"ZENITH": "Cambia il tempo in ZENITH",

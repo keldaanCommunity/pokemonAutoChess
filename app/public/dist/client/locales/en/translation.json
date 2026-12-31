@@ -3674,7 +3674,7 @@
 		"EGG": "You can feel something moving inside",
 		"HATCH": "Hatched Pokémon evolve automatically after 5 stages",
 		"SYNCHRO": "If the Pokémon is affected by POISONED, BURN, WOUND or SILENCE, the enemy caster will suffer the same negative status",
-		"TADPOLE": "Poliwhirl will evolve into Poliwrath if placed on the frontlane, Politoed otherwise",
+		"TADPOLE": "Poliwhirl will evolve into Poliwrath if FIGHTING is active, Politoed otherwise",
 		"BIVALVE": "Clamperl will evolve into Huntail or Gorebyss depending on your dominant synergy between DARK and PSYCHIC",
 		"DROUGHT": "Change weather to DROUGHT",
 		"ZENITH": "Change weather to ZENITH",
