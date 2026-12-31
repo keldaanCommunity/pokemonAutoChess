@@ -106,7 +106,8 @@ export default function GamePokemonPortrait(props: {
       board?.forEach &&
       !isOnAnotherBoard &&
       props.pokemon &&
-      pokemon?.hasEvolution
+      pokemon &&
+      EvolutionManager.hasEvolution(pokemon)
     ) {
       board.forEach((p) => {
         if (p.name === pokemon.name) {
@@ -158,8 +159,8 @@ export default function GamePokemonPortrait(props: {
     [Rarity.SPECIAL, Rarity.UNIQUE, Rarity.LEGENDARY].includes(pokemon.rarity)
   const usableForCountEvol =
     evolutionRule.type === EvolutionType.COUNT &&
-    ((count > 0 && pokemon.hasEvolution) ||
-      (countEvol > 0 && pokemonEvolution.hasEvolution))
+    ((count > 0 && EvolutionManager.hasEvolution(pokemon)) ||
+      (countEvol > 0 && EvolutionManager.hasEvolution(pokemonEvolution)))
 
   const shouldShimmer = usableForCountEvol || isSpecial
 
@@ -167,7 +168,7 @@ export default function GamePokemonPortrait(props: {
     evolutionRule.type === EvolutionType.COUNT &&
     count === evolutionRule.numberRequired - 1 &&
     countEvol === evolutionRule.numberRequired - 1 &&
-    pokemonEvolution.hasEvolution
+    EvolutionManager.hasEvolution(pokemonEvolution)
   ) {
     const evolutionName2 = spectatedPlayer
       ? EvolutionManager.getEvolution(pokemonEvolution, spectatedPlayer, {

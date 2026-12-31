@@ -168,10 +168,6 @@ export class Pokemon extends Schema implements IPokemon {
     )
   }
 
-  get hasEvolution(): boolean {
-    return this.evolution !== Pkm.DEFAULT || this.evolutions.length > 0
-  }
-
   get doesCountForTeamSize(): boolean {
     return (
       this.passive !== Passive.INANIMATE &&

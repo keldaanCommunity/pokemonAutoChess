@@ -20,6 +20,7 @@ import {
   carryOverTeraShards,
   EvolutionHandler
 } from "./evolution-handler"
+import { EvolutionManager } from "./evolution-manager";
 
 export class CountEvolutionHandler extends EvolutionHandler<EvolutionType.COUNT> {
   numberRequired: number
@@ -34,7 +35,7 @@ export class CountEvolutionHandler extends EvolutionHandler<EvolutionType.COUNT>
     player: Player,
     context: CountEvolutionContext
   ): boolean {
-    if (!pokemon.hasEvolution) return false
+    if (!EvolutionManager.hasEvolution(pokemon)) return false
 
     // special case for Avalugg passive, didnt find a better way to do it
     if (
@@ -53,7 +54,7 @@ export class CountEvolutionHandler extends EvolutionHandler<EvolutionType.COUNT>
   }
 
   canEvolveIfGettingOne(pokemon: Pokemon, player: Player): boolean {
-    if (!pokemon.hasEvolution) return false
+    if (!EvolutionManager.hasEvolution(pokemon)) return false
 
     // special case for Avalugg passive, didnt find a better way to do it
     if (
