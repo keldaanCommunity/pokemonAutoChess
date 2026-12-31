@@ -103,7 +103,7 @@ You need to generate a SDK Admin Firebase private key for the server to be able 
 
 This option is available in Project settings > Service accounts
 
-The private key is a json that contain those information:
+The private key is a json that contains this information:
 
 ```json
 {
@@ -121,7 +121,7 @@ The private key is a json that contain those information:
 }
 ```
 
-Add those information to the `.env`
+Add this information to the `.env`
 
 ```
 FIREBASE_CLIENT_EMAIL=<client_email>
