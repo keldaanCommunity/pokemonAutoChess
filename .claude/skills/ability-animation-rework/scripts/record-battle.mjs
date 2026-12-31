@@ -539,6 +539,11 @@ try {
     if (state.stage > stage) throw new Error(`Stage ${stage} was skipped`)
     if (state.stage === stage && state.phase === PICK) return true
     await send(team, "DEV", { action: "skipStage" })
+    // A slow computer shows the new phase late: a second skip would jump over the stage.
+    await waitFor("the phase change", async () => {
+      const next = await getState(team)
+      return next.stage !== state.stage || next.phase !== state.phase
+    })
   })
   await send(team, "OVERWRITE_BOARD", boards.team)
   await send(enemies, "OVERWRITE_BOARD", boards.enemies)

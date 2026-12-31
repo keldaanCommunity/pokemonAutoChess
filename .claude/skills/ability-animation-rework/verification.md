@@ -11,14 +11,21 @@ What to check after implementing. How to drive the viewer is in [viewer.md](view
 
 ## Tooling on this machine
 
-- `python` has Pillow: use it to crop atlas frames, count opaque colors and tile sheets, and keep `ffmpeg`/`ffprobe` for video. Scripted multi-replacement edits work with `open(..., newline='')` to keep LF; assert each old text occurs once, and keep a long script in a scratchpad file, so a failed assertion costs a one-line fix.
+- `python` has Pillow: use it to crop atlas frames, count opaque colors and tile sheets, and keep `ffmpeg`/`ffprobe` for video. Scripted multi-replacement edits work with `open(..., newline='')` to keep LF; assert each old text occurs once, and keep a long script in a scratchpad file, so a failed assertion costs a one-line fix. Chain the capture to its success (`set -e`) and delete the old sheet first, or you judge the previous version.
 - A long ffmpeg filter graph goes in a file read with `-/filter_complex <file>`; this ffmpeg rejects `-filter_complex_script`.
 - Keep `app/public/dist` out of searches (Grep tool with a `!**/dist/**` glob); its bundles turn a recursive grep into minutes of output.
 - Put generated files in a new scratchpad subfolder per run and delete it by its literal absolute path, in a command of its own: the safety check refuses a relative glob (`rm -rf cap/*`) or a path starting with a shell variable, along with everything chained to it.
 
+## In a cloud session
+
+- `npm ci`, `tsc`, `biome` and the tests need `PATH=/opt/node24/bin:$PATH`; the recording scripts need `/opt/node22/bin`, the only one with Playwright.
+- Nobody else runs a server there, so start it yourself. Docker works but its daemon is not running and stops between turns: check `docker info` and port 9000 before each batch, then `setsid dockerd` and `docker compose up -d --no-build`. `docker compose build` fails where `deb.debian.org` is blocked: build the `pokemonautochess-app` image from a scratchpad Dockerfile that copies the installed `node_modules` and `app/`.
+- Rendering is in software: the viewer's recordings stay exact, but a real battle gives 1 to 5 images/s, enough for layering and overlaps, not for motion. Stop the compose `app` container meanwhile, and say so in the report.
+- A reference site refused by the network policy can be added to the environment, with the user's approval.
+
 ## Preview procedure
 
-1. Use the running client, or [serve-preview.mjs](viewer.md#served-bundle) when its bundle is old. If none answers, ask the user to start it: `npm run dev` boots the lobby, cron jobs and the Mongo connection from `MONGO_URI`, and `esbuild.js` rewrites the built index. Never kill an existing process to free a port; an isolated preview must only touch temporary files.
+1. Use the running client, or [serve-preview.mjs](viewer.md#served-bundle) when its bundle is old. If none answers, ask the user to start it (except [in a cloud session](#in-a-cloud-session)): `npm run dev` boots the lobby, cron jobs and the Mongo connection from `MONGO_URI`, and `esbuild.js` rewrites the built index. Never kill an existing process to free a port; an isolated preview must only touch temporary files.
 2. Confirm the served bundle contains the change, then select a Pokemon that has the ability, **Ability** mode, a textured map (`BarrenValley`) and, when colors matter, the plain background too. Make sure caster and targets are inside the canvas.
 3. Make `DebugScene.previewDuration` cover the whole sequence (export a `*_DURATION` past the 2000 ms default) and reproduce delayed follow-up events with the server's timing and data.
 4. Seek and capture each phase: start, mid-progress, contact or recovery, fade, and one frame after completion with nothing left. For sprite-backed layers, also check emergence, full silhouette and frame transitions.
