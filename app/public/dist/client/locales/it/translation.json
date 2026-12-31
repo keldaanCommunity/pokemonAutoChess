@@ -1703,6 +1703,7 @@
 		"BOLTUND": "Boltund"
 	},
 	"ability_description": {
+		"UPROAR": "CHANNEL per 3 secondi e infligge [5,10,20,40,SP] SPECIAL ogni secondo a tutti i nemici a RANGE; durante questo periodo, gli alleati nell'area sono immuni a SLEEP.",
 		"SOFT_BOILED": "Cura tutti gli effetti di stato e garantisce [20,40,80,160,SP] SHIELD ad ogni Pokèmon alleato",
 		"SONG_OF_DESIRE": "Infligge CHARM a [1,1,2,3] avversari nelle retrovie per 3 secondi e riduci il loro ATK di [3,SP]",
 		"CONFUSING_MIND": "Infligge CONFUSION a [1,2,3,5] avversari nelle retrovie per [3,SP] secondi",
@@ -2028,7 +2029,7 @@
 		"QUIVER_DANCE": "Aumenta l'ATK di [3,4,5,10,SP], la SPE_DEF di [3,4,5,10,SP], la SPEED del [10,10,10,15,SP] e guadagni 20 AP.",
 		"TORCH_SONG": "Sputa [4,SP] fiamme ardenti a nemici casuali. Ogni fiamma infligge 50% dell' ATK come SPECIAL, con [30,LK]% chance di BURN per 2 secondi, e incrementa l'AP dell'utilizzatore di [1,2,3,6].",
 		"POWER_WHIP": "Scatena una vite brobdingnagiana verso il bersaglio, infliggendo [15,30,60,120,SP] + [30,SP]% dei HP attuali dell'utilizzatore come SPECIAL.",
-		"DARK_HARVEST": "Il Pokèmon si teletrasporta verso il gruppo più grande di nemici. Per i prossimi 3 secondi, il Pokèmon subisce SILENCE e prosciuga i HP dei nemici adiacenti, infliggendogli [5,10,20,40,SP] SPECIAL ogni secondo e curando i propri HP del 30% del SPECIAL inflitto.",
+		"DARK_HARVEST": "Il Pokémon si teletrasporta verso il gruppo più grande di nemici. CHANNEL per 3 secondi e prosciuga gli HP dei nemici ADJACENT, infliggendo [5,10,20,40,SP] SPECIAL ogni secondo e curandosi del 30% dei danni inflitti.",
 		"PSYSHOCK": "Sottrai [20,40,80,160,SP] PP dal bersaglio e guadagnali come SHIELD. Se il bersaglio non ha abbastanza PP, i rimanenti vengono inflitti come SPECIAL.",
 		"HEAVY_SLAM": "L'utilizzatore si butta sul bersaglio, infliggendo [15,30,60,120,SP] SPECIAL e ottenendo [10,20,40,80] SHIELD. Più l'utilizzatore supera il bersaglio in HP massimi, maggiore è la potenza della mossa.",
 		"RAPID_SPIN": "Infliggi [20,50,100,200,SP] SPECIAL e guadagna il [50,SP]% dell'ATK come DEF e SPE_DEF.",
@@ -2120,7 +2121,7 @@
 		"MUD_SHOT": "Lancia fango al bersaglio, infliggendo [25,50,100,200,SP] SPECIAL e riducendo la sua SPEED di [10,20,30,40,SP].",
 		"MALIGNANT_CHAIN": "Usa una catena tossica per costringere il bersaglio, infliggendogli POSSESSED e 3 stacks di POISONED per [3,3,3,6,SP] secondi.",
 		"FILLET_AWAY": "Sacrifica il 30% dei HP massimi attuali per fuggire via, guadagnando[5,8,10,20,SP] ATK, [10,15,20,40,SP] SPEED e guadagnando PROTECT per un brevissimo periodo",
-		"ELECTRO_SHOT": "Accumula elettricità per 2 secondi, poi guadagna 40 AP e spara un colpo ad alto voltaggio in linea retta, infliggendo [80,100,120,240,SP]. Il colpo viene invece sparato immediatamente durante una STORM",
+		"ELECTRO_SHOT": "CHANNEL per 2 secondi, poi guadagna 40 AP e spara un colpo ad alto voltaggio in linea retta, infliggendo [80,100,120,240,SP]. Il colpo viene sparato immediatamente durante una STORM.",
 		"FLOWER_TRICK": "Lancia un bouquet di fiori truccato al bersaglio, facendolo esplodere dopo 3 secondi, infliggendo [15,40,85,170,SP] SPECIAL al bersaglio e a nemici ADJACENT. Ogni colpo critico ricevuto dal bersaglio durante il countdown della detonazione aggiunge [15,SP] SPECIAL all'esplosione.",
 		"SOLAR_BLADE": "Accumula luce e crea una lama di energia fotonica per 2 secondi (o istantaneamente se esposto alla LIGHT), poi fa a fette 3 Pokémon in un'area a CONE, infliiggendo [30,60,120,240,SP] TRUE.",
 		"SCALE_SHOT": "L'utilizzatore perde le sue squame, infliggendo [40,40,40,80,SP] SPECIAL ai nemici ADJACENT, infliggendogli ARMOR_BREAK a sé stesso e ai nemici colpiti per 2 secondi. Dopo 2 secondi le squame sono lanciate una alla volta verso il nemico più lontano, infliggendogli [10,15,20,40,SP] SPECIAL e [10,10,10,20,SP] SPECIAL a tutti i nemici nel percorso",
@@ -4460,18 +4461,20 @@
 		"number_to_draw": "Numero di estrazioni"
 	},
 	"technical_terms": {
-		"STRONGEST": "più forte",
 		"ADJACENT": "adiacente",
 		"ADJACENT_IN_THE_SAME_ROW": "adiacente nella stessa riga",
+		"BOARD_EFFECT": "Effetto sulla Scacchiera",
+		"CHANNEL": "canalizzazione",
 		"CONE": "cono",
-		"BOARD_EFFECT": "Effetto sulla Scacchiera"
+		"STRONGEST": "più forte"
 	},
 	"technical_terms_definitions": {
-		"STRONGEST": "Il più forte è definito da 1. Numero di strumenti assegnati, 2. Tier dell'unità, 3. Rarità dell'unità , in quest'ordine",
 		"ADJACENT": "le 8 caselle che circondano un'unità",
 		"ADJACENT_IN_THE_SAME_ROW": "le caselle direttamente a destra e a sinistra dell'unità",
+		"BOARD_EFFECT": "Un Effetto sulla Scacchiera è un effetto su una casella della scacchiera che influenza tutte le unità che vi passano sopra, indipendentemente dal team, fino alla fine del combattimento. Gli Effetti sulla Scacchiera possono essere eliminati da alcune abilità",
+		"CHANNEL": "rende il lanciatore occupato per un periodo di tempo durante l’uso della sua abilità, impedendogli di muoversi e attaccare. Le abilità canalizzate possono essere interrotte se il lanciatore viene KO, subisce SILENCE o sta resuscitando.",
 		"CONE": "si espande ad un angolo di 90 di fronte all'unità ed è centrato su quest'ultima",
-		"BOARD_EFFECT": "Un Effetto sulla Scacchiera è un effetto su una casella della scacchiera che influenza tutte le unità che vi passano sopra, indipendentemente dal team, fino alla fine del combattimento. Gli Effetti sulla Scacchiera possono essere eliminati da alcune abilità"
+		"STRONGEST": "Il più forte è definito da 1. Numero di strumenti assegnati, 2. Tier dell'unità, 3. Rarità dell'unità , in quest'ordine"
 	},
 	"victory_road": {
 		"title": "Via Vittoria",

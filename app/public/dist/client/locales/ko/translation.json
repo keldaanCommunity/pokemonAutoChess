@@ -2214,7 +2214,7 @@
 		"QUIVER_DANCE": "ATK이 [3,4,5,10,SP], SPE_DEF가 [3,4,5,10,SP],\nSPEED가 [10,10,10,15,SP], 그리고 AP이 20 오른다.",
 		"TORCH_SONG": "무작위의 상대에게 [4,SP]개의 불꽃을 날린다.\n불꽃은 ATK의 50%만큼 SPECIAL를 입히며\n[30,LK]%의 확률로\n2초 동안 BURN 상태로 만들 수 있고\n자신의 AP을 [1,2,3,6] 올린다.",
 		"POWER_WHIP": "거대한 덩굴을 뻗어 상대에게 [15,30,60,120,SP] +\n자신의 현재 HP의 [30,SP]%만큼\nSPECIAL를 입힌다.",
-		"DARK_HARVEST": "가장 상대가 많은 곳의 중심으로 이동한다.\n3초 동안 SILENCE **상태가 되며**\nADJACENT 상대에게 초 당 [5,10,20,40,SP]의\nSPECIAL를 입히고\n데미지의 30%를 흡수한다.",
+		"DARK_HARVEST": "가장 상대가 많은 곳의 중심으로 이동한다.\n3초 동안 CHANNEL하며 ADJACENT 상대에게\n초당 [5,10,20,40,SP]의 SPECIAL를 입히고\n데미지의 30%를 흡수한다.",
 		"PSYSHOCK": "상대의 PP를 [20,40,80,160,SP] 없앤 만큼\n자신에게 SHIELD를 부여한다.\n상대의 PP를 0으로 만들었다면\nPP를 없애지 못한 만큼의 수치가\nSPECIAL로 전환된다.",
 		"HEAVY_SLAM": "땅을 강타하여 ADJACENT 상대에게\n[15,30,60,120,SP]의 SPECIAL를 입히고\n자신에게 [10,20,40,80]의 SHIELD를 부여한다.\n자신의 최대 HP가 상대보다 높을 수록\n기술의 위력이 증가한다.",
 		"RAPID_SPIN": "상대에게 [20,50,100,200,SP]의 SPECIAL를 입히고\nATK의 [50,SP]%만큼\nDEF와 SPE_DEF를 올린다.",
@@ -2307,7 +2307,7 @@
 		"MUD_SHOT": "상대에게 진흙을 뿜어\n[25,50,100,200,SP]의 SPECIAL를 입히고\nSPEED를 [10,20,30,40,SP] 떨어뜨린다.",
 		"MALIGNANT_CHAIN": "상대에게 독사슬을 날려\n[3,3,3,6,SP]초 동안 POSSESSED 상태로 만들고\nPOISONED 상태를 3중첩으로 입힌다.",
 		"FILLET_AWAY": "자신의 **최대 체력의 30%**를 대가로\nATK을 [5,8,10,20,SP], SPEED를 [10,15,20,40,SP] 올리며\n짧은 시간 동안 PROTECT 상태가 된다.",
-		"ELECTRO_SHOT": "2초 동안 전기를 모아\nAP을 40 획득하고\n직선으로 전류를 방출하여\n[80,100,120,240,SP]의 SPECIAL를 입힌다.\nSTORM가 몰아치면 바로 발사한다.",
+		"ELECTRO_SHOT": "2초 동안 CHANNEL한 뒤\nAP을 40 획득하고\n직선으로 전류를 방출하여\n[80,100,120,240,SP]의 SPECIAL를 입힌다.\nSTORM가 몰아치면 바로 발사한다.",
 		"FLOWER_TRICK": "3초 후에 폭발하는 꽃폭탄을 던져\n대상과 ADJACENT 상대에게\n[15,40,85,170,SP]의 SPECIAL를 입힌다.\n꽃이 터지기 전에 상대가 급소에 맞은 횟수만큼\n[15,SP]의 SPECIAL를 추가로 입힌다.",
 		"SOLAR_BLADE": "2초 동안 빛을 충전하여\nCONE 범위로 바로 앞의 상대를\n[30,60,120,240,SP]의 TRUE로 베어버린다.\n스포트라이트 위에 서 있다면 즉시 벤다.",
 		"SCALE_SHOT": "ADJACENT 상대에게 비늘을 날려\n[40,40,40,80,SP]의 SPECIAL를 입히고\n**자신**과 상대를 2초 동안\nARMOR_BREAK 상태로 만든다.\n2초 후 가장 멀리 있는 상대를 향해 비늘을 쏘아\n노린 상대는 [10,15,20,40,SP]의 SPECIAL를 입고\n경로 상의 상대는 [10,10,10,20,SP]의 SPECIAL를 입는다.",
@@ -2385,7 +2385,7 @@
 		"HIGH_HORSEPOWER": "상대를 향해 돌진하여 ADJACENT 상대에게\n[15,30,60,120,SP]의 SPECIAL를 입힌다.\n적중한 상대가 한 마리라면\n두 배의 SPECIAL를 입힌다.",
 		"CITY_SHUTTLE": "가장 가까운 같은 편에게 달려가\n자신의 등에 태우고\n도달 가능한 가장 먼 상대를 향해 DASH한다.\n그 동안 부딪힌 상대는 [10,20,40,80,SP] +\n태운 포켓몬의 ATK의 [100,SP]%\n만큼 SPECIAL를 입는다.\n그 후 자신과 태워준 같은 편은\n[20,40,80,160,SP]의 SHIELD를 얻는다.",
 		"BULLET_PUNCH": "상대에게 [20,30,40,80,SP]의 TRUE를 입히고\n2초 동안 SPEED가 [20,30,40,80,SP] 오른다.",
-		"UPROAR": "RANGE 안의 모든 상대가 3초에 걸쳐\n초 당 [5,10,20,40,SP]의 SPECIAL를 입는다.\n기술이 발동하는 동안\n같은 편은 SLEEP 상태가 되지 않는다.",
+		"UPROAR": "3초 동안 CHANNEL하며\nRANGE 안의 모든 상대에게 매초 [5,10,20,40,SP]의 SPECIAL를 입힌다.\n이 시간 동안 같은 편은 SLEEP 상태가 되지 않는다.",
 		"EAR_DIG": "[30,60,120,240,SP]의 SPECIAL를 입히고\n상대가 들어간 구멍의 깊이에 따라\n[5,10,20,40,SP]만큼 추가 데미지를 입힌다.\n상대가 구멍 위에 머물러 있지 않다면 그 밑에 구멍을 판다.",
 		"POWDER_SNOW": "상대를 향해 눈싸라기를 날린다.\n직선 상의 모든 상대가 [20,40,80,160,SP]의 SPECIAL를 입고\n[15,30,50,100,LK]%의 확률로\n2초 동안 FREEZE 상태가 될 수 있다.",
 		"POWDER": "범위 안에서 가장 SPEED가 높은 상대를 향해\n분진 뭉치를 뿌린다.\n분진에 닿은 상대는 [10,20,30,50,SP]의 SPECIAL를 입고\n5초 동안 SPEED가 [10,20,30,50,SP] 하락한다.",
@@ -5307,6 +5307,7 @@
 		"attempts": "횟수: {{count}}"
 	},
 	"technical_terms": {
+		"CHANNEL": "채널링",
 		"STRONGEST": "가장 강한",
 		"ADJACENT": "인접한",
 		"ADJACENT_IN_THE_SAME_ROW": "같은 열의 인접한",
@@ -5323,6 +5324,7 @@
 		"DAMAGE_REDUCTION_OVER_DISTANCE": "거리에 따른 데미지 감소"
 	},
 	"technical_terms_definitions": {
+		"CHANNEL": "능력을 시전하는 동안 일정 시간 시전자를 행동 불가능 상태로 만들어 이동과 공격을 막습니다. 시전자가 기절하거나 SILENCE 또는 부활 중이면 채널링 능력이 중단됩니다.",
 		"STRONGEST": "강한 포켓몬의 순위는 다음 조건으로 결정됩니다.\n1. 지닌물건의 개수\n2. 포켓몬의 단계\n3. 포켓몬의 희귀도",
 		"ADJACENT": "포켓몬 주변의 8칸입니다.",
 		"ADJACENT_IN_THE_SAME_ROW": "포켓몬의 좌우입니다.",

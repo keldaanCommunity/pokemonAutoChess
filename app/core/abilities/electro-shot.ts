@@ -29,7 +29,13 @@ export class ElectroShotStrategy extends AbilityStrategy {
     pokemon.commands.push(
       new DelayedCommand(
         () => {
-          if (pokemon.status.resurrecting || pokemon.status.silence) return // cancel ability if pokemon is resurrecting or silenced
+          if (
+            pokemon.hp <= 0 ||
+            pokemon.status.resurrecting ||
+            pokemon.status.silence
+          ) {
+            return
+          }
           const damage = [80, 100, 120, 240][pokemon.stars - 1] ?? 240
           const apBoost = 40
           pokemon.addAbilityPower(apBoost, pokemon, 0, false)

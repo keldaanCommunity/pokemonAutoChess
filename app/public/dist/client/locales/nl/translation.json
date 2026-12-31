@@ -920,6 +920,9 @@
 		"IRON_BUNDLE": "IJzeren bundel"
 	},
 	"ability_description": {
+		"UPROAR": "CHANNEL gedurende 3 seconden en deel elke seconde [5,10,20,40,SP] SPECIAL toe aan alle vijanden in RANGE; bondgenoten in het gebied zijn gedurende deze tijd immuun voor SLEEP.",
+		"DARK_HARVEST": "Teleporteer naar de grootste groep vijandelijke Pokémon. CHANNEL gedurende 3 seconden en zuig HP af van ADJACENT vijanden, waarbij [5,10,20,40,SP] SPECIAL per seconde wordt toegebracht en 30% van de toegebrachte schade wordt genezen.",
+		"ELECTRO_SHOT": "CHANNEL gedurende 2 seconden, verkrijg daarna 40 AP en vuur een hoogspanningsschot in een rechte lijn af, waarbij [80,100,120,240,SP] wordt toegebracht. Onder STORM wordt het schot onmiddellijk afgevuurd.",
 		"SOFT_BOILED": "Geneest alle status effecten en geeft [20,40,80,160,SP] SHIELD aan elke vriendelijke Pokémon",
 		"SONG_OF_DESIRE": "CHARM [1,1,2,3] tegenstanders in de achterlijn gedurende 3 seconden en verminder hun ATK met [3,SP]",
 		"CONFUSING_MIND": "CONFUSION [1,2,3,5] tegenstanders in de achterlijn gedurende [3,SP] seconden",
@@ -2035,5 +2038,12 @@
 	"server_announcement": {
 		"planned_restart_message": "De server wordt herstart op {{date}} om de volgende reden: {{reason}}.",
 		"planned_restart_room_warning_message": "De server wordt herstart op {{date}} om de volgende reden: {{reason}}. De herstart kan tijdens dit spel plaatsvinden en alle huidige spelgegevens worden gewist alsof het spel nooit heeft plaatsgevonden."
+	},
+	"technical_terms": {
+		"CHANNEL": "kanaliseren"
+	},
+
+	"technical_terms_definitions": {
+		"CHANNEL": "maakt dat de gebruiker gedurende een periode bezet is wanneer hij zijn vaardigheid uitspreekt, waardoor hij niet kan bewegen of aanvallen. Gechannelde vaardigheden kunnen worden onderbroken als de gebruiker K.O. gaat, SILENCE krijgt of wordt opgewekt."
 	}
 }

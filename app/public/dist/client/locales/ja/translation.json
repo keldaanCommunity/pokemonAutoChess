@@ -1750,6 +1750,9 @@
 		"CRUSTLE": "イワパレス"
 	},
 	"ability_description": {
+		"UPROAR": "3秒間CHANNELし、RANGE内のすべての敵に毎秒[5,10,20,40,SP] SPECIALを与える。この間、範囲内の味方はSLEEPを受けない。",
+		"DARK_HARVEST": "敵が最も集まっている場所へテレポートし、3秒間CHANNELする。その間、ADJACENTの敵のHPを吸収し、毎秒[5,10,20,40,SP] SPECIALを与え、与えたダメージの30%を回復する。",
+		"ELECTRO_SHOT": "2秒間CHANNELした後、40 APを獲得し、直線上に高圧ショットを放って[80,100,120,240,SP]を与える。STORM中は即時発射する。",
 		"SOFT_BOILED": "すべての状態異常を治し、味方全員に[20,40,80,160,SP]のSHIELDを与える",
 		"SONG_OF_DESIRE": "後衛の敵[1,1,2,3]人を3秒間CHARM状態にし、ATKを[3,SP]減少させる",
 		"CONFUSING_MIND": "CONFUSION [3,SP] 秒間、後衛の対戦相手 [1,2,3,5] 人に",
@@ -3137,5 +3140,11 @@
 	"server_announcement": {
 		"planned_restart_message": "サーバーは {{date}} に再起動する予定です。理由: {{reason}}",
 		"planned_restart_room_warning_message": "サーバーは {{date}} に再起動する予定です。理由: {{reason}}。再起動がこのゲームの途中で行われる可能性があり、現在のゲームデータはすべて、このゲームが最初から行われなかったかのように消去されます。"
+	},
+	"technical_terms": {
+		"CHANNEL": "チャネル"
+	},
+	"technical_terms_definitions": {
+		"CHANNEL": "能力を使用している間、使用者は一定時間行動不能になり、移動と攻撃ができなくなります。使用者がKO、SILENCE、または蘇生中になった場合、チャネル能力は中断されます。"
 	}
 }

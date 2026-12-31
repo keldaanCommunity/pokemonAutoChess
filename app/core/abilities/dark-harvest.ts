@@ -13,6 +13,15 @@ class DarkHarvestEffect extends PeriodicEffect {
     super(
       ({ pokemon }) => {
         this.duration -= this.intervalMs
+        if (
+          pokemon.hp <= 0 ||
+          pokemon.status.resurrecting ||
+          pokemon.status.silence
+        ) {
+          pokemon.effectsSet.delete(this)
+          pokemon.effects.delete(EffectEnum.DARK_HARVEST)
+          return
+        }
         if (this.duration <= 0) {
           pokemon.effectsSet.delete(this)
           pokemon.effects.delete(EffectEnum.DARK_HARVEST)
@@ -97,8 +106,8 @@ export class DarkHarvestStrategy extends AbilityStrategy {
         board,
         false
       )
+      pokemon.cooldown = effectDuration
       pokemon.effectsSet.add(new DarkHarvestEffect(effectDuration, pokemon))
-      pokemon.status.triggerSilence(effectDuration, pokemon, pokemon)
     }
   }
 }

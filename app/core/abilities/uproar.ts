@@ -11,6 +11,9 @@ export class UproarStrategy extends AbilityStrategy {
     super.process(pokemon, board, target, crit)
     // Deal [5,10,20,40,SP] SPECIAL every second for 3 seconds to all enemies at attack range;
     // during this time, allies in the area are immune to SLEEP.
+    const channelDuration = 3000
+    pokemon.cooldown = channelDuration
+    const immuneAllies: PokemonEntity[] = []
 
     board
       .getCellsInRange(
@@ -26,10 +29,11 @@ export class UproarStrategy extends AbilityStrategy {
           !cell.value.effects.has(EffectEnum.IMMUNITY_SLEEP)
         ) {
           cell.value.effects.add(EffectEnum.IMMUNITY_SLEEP)
+          immuneAllies.push(cell.value)
           cell.value.commands.push(
             new DelayedCommand(() => {
               cell.value?.effects.delete(EffectEnum.IMMUNITY_SLEEP)
-            }, 3000)
+            }, channelDuration)
           )
         }
       })
@@ -37,6 +41,16 @@ export class UproarStrategy extends AbilityStrategy {
     for (let i = 1; i <= 3; i++) {
       pokemon.commands.push(
         new DelayedCommand(() => {
+          if (
+            pokemon.hp <= 0 ||
+            pokemon.status.resurrecting ||
+            pokemon.status.silence
+          ) {
+            immuneAllies.forEach((ally) =>
+              ally.effects.delete(EffectEnum.IMMUNITY_SLEEP)
+            )
+            return
+          }
           const damage = [5, 10, 20, 40][pokemon.stars - 1] ?? 40
           pokemon.broadcastAbility()
           board
