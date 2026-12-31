@@ -14,10 +14,8 @@ import {
   GROUND_EFFECT_HEIGHT_RATIO,
   getFlashLevel,
   getPokemonAnchors,
-  getQuadraticBezierPoint,
   getSpriteFrameTimes,
   isBoardCell,
-  type QuadraticCurve,
   syncPokemonTintOverlay
 } from "./helpers"
 import { fillPixelRing } from "./terrain-pulse"
@@ -30,7 +28,11 @@ type Anchors = ReturnType<typeof getPokemonAnchors>
 const SPRITE_DURATION = 30 * DURATION_UNIT_MS
 const SPRITE_MOUTH_OPEN = 10 * DURATION_UNIT_MS
 
-const FLIGHT = 200
+// The orb leaves for the sky, then drops from it onto the ally.
+const RISE = 100
+const FALL = 130
+const FLIGHT = RISE + FALL - 10
+const SKY_HEIGHT = 270
 const ORB_RADIUS = 12
 const ORB_SPIKES = 6
 const MOTE_COUNT = 10
@@ -41,10 +43,11 @@ const COROLLA_PETALS = [16, 12]
 const COROLLA_RADIUS = 92
 const COROLLA_LIFETIME = 300
 
-const TRAIL_LENGTH = 0.5
-const TRAIL_STEPS = 12
+const TRAIL_LENGTH = 150
+const COLUMN_HALF = 24
+const COLUMN_LIFETIME = 190
 const MARK_SPACING = 34
-const MARK_LIFETIME = 260
+const MARK_LIFETIME = 240
 
 // Times from here on are relative to the contact with the ally.
 const DIAL_OPEN = 110
@@ -454,8 +457,8 @@ function drawHoop(
 }
 
 /**
- * Dialga roars an orb of time to the strongest ally, itself included, where a
- * clock face runs a full turn: the speed gained, then a second life.
+ * Dialga roars an orb of time to the sky, which drops on the strongest ally,
+ * itself included, where a clock face runs a full turn: the speed gained, then a second life.
  */
 export const roarOfTimeAnimation: AbilityAnimation = ({
   scene,
@@ -519,20 +522,6 @@ export const roarOfTimeAnimation: AbilityAnimation = ({
   }))
 
   let launchPoint: Point | undefined
-  const getPath = (start: Point): QuadraticCurve => {
-    const end = { x: allyAnchors.x, y: allyAnchors.center }
-    const distance = Math.hypot(end.x - start.x, end.y - start.y)
-    return {
-      start,
-      // Enough lift for the orb to fall back on Dialga itself.
-      control: {
-        x: (start.x + end.x) / 2,
-        y: Math.min(start.y, end.y) - 46 - distance * 0.12
-      },
-      end
-    }
-  }
-
   function drawCharge(
     graphics: GameObjects.Graphics,
     mouth: Point,
@@ -572,74 +561,99 @@ export const roarOfTimeAnimation: AbilityAnimation = ({
     drawOrb(graphics, mouth, ORB_RADIUS * Quadratic.Out(progress), elapsed)
   }
 
-  function drawFlight(
+  /** Vertical ribbon from its wide end at `from` to its tip at `to`. */
+  function drawRay(
     graphics: GameObjects.Graphics,
-    path: QuadraticCurve,
+    x: number,
+    from: number,
+    to: number,
+    half: number
+  ) {
+    if (half < 2 || Math.abs(to - from) < 4) return
+    for (const [share, color] of [
+      [1, NIGHT],
+      [0.78, BLUE],
+      [0.46, CYAN],
+      [0.2, WHITE]
+    ]) {
+      const side = half * share
+      const shoulder = Linear(from, to, 0.45)
+      fillPixelPolygon(
+        graphics,
+        [
+          { x: x - side, y: from },
+          { x: x - side * 0.72, y: shoulder },
+          { x, y: to },
+          { x: x + side * 0.72, y: shoulder },
+          { x: x + side, y: from },
+          // Rounded foot, seen from above like the dial.
+          { x: x + side * 0.5, y: from + side * 0.4 },
+          { x: x - side * 0.5, y: from + side * 0.4 }
+        ],
+        color
+      )
+    }
+  }
+
+  /** The orb shoots up from the mouth, out of sight. */
+  function drawRise(
+    graphics: GameObjects.Graphics,
+    mouth: Point,
     elapsed: number
   ) {
-    const age = elapsed - launch
-    const progress = age / FLIGHT
+    const progress = (elapsed - launch) / RISE
+    if (progress >= 1.5) return
+    const y = mouth.y - SKY_HEIGHT * Quadratic.In(clamp01(progress))
+    // The trail follows the orb out of sight.
+    const trail = TRAIL_LENGTH * clamp01((1.5 - progress) * 2)
+    drawRay(graphics, mouth.x, y, Math.min(mouth.y, y + trail), ORB_RADIUS)
+    if (progress < 1) drawOrb(graphics, { x: mouth.x, y }, ORB_RADIUS, elapsed)
+  }
 
-    // The orb leaves clock marks along its way.
-    const distance = Math.hypot(
-      path.end.x - path.start.x,
-      path.end.y - path.start.y
-    )
-    const marks = Math.floor(distance / MARK_SPACING)
-    for (let index = 1; index <= marks; index++) {
-      const t = index / (marks + 1)
-      const life = (age - t * FLIGHT) / MARK_LIFETIME
+  /** It drops onto the ally, in a column of light that carries clock marks. */
+  function drawFall(
+    layers: { back: GameObjects.Graphics; front: GameObjects.Graphics },
+    anchors: Anchors,
+    age: number,
+    elapsed: number
+  ) {
+    const progress = 1 + age / FALL
+    if (progress <= 0) return
+    // Once landed, the column stands behind the ally and leaves it readable.
+    const graphics = progress < 1 ? layers.front : layers.back
+    const target = { x: anchors.x, y: anchors.center }
+    const y = target.y - SKY_HEIGHT * (1 - Quadratic.In(clamp01(progress)))
+    const top = target.y - SKY_HEIGHT
+
+    for (
+      let height = MARK_SPACING;
+      height < SKY_HEIGHT;
+      height += MARK_SPACING
+    ) {
+      const mark = target.y - height
+      const passed = (Math.sqrt(1 - height / SKY_HEIGHT) - 1) * FALL
+      const life = (age - passed) / MARK_LIFETIME
       if (life <= 0 || life >= 1) continue
-      const center = getQuadraticBezierPoint(path, t)
-      const ahead = getQuadraticBezierPoint(path, t + 0.02)
-      const angle =
-        Math.atan2(ahead.y - center.y, ahead.x - center.x) + Math.PI / 2
-      const half = (index % 3 === 0 ? 15 : 10) * (1 - Quadratic.In(life))
-      drawTick(graphics, center, -half - 2, half + 2, angle, 3, NIGHT)
-      drawTick(graphics, center, -half, half, angle, 1.5, SKY)
+      const half =
+        ((height / MARK_SPACING) % 3 === 0 ? 24 : 18) * (1 - Quadratic.In(life))
+      const center = { x: target.x, y: mark }
+      drawTick(graphics, center, -half - 2, half + 2, 0, 3, NIGHT)
+      drawTick(graphics, center, -half, half, 0, 1.5, SKY)
     }
 
-    // Tapered tail, which catches up with the ally once the orb has landed.
-    const first = clamp01(progress - TRAIL_LENGTH)
-    const last = clamp01(progress)
-    if (last > first) {
-      for (const [half, color] of [
-        [ORB_RADIUS, NIGHT],
-        [ORB_RADIUS - 2.5, BLUE],
-        [ORB_RADIUS - 6, CYAN]
-      ]) {
-        const left: Point[] = []
-        const right: Point[] = []
-        for (let step = 0; step <= TRAIL_STEPS; step++) {
-          const t = Linear(first, last, step / TRAIL_STEPS)
-          const from = getQuadraticBezierPoint(path, t - 0.01)
-          const to = getQuadraticBezierPoint(path, t + 0.01)
-          const length = Math.hypot(to.x - from.x, to.y - from.y) || 1
-          // Measured from the orb, so that the tail stays thin as it lands.
-          const share = clamp01(1 - (progress - t) / TRAIL_LENGTH)
-          const sway = Math.sin(t * 16 - elapsed * 0.03) * 2.5 * (1 - share)
-          const { x, y } = getQuadraticBezierPoint(path, t)
-          const normalX = -(to.y - from.y) / length
-          const normalY = (to.x - from.x) / length
-          left.push({
-            x: x + normalX * (sway + half * share),
-            y: y + normalY * (sway + half * share)
-          })
-          right.unshift({
-            x: x + normalX * (sway - half * share),
-            y: y + normalY * (sway - half * share)
-          })
-        }
-        fillPixelPolygon(graphics, [...left, ...right], color)
-      }
+    if (progress < 1) {
+      drawRay(graphics, target.x, y, top, ORB_RADIUS + 2)
+      drawOrb(graphics, { x: target.x, y }, ORB_RADIUS, elapsed)
+      return
     }
-    if (progress < 1)
-      drawOrb(
-        graphics,
-        getQuadraticBezierPoint(path, progress),
-        ORB_RADIUS,
-        elapsed
-      )
+    const fade = clamp01(1 - age / COLUMN_LIFETIME)
+    drawRay(
+      graphics,
+      target.x,
+      anchors.y,
+      top,
+      COLUMN_HALF * Quadratic.Out(fade)
+    )
   }
 
   function drawContact(
@@ -756,7 +770,8 @@ export const roarOfTimeAnimation: AbilityAnimation = ({
 
       const age = elapsed - contact
       drawDial(ground, allyAnchors, dialRadius, age, isSelf)
-      drawFlight(front, getPath(mouth), elapsed)
+      drawRise(front, mouth, elapsed)
+      drawFall({ back, front }, allyAnchors, age, elapsed)
       if (age < 0) return
       drawContact({ back, front }, allyAnchors, age)
       syncPokemonTintOverlay(
