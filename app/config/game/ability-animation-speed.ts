@@ -21,7 +21,9 @@ export const AbilityAnimationBaseTimeScale: Partial<Record<Ability, number>> = {
   // Lowers Virizion's head (Shoot frame 3) as it dashes through the target.
   [Ability.SACRED_SWORD_GRASS]: 1.6,
   // Brings Moltres's wings snapping open (Pose frame 2) to ~190 ms.
-  [Ability.OVERHEAT]: 1.6
+  [Ability.OVERHEAT]: 1.6,
+  // Opens Dialga's mouth (RearUp frame 3) at ~200 ms, when the orb leaves it.
+  [Ability.ROAR_OF_TIME]: 1.4
 }
 
 /** Speed used for attack timings, paralysis included. */

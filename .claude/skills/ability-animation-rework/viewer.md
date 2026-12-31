@@ -53,9 +53,9 @@ node .claude/skills/ability-animation-rework/scripts/record-ability.mjs --pokemo
 - **Keep it at 100% zoom**: never enlarge the file.
 - Presentation video: one file per scene (enemies all around, a crowd) with `--size 864x720`, joined with ffmpeg `concat` and `-c copy`.
 - For any other setup (payload fields such as `allies`, `dash`, status, speed, weather, flip), configure the viewer and pass its share link: `--link "<#preview-share-url>"`. The other options override it, so one link can record a whole family with `--pokemon`.
-- Other options: `--host` (default `http://localhost:9000`), `--orientation` (default `2`, right), `--map` (default `BarrenValley`), `--lead` and `--seconds` per cast (default 0.6 and 2.1: raise it for long abilities), `--size 664x216` when an effect leaves the automatic crop, `--force` to replace a file.
-- Check it before delivering: tile a few frames of each cast. A cast with no effect on the units usually means the wrong payload field.
-- It advances the game loop itself, one 60 Hz frame at a time, so no frame is dropped: it shows exact timings, but says nothing about performance.
+- Other options: `--host` (default `http://localhost:9000`), `--orientation` (default `2`, right), `--map` (default `BarrenValley`), `--lead` before each cast and `--seconds` in all, lead included (default 0.6 and 2.1: at least lead + effect + 0.5), `--size 664x216` when an effect leaves the automatic crop, `--force` to replace a file.
+- Check it before delivering: tile a few frames of each cast, its end included. A cast with no effect on the units usually means the wrong payload field.
+- It advances the game loop itself, one 60 Hz frame at a time, so it shows exact timings, but says nothing about performance.
 
 ## Real battle
 
@@ -69,5 +69,5 @@ node .claude/skills/ability-animation-rework/scripts/record-battle.mjs --team "T
 - Options: `--times` of the stills in ms after each cast (default `100,300,600`), `--ability` to watch another one, `--seconds` of fight (default 30), `--view enemies` for the other player's screen, `--stage` (default 4, a duel), `--force`.
 - Side, map and weather are random: the report gives the map and whether the view is flipped (`--view enemies` shows the other one). Many regions tint the Pokemon but not the effects: to judge or present colors, run again until the tint is near white.
 - Steer the fight with the boards: a caster with `AQUA_EGG+MAX_ELIXIR` behind two sturdy allies, against six sturdy enemies, casts 3 or 4 times in 20 s; `MAX_ELIXIR` refills the PP one second after the first cast (a recast during the effect), ranged enemies in the back row make a melee caster walk, several casters overlap their effects.
-- The report lists each cast with its payload and the units it damaged. It runs in real time, so run nothing heavy meanwhile, and gives the frame rate and the longest gaps, to be trimmed out of a video; a fight frozen by the computer going to sleep is refused: run it again.
+- The report lists each cast with its payload and the units it damaged. It runs in real time (run nothing heavy meanwhile) and gives the frame rate and the longest gaps, to be trimmed out of a video; a fight frozen by the computer going to sleep is refused: run it again.
 - `"User not found" is not valid JSON` at sign-up is pre-existing.

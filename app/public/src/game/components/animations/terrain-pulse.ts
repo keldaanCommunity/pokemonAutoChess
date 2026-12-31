@@ -109,7 +109,7 @@ const snap = (value: number) => Math.round(value / 2) * 2
 const point = (x: number, y: number) => new Phaser.Math.Vector2(x, y)
 
 /** Elliptical ring in 2 px rows; a thickness above the radius fills it. */
-function fillPixelRing(
+export function fillPixelRing(
   graphics: GameObjects.Graphics,
   x: number,
   y: number,
