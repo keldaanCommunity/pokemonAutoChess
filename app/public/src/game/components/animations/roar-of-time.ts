@@ -37,7 +37,7 @@ const MOTE_COUNT = 10
 const MOTE_LIFETIME = 130
 const CHARGE_TICKS = 8
 
-const COROLLA_PETALS = 16
+const COROLLA_PETALS = [16, 12]
 const COROLLA_RADIUS = 92
 const COROLLA_LIFETIME = 300
 
@@ -48,15 +48,21 @@ const MARK_LIFETIME = 260
 
 // Times from here on are relative to the contact with the ally.
 const DIAL_OPEN = 110
-const DIAL_SWEPT = 480
-const DIAL_CLOSED = 600
+const DIAL_SWEPT = 430
+const DIAL_CLOSED = 500
 const DIAL_TICKS = 12
 const DIAL_RADIUS = [54, 72]
 const HEXAGON_COUNT = 5
-const HEXAGON_LIFETIME = 430
-const STREAK_COUNT = 8
-const STREAK_LIFETIME = 230
-const AFTERMATH = DIAL_SWEPT + STREAK_LIFETIME + 40
+const HEXAGON_BREAK = 0.42
+const HEXAGON_LIFETIME = 380
+const WAVE_LIFETIME = 210
+const WAVE_POINTS = 16
+const REVIVAL = DIAL_CLOSED + WAVE_LIFETIME * 0.7
+const REVIVAL_LIFETIME = 120
+const AFTERMATH = REVIVAL + REVIVAL_LIFETIME
+
+// Height of the winged heart of the RESURRECTION status above the unit.
+const HEART_HEIGHT = 45
 
 // Colors of Dialga's sprite.
 const NIGHT = 0x002787
@@ -181,18 +187,32 @@ function drawOrb(
   drawDisc(graphics, center, radius * 0.42, WHITE)
 }
 
-/** Joined petals of light opening on the ground, thinning out into a ring. */
+/**
+ * Joined petals of light opening on the ground. They thin out into a ring, or
+ * close in on the marks of the dial when it opens at the same place.
+ */
 function drawCorolla(
   graphics: GameObjects.Graphics,
   center: Point,
-  age: number
+  age: number,
+  dialRadius?: number
 ) {
-  const progress = age / COROLLA_LIFETIME
+  const closing = dialRadius !== undefined
+  const progress = age / (closing ? FLIGHT : COROLLA_LIFETIME)
   if (progress <= 0 || progress >= 1) return
-  const outer = COROLLA_RADIUS * Linear(0.4, 1, Cubic.Out(progress))
-  const inner = outer * Linear(0.35, 0.94, Quadratic.In(progress))
+  const close = closing ? Quadratic.InOut(clamp01(progress * 2 - 1)) : 0
+  const opened =
+    COROLLA_RADIUS *
+    Linear(0.4, 1, Cubic.Out(closing ? clamp01(progress * 1.6) : progress))
+  const outer = Linear(opened, dialRadius ?? opened, close)
+  const inner =
+    outer *
+    (closing
+      ? Linear(0.35, 0.62, progress)
+      : Linear(0.35, 0.94, Quadratic.In(progress)))
   const span = outer - inner
-  const width = TAU / COROLLA_PETALS
+  const petals = COROLLA_PETALS[closing ? 1 : 0]
+  const width = TAU / petals
   // Outer rim, body and heart of the petals, as shares of their length.
   for (const [from, to, half, color] of [
     [0, 1, 0.5, NIGHT],
@@ -200,8 +220,9 @@ function drawCorolla(
     [0, 0.66, 0.36, SKY],
     [0, 0.34, 0.3, CYAN]
   ]) {
-    for (let index = 0; index < COROLLA_PETALS; index++) {
-      const angle = index * width + progress * 0.25
+    const side = half * Linear(1, 0.4, close)
+    for (let index = 0; index < petals; index++) {
+      const angle = index * width + (closing ? 0 : progress * 0.25)
       const near = inner + span * from
       const far = inner + span * to
       const shoulder = near + (far - near) * 0.6
@@ -215,11 +236,11 @@ function drawCorolla(
       fillPixelPolygon(
         graphics,
         [
-          at(near, -half),
-          at(shoulder, -half),
+          at(near, -side),
+          at(shoulder, -side),
           at(far, 0),
-          at(shoulder, half),
-          at(near, half)
+          at(shoulder, side),
+          at(near, side)
         ],
         color
       )
@@ -232,7 +253,8 @@ function drawDial(
   graphics: GameObjects.Graphics,
   center: Point,
   size: number,
-  age: number
+  age: number,
+  opened: boolean
 ) {
   if (age <= 0 || age >= DIAL_CLOSED) return
   const ratio = GROUND_EFFECT_HEIGHT_RATIO
@@ -241,12 +263,24 @@ function drawDial(
   )
   const radius =
     size *
-    Linear(0.3, 1, Cubic.Out(clamp01(age / DIAL_OPEN))) *
+    (opened ? 1 : Linear(0.3, 1, Cubic.Out(clamp01(age / DIAL_OPEN)))) *
     (1 - 0.6 * close)
   const sweep = Quadratic.In(
     clamp01((age - DIAL_OPEN) / (DIAL_SWEPT - DIAL_OPEN))
   )
   const top = -Math.PI / 2
+  const hand = top + sweep * TAU
+  // The faster the hand runs, the longer the light it drags.
+  const comet = Math.min(sweep, 0.1 + 0.32 * sweep) * TAU * (1 - close)
+  const wedge = (span: number, reach: number) => {
+    const steps = Math.max(2, Math.ceil(span * 6))
+    return [
+      { x: center.x, y: center.y },
+      ...Array.from({ length: steps + 1 }, (_, step) =>
+        polar(center, radius * reach, hand - span * (1 - step / steps), ratio)
+      )
+    ]
+  }
   const ring = (offset: number, thickness: number, color: number) =>
     fillPixelRing(
       graphics,
@@ -275,6 +309,17 @@ function drawDial(
     graphics.fillPoints(sector, true)
   }
 
+  if (sweep > 0) {
+    for (const [share, color] of [
+      [1, BLUE],
+      [0.62, SKY],
+      [0.3, CYAN]
+    ]) {
+      if (comet * share > 0.04)
+        fillPixelPolygon(graphics, wedge(comet * share, 0.92), color)
+    }
+  }
+
   ring(3, 11, NIGHT)
   ring(1, 7, BLUE)
   ring(0, 3, CYAN)
@@ -297,28 +342,115 @@ function drawDial(
   }
 
   if (close > 0) return
-  const angle = top + sweep * TAU
+  // The hand reaches past the rim, where no body hides it.
   for (const [reach, half, color] of [
-    [0.92, 5.5, NIGHT],
-    [0.86, 3, WHITE]
+    [1.06, 6, NIGHT],
+    [1, 3.5, WHITE]
   ]) {
-    drawTick(graphics, center, 0, radius * reach, angle, half, color, ratio)
+    drawTick(graphics, center, 0, radius * reach, hand, half, color, ratio)
   }
+  const tip = polar(center, radius * 1.02, hand, ratio)
+  drawDisc(graphics, tip, 9, NIGHT)
+  drawDisc(graphics, tip, 6, WHITE)
 }
 
-/** Hexagonal pane of light, kept upright or its corners blur into a bubble. */
+/**
+ * Hexagonal pane of light, kept upright or its corners blur into a bubble. Once
+ * `broken`, it splits into three diamonds that fly apart.
+ */
 function drawHexagon(
   graphics: GameObjects.Graphics,
   center: Point,
-  radius: number
+  radius: number,
+  broken: number
 ) {
-  const corners = (size: number) =>
-    Array.from({ length: 6 }, (_, index) =>
-      polar(center, size, Math.PI / 6 + (index / 6) * TAU)
-    )
-  fillPixelPolygon(graphics, corners(radius + 3), NIGHT)
-  fillPixelPolygon(graphics, corners(radius), WHITE)
-  if (radius > 7) fillPixelPolygon(graphics, corners(radius - 3.5), SKY)
+  const corner = (origin: Point, size: number, index: number) =>
+    polar(origin, size, Math.PI / 6 + (index / 6) * TAU)
+  if (broken <= 0) {
+    for (const [grow, color] of [
+      [3, NIGHT],
+      [0, WHITE],
+      [-3.5, SKY]
+    ]) {
+      fillPixelPolygon(
+        graphics,
+        Array.from({ length: 6 }, (_, index) =>
+          corner(center, radius + grow, index)
+        ),
+        color
+      )
+    }
+    return
+  }
+  const scale = 1 - Quadratic.In(broken)
+  for (let index = 0; index < 3; index++) {
+    const angle = -Math.PI / 6 + (index / 3) * TAU
+    // Each diamond reaches from the center of the pane to three of its corners.
+    const middle = polar(center, radius * (0.5 + 1.2 * broken), angle)
+    const spin = angle + broken * 0.9
+    for (const [grow, color] of [
+      [3, NIGHT],
+      [0, index === 0 ? WHITE : index === 1 ? CYAN : SKY]
+    ]) {
+      const long = radius * 0.87 * scale + grow
+      const short = radius * 0.5 * scale + grow
+      if (short - grow < 2) continue
+      fillPixelPolygon(
+        graphics,
+        [
+          polar(middle, short, spin),
+          polar(middle, long, spin + Math.PI / 2),
+          polar(middle, short, spin + Math.PI),
+          polar(middle, long, spin - Math.PI / 2)
+        ],
+        color
+      )
+    }
+  }
+}
+
+/**
+ * Hoop of light around the body: the rim of the dial, lifted. The half behind
+ * the body goes on `back`, the other on `front`.
+ */
+function drawHoop(
+  back: GameObjects.Graphics,
+  front: GameObjects.Graphics,
+  center: Point,
+  radius: number,
+  thickness: number
+) {
+  if (thickness < 2) return
+  for (const [layer, from] of [
+    [back, Math.PI],
+    [front, 0]
+  ] as const) {
+    for (const [grow, color] of [
+      [3, NIGHT],
+      [1, BLUE],
+      [-1, CYAN],
+      [-2.5, WHITE]
+    ]) {
+      const half = thickness / 2 + grow
+      if (half <= 0) continue
+      const rim = Array.from({ length: WAVE_POINTS + 1 }, (_, index) =>
+        polar(
+          center,
+          radius + Math.max(0, grow),
+          from + (index / WAVE_POINTS) * Math.PI,
+          0.36
+        )
+      )
+      fillPixelPolygon(
+        layer,
+        [
+          ...rim.map(({ x, y }) => ({ x, y: y - half })),
+          ...rim.map(({ x, y }) => ({ x, y: y + half })).reverse()
+        ],
+        color
+      )
+    }
+  }
 }
 
 /**
@@ -362,12 +494,15 @@ export const roarOfTimeAnimation: AbilityAnimation = ({
   let allyAnchors = getPokemonAnchors(ally, { x: allyX, y: allyY })
   const width =
     (ally?.sprite?.frame.cutWidth ?? 0) * (ally?.sprite?.scaleX ?? 1)
+  const bodyRadius = Phaser.Math.Clamp(Math.abs(width) / 2, 18, 56)
   const dialRadius = Phaser.Math.Clamp(
     Math.abs(width) * 0.62,
     DIAL_RADIUS[0],
     DIAL_RADIUS[1]
   )
+  const isSelf = hasAlly && targetX === positionX && targetY === positionY
   const tint = addPokemonTintOverlay(scene, ally, CYAN)
+  const glow = addPokemonTintOverlay(scene, ally, CYAN)
 
   const motes = Array.from({ length: MOTE_COUNT }, (_, index) => ({
     start: (index / MOTE_COUNT) * Math.max(0, launch - MOTE_LIFETIME),
@@ -375,17 +510,12 @@ export const roarOfTimeAnimation: AbilityAnimation = ({
     distance: random(46, 64),
     size: index % 3 === 0 ? 8 : 6
   }))
+  // An arch around the body, which leaves the ally and its dial readable.
   const hexagons = Array.from({ length: HEXAGON_COUNT }, (_, index) => ({
-    angle: -Math.PI / 2 + ((index + random(-0.3, 0.3)) / HEXAGON_COUNT) * TAU,
-    distance: random(40, 62),
-    radius: index % 2 === 0 ? random(13, 16) : random(8, 10),
+    angle: Phaser.Math.DegToRad(-180 + index * 45 + random(-8, 8)),
+    distance: random(16, 26),
+    radius: index % 2 === 0 ? random(10, 12) : random(7, 8),
     start: random(0, 40)
-  }))
-  const streaks = Array.from({ length: STREAK_COUNT }, (_, index) => ({
-    angle: ((index + random(-0.25, 0.25)) / STREAK_COUNT) * TAU,
-    start: random(0, 40),
-    length: random(20, 32),
-    climb: random(0.7, 1.15)
   }))
 
   let launchPoint: Point | undefined
@@ -519,57 +649,76 @@ export const roarOfTimeAnimation: AbilityAnimation = ({
   ) {
     const { back, front } = layers
     const body = { x: anchors.x, y: anchors.center }
+    const height = Phaser.Math.Clamp(anchors.y - anchors.top, 36, 120)
     for (const hexagon of hexagons) {
       const life = (age - hexagon.start) / HEXAGON_LIFETIME
       if (life <= 0 || life >= 1) continue
-      const center = polar(
-        body,
-        10 + hexagon.distance * Cubic.Out(life),
-        hexagon.angle,
-        0.8
-      )
-      center.y -= 10 * life
-      const radius = hexagon.radius * clamp01((1 - life) * 2.5)
-      if (radius >= 2) drawHexagon(front, center, radius)
-    }
-
-    const flash = 1 - age / 90
-    if (flash > 0) {
-      drawFourPointStar(front, body.x, body.y, 10 + 24 * flash, BLUE, 1)
-      drawFourPointStar(front, body.x, body.y, 6 + 20 * flash, WHITE, 1)
-    }
-
-    // The closed dial climbs the body as light: the second life.
-    const height = Phaser.Math.Clamp(anchors.y - anchors.top, 44, 110)
-    for (const streak of streaks) {
-      const life = (age - DIAL_SWEPT - streak.start) / STREAK_LIFETIME
-      if (life <= 0 || life >= 1) continue
-      const base = polar(
-        anchors,
-        dialRadius * Linear(0.7, 0.45, life),
-        streak.angle,
-        GROUND_EFFECT_HEIGHT_RATIO
-      )
-      base.y -= height * streak.climb * Quadratic.Out(life)
-      const length = streak.length * clamp01((1 - life) * 2)
-      const layer = Math.sin(streak.angle) < 0 ? back : front
-      for (const [half, color] of [
-        [5, DEEP],
-        [3, CYAN],
-        [1.5, WHITE]
-      ]) {
-        fillPixelPolygon(
-          layer,
-          [
-            { x: base.x, y: base.y - length },
-            { x: base.x + half, y: base.y - length * 0.35 },
-            { x: base.x, y: base.y },
-            { x: base.x - half, y: base.y - length * 0.35 }
-          ],
-          color
-        )
+      const reach = 8 + hexagon.distance * Cubic.Out(life)
+      const center = {
+        x: body.x + Math.cos(hexagon.angle) * (bodyRadius + reach),
+        y: body.y + Math.sin(hexagon.angle) * (height / 2 + reach)
       }
+      const broken = (life - HEXAGON_BREAK) / (1 - HEXAGON_BREAK)
+      drawHexagon(
+        front,
+        center,
+        hexagon.radius * clamp01(0.5 + life * 5),
+        broken
+      )
     }
+
+    const flash = 1 - age / 70
+    if (flash > 0) {
+      drawFourPointStar(front, body.x, body.y, 10 + 20 * flash, BLUE, 1)
+      drawFourPointStar(front, body.x, body.y, 6 + 16 * flash, WHITE, 1)
+    }
+
+    // The closed dial climbs the body as a wave of light: the second life.
+    // A thinner echo follows the hoop.
+    for (const [late, thickness] of [
+      [0.18, 3],
+      [0, 7]
+    ]) {
+      const rise = (age - DIAL_CLOSED) / WAVE_LIFETIME - late
+      if (rise <= 0 || rise >= 1) continue
+      const fade = clamp01((1 - rise) * 3)
+      drawHoop(
+        back,
+        front,
+        {
+          x: anchors.x,
+          y: anchors.y - (height + 6) * Quadratic.InOut(rise)
+        },
+        Linear(dialRadius * 0.4, bodyRadius + 8, clamp01(rise * 3)) *
+          Linear(0.5, 1, fade),
+        thickness * fade
+      )
+    }
+    const revival = (age - REVIVAL) / REVIVAL_LIFETIME
+    if (revival > 0 && revival < 1) {
+      const heart = { x: anchors.x, y: (ally?.y ?? allyY) - HEART_HEIGHT }
+      const size = Math.sin(Math.PI * Math.sqrt(revival))
+      drawFourPointStar(front, heart.x, heart.y, 8 + 26 * size, BLUE, 1)
+      drawFourPointStar(front, heart.x, heart.y, 4 + 22 * size, WHITE, 1)
+    }
+  }
+
+  /** Lights the slice of the ally that the wave has just crossed. */
+  function drawGlow(age: number) {
+    const sprite = ally?.sprite
+    const rise = (age - DIAL_CLOSED) / WAVE_LIFETIME
+    const lit = rise > 0 && rise < 1.25
+    syncPokemonTintOverlay(glow, sprite, lit ? 0.85 : 0)
+    if (!lit || !glow?.active || !sprite?.active) return
+    const { frame } = sprite
+    const head = frame.height * (1 - Quadratic.InOut(clamp01(rise)))
+    const tail = frame.height * (1 - Quadratic.In(clamp01(rise - 0.25)))
+    glow.setCrop(
+      0,
+      frame.y + head,
+      frame.realWidth,
+      Math.max(0, Math.min(frame.height, tail) - head)
+    )
   }
 
   const [ground, back, front] = addProceduralEffect(scene, {
@@ -580,7 +729,7 @@ export const roarOfTimeAnimation: AbilityAnimation = ({
     ],
     duration: hasAlly ? contact + AFTERMATH : launch + COROLLA_LIFETIME,
     delay,
-    companions: [tint],
+    companions: [tint, glow],
     onUpdate: (elapsed) => {
       // A unit that dies meanwhile leaves its effect where it stood.
       if (caster?.active)
@@ -597,20 +746,25 @@ export const roarOfTimeAnimation: AbilityAnimation = ({
         return
       }
       launchPoint = mouth
-      drawCorolla(ground, casterAnchors, elapsed - launch)
+      drawCorolla(
+        ground,
+        casterAnchors,
+        elapsed - launch,
+        isSelf ? dialRadius : undefined
+      )
       if (!hasAlly) return
 
       const age = elapsed - contact
-      drawDial(ground, allyAnchors, dialRadius, age)
+      drawDial(ground, allyAnchors, dialRadius, age, isSelf)
       drawFlight(front, getPath(mouth), elapsed)
       if (age < 0) return
       drawContact({ back, front }, allyAnchors, age)
       syncPokemonTintOverlay(
         tint,
         ally?.sprite,
-        0.5 * getFlashLevel(age, 60, 280) +
-          0.45 * getFlashLevel(age - DIAL_SWEPT, 60, 230)
+        0.5 * getFlashLevel(age, 60, 280)
       )
+      drawGlow(age)
     }
   })
 }
