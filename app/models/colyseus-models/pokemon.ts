@@ -21688,7 +21688,7 @@ export class Terapagos extends Pokemon {
 }
 
 export class TerapagosTerastal extends Pokemon {
-  types = new SetSchema<Synergy>([Synergy.STELLAR])
+  types = new SetSchema<Synergy>([Synergy.NORMAL, Synergy.STELLAR])
   rarity = Rarity.LEGENDARY
   stars = 3
   /*evolution = Pkm.TERAPAGOS_STELLAR
