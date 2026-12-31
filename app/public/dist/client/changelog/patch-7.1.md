@@ -96,6 +96,7 @@
 - Change FLAME_ORB base stats: 5 ATK 3 DEF → 10 ATK ; ATK buff: 100 → 75%
 - Buff POKE_DOLL: 3 DEF / 3 SPE_DEF → 5 DEF / 5 SPE_DEF
 - GOLD_BOW can no longer be found in TREASURE_BOX. Instead, EMERA can be found.
+- Buff LOOPLET: when fully sealed, get SAFEGUARD for 5 → 10 seconds ; Red Node: 30→50% base ATK ; Yellow Buff: 30 → 40 SPEED ; Green buff: 30→50% base max HP; Blue buff: 30 → 50 starting PP
 
 # Gameplay
 

@@ -1929,7 +1929,7 @@ export const ItemEffects: {
         }
         if (redBuff) {
           pokemon.addAttack(
-            Math.round(pokemon.baseAtk * 0.3),
+            Math.round(pokemon.baseAtk * 0.5),
             pokemon,
             0,
             false
@@ -1937,19 +1937,19 @@ export const ItemEffects: {
           pokemon.effectsSet.add(redBuffOnHitEffect)
         }
         if (goldBuff) {
-          pokemon.addSpeed(30, pokemon, 0, false)
+          pokemon.addSpeed(40, pokemon, 0, false)
           pokemon.effectsSet.add(goldBuffOnKillEffect)
         }
         if (greenBuff) {
-          pokemon.addMaxHP(Math.round(0.3 * pokemon.baseHP), pokemon, 0, false)
+          pokemon.addMaxHP(Math.round(0.5 * pokemon.baseHP), pokemon, 0, false)
           pokemon.effectsSet.add(greenBuffHealEffect)
         }
         if (blueBuff) {
-          pokemon.addPP(30, pokemon, 0, false)
+          pokemon.addPP(50, pokemon, 0, false)
           pokemon.effectsSet.add(blueBuffOnAttackEffect)
         }
         if (pinkBuff && redBuff && goldBuff && greenBuff && blueBuff) {
-          pokemon.status.triggerSafeguard(5000, pokemon, pokemon)
+          pokemon.status.triggerSafeguard(10000, pokemon, pokemon)
         }
       }
     }),
@@ -1972,7 +1972,7 @@ export const ItemEffects: {
         }
         if (redBuff) {
           pokemon.addAttack(
-            -Math.round(pokemon.baseAtk * 0.2),
+            -Math.round(pokemon.baseAtk * 0.5),
             pokemon,
             0,
             false
@@ -1980,15 +1980,15 @@ export const ItemEffects: {
           pokemon.effectsSet.delete(redBuffOnHitEffect)
         }
         if (goldBuff) {
-          pokemon.addSpeed(-20, pokemon, 0, false)
+          pokemon.addSpeed(-40, pokemon, 0, false)
           pokemon.effectsSet.delete(goldBuffOnKillEffect)
         }
         if (greenBuff) {
-          pokemon.addMaxHP(Math.round(-0.2 * pokemon.baseHP), pokemon, 0, false)
+          pokemon.addMaxHP(Math.round(-0.5 * pokemon.baseHP), pokemon, 0, false)
           pokemon.effectsSet.delete(greenBuffHealEffect)
         }
         if (blueBuff) {
-          pokemon.addPP(-20, pokemon, 0, false)
+          pokemon.addPP(-50, pokemon, 0, false)
           pokemon.effectsSet.delete(blueBuffOnAttackEffect)
         }
       }

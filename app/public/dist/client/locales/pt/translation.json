@@ -3571,7 +3571,7 @@
 		"SOUND_SHARD": "Dê o sinergia SOUND ao Pokémon. Consumido imediatamente quando usado",
 		"STELLAR_SHARD": "Dê o sinergia STELLAR ao Pokémon. Consumido imediatamente quando usado",
 		"RAINBOW_BEAN": "Tem um efeito específico para cada sinergia ativa e todos os efeitos se acumulam",
-		"LOOPLET": "Cada EMERA selada na argolinha pelo Atlas garante status adicionais e efeitos ao portador. Se completamente selado, ativa SAFEGUARD por 5s quando o combate começa.",
+		"LOOPLET": "Cada EMERA selada na argolinha pelo Atlas garante status adicionais e efeitos ao portador. Se completamente selado, ativa SAFEGUARD por 10s quando o combate começa.",
 		"MEGA_STONE": "Permite mega evoluir um pokémon",
 		"AWAKENING_EMERA": "Permite que o jogador alcance o nível 10",
 		"TERA_ORB": "O portador troca a sua sinergia base por STELLAR",
@@ -5858,10 +5858,10 @@
 		"buff": {
 			"looplet": "Efeitos adicionais no LOOPLET: ",
 			"pink": "$t(atlas.buff.looplet)Ganhe 30 LUCK. Previne que o portador receba ataques críticos",
-			"red": "$t(atlas.buff.looplet)Ganhe 30% ATK base. Ataques infligem BURN por 3s ON_HIT",
-			"yellow": "$t(atlas.buff.looplet)Ganhe 30 SPEED. +1 GOLD para cada oponente que o portador nocautear",
-			"green": "$t(atlas.buff.looplet)Ganhe 30% HP máximo base. O portador cura 30% de todo o dano causado",
-			"blue": "$t(atlas.buff.looplet)Ganhe 30 PP. O portador restaura 5 PP adicional ON_ATTACK"
+			"red": "$t(atlas.buff.looplet)Ganhe 50% ATK base. Ataques infligem BURN por 3s ON_HIT",
+			"yellow": "$t(atlas.buff.looplet)Ganhe 40 SPEED. +1 GOLD para cada oponente que o portador nocautear",
+			"green": "$t(atlas.buff.looplet)Ganhe 50% HP máximo base. O portador cura 30% de todo o dano causado",
+			"blue": "$t(atlas.buff.looplet)Ganhe 50 PP. O portador restaura 5 PP adicional ON_ATTACK"
 		},
 		"connection_orb": "Orbe de Conexão",
 		"connection_orb_description": "O começo de sua jornada. Você só pode ativar pontos conectados com pontos que já foram ativados",

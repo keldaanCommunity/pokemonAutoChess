@@ -4335,7 +4335,7 @@
 		"SUPER_ROD": "Sau mỗi vòng PvP, câu một Pokémon rồi thêm vào ô trống trên hàng chờ. Có thể câu được Pokémon WATER sử thi cùng $t(pkm.WISHIWASHI).",
 		"SHINY_STONE": "Pokémon giữ trang bị này nhận hệ LIGHT",
 		"GOLD_MASK": "Đầu giao tranh, triệu hồi 3 Pokémon cùng hệ với Pokémon giữ trang bị này. Độ hiếm và cấp tăng theo cấp màn.",
-		"LOOPLET": "Mỗi EMERA gắn vào vòng qua Atlas sẽ trao thêm chỉ số và hiệu ứng cho Pokémon giữ trang bị này. Nếu gắn đủ, trao SAFEGUARD trong 5 giây khi giao tranh bắt đầu.",
+		"LOOPLET": "Mỗi EMERA gắn vào vòng qua Atlas sẽ trao thêm chỉ số và hiệu ứng cho Pokémon giữ trang bị này. Nếu gắn đủ, trao SAFEGUARD trong 10 giây khi giao tranh bắt đầu.",
 		"AWAKENING_EMERA": "Cho phép người chơi đạt cấp độ 10",
 		"TERA_ORB": "Pokémon giữ trang bị này thay các hệ cơ bản bằng hệ STELLAR.",
 		"DAMP_ROCK": "Tính là 3 cho RAIN. Dưới RAIN, đội của bạn nhận +2 PP mỗi giây.",
@@ -5294,11 +5294,11 @@
 		},
 		"buff": {
 			"looplet": "Hiệu ứng bổ sung cho LOOPLET:\n",
-			"red": "$t(atlas.buff.looplet)Nhận 30% ATK cơ bản. Đòn đánh gây BURN trong 3 giây khi ON_HIT.",
+			"red": "$t(atlas.buff.looplet)Nhận 50% ATK cơ bản. Đòn đánh gây BURN trong 3 giây khi ON_HIT.",
 			"pink": "$t(atlas.buff.looplet)Nhận 30 LUCK. Khiến Pokémon giữ trang bị này không thể nhận đòn chí mạng.",
-			"yellow": "$t(atlas.buff.looplet)Nhận 30 SPEED. +1 GOLD mỗi khi Pokémon giữ trang bị này hạ gục đối thủ.",
-			"green": "$t(atlas.buff.looplet)Nhận 30% HP tối đa cơ bản. Pokémon giữ trang bị này hồi máu bằng 30% tổng sát thương đã gây.",
-			"blue": "$t(atlas.buff.looplet)Nhận 30 PP. Pokémon giữ trang bị này hồi thêm 5 PP khi ON_ATTACK."
+			"yellow": "$t(atlas.buff.looplet)Nhận 40 SPEED. +1 GOLD mỗi khi Pokémon giữ trang bị này hạ gục đối thủ.",
+			"green": "$t(atlas.buff.looplet)Nhận 50% HP tối đa cơ bản. Pokémon giữ trang bị này hồi máu bằng 30% tổng sát thương đã gây.",
+			"blue": "$t(atlas.buff.looplet)Nhận 50 PP. Pokémon giữ trang bị này hồi thêm 5 PP khi ON_ATTACK."
 		},
 		"connection_orb": "Cầu Kết Nối",
 		"connection_orb_description": "Khởi đầu hành trình của bạn. Chỉ có thể kích hoạt các nút nối với nút đã kích hoạt."

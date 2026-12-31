@@ -3647,7 +3647,7 @@
 		"LUCKY_PUNCH": "ON_ATTACK일 때마다 [5,LK]%의 확률로 상대를 보드 밖으로 쫓아낼 수 있는 강한 공격을 날릴 수 있다.",
 		"PROGRESS_DEVICE": "5초마다 최대 다섯 번, 자신의 HP를 이 도구를 처음 지녔을 때로 되돌린다.",
 		"UTILITY_UMBRELLA": "지니게 하면 부정적인 상태이상과 모래바람의 데미지에 영향을 받지 않지만 공격을 받으면 [5,LK]%의 확률로 번개가 떨어져 [100,SP]의 SPECIAL를 입는다.",
-		"LOOPLET": "아틀라스에서 EMERA를 찾아 링글에 끼우면 추가 능력치와 효과를 부여한다.\n라피스를 전부 끼웠다면 배틀을 시작할 때 5초 동안 SAFEGUARD 상태가 된다.",
+		"LOOPLET": "아틀라스에서 EMERA를 찾아 링글에 끼우면 추가 능력치와 효과를 부여한다.\n라피스를 전부 끼웠다면 배틀을 시작할 때 10초 동안 SAFEGUARD 상태가 된다.",
 		"AWAKENING_EMERA": "플레이어 레벨을 10까지 올릴 수 있다.",
 		"CASTELIACONE": "다음 배틀에서 ON_HIT인 상대를 [30,LK]%의 확률로 2초 동안 FREEZE 상태로 만든다.\n첫 공격은 반드시 FREEZE 상태로 만든다.",
 		"WHIPPED_DREAM": "다음 배틀에서 ON_HIT인 상대를 [30,LK]%의 확률로 2초 동안 CHARM 상태로 만든다.\n첫 공격은 반드시 CHARM 상태로 만든다."
@@ -5892,10 +5892,10 @@
 		"buff": {
 			"looplet": "LOOPLET에 다음과 같은 효과를 추가한다.",
 			"pink": "$t(atlas.buff.looplet)LUCK이 30 증가한다.",
-			"red": "$t(atlas.buff.looplet)기본 ATK이 30% 증가한다.",
-			"yellow": "$t(atlas.buff.looplet)SPEED가 30 증가한다. 상대를 쓰러트릴 때마다 1 GOLD를 얻는다.",
-			"green": "$t(atlas.buff.looplet)기본 최대 HP가 30% 증가한다. 입은 피해량의 30%를 회복한다.",
-			"blue": "$t(atlas.buff.looplet)30 PP를 얻는다. ON_ATTACK일 때마다 PP가 5 증가한다."
+			"red": "$t(atlas.buff.looplet)기본 ATK이 50% 증가한다.",
+			"yellow": "$t(atlas.buff.looplet)SPEED가 40 증가한다. 상대를 쓰러트릴 때마다 1 GOLD를 얻는다.",
+			"green": "$t(atlas.buff.looplet)기본 최대 HP가 50% 증가한다. 입은 피해량의 30%를 회복한다.",
+			"blue": "$t(atlas.buff.looplet)50 PP를 얻는다. ON_ATTACK일 때마다 PP가 5 증가한다."
 		},
 		"keystone_description": {
 			"gigantamax": "거다이맥스를 할 수 있는 포켓몬이 DYNAMAX_BAND를 지닌다면 HP가 400% 증가한다.",
