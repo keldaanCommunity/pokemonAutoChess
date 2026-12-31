@@ -73,7 +73,7 @@
 - New visual animation for Overheat (Moltres): a wall of fire spreads from Moltres and bursts on every enemy hit
 - New visual animation for Fiery Wrath (Galarian Moltres): a swirling aura spreads around Galarian Moltres and dark flames erupt under every enemy hit
 - New visual animation for Charge Beam (Xurkitree): the beam jumps from one enemy hit to the next
-- New visual animation for Roar of Time (Dialga): an orb of time flies to the ally that receives RESURRECTION and SPEED, where a clock face runs a full turn
+- New visual animation for Roar of Time (Dialga): an orb of time drops from the sky onto the ally that receives RESURRECTION and SPEED, where a clock face runs a full turn
 - New auto attack visual for Genesect
 - New auto attack visual for Xerneas
 - New auto attack visual for Xurkitree
