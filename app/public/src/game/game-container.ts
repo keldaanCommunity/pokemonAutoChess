@@ -41,7 +41,7 @@ import {
   Stat
 } from "../../../types/enum/Game"
 import { Synergy } from "../../../types/enum/Synergy"
-import { Weather } from "../../../types/enum/Weather"
+import type { Weather } from "../../../types/enum/Weather"
 import type { NonFunctionPropNames } from "../../../types/HelperTypes"
 import type { DamageMessage } from "../../../types/interfaces/DamageMessage"
 import type { DisplayText } from "../../../types/strings/DisplayText"
@@ -698,34 +698,7 @@ class GameContainer {
 
   handleWeatherChange(simulation: Simulation, value: Weather) {
     if (this.gameScene && simulation.id === this.player?.simulationId) {
-      if (this.gameScene.weatherManager) {
-        this.gameScene.weatherManager.clearWeather()
-        if (value === Weather.RAIN) {
-          this.gameScene.weatherManager.addRain()
-        } else if (value === Weather.ZENITH) {
-          this.gameScene.weatherManager.addSun()
-        } else if (value === Weather.DROUGHT) {
-          this.gameScene.weatherManager.addDrought()
-        } else if (value === Weather.SANDSTORM) {
-          this.gameScene.weatherManager.addSandstorm()
-        } else if (value === Weather.SNOW) {
-          this.gameScene.weatherManager.addSnow()
-        } else if (value === Weather.NIGHT) {
-          this.gameScene.weatherManager.addNight()
-        } else if (value === Weather.BLOODMOON) {
-          this.gameScene.weatherManager.addBloodMoon()
-        } else if (value === Weather.WINDY) {
-          this.gameScene.weatherManager.addWind()
-        } else if (value === Weather.STORM) {
-          this.gameScene.weatherManager.addStorm()
-        } else if (value === Weather.MISTY) {
-          this.gameScene.weatherManager.addMist()
-        } else if (value === Weather.SMOG) {
-          this.gameScene.weatherManager.addSmog()
-        } else if (value === Weather.MURKY) {
-          this.gameScene.weatherManager.addMurky()
-        }
-      }
+      this.gameScene.weatherManager?.setWeather(value)
     }
   }
 
@@ -852,6 +825,9 @@ class GameContainer {
     store.dispatch(setSimulation(simulation))
     if (this.gameScene?.battle) {
       this.gameScene?.battle.setSimulation(this.simulation)
+    }
+    if (this.room.state.phase === GamePhaseState.FIGHT) {
+      this.gameScene?.weatherManager?.setWeather(simulation.weather)
     }
   }
 

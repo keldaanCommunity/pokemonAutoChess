@@ -152,6 +152,7 @@
 - Fix Zygarde and STAR_PIECE interaction when evolving mid-fight to 100% form
 - Fix many fairy wands ON_HIT effects not applying correctly on LOADED_DICE secondary hits
 - Fix Substitute not always resetting aggro properly
+- Fix weather visual effects not updating correctly on spectate mode
 
 # Misc
 
