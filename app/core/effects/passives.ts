@@ -1948,15 +1948,20 @@ export const PassiveEffects: Partial<
 
   [Passive.VESPIQUEN]: [
     new OnChangePositionEffect(({ newY, pokemon }) => {
+      const changeSkill = (skill: Ability) => {
+        if(!isIn(ZMoves, pokemon.skill)){
+          pokemon.skill = skill
+        }
+      }
       if (newY === 1) {
         pokemon.range = 3
-        pokemon.skill = Ability.ATTACK_ORDER
+        changeSkill(Ability.ATTACK_ORDER)
       } else if (newY === 2) {
         pokemon.range = 2
-        pokemon.skill = Ability.HEAL_ORDER
+        changeSkill(Ability.HEAL_ORDER)
       } else if (newY === 3) {
         pokemon.range = 1
-        pokemon.skill = Ability.DEFEND_ORDER
+        changeSkill(Ability.DEFEND_ORDER)
       }
     })
   ],
