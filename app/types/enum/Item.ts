@@ -1500,6 +1500,8 @@ export const RemovableItems = [
 
 export const UnholdableItemsToSaveForStats = [
   Item.GIMMIGHOUL_COIN,
+  Item.REPEAT_BALL,
+  Item.AWAKENING_EMERA,
   ...Wands,
   ...SynergyGems,
   ...SevenTreasures,
