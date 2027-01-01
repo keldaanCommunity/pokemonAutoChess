@@ -8,7 +8,8 @@ import { Pkm } from "../../types/enum/Pokemon"
 import { schemaValues } from "../../utils/schemas"
 import { type BoardPokemonSetup, createTestPickPhase } from "../test-helpers"
 import { OnSpotlightChangeEffect, OnStageStartEffect } from "./effect"
-import { equipItems, ItemEffects } from "./items"
+import { equipItems } from "./equip-items"
+import { ItemEffects } from "./items"
 import { PassiveEffects } from "./passives"
 
 /**

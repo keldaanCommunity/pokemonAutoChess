@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import Player from "../../models/colyseus-models/player"
+import { Transfer } from "../../types"
 import { Ability } from "../../types/enum/Ability"
 import { EffectEnum } from "../../types/enum/Effect"
 import { GamePhaseState, Team } from "../../types/enum/Game"
@@ -494,4 +495,88 @@ test("Big Eater Belt adds 25% to a dodge chance, without rounding it to 0 or 1 (
 
   assert.equal(other.dodge, 0.2)
   assert.equal(holder.dodge, 0.25)
+})
+
+test("the wands also act on the enemy hit by the second hit of Loaded Dice, for 75% of their damage (d41496339)", (t) => {
+  t.mock.method(Math, "random", () => 0) // the dice and the wand trigger
+  for (const wands of [[], [Item.SLOW_WAND]]) {
+    const battle = createTestBattle()
+    battle.bluePlayer.items.push(...wands)
+    const attacker = battle.spawn(Pkm.CLEFAIRY, 3, 1, Team.BLUE_TEAM, {
+      items: [Item.LOADED_DICE]
+    })
+    const target = battle.spawn(Pkm.SNORLAX, 3, 2, Team.RED_TEAM)
+    const next = battle.spawn(Pkm.SNORLAX, 4, 2, Team.RED_TEAM) // next to it
+    // the attack itself is physical: the special damage is the one of the wand
+    const [onTarget, onNext] = [target, next].map(
+      (enemy) => t.mock.method(enemy, "handleSpecialDamage", noDamage).mock
+    )
+    const damages = (hits: typeof onTarget) =>
+      hits.calls.map((call) => call.arguments[0]!)
+    attacker.setTarget(target)
+
+    attacker.state.attack(attacker, battle.board, target)
+
+    assert.ok(next.hp < next.maxHP, "the dice gave a second hit")
+    assert.equal(damages(onTarget).length, wands.length)
+    assert.deepEqual(
+      damages(onNext),
+      damages(onTarget).map((damage) => 0.75 * damage)
+    )
+    const slowed = wands.length > 0
+    assert.equal(target.status.paralysis, slowed, `wands: ${wands}`)
+    assert.equal(next.status.paralysis, slowed, `wands: ${wands}`)
+  }
+})
+
+test("a Looplet lost during a fight takes back exactly what each of its buffs gave (32575cbd9)", () => {
+  const colors = ["pink", "red", "gold", "green", "blue"] as const
+  for (const sealed of [...colors.map((color) => [color]), colors]) {
+    const battle = createTestBattle()
+    sealed.forEach((color) =>
+      battle.bluePlayer.atlasManager.unlockedNodes.add(`looplet_${color}_buff`)
+    )
+    const holder = battle.spawn(Pkm.SNORLAX, 3, 1, Team.BLUE_TEAM)
+    const stats = () => ({
+      ...statsOf(holder),
+      luck: holder.luck,
+      pp: holder.pp
+    })
+    const before = stats()
+
+    holder.addItem(Item.LOOPLET)
+    assert.notDeepEqual(stats(), before, `${sealed}: no stat gained`)
+    holder.removeItem(Item.LOOPLET)
+
+    assert.deepEqual(stats(), before, `${sealed}`)
+  }
+})
+
+test("the animations of Loaded Dice and Blue Orb do not grow with the AP of the holder (12f7dbe1c, 7b4288acd)", (t) => {
+  t.mock.method(Math, "random", () => 0) // the dice always give a second hit
+  const battle = createTestBattle()
+  const attacker = battle.spawn(Pkm.MAGIKARP, 3, 1, Team.BLUE_TEAM, {
+    items: [Item.LOADED_DICE, Item.BLUE_ORB],
+    ap: 100
+  })
+  const target = battle.spawn(Pkm.SNORLAX, 3, 2, Team.RED_TEAM)
+  battle.spawn(Pkm.SNORLAX, 4, 2, Team.RED_TEAM) // next to it
+  attacker.setTarget(target)
+
+  attacker.broadcastAbility({ skill: Ability.SPLASH })
+  for (let attack = 0; attack < 3; attack++) {
+    attacker.state.attack(attacker, battle.board, target) // Blue Orb: the 3rd
+  }
+
+  const apOf = (skill: string) => {
+    const sent = battle.broadcasts
+      .filter((b) => b.type === Transfer.ABILITY)
+      .map((b) => b.data as { skill: string; ap: number })
+      .filter((b) => b.skill === skill)
+    assert.ok(sent.length > 0, `${skill} was broadcast`)
+    return [...new Set(sent.map((b) => b.ap))]
+  }
+  assert.deepEqual(apOf(Ability.SPLASH), [100], "an ability grows with the AP")
+  assert.deepEqual(apOf("LOADED_DICE"), [0])
+  assert.deepEqual(apOf("LINK_CABLE_link"), [0], "Blue Orb")
 })
