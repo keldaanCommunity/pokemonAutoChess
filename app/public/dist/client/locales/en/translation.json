@@ -4629,7 +4629,7 @@
 		"show_details_on_hover": "Show details on hover instead of right click",
 		"show_damage_numbers": "Show damage numbers",
 		"disable_animated_tilemap": "No background animations",
-		"original_map_colors": "Original background colors",
+		"original_map_colors": "Use original PMD map color palette",
 		"disable_camera_shake": "No camera shake or flashes",
 		"fps_limit": "FPS limit",
 		"fps_limit_unlimited": "Unlimited",
@@ -5257,7 +5257,7 @@
 		"AZURILL": "Azurill has a big brother to take care of him. Starters are 2 STAR this game.",
 		"BIDOOF": "Yup yup! Bidoof brings Uncommon starters to the game !",
 		"LOUDRED": "WAKE UP! Starter Pokémon are Rare this game.",
-		"SPOINK": "Spoink lost their pearl ! Find it in a shop reroll to claim the 20 GOLD reward."
+		"SPOINK": "Spoink gives you free shop rerolls based on your current rank"
 	},
 	"loading_hints": {
 		"tab_out": "Don't tab out! Loading is paused when this browser window is inactive.",

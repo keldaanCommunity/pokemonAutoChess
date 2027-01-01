@@ -40,6 +40,7 @@ export const TownEncountersByStage: {
     [TownEncounters.SPINDA]: 1 / 20
   },
   12: {
+    [TownEncounters.SPOINK]: 1,
     [TownEncounters.KANGASKHAN]: 1 / 20,
     [TownEncounters.WOBBUFFET]: 1 / 20,
     [TownEncounters.KECLEON]: 1 / 20,
@@ -62,7 +63,7 @@ export const TownEncountersByStage: {
     [TownEncounters.MAKUHITA]: 1 / 20,
     [TownEncounters.CHIMECHO]: 1 / 20,
     [TownEncounters.GROVYLE]: 1 / 20,
-    [TownEncounters.KECLEON]: 1 / 20,
+    [TownEncounters.SPOINK]: 1 / 20,
     [TownEncounters.REGIROCK]: 1 / 20,
     [TownEncounters.MUNCHLAX]: 1 / 20,
     [TownEncounters.KINGAMBIT]: 1 / 20

@@ -423,6 +423,10 @@ export class MiniGame {
       this.alivePlayers.forEach((player) => {
         player.items.push(Item.SOOTHE_BELL)
       })
+    } else if (state.townEncounter === TownEncounters.SPOINK) {
+      this.alivePlayers.forEach((player) => {
+        player.shopFreeRolls += player.rank
+      })
     }
   }
 
