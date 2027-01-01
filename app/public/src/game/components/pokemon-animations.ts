@@ -1270,7 +1270,7 @@ export const PokemonAnimations: {
   },
   [Pkm.GALARIAN_ZAPDOS]: {
     attack: AnimationType.Attack,
-    ability: AnimationType.SpAttack,
+    ability: AnimationType.Shoot,
     emote: AnimationType.Shoot,
     hitSprite: HitSprite.FIGHTING
   },
