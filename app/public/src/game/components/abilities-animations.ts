@@ -172,6 +172,7 @@ import {
   surgingStrikesAnimation,
   takeHeartAnimation,
   terrainPulseAnimation,
+  thunderousKickAnimation,
   tidalWaveAnimation,
   timeTravelAnimation,
   triAttackAnimation,
@@ -1517,12 +1518,7 @@ export const AbilitiesAnimations: {
     maxScale: 2,
     startCoords: "target"
   }),
-  [Ability.THUNDEROUS_KICK]: poppingIcon({
-    ability: "FIGHTING/FOOT",
-    maxScale: 3,
-    startPositionOffset: [0, -20],
-    startCoords: "target"
-  }),
+  [Ability.THUNDEROUS_KICK]: thunderousKickAnimation,
   [Ability.TRIPLE_KICK]: [
     poppingIcon({
       ability: "FIGHTING/PAW",

@@ -78,6 +78,7 @@
 - New visual animation for Fiery Wrath (Galarian Moltres): a swirling aura spreads around Galarian Moltres and dark flames erupt under every enemy hit
 - New visual animation for Charge Beam (Xurkitree): the beam jumps from one enemy hit to the next
 - New visual animation for Roar of Time (Dialga)
+- New visual animation for Thunderous Kick (Galarian Zapdos), with a burst on every enemy hit along the line
 - New auto attack visual for Genesect
 - New auto attack visual for Xerneas
 - New auto attack visual for Xurkitree
@@ -163,6 +164,7 @@
 - Fix Substitute not always resetting aggro properly
 - Fix weather visual effects not updating correctly on spectate mode
 - Cooked dishes are removed when the chef is sold
+- Fixed Thunderous Kick (Galarian Zapdos) swapping its target with an ally standing at the end of the line: the target now lands on the last free cell
 
 # Misc
 

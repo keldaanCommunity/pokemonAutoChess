@@ -1,3 +1,4 @@
+import { Ability } from "../../types/enum/Ability"
 import { AttackType } from "../../types/enum/Game"
 import type { Board } from "../board"
 import { effectInOrientation } from "../board"
@@ -12,7 +13,10 @@ export class ThunderousKickStrategy extends AbilityStrategy {
     target: PokemonEntity,
     crit: boolean
   ) {
-    super.process(pokemon, board, target, crit)
+    const targetX = target.positionX
+    const targetY = target.positionY
+    const ap = Math.round(pokemon.ap * (crit ? pokemon.critPower : 1))
+    super.process(pokemon, board, target, crit, true)
     const damage = [20, 40, 60, 120][pokemon.stars - 1] ?? 120
     const defenseDebuff = 10
 
@@ -23,6 +27,8 @@ export class ThunderousKickStrategy extends AbilityStrategy {
     }
     const enemiesHit = new Set<PokemonEntity>()
     enemiesHit.add(target)
+    // cells where the enemies are hit, before they are pushed
+    const targets = [{ x: targetX, y: targetY }]
     effectInOrientation(board, pokemon, target, (cell) => {
       if (isBlocked) return
       if (
@@ -30,6 +36,7 @@ export class ThunderousKickStrategy extends AbilityStrategy {
         cell.value.team !== pokemon.team &&
         cell.value.id !== target.id
       ) {
+        if (!enemiesHit.has(cell.value)) targets.push({ x: cell.x, y: cell.y })
         enemiesHit.add(cell.value)
         if (
           board.isOnBoard(cell.x - 1, cell.y) &&
@@ -53,7 +60,9 @@ export class ThunderousKickStrategy extends AbilityStrategy {
         }
       }
 
-      if (!isBlocked) {
+      // the target passes over the allies, but only lands on a free cell
+      const isAllyCell = cell.value?.team === pokemon.team
+      if (!isBlocked && !isAllyCell) {
         farthestReached = cell
       }
     })
@@ -70,6 +79,17 @@ export class ThunderousKickStrategy extends AbilityStrategy {
         farthestReached.y
       )
     }
+
+    pokemon.broadcastAbility({
+      skill: Ability.THUNDEROUS_KICK,
+      targetX,
+      targetY,
+      ap,
+      data: {
+        targets,
+        landing: { x: farthestReached.x, y: farthestReached.y }
+      }
+    })
 
     enemiesHit.forEach((enemy) => {
       enemy.status.triggerFlinch(4000, enemy, pokemon)

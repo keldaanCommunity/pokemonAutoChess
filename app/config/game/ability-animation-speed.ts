@@ -23,7 +23,9 @@ export const AbilityAnimationBaseTimeScale: Partial<Record<Ability, number>> = {
   // Brings Moltres's wings snapping open (Pose frame 2) to ~190 ms.
   [Ability.OVERHEAT]: 1.6,
   // Opens Dialga's mouth (RearUp frame 3) at ~200 ms, when the orb leaves it.
-  [Ability.ROAR_OF_TIME]: 1.4
+  [Ability.ROAR_OF_TIME]: 1.4,
+  // Dives Galarian Zapdos (Shoot frame 6) onto the 280 ms visual contact.
+  [Ability.THUNDEROUS_KICK]: 1.4
 }
 
 /** Speed used for attack timings, paralysis included. */

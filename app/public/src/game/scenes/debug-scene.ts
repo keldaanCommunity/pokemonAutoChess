@@ -59,6 +59,7 @@ import {
 import { FLOWER_TRICK_EXPLOSION_DURATION } from "../components/animations/flower-trick"
 import { FUTURE_SIGHT_TIMING } from "../components/animations/future-sight-cast"
 import { GEOMANCY_DURATION } from "../components/animations/geomancy"
+import { getOrientationLineEnd } from "../components/animations/helpers"
 import { MIST_BALL_RETURN_IMPACT_DURATION } from "../components/animations/mist-ball"
 import { SACRED_SWORD_CAVERN_SLASH_DURATION } from "../components/animations/sacred-sword-cavern"
 import { STORED_POWER_TIMING } from "../components/animations/stored-power"
@@ -1140,6 +1141,8 @@ export class DebugScene extends Phaser.Scene {
         args.ability === Ability.LUSTER_PURGE
       ) {
         displayAbility({ ...args, data: {} })
+      } else if (args.ability === Ability.THUNDEROUS_KICK) {
+        this.previewPush(args)
       } else {
         displayAbility(args)
       }
@@ -1375,6 +1378,30 @@ export class DebugScene extends Phaser.Scene {
       caster.pokemon.positionX = dash.x
       caster.pokemon.positionY = dash.y
     }
+  }
+
+  /** Plays an ability pushing its target to `data.landing`, the end of its line by default. */
+  previewPush(args: AbilityAnimationArgs) {
+    const { target } = this
+    const cell = { x: args.targetX, y: args.targetY }
+    if (!target || !isPreviewCell(cell)) return displayAbility(args)
+    const { positionX, positionY } = args
+    const landing = isPreviewCell(args.data.landing)
+      ? args.data.landing
+      : getOrientationLineEnd(positionX, positionY, cell.x, cell.y)
+    target.moveManager.stop()
+    target.setPosition(...transformEntityCoordinates(cell.x, cell.y, args.flip))
+    target.pokemon.positionX = cell.x
+    target.pokemon.positionY = cell.y
+    displayAbility({ ...args, data: { ...args.data, landing } })
+    if (landing.x === cell.x && landing.y === cell.y) return
+    const [x, y] = transformEntityCoordinates(landing.x, landing.y, args.flip)
+    target.moveManager.setSpeed(
+      2 * Math.max(Math.abs(target.x - x), Math.abs(target.y - y))
+    )
+    target.moveManager.moveTo(x, y)
+    target.pokemon.positionX = landing.x
+    target.pokemon.positionY = landing.y
   }
 
   shakeCamera(options?: { intensity?: number; duration?: number }) {

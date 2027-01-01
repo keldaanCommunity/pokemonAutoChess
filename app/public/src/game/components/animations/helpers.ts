@@ -870,6 +870,9 @@ function getShadowFrameCenter(shadow: GameObjects.Sprite) {
   }
 }
 
+/** Height of a Pokemon's shadow under its image, at rest in its container. */
+export const POKEMON_SHADOW_Y_OFFSET = 5
+
 /** Center of the trimmed shadow frame in its parent container's coordinates. */
 export function getShadowLocalCenter(shadow: GameObjects.Sprite) {
   const center = getShadowFrameCenter(shadow)
