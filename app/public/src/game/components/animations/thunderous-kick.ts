@@ -80,6 +80,14 @@ const TRAIL_LAG = 130
 const TRAIL_JOINT = 30
 const TRAIL_WIDTH = 6
 
+// Foot of the kick: stamped on the target, it follows through then shrinks.
+const FOOT_SIZE = 80
+const FOOT_STAMP = 60
+const FOOT_FOLLOW = 20
+const FOOT_FADE = 180
+const FOOT_LIFE = 230
+const FOOT_TILT = 0.35
+
 const BURST_OPEN = 95
 const BURST_LIFE = 300
 const RING_LIFE = 230
@@ -93,6 +101,9 @@ const ORANGE = 0xf7831a
 const GOLD = 0xf5b41b
 const YELLOW = 0xf9d65b
 const WHITE = 0xffffff
+const PALE_GOLD = 0xffdf9a
+const DARK_RED = 0x5e1212
+const RUST = 0xd2501a
 const DUST = 0xcdb887
 
 const BOLT_LAYERS = [
@@ -109,10 +120,51 @@ const BURST_LAYERS = [
   { color: WHITE, scale: 0.46, grow: 0 }
 ] as const
 
+const FOOT_LAYERS = [
+  { color: WHITE, scale: 1, grow: 5 },
+  { color: PALE_GOLD, scale: 1, grow: 2 },
+  { color: DARK_RED, scale: 1, grow: 1 },
+  { color: RUST, scale: 1, grow: -5 }
+] as const
+
+type Layer = { color: number; scale: number; grow: number }
+
 type Point = { x: number; y: number }
 
 /** Joint of a bolt, `half` being its half width. */
 type Joint = Point & { half: number }
+
+/**
+ * Print of Zapdos's foot after Blaze Kick's: an arched pad made of a dome and
+ * two lobes, then three detached toes. Toes up, [x, y, half width] for a size of 1.
+ */
+const FOOT: Joint[][] = [
+  [
+    [0, 0.07, 0.09],
+    [0, 0.12, 0.15],
+    [0, 0.2, 0.19],
+    [0, 0.34, 0.2]
+  ],
+  ...[-1, 1].map((side) => [
+    [side * 0.08, 0.14, 0.08],
+    [side * 0.16, 0.24, 0.13],
+    [side * 0.22, 0.34, 0.12],
+    [side * 0.25, 0.43, 0.07]
+  ]),
+  [
+    [0, -0.5, 0],
+    [0, -0.4, 0.075],
+    [0, -0.28, 0.125],
+    [0, -0.18, 0.125],
+    [0, -0.11, 0.07]
+  ],
+  ...[-1, 1].map((side) => [
+    [side * 0.42, -0.24, 0],
+    [side * 0.4, -0.15, 0.07],
+    [side * 0.37, -0.05, 0.11],
+    [side * 0.33, 0.03, 0.06]
+  ])
+].map((joints) => joints.map(([x, y, half]) => ({ x, y, half })))
 
 /** Part of a bolt between two fractions of its length, thinning out at its ends. */
 function sliceBolt(joints: readonly Joint[], from: number, to: number) {
@@ -160,7 +212,8 @@ function sliceBolt(joints: readonly Joint[], from: number, to: number) {
 function drawBolt(
   graphics: GameObjects.Graphics,
   joints: readonly Joint[],
-  size = 1
+  size = 1,
+  layers: readonly Layer[] = BOLT_LAYERS
 ) {
   if (joints.length < 2 || size <= 0) return
   const last = joints.length - 1
@@ -171,11 +224,11 @@ function drawBolt(
       y: (joint.y - joints[i].y) / length
     }
   })
-  for (const { color, scale, grow } of BOLT_LAYERS) {
+  for (const { color, scale, grow } of layers) {
     const edges = joints.map((joint, i) => {
       const before = directions[Math.max(0, i - 1)]
       const after = directions[Math.min(last - 1, i)]
-      const half = (joint.half * scale + grow) * size
+      const half = Math.max(0, joint.half * scale + grow) * size
       // Miter of the corner, limited where the bolt turns back on itself.
       const nx = -(before.y + after.y)
       const ny = before.x + after.x
@@ -279,6 +332,34 @@ function drawBurst(graphics: GameObjects.Graphics, burst: Burst, age: number) {
         color
       )
     }
+  }
+}
+
+/** Foot stamped on `center`, leaning then moving by `follow` px along the kick. */
+function drawFoot(
+  graphics: GameObjects.Graphics,
+  center: Point,
+  aim: Point,
+  follow: number,
+  age: number
+) {
+  if (age < 0 || age >= FOOT_LIFE) return
+  const stamp = 1 - Cubic.Out(clamp01(age / FOOT_STAMP))
+  const fade = clamp01((age - FOOT_FADE) / (FOOT_LIFE - FOOT_FADE))
+  const size = FOOT_SIZE * (1 + 0.5 * stamp - 0.5 * fade)
+  const advance = follow * Cubic.Out(clamp01((age - HIT_STOP) / 150))
+  const cos = Math.cos(aim.x * FOOT_TILT)
+  const sin = Math.sin(aim.x * FOOT_TILT)
+  const parts = FOOT.map((joints) =>
+    joints.map(({ x, y, half }) => ({
+      x: center.x + aim.x * advance + (x * cos - y * sin) * size,
+      y: center.y + aim.y * advance + (x * sin + y * cos) * size,
+      half: half * size
+    }))
+  )
+  // Layer by layer: the outline of a toe never covers the pad.
+  for (const layer of FOOT_LAYERS) {
+    for (const part of parts) drawBolt(graphics, part, 1, [layer])
   }
 }
 
@@ -775,6 +856,7 @@ export const thunderousKickAnimation: AbilityAnimation = (args) => {
     drawShockwave(below, ground, ringTurn, (age - 20) / RING_LIFE)
     for (const puff of puffs) drawPuff(below, front, ground, puff, age)
     drawBurst(front, burst, age)
+    drawFoot(front, burst.center, aim, Math.min(FOOT_FOLLOW, push), age)
   }
 
   function drawPush(time: number) {
