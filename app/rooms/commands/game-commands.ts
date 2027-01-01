@@ -30,16 +30,15 @@ import { EffectConfigs } from "../../config/game/effects"
 import { AbilityStrategies } from "../../core/abilities/abilities"
 import { castAbility } from "../../core/abilities/cast"
 import { getAltFormForPlayer } from "../../core/alt-form-logic"
-import { cancelCook } from "../../core/effects/dishes"
+import { cancelCook } from "../../core/effects/cooking"
 import {
   OnChangePositionEffect,
   OnItemDroppedEffect,
   OnSpotlightChangeEffect,
   OnStageStartEffect
 } from "../../core/effects/effect"
+import { equipItem, equipItems } from "../../core/effects/equip-items"
 import {
-  equipItem,
-  equipItems,
   ItemEffects,
   openTreasureChest,
   unequipItems

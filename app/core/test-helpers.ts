@@ -32,7 +32,7 @@ import type { Item } from "../types/enum/Item"
 import { Pkm } from "../types/enum/Pokemon"
 import { Weather } from "../types/enum/Weather"
 import { schemaValues } from "../utils/schemas"
-import { equipItems } from "./effects/items"
+import { equipItems } from "./effects/equip-items"
 import type { PokemonEntity } from "./pokemon-entity"
 import Simulation from "./simulation"
 

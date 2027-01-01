@@ -84,7 +84,7 @@ import {
   cancelCookWhenHatUnequippedEffect,
   cookWhenGivenHatEffect,
   cookWhenStageStartsEffect
-} from "./dishes"
+} from "./cooking"
 import {
   type Effect,
   OnAbilityCastEffect,
@@ -109,19 +109,8 @@ import {
   OnStageStartEffect,
   PeriodicEffect
 } from "./effect"
+import { equipItem, equipItems } from "./equip-items"
 import { applyWandEffects } from "./synergies"
-
-export function equipItem(pokemon: Pokemon, item: Item, player: Player) {
-  equipItems(pokemon, [item], player)
-}
-
-export function equipItems(pokemon: Pokemon, items: Item[], player: Player) {
-  if (pokemon.canHoldItems === false) return
-  for (const item of items) {
-    pokemon.items.add(item)
-  }
-  player.updateSynergies()
-}
 
 export function unequipItem(pokemon: Pokemon, item: Item, player: Player) {
   unequipItems(pokemon, [item], player)
