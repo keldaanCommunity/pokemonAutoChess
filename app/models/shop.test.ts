@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { describe, test } from "node:test"
-import { SellPrices } from "../config"
+import { RarityProbabilityPerLevel, SellPrices } from "../config"
 import type { PokemonEntity } from "../core/pokemon-entity"
 import {
   addToBoard,
@@ -135,9 +135,10 @@ describe("Magnet Pull", () => {
 
 describe("Soothe Bell", () => {
   /** The shop after giving a Soothe Bell to the only unit of the board. */
-  function sootheBellShop(name: Pkm) {
+  function sootheBellShop(name: Pkm, level = 2) {
     const { room, state } = createTestRoom()
     const player = createTestPlayer(state, "player")
+    player.experienceManager.level = level
     const pokemon = addToBoard(player, { name, x: 3, y: 1 })
     player.items.push(Item.SOOTHE_BELL)
     dropItem(room, player, Item.SOOTHE_BELL, pokemon)
@@ -162,6 +163,24 @@ describe("Soothe Bell", () => {
   test("offers the units of the board that are about to evolve", (t) => {
     t.mock.method(Math, "random", () => 0)
     assert.deepEqual(sootheBellShop(Pkm.SPEAROW), Array(6).fill(Pkm.SPEAROW))
+  })
+
+  test("the best roll gives the highest rarity of every level (c5afc5fd8)", (t) => {
+    t.mock.method(Math, "random", () => 0.99)
+    const rarities = [
+      Rarity.COMMON,
+      Rarity.UNCOMMON,
+      Rarity.RARE,
+      Rarity.EPIC,
+      Rarity.ULTRA
+    ]
+    for (const [level, odds] of Object.entries(RarityProbabilityPerLevel)) {
+      const highest = rarities[odds.findLastIndex((odd) => odd > 0)]
+      for (const name of sootheBellShop(Pkm.PIDGEOT, Number(level))) {
+        const { rarity } = getPokemonData(name)
+        assert.equal(rarity, highest, `${name} at level ${level}`)
+      }
+    }
   })
 })
 

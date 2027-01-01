@@ -567,7 +567,9 @@ export default class Shop {
     const probas = RarityProbabilityPerLevel[player.experienceManager.level]
     let rarity_seed = Math.random()
     if (sootheBellShop) {
-      rarity_seed = max(1)(rarity_seed + 0.2) // Soothe Bell increases the chance of higher rarity
+      // Soothe Bell increases the chance of higher rarity. Stays below 1, which
+      // the sum of the probabilities may not reach because of their rounding
+      rarity_seed = max(0.999)(rarity_seed + 0.2)
     }
 
     let i = 0,
