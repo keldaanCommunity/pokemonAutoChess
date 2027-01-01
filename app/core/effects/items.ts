@@ -302,7 +302,7 @@ export const loadedDiceOnAttackEffect = new OnAttackEffect(
         if (pokemon.hasSynergy(Synergy.FAIRY)) {
           applyWandEffects({
             pokemon,
-            target,
+            target: secondHitTarget,
             crit,
             loadedDiceSecondaryHit: true
           })
@@ -1967,7 +1967,7 @@ export const ItemEffects: {
           pokemon.player.atlasManager.unlockedNodes.has("looplet_blue_buff")
 
         if (pinkBuff) {
-          pokemon.addLuck(-20, pokemon, 0, false)
+          pokemon.addLuck(-30, pokemon, 0, false)
           pokemon.effects.delete(EffectEnum.IMMUNITY_CRIT_ATTACKS)
         }
         if (redBuff) {
