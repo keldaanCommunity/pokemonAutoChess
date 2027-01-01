@@ -17,7 +17,8 @@ import {
 import { initBuriedItems } from "../../core/buried-items"
 import { CollectionUtils } from "../../core/collection"
 import { OnSpotlightChangeEffect } from "../../core/effects/effect"
-import { equipItems, unequipItem } from "../../core/effects/items"
+import { equipItems } from "../../core/effects/equip-items"
+import { unequipItem } from "../../core/effects/items"
 import { PassiveEffects } from "../../core/effects/passives"
 import {
   carryOverChangedAbilities,

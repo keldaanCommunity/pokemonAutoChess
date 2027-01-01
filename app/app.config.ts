@@ -454,10 +454,7 @@ export const server = defineServer({
 
     app.get("/meta/types", async (req, res) => {
       const userAuth = await authUser(req, res)
-      if (!userAuth) {
-        res.status(403).send("Unauthorized")
-        return
-      }
+      if (!userAuth) return
       res.send(computeSynergyAverages())
     })
 

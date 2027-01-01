@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import { GOURMET_COOK_DEFAULT_DURATION } from "../../config"
 import { getPokemonData } from "../../models/precomputed/precomputed-pokemon-data"
 import { EvolutionType } from "../../types/EvolutionRules"
 import { GamePhaseState } from "../../types/enum/Game"
@@ -97,4 +98,31 @@ test("the permanent HP gained by the copies are added once to their evolution (f
 
   const { hp } = getPokemonData(Pkm.IVYSAUR)
   assert.deepEqual([evolved.maxHP, evolved.hp], [hp + 30, hp + 30])
+})
+
+test("a chef that evolves with its copies keeps track of the dishes it cooked (4e99f0e4c)", () => {
+  const { player, state, units, drop, move, advance } = createTestPickPhase([
+    { name: Pkm.LICKITUNG, x: 0, y: 1 },
+    { name: Pkm.LICKITUNG, x: 5, y: 0 },
+    { name: Pkm.LICKITUNG, x: 6, y: 0 },
+    { name: Pkm.MUNCHLAX, x: 1, y: 1 }, // next to the chef, which feeds it
+    { name: Pkm.APPLIN, x: 3, y: 1 } // 3 Gourmets: 1 Chef Hat, 1 dish
+  ])
+  const [chef, , , munchlax] = units
+  drop(Item.CHEF_HAT, chef)
+  advance(GOURMET_COOK_DEFAULT_DURATION + 500)
+  assert.ok(munchlax.dishes.has(Item.RAGE_CANDY_BAR))
+
+  const evolved = EvolutionManager.tryEvolve(chef, player, {
+    type: EvolutionType.COUNT,
+    state,
+    stageLevel: state.stageLevel
+  })
+  assert.equal(evolved?.name, Pkm.LICKILICKY)
+  assert.ok(evolved.items.has(Item.CHEF_HAT))
+  assert.ok(munchlax.dishes.has(Item.RAGE_CANDY_BAR), "still to be eaten")
+
+  move(evolved, 0, 0) // the bench takes its Chef Hat off
+  assert.equal(evolved.items.has(Item.CHEF_HAT), false)
+  assert.equal(munchlax.dishes.size, 0, "the dish is taken back")
 })
