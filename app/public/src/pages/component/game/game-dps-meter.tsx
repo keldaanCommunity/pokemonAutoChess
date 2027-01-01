@@ -74,11 +74,11 @@ export default function GameDpsMeter() {
               alt={t("game_stats.damage_dealt")}
             ></img>
           </Tab>
-          <Tab key="damage_blocked">
+          <Tab key="damage_mitigated">
             <img
               src="assets/icons/SHIELD.png"
-              title={t("game_stats.damage_blocked")}
-              alt={t("game_stats.damage_blocked")}
+              title={t("game_stats.damage_mitigated")}
+              alt={t("game_stats.damage_mitigated")}
             ></img>
           </Tab>
           <Tab key="heal">
@@ -97,7 +97,7 @@ export default function GameDpsMeter() {
         </TabPanel>
 
         <TabPanel>
-          <p>{t("game_stats.damage_blocked")}</p>
+          <p>{t("game_stats.damage_mitigated")}</p>
           <GamePlayerDpsTakenMeter dpsMeter={myDpsMeter} />
           <GamePlayerDpsTakenMeter dpsMeter={opponentDpsMeter} />
         </TabPanel>

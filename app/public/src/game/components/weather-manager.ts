@@ -1,4 +1,5 @@
 import Phaser from "phaser"
+import { Weather } from "../../../../types/enum/Weather"
 import { preference } from "../../preferences"
 import { DEPTH } from "../depths"
 import type GameScene from "../scenes/game-scene"
@@ -582,6 +583,35 @@ export default class WeatherManager {
         tint: 0xa0a0a0
       })
     )
+  }
+
+  setWeather(weather: Weather) {
+    this.clearWeather()
+    if (weather === Weather.RAIN) {
+      this.addRain()
+    } else if (weather === Weather.ZENITH) {
+      this.addSun()
+    } else if (weather === Weather.DROUGHT) {
+      this.addDrought()
+    } else if (weather === Weather.SANDSTORM) {
+      this.addSandstorm()
+    } else if (weather === Weather.SNOW) {
+      this.addSnow()
+    } else if (weather === Weather.NIGHT) {
+      this.addNight()
+    } else if (weather === Weather.BLOODMOON) {
+      this.addBloodMoon()
+    } else if (weather === Weather.WINDY) {
+      this.addWind()
+    } else if (weather === Weather.STORM) {
+      this.addStorm()
+    } else if (weather === Weather.MISTY) {
+      this.addMist()
+    } else if (weather === Weather.SMOG) {
+      this.addSmog()
+    } else if (weather === Weather.MURKY) {
+      this.addMurky()
+    }
   }
 
   setTownDaytime(stageLevel: number) {

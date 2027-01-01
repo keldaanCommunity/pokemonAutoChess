@@ -41,7 +41,7 @@ export default function ChatMessage(props: {
           timeStyle: "short"
         })
       }
-      
+
       text = t(
         props.message.i18nKey as ServerAnnouncementKey,
         params as { date: string; reason: string }

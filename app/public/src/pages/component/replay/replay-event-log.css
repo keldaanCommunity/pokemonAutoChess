@@ -40,7 +40,9 @@
   text-align: right;
 }
 /* follow-playhead toggle: dim when scrolling freely, accented when locked to the playhead */
-.replay-eventlog-follow {
+.replay-eventlog-follow,
+.replay-eventlog-all,
+.replay-eventlog-reset {
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 999px;
@@ -52,8 +54,15 @@
   opacity: 0.6;
   white-space: nowrap;
 }
-.replay-eventlog-follow:hover {
+.replay-eventlog-follow:hover,
+.replay-eventlog-all:hover,
+.replay-eventlog-reset:hover {
   opacity: 0.85;
+}
+.replay-eventlog-all:disabled,
+.replay-eventlog-reset:disabled {
+  opacity: 0.3;
+  cursor: default;
 }
 .replay-eventlog-follow.on {
   opacity: 1;
@@ -69,6 +78,19 @@
   font-size: 1.3em;
   line-height: 1;
   padding: 0 2px;
+}
+
+/* search box, all and reset buttons */
+.replay-eventlog-search {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+.replay-eventlog-search input {
+  flex: 1;
+  min-width: 0;
 }
 
 /* category filter chips */

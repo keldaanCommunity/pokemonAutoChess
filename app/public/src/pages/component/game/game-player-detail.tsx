@@ -85,7 +85,7 @@ export default function GamePlayerDetail(props: { player: IPlayer }) {
           />{" "}
           {props.player.gameStats.rerollCount}
         </span>
-      </div>      
+      </div>
       {props.player.history.length > 0 && (
         <div className="game-player-detail-section">
           <span className="game-player-detail-title">

@@ -809,7 +809,10 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
       return // cannot hold a synergy stone of a type already obtained - prevents a noob trap
     }
 
-    if (item === Item.RARE_CANDY && !this.refToBoardPokemon.hasEvolution) {
+    if (
+      item === Item.RARE_CANDY &&
+      !EvolutionManager.hasEvolution(this.refToBoardPokemon)
+    ) {
       return // handle cases where rare candy cannot be given
     }
 

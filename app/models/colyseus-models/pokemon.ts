@@ -168,10 +168,6 @@ export class Pokemon extends Schema implements IPokemon {
     )
   }
 
-  get hasEvolution(): boolean {
-    return this.evolution !== Pkm.DEFAULT || this.evolutions.length > 0
-  }
-
   get doesCountForTeamSize(): boolean {
     return (
       this.passive !== Passive.INANIMATE &&
@@ -513,7 +509,7 @@ export class MegaBanette extends Pokemon {
   speed = 46
   def = 8
   speDef = 10
-  maxPP = 100
+  maxPP = 120
   range = 1
   skill = Ability.SHADOW_CLONE
 }
@@ -2343,13 +2339,7 @@ export class Poliwhirl extends Pokemon {
     type: EvolutionType.COUNT,
     numberRequired: 3,
     divergentEvolution: (pokemon: IPokemon, player: IPlayer) => {
-      if (
-        Math.max(
-          ...schemaValues(player.board)
-            .filter((pkm) => pkm.name === this.name)
-            .map((v) => v.positionY)
-        ) === 3
-      ) {
+      if (player.synergies.hasSynergyActive(Synergy.FIGHTING)) {
         return Pkm.POLIWRATH
       } else {
         return Pkm.POLITOED
@@ -21688,7 +21678,7 @@ export class Terapagos extends Pokemon {
 }
 
 export class TerapagosTerastal extends Pokemon {
-  types = new SetSchema<Synergy>([Synergy.STELLAR])
+  types = new SetSchema<Synergy>([Synergy.NORMAL, Synergy.STELLAR])
   rarity = Rarity.LEGENDARY
   stars = 3
   /*evolution = Pkm.TERAPAGOS_STELLAR

@@ -14,7 +14,6 @@ import type Status from "../models/colyseus-models/status"
 import type Synergies from "../models/colyseus-models/synergies"
 import type { Effects } from "../models/effects"
 import type { AutoAttackProjectile } from "./Animation"
-import type { EvolutionRule } from "./EvolutionRules"
 import type { Ability } from "./enum/Ability"
 import type { DungeonPMDO } from "./enum/Dungeon"
 import type { BoardEffect, EffectEnum } from "./enum/Effect"
@@ -320,7 +319,6 @@ export interface IPokemon {
   index: string
   evolution: Pkm
   evolutions: Pkm[]
-  evolutionRule: EvolutionRule
   positionX: number
   positionY: number
   speed: number
@@ -356,7 +354,6 @@ export interface IPokemon {
   canEat: boolean
   deathCount: number
   killCount: number
-  readonly hasEvolution: boolean
   supercharged: boolean
 }
 

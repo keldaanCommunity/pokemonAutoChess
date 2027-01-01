@@ -1778,6 +1778,7 @@
 		"PASSIMIAN": "Quartermak"
 	},
 	"ability_description": {
+		"UPROAR": "CHANNEL für 3 Sekunden und fügt allen Gegnern in RANGE jede Sekunde [5,10,20,40,SP] SPECIAL zu; Verbündete in diesem Bereich sind während dieser Zeit immun gegen SLEEP.",
 		"SOFT_BOILED": "Heilt alle Statuseffekte und gewährt jedem Verbündeten [20,40,80,160,SP] SHIELD.",
 		"SONG_OF_DESIRE": "[1,1,2,3] Pokémon in der Rücklinie des Gegners werden für 3 Sekunden CHARM und reduziert ihren ATK um [3,SP]",
 		"CONFUSING_MIND": "Verursacht für [3,SP] Sekunden bei [1,2,3,5] Gegnern in der Rücklinie CONFUSION.",
@@ -1801,7 +1802,7 @@
 		"ECHO": "Fügt dem gegnerischen Team [3,6,9,12,SP] SPECIAL zu. Die Fähigkeitsstärke erhöht sich nach jeder Anwendung um [3,6,9,12,SP].",
 		"PETAL_DANCE": "Verursacht [20,30,50,100,SP] SPECIAL bei den [3,4,5,6] nächstgelegenen Feinden.",
 		"HYPER_VOICE": "Fügt allen gegnerischen Pokémon in derselben Reihe des Ziels [25,50,100,200,400,SP] SPECIAL zu und hat eine Chance von [30,LK]%, für [1,2,3,6,6] Sekunden CONFUSION zu verursachen.",
-		"SHADOW_CLONE": "Beschwört einen Klon mit [50,50,90,120,240,SP]% der maximalen HP des Anwenders. Der Klon stiehlt einen zufälligen Gegenstand vom Ziel.",
+		"SHADOW_CLONE": "Beschwört einen Klon mit [50,50,75,100,200,SP]% der maximalen HP des Anwenders. Der Klon stiehlt einen zufälligen Gegenstand vom Ziel.",
 		"VOLT_SWITCH": "Stürmt in die gegnerische Rücklinie und fügt allen gegnerischen Pokémon auf dem Weg [25,50,100,200,SP] SPECIAL zu.",
 		"NUZZLE": "Springt zum entferntesten Gegner, verursacht [25,50,100,200,SP] SPECIAL und fügt ihm für [3,3,3,6] Sekunden PARALYSIS zu.",
 		"LIQUIDATION": "Verursacht [20,40,80,160,SP] SPECIAL und reduziert die DEF vom Ziel um [4,8,16,32,SP].",
@@ -2012,7 +2013,6 @@
 		"PRISMATIC_LASER": "Der Anwender schießt einen prismatischen Laser in einer großen geraden Linie, der [30,40,50,60,120,SP] SPECIAL verursacht und alle getroffenen Feinde vertreibt.",
 		"NATURAL_GIFT": "Heilt [30,60,90,150,SP] HP bei dem am meisten verletzten Verbündeten und SAFEGUARD für [1,2,3,6] sekunden",
 		"NIGHT_SHADE": "Verursacht [12.5,16.5,25,35,ND=1]% + [12.5,16.5,25,35,SP,ND=1]% der max. HP des Ziels als TRUE.",
-		"CHARGE_BEAM": "Feuert ein konzentriertes Elektrizitätsbündel ab, das sich auf maximal 3 benachbarte Ziele ausbreitet und ihnen jeweils [15,30,60,120,SP] SPECIAL zufügt.",
 		"POPULATION_BOMB": "Verursacht 10 SPECIAL [4,8,12,16,32,SP] mal auf das Ziel",
 		"SCREECH": "Reduziert die DEF aller angrenzenden Gegner um [2,4,8,16,SP]",
 		"SAND_TOMB": "Verursacht [10,20,40,80,SP] SPECIAL und fügt SILENCE und PARALYSIS für [3,5,8,16] Sekunden zu",
@@ -2092,9 +2092,9 @@
 		"PSYSHIELD_BASH": "Rennt in den Rücken des Feindes und fügt allen Gegnern im Weg [30,40,50,60,120,SP] SPECIAL zu und PROTECT den Zaubernden 1 Sekunde lang",
 		"QUIVER_DANCE": "Erhält [3,4,5,10,SP] ATK, [3,4,5,10,SP] SPE_DEF, [10,10,10,15,SP] SPEED und 20 AP",
 		"TORCH_SONG": "Bläst [4,SP] lodernde Flammen zu zufälligen Gegnern. Jede Flamme verursacht 50% des ATK als SPECIAL, mit [30,LK]% chance den Gegner für 2 Sekunden zu BURN und die AP des Nnutzers um [1,2,3,6] zu erhöhen.",
-		"DARK_HARVEST": "Das Pokémon teleportiert sich in die größte Gruppe von Gegnern. Für die nächsten 3 Sekunden erleidet das Pokémon SILENCE und entzieht benachbarten Gegnern HP, fügt [5,10,20,40,SP] SPECIAL pro Sekunde zu und heilt HP für 30% der zugefügten SPECIAL",
+		"DARK_HARVEST": "Das Pokémon teleportiert sich in die größte Gruppe von Gegnern. CHANNEL für 3 Sekunden und entzieht ADJACENT-Gegnern HP, fügt [5,10,20,40,SP] SPECIAL pro Sekunde zu und heilt um 30 % des zugefügten Schadens.",
 		"PSYSHOCK": "Verbrenne [20,40,80,160,SP] PP vom Ziel und erhalte sie als SHIELD. Wenn das Ziel nicht genug PP hat, wird der Rest als SPECIAL ausgeteilt.",
-		"HEAVY_SLAM": "Schlägt auf den Boden, verursacht [15,30,60,120,SP] SPECIAL. Je mehr der Anwender das Ziel an maximalen HP überwiegt, desto größer ist die Kraft des Moves.",
+		"HEAVY_SLAM": "Schlägt auf den Boden, verursacht [15,30,60,120,SP] SPECIAL und gewährt sich selbst [10,20,40,80] SHIELD. Je mehr der Anwender das Ziel an maximalen HP überwiegt, desto größer ist die Kraft des Moves.",
 		"RAPID_SPIN": "Verursache [20,50,100,200,SP] SPECIAL und erhalte [50,SP]% der ATK als DEF und SPE_DEF",
 		"BOUNCE": "Springt [1,2,3,4] Mal zum am weitesten entfernten Ziel und fügt allen benachbarten Feinden bei jedem Sprung [15,20,25,30,SP] SPECIAL zu",
 		"BLOOD_MOON": "Konzentriert all seine Energie in den blutroten Mond auf seiner Stirn und projiziert sie in einer Linie, die [200,200,200,400,SP]% der ATK als SPECIAL und WOUND für 3 Sekunden allen getroffenen Feinden zufügt",
@@ -2179,7 +2179,7 @@
 		"MUD_SHOT": "Schleudert Schlamm an das Ziel, versursacht dabei [25,50,100,200,SP] SPECIAL und reduziert dessen SPEED by [10,20,30,40,SP].",
 		"MALIGNANT_CHAIN": "Verlängere eine giftige Kette, um das Ziel zu fangen und verursache POSSESSED und 3 Stapel von POISONED für [3,3,3,6,SP] Sekunden.",
 		"FILLET_AWAY": "Opfere 30% dere aktuellen max HP um abzuhauen, erhällt [5,8,10,20,SP] ATK, [10,15,20,40,SP] SPEED und PROTECT für eine ganz kurze Zeit.",
-		"ELECTRO_SHOT": "Der Nutzer sammelt Elektrizität für 2 Sekunden, erhält dann 40 AP und feuert einen Hochspannungsschuss in eine gerade Linie, welcher [80,100,120,240,SP] verursacht. Der Schuss wird bei STORM direkt abgefeuert.",
+		"ELECTRO_SHOT": "CHANNEL für 2 Sekunden, erhält dann 40 AP und feuert einen Hochspannungsschuss in eine gerade Linie, welcher [80,100,120,240,SP] verursacht. Der Schuss wird bei STORM direkt abgefeuert.",
 		"SOLAR_BLADE": "Der Nutzer sammelt Licht und füllt eine Klinge mit der Energie für 2 Sekunden (oder direkt, wenn der Nutzer im LIGHT Feld steht), dann schlitzt dieser bis zu 3 Pokémon in einem Kegel vor dem Nutzer auf und verursacht [30,60,120,240,SP] TRUE.",
 		"BULLDOZE": "Der Nutzer stampft auf den Boden unter sich und verursacht [25,45,85,160,SP] SPECIAL zu benachbarten Feinden. Getroffene Pokémon werden zurückgestoßen und verlieren [10] SPEED.",
 		"ARMOR_CANNON": "Der Nutzer schießt ein brennendes Projektil, verursacht [15,30,50,100,SP] SPECIAL an dem Ziel bevor es zu den 2 nächsten Gegnern springt und jeweils [15,30,50,100,SP] SPECIAL verursacht. Die Projektile kommen dann zum originalen Ziel zurück und verursachen jeweils extra [6,12,25,50,SP] SPECIAL.",
@@ -2994,7 +2994,7 @@
 		"EGG": "Man spürt, wie sich etwas in seinem Inneren bewegt",
 		"HATCH": "Geschlüpfte Pokémon entwickeln sich nach 5 Ebenen automatisch weiter",
 		"SYNCHRO": "Wenn das Pokémon von „GIFT“, „VERBRENNUNG“, „WUNDE“ oder „STILLE“ betroffen ist, erleidet der gegnerische Zauberer denselben negativen Status",
-		"TADPOLE": "Poliwhirl entwickelt sich zu Poliwrath, wenn es auf der Frontlane platziert wird, andernfalls wird es zu Politoed",
+		"TADPOLE": "Poliwhirl entwickelt sich zu Poliwrath, wenn FIGHTING aktiv ist, andernfalls wird es zu Politoed",
 		"DROUGHT": "Ändert das Wetter zu DROUGHT",
 		"ZENITH": "Ändert das Wetter zu ZENITH",
 		"RAIN": "Ändert das Wetter zu RAIN",
@@ -3712,13 +3712,13 @@
 		"total_player_damage_dealt": "Totaler Schaden während des Spiels",
 		"total_reroll_count": "Gesamtzahl der Shop-Rerolls",
 		"damage_dealt": "verursachter Schaden",
-		"damage_blocked": "Schaden blockiert",
+		"damage_mitigated": "Schaden blockiert",
 		"heal_shield": "Heilung und Schild erhalten",
 		"physical_damage_dealt": "Physischer Schaden ausgeteilt",
 		"special_damage_dealt": "Spezial schaden ausgeteilt",
 		"true_damage_dealt": "Absoluten Schaden verursacht",
-		"physical_damage_reduced": "Physischer Schaden blockiert",
-		"special_damage_reduced": "Spezial Schaden blockiert",
+		"physical_damage_mitigated": "Physischer Schaden blockiert",
+		"special_damage_mitigated": "Spezial Schaden blockiert",
 		"shield_damage_taken": "Schaden blockiert durch Schild",
 		"hp_healed": "HP Regeneriert",
 		"shield_given": "Schild erhalten"
@@ -4369,9 +4369,11 @@
 		"hard": "Ultra"
 	},
 	"technical_terms": {
+		"CHANNEL": "Kanalisieren",
 		"STRONGEST": "stärksten"
 	},
 	"technical_terms_definitions": {
+		"CHANNEL": "macht den Anwender beim Wirken seiner Fähigkeit für eine gewisse Zeit beschäftigt und verhindert, dass er sich bewegt oder angreift. Kanalisierte Fähigkeiten können unterbrochen werden, wenn der Anwender K.O. geht, SILENCE erhält oder wiederbelebt wird.",
 		"STRONGEST": "Stärksten wird in einer absteigenden Priorität definiert: 1. Die Anzahl der getragenen Items, 2. Einheits-Stufe, 3. Einheits-Seltenheit"
 	},
 	"victory_road": {

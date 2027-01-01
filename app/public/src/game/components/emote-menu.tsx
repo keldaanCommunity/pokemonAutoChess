@@ -7,7 +7,7 @@ import { getUnitScore } from "../../../../core/unit-score"
 import { getAvailableEmotions } from "../../../../models/precomputed/precomputed-emotions"
 import { type IPlayer, ItemComponentsNoScarf } from "../../../../types"
 import { AvatarEmotions, Emotion } from "../../../../types/enum/Emotion"
-import { GameMode } from "../../../../types/enum/Game"
+import { GameMode, Rarity } from "../../../../types/enum/Game"
 import type { Item } from "../../../../types/enum/Item"
 import {
   type PlayerDialog,
@@ -37,9 +37,19 @@ export function EmoteMenuComponent(props: {
   )
 
   const pkmEmotes = schemaValues(props.player.board)
-    .filter((p) => !EvolutionManager.isFinal(p))
+    .filter(
+      (pokemon) =>
+        EvolutionManager.hasEvolution(pokemon) &&
+        [
+          Rarity.COMMON,
+          Rarity.UNCOMMON,
+          Rarity.RARE,
+          Rarity.EPIC,
+          Rarity.ULTRA
+        ].includes(pokemon.rarity)
+    )
     .sort((a, b) => getUnitScore(b) - getUnitScore(a))
-    .map((p) => getBaseAltForm(p.name))
+    .map((pokemon) => getBaseAltForm(pokemon.name))
     .slice(0, 8)
     .concat(Pkm.DITTO)
 
@@ -143,8 +153,35 @@ export default class EmoteMenu extends GameObjects.DOMElement {
           sendEmote={sendEmote}
         />
       )
+      requestAnimationFrame(() => this.fitToViewport())
     } else {
-      logger.error(`Cant' find player bound to EmoteMenu`)
+      logger.error(`Can't find player bound to EmoteMenu`)
     }
+  }
+
+  private fitToViewport() {
+    if (!this.dom.isConnected) return
+
+    const bounds = this.dom.getBoundingClientRect()
+    const widthScale = bounds.width / this.dom.offsetWidth
+    const heightScale = bounds.height / this.dom.offsetHeight
+    if (!widthScale || !heightScale) return
+
+    const margin = 20
+    const maxLeft = Math.max(
+      margin,
+      document.documentElement.clientWidth - bounds.width - margin
+    )
+    const maxTop = Math.max(
+      margin,
+      document.documentElement.clientHeight - bounds.height - margin
+    )
+    const left = Math.min(Math.max(bounds.left, margin), maxLeft)
+    const top = Math.min(Math.max(bounds.top, margin), maxTop)
+
+    this.setPosition(
+      this.x + (left - bounds.left) / widthScale,
+      this.y + (top - bounds.top) / heightScale
+    )
   }
 }

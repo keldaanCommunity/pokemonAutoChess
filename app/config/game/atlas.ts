@@ -173,7 +173,7 @@ const nodes = {
   },
   atlas_item1: {
     type: "item",
-    item: Item.RARE_CANDY,
+    item: Item.DYNAMAX_BAND,
     position: rotToXY(0, 45 * D)
   },
 
@@ -314,7 +314,7 @@ const nodes = {
   },
   atlas_item12: {
     type: "item",
-    item: Item.DYNAMAX_BAND,
+    item: Item.RARE_CANDY,
     position: rotToXY(330, 45 * D)
   }
   /*

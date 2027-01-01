@@ -1,6 +1,5 @@
 ﻿import type Player from "../../models/colyseus-models/player"
 import type { Pokemon } from "../../models/colyseus-models/pokemon"
-import type { IPokemon } from "../../types"
 import {
   type EvolutionContext,
   type EvolutionRuleMap,
@@ -146,7 +145,11 @@ export const EvolutionManager = {
     }
   },
 
-  isFinal(pokemon: IPokemon): boolean {
+  hasEvolution(pokemon: Pokemon): boolean {
+    return pokemon.evolution !== Pkm.DEFAULT || pokemon.evolutions.length > 0
+  },
+
+  isFinal(pokemon: Pokemon): boolean {
     /* true if should be excluded from shops when obtained */
     if (
       pokemon.passive === Passive.CORSOLA ||
@@ -154,7 +157,7 @@ export const EvolutionManager = {
     )
       return false
     return (
-      !pokemon.hasEvolution ||
+      !this.hasEvolution(pokemon) ||
       pokemon.evolutionRule.type !== EvolutionType.COUNT
     )
   }

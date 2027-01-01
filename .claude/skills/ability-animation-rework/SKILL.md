@@ -19,7 +19,7 @@ Five steps: understand, propose, implement, verify, iterate. This file holds the
 | [effects-area.md](effects-area.md) | Beams, sweeps, spreading fronts, terrain, falling water, smoke. |
 | [effects-caster.md](effects-caster.md) | Caster cues, rings and halos, buffs and heals. |
 | [rendering.md](rendering.md) | Anchors, depth, masks, layers inside Pokemon containers, lifecycle, performance. |
-| [verification.md](verification.md) | Code checks, local tooling, what to preview, reporting. |
+| [verification.md](verification.md) | Code checks, local tooling, cloud sessions, what to preview, reporting. |
 | [viewer.md](viewer.md) | Driving the sprite viewer, an outdated server bundle, stills or a video of an ability, a real battle. |
 | [viewer-scenarios.md](viewer-scenarios.md) | Viewer setups for beams, payloads, forms, orientation, movement, recasts. |
 
@@ -44,14 +44,14 @@ Five steps: understand, propose, implement, verify, iterate. This file holds the
 - Positions come from `transformEntityCoordinates` with `flip`; Pokemon from `findPokemonAt`; ground and body points from `getPokemonAnchors` with the transformed cell as fallback. Contacts land on the target's shadow center.
 - Draw through `addProceduralEffect` with precomputed randomness; sprites and tint overlays go in its `companions`. Use `clamp01` for fades and phase progress. Choose depths from `depths.ts` deliberately.
 - Preserve unrelated mappings, assets, sounds and gameplay.
-- Add one line under `# Animations` in the highest `patch-X.Y.md` of `app/public/dist/client/changelog` (`- New visual animation for Hex (Litwick line)`), unless the ability already has one; mention any change players would notice. An approved gameplay change gets its own line, under `# Bugfix` when it makes the code match the description.
+- Add one line under `# Animations` in the highest `patch-X.Y.md` of `app/public/dist/client/changelog` (`- New visual animation for Hex (Litwick line)`), unless the ability already has one. Add to it only what changes for the player (who is hit, when, what a cue tells), never a description of the visual. An approved gameplay change gets its own line, under `# Bugfix` when it makes the code match the description.
 
 ## 4. Verify
 
 - `./node_modules/.bin/biome check --write <files>`, `git diff --stat`, `./node_modules/.bin/tsc --noEmit` ([verification.md](verification.md)). No new automated tests unless asked.
 - Preview in the viewer ([viewer.md](viewer.md)): served bundle confirmed, `BarrenValley`, 100% zoom, the caster facing its target (`#sprite-viewer-orientation`; a Custom target does not turn it), each phase plus a frame after completion, representative, dense and empty payloads, both flips. When the caster's sprite strikes, its strike frame and the procedural contact appear in the same 60 Hz frame, at default speed and at `#preview-speed` 300.
 - Then record a [real battle](viewer.md#real-battle): simultaneous casts, a moving caster, a tall enemy, a recast during a long effect.
-- Before showing the user anything, fix every layer you could not see at 100% and every shape that keeps the same outline for 100 ms, and tone down whatever floods the board, at the densest payload and at the busiest instant ([effects-area.md](effects-area.md#spreading-fronts)): too much for the ability's rarity is a defect to fix, not a weak point to report.
+- Before showing the user anything, list what you would answer to "what could be better?" and fix it: a layer you could not see at 100%, a shape that keeps the same outline for 100 ms, a unit hidden at its contact (check the smallest one), two phases overlapping when the caster targets itself. Tone down whatever floods the board, at the densest payload and at the busiest instant ([effects-area.md](effects-area.md#spreading-fronts)): too much for the ability's rarity is a defect to fix, not a weak point to report.
 - Report code checks, viewer checks and battle checks separately, with what was not verified.
 
 ## 5. Iterate

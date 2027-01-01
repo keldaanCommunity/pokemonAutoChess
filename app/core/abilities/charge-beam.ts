@@ -1,3 +1,4 @@
+import { Ability } from "../../types/enum/Ability"
 import { AttackType } from "../../types/enum/Game"
 import type { Board } from "../board"
 import type { PokemonEntity } from "../pokemon-entity"
@@ -10,7 +11,7 @@ export class ChargeBeamStrategy extends AbilityStrategy {
     target: PokemonEntity,
     crit: boolean
   ) {
-    super.process(pokemon, board, target, crit, false)
+    super.process(pokemon, board, target, crit, true)
     const chain = [target]
     const NB_MAX_TARGETS = 3
     for (
@@ -33,23 +34,32 @@ export class ChargeBeamStrategy extends AbilityStrategy {
       }
     }
 
-    for (let i = 0; i < chain.length; i++) {
-      const damage = [15, 30, 60, 120][pokemon.stars - 1] ?? 120
-      chain[i].handleSpecialDamage(
+    // The beam jumps from one enemy to the next in this order.
+    pokemon.broadcastAbility({
+      skill: Ability.CHARGE_BEAM,
+      targetX: target.positionX,
+      targetY: target.positionY,
+      ap: Math.round(pokemon.ap * (crit ? pokemon.critPower : 1)),
+      data: {
+        targets: chain.map(({ positionX, positionY }) => ({
+          x: positionX,
+          y: positionY
+        }))
+      }
+    })
+
+    const damage = [15, 30, 60, 120][pokemon.stars - 1] ?? 120
+    for (const enemy of chain) {
+      enemy.handleSpecialDamage(
         damage,
         board,
         AttackType.SPECIAL,
         pokemon,
         crit
       )
-      const previous = i === 0 ? pokemon : chain[i - 1]
-      pokemon.broadcastAbility({
-        skill: "LINK_CABLE_link",
-        positionX: previous.positionX,
-        positionY: previous.positionY,
-        targetX: chain[i].positionX,
-        targetY: chain[i].positionY
-      })
     }
+
+    const apGain = [10, 20, 30, 40][pokemon.stars - 1] ?? 40
+    pokemon.addAbilityPower(apGain, pokemon, 0, false)
   }
 }

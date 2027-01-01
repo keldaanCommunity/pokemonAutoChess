@@ -210,7 +210,7 @@ const evolveRandomPokemonInBoard = (toPlayer: Player) => {
   const pokemonThatCanEvolve: Pokemon[] = []
   const otherPokemon: Pokemon[] = []
   toPlayer.board.forEach((pkm: Pokemon) => {
-    if (pkm.evolutionRule.type === EvolutionType.COUNT && pkm.hasEvolution) {
+    if (pkm.evolutionRule.type === EvolutionType.COUNT && EvolutionManager.hasEvolution(pkm)) {
       pokemonThatCanEvolve.push(pkm)
     } else if (!isOnBench(pkm)) {
       otherPokemon.push(pkm)

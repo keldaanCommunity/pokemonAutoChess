@@ -27,7 +27,7 @@ const RESUME_TAIL_SCAN = 64 * 1024
 
 export type ReplayWriterMeta = Pick<
   ReplayManifest,
-  "game" | "room" | "viewerUid" | "recordedAt"
+  "game" | "room" | "viewerUid" | "recordedAt" | "spectator"
 >
 
 export class ReplayFileWriter {

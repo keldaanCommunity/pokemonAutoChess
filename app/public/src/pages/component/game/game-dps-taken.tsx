@@ -24,7 +24,7 @@ export default function GameDpsTaken(props: {
             max={props.maxDamageTaken}
             now={props.dps.physicalDamageReduced}
             key="hp"
-            title={`${t("game_stats.physical_damage_reduced")}: ${props.dps.physicalDamageReduced}`}
+            title={`${t("game_stats.physical_damage_mitigated")}: ${props.dps.physicalDamageReduced}`}
           />
           <ProgressBar
             className="colorblind-pattern-diagonal-stripes"
@@ -32,7 +32,7 @@ export default function GameDpsTaken(props: {
             max={props.maxDamageTaken}
             now={props.dps.specialDamageReduced}
             key="hp"
-            title={`${t("game_stats.special_damage_reduced")}: ${props.dps.specialDamageReduced}`}
+            title={`${t("game_stats.special_damage_mitigated")}: ${props.dps.specialDamageReduced}`}
           />
           <ProgressBar
             className="colorblind-pattern-dots"

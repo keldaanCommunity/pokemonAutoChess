@@ -920,6 +920,9 @@
 		"IRON_BUNDLE": "IJzeren bundel"
 	},
 	"ability_description": {
+		"UPROAR": "CHANNEL gedurende 3 seconden en deel elke seconde [5,10,20,40,SP] SPECIAL toe aan alle vijanden in RANGE; bondgenoten in het gebied zijn gedurende deze tijd immuun voor SLEEP.",
+		"DARK_HARVEST": "Teleporteer naar de grootste groep vijandelijke Pokémon. CHANNEL gedurende 3 seconden en zuig HP af van ADJACENT vijanden, waarbij [5,10,20,40,SP] SPECIAL per seconde wordt toegebracht en 30% van de toegebrachte schade wordt genezen.",
+		"ELECTRO_SHOT": "CHANNEL gedurende 2 seconden, verkrijg daarna 40 AP en vuur een hoogspanningsschot in een rechte lijn af, waarbij [80,100,120,240,SP] wordt toegebracht. Onder STORM wordt het schot onmiddellijk afgevuurd.",
 		"SOFT_BOILED": "Geneest alle status effecten en geeft [20,40,80,160,SP] SHIELD aan elke vriendelijke Pokémon",
 		"SONG_OF_DESIRE": "CHARM [1,1,2,3] tegenstanders in de achterlijn gedurende 3 seconden en verminder hun ATK met [3,SP]",
 		"CONFUSING_MIND": "CONFUSION [1,2,3,5] tegenstanders in de achterlijn gedurende [3,SP] seconden",
@@ -938,7 +941,7 @@
 		"ECHO": "Breng [3,6,9,12,SP] SPECIAL toe aan alle vijandelijke Pokémon. Elke keer als de gebruiker deze vaardigheid gebruikt gaat de schade omhoog met [3,6,9,12,SP]",
 		"PETAL_DANCE": "Deel [20,30,50,100,SP] SPECIAL uit aan de [3,4,5,6] dichtstbijzijnde vijanden",
 		"HYPER_VOICE": "Breng [25,50,100,200,400,SP] SPECIAL uit aan alle vijandelijke Pokémon in de rij van het doelwit en zorg ervoor dat ze [1,2,3,6,6] seconden CONFUSION [30,LK]%",
-		"SHADOW_CLONE": "Spawnt een kloon met [50,50,90,120,240,SP]% van de maximale HP. De kloon steelt een willekeurig item van je huidige doelwit.",
+		"SHADOW_CLONE": "Spawnt een kloon met [50,50,75,100,200,SP]% van de maximale HP. De kloon steelt een willekeurig item van je huidige doelwit.",
 		"VOLT_SWITCH": "Ren naar de achterkant van het vijandelijke team en breng [25,50,100,200,SP] SPECIAL toe aan alle geraakte vijandelijke Pokémon",
 		"LIQUIDATION": "Breng [20,40,80,160,SP] SPECIAL toe en verlaag de DEF van het doelwit met [4,8,16,32,SP]",
 		"TOXIC": "Pas de POISONED status toe op de [1,2,3,4] dichtstbijzijnde vijandelijke Pokémon voor [1.5,3,4.5,9,ND=1] + [1.5,3,4.5,9,SP,ND=1] seconden",
@@ -1377,7 +1380,7 @@
 		"EGG": "Je voelt iets van binnen bewegen",
 		"HATCH": "Uitgebroede pokemons evolueren automatisch na 5 fasen",
 		"SYNCHRO": "Als de pokemon wordt beïnvloed door POISONED, BURN, WOUND of SILENCE, krijgt de vijandelijke caster dezelfde negatieve status",
-		"TADPOLE": "Poliwhirl zal evolueren naar Poliwrath als hij op de frontlane wordt geplaatst, anders Politoed",
+		"TADPOLE": "Poliwhirl evolueert naar Poliwrath als FIGHTING actief is, anders naar Politoed",
 		"DROUGHT": "Verander het weer in DROUGHT",
 		"ZENITH": "Verander het weer in ZENITH",
 		"RAIN": "Verander het weer in RAIN",
@@ -1772,7 +1775,7 @@
 	},
 	"game_stats": {
 		"damage_dealt": "Schade aangericht",
-		"damage_blocked": "Schade geblokkeerd",
+		"damage_mitigated": "Schade geblokkeerd",
 		"heal_shield": "Genezing en schild gegeven"
 	},
 	"lvl": "niveau",
@@ -2035,5 +2038,12 @@
 	"server_announcement": {
 		"planned_restart_message": "De server wordt herstart op {{date}} om de volgende reden: {{reason}}.",
 		"planned_restart_room_warning_message": "De server wordt herstart op {{date}} om de volgende reden: {{reason}}. De herstart kan tijdens dit spel plaatsvinden en alle huidige spelgegevens worden gewist alsof het spel nooit heeft plaatsgevonden."
+	},
+	"technical_terms": {
+		"CHANNEL": "kanaliseren"
+	},
+
+	"technical_terms_definitions": {
+		"CHANNEL": "maakt dat de gebruiker gedurende een periode bezet is wanneer hij zijn vaardigheid uitspreekt, waardoor hij niet kan bewegen of aanvallen. Gechannelde vaardigheden kunnen worden onderbroken als de gebruiker K.O. gaat, SILENCE krijgt of wordt opgewekt."
 	}
 }

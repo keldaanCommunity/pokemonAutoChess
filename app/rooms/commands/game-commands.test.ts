@@ -1,7 +1,15 @@
 import assert from "node:assert/strict"
 import { type TestContext, test } from "node:test"
 import type { Client } from "colyseus"
-import { BOARD_WIDTH } from "../../config"
+import {
+  BOARD_WIDTH,
+  GOURMET_COOK_DEFAULT_DURATION,
+  ITEM_CAROUSEL_BASE_DURATION,
+  ItemCarouselStages,
+  PORTAL_CAROUSEL_BASE_DURATION,
+  PortalCarouselStages
+} from "../../config"
+import { SPOINK_REROLLS_PER_EMERA } from "../../config/game/atlas"
 import { OnStageStartEffect } from "../../core/effects/effect"
 import { PassiveEffects } from "../../core/effects/passives"
 import type { PokemonEntity } from "../../core/pokemon-entity"
@@ -18,7 +26,12 @@ import type { Pokemon } from "../../models/colyseus-models/pokemon"
 import { getPokemonData } from "../../models/precomputed/precomputed-pokemon-data"
 import { Emotion, Role } from "../../types"
 import { GamePhaseState } from "../../types/enum/Game"
-import { Item } from "../../types/enum/Item"
+import {
+  FossilStones,
+  HerbaMysticas,
+  Item,
+  ItemComponentsNoFossilOrScarf
+} from "../../types/enum/Item"
 import { Passive } from "../../types/enum/Passive"
 import { Pkm } from "../../types/enum/Pokemon"
 import { TownEncounters } from "../../types/enum/TownEncounter"
@@ -33,6 +46,7 @@ import {
   OnOverwriteBoardCommand,
   OnPokemonCatchCommand,
   OnSellPokemonCommand,
+  OnShopRerollCommand,
   OnUpdateCommand,
   OnUpdatePhaseCommand,
   OnUseItemCommand
@@ -412,6 +426,50 @@ test("selling a Human straight from the board gives back its TM, as from the ben
   }
 })
 
+for (const [chefName, dishes] of [
+  [Pkm.TROPIUS, [Item.NANAB_BERRY]], // given to the inventory
+  [Pkm.CHERRIM, HerbaMysticas] // fed to its neighbours
+] as const) {
+  test(`selling ${chefName} takes back the ${dishes[0]} it cooked, selling another unit does not (4594ff58f)`, () => {
+    for (const chefSold of [false, true]) {
+      // 4 Gourmets, or 3 after the sale: the Chef Hat stays
+      const { room, state, player, units, drop, advance } = createTestPickPhase(
+        [
+          { name: chefName, x: 0, y: 1 },
+          { name: Pkm.MUNCHLAX, x: 1, y: 1 },
+          { name: Pkm.LICKITUNG, x: 2, y: 1 },
+          { name: Pkm.APPLIN, x: 3, y: 1 },
+          { name: Pkm.MAGIKARP, x: 7, y: 3 } // too far to be fed
+        ]
+      )
+      const [chef, , , , magikarp] = units
+      state.phase = GamePhaseState.PICK
+      // the room steps that follow a sale
+      room.getTeamSize = GameRoom.prototype.getTeamSize
+      room.givePendingPokemons = () => {} // no unit waits for a bench spot
+      const nbDishes = () =>
+        [
+          ...player.items,
+          ...schemaValues(player.board).flatMap((p) => [...p.dishes.values()])
+        ].filter((item) => isIn(dishes, item)).length
+      drop(Item.CHEF_HAT, chef)
+      advance(GOURMET_COOK_DEFAULT_DURATION + 500)
+      const cooked = nbDishes()
+      assert.ok(cooked > 0, `${chefName} cooked`)
+
+      const command = new OnSellPokemonCommand()
+      command.room = room
+      command.state = state
+      command.execute({
+        client: { auth: { uid: player.id }, send() {} } as unknown as Client,
+        pokemonId: (chefSold ? chef : magikarp).id
+      })
+
+      assert.equal(nbDishes(), chefSold ? 0 : cooked)
+    }
+  })
+}
+
 test("a unit that changes form when it leaves the board gives its removable item back once (7fa5fa3b6)", () => {
   const { player, units, move } = createTestPickPhase([
     { name: Pkm.CHERRIM, x: 0, y: 1, items: [Item.PROTECTOR] },
@@ -600,4 +658,88 @@ test("only an admin can overwrite their board, or anyone in dev mode", (t) => {
     const names = overwrite("production", role).map((p) => p.name)
     assert.deepEqual(names, [Pkm.GEODUDE], `${role} in production`)
   }
+})
+
+test("Spoink gives an Emera every 80 rerolls, as its description says (fc430154c)", () => {
+  assert.equal(SPOINK_REROLLS_PER_EMERA, 80)
+  for (const spoink of [false, true]) {
+    const { room, state } = createTestRoom()
+    const player = createTestPlayer(state, "player")
+    if (spoink) player.atlasManager.unlockedNodes.add("spoink")
+    player.money = 10
+    const command = new OnShopRerollCommand()
+    command.room = room
+    command.state = state
+    /** The Emeras given by this reroll of the game. */
+    const emeraOfReroll = (reroll: number) => {
+      const { emera } = player.atlasManager
+      player.gameStats.rerollCount = reroll - 1
+      command.execute(player.id)
+      assert.equal(player.gameStats.rerollCount, reroll)
+      return player.atlasManager.emera - emera
+    }
+
+    assert.deepEqual(
+      [79, 80, 100, 160].map(emeraOfReroll),
+      spoink ? [0, 1, 0, 1] : [0, 0, 0, 0]
+    )
+  }
+})
+
+test("a town encounter makes the item carousels last 5 seconds more, but not the portals (b6d1ff903)", () => {
+  const townDuration = (stageLevel: number, townEncounter: string | null) => {
+    const { room, state } = createTestRoom()
+    createTestPlayer(state, "player")
+    state.stageLevel = stageLevel
+    room.miniGame = {
+      initialize() {
+        state.townEncounter = townEncounter as typeof state.townEncounter
+      }
+    } as unknown as GameRoom["miniGame"]
+    phaseCommand(room).initializeTownPhase()
+    return state.time
+  }
+
+  const [firstCarousel] = ItemCarouselStages
+  assert.equal(townDuration(firstCarousel, null), ITEM_CAROUSEL_BASE_DURATION)
+  assert.equal(
+    townDuration(firstCarousel, TownEncounters.KECLEON),
+    ITEM_CAROUSEL_BASE_DURATION + 5000
+  )
+  for (const stage of PortalCarouselStages) {
+    for (const encounter of [null, TownEncounters.KECLEON]) {
+      assert.equal(
+        townDuration(stage, encounter),
+        PORTAL_CAROUSEL_BASE_DURATION,
+        `stage ${stage}, ${encounter}`
+      )
+    }
+  }
+})
+
+test("an Exchange Ticket exchanges any Fossil Stone, the generic one included, for an item component (9b090e1b5)", () => {
+  const exchange = (item: Item) => {
+    const { room, state } = createTestRoom()
+    const player = createTestPlayer(state, "player")
+    player.items.push(Item.EXCHANGE_TICKET, item)
+    const command = new OnDragDropCombineCommand()
+    command.room = room
+    command.state = state
+    command.execute({
+      client: { auth: { uid: player.id }, send() {} } as unknown as Client,
+      detail: { itemA: Item.EXCHANGE_TICKET, itemB: item }
+    })
+    return [...player.items]
+  }
+
+  for (const stone of [Item.FOSSIL_STONE, ...FossilStones]) {
+    const items = exchange(stone)
+    assert.equal(items.length, 1, `${stone}: ${items}`)
+    assert.ok(isIn(ItemComponentsNoFossilOrScarf, items[0]), items[0])
+  }
+  // an item that is not exchangeable stays, with the ticket
+  assert.deepEqual(exchange(Item.CHEF_HAT), [
+    Item.EXCHANGE_TICKET,
+    Item.CHEF_HAT
+  ])
 })

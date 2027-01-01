@@ -894,7 +894,7 @@ export const ELECTRIC_IMPACT: PixelArt = {
  * and the grey of its cables as outline (its own black outline would swallow spikes this thin). Its bolt is
  * the ELECTRIC one in the same colors: it sets the ball apart from ice's snowflake and steel's gear.
  */
-const XURKITREE_SPARK_PALETTE = {
+export const XURKITREE_SPARK_PALETTE = {
   W: "#f1f9f6",
   L: "#cdd7d7",
   M: "#a4c1b6",

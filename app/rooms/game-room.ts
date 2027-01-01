@@ -1458,7 +1458,7 @@ export default class GameRoom extends Room<{ state: GameState }> {
 
     player.board.forEach((pokemon) => {
       if (
-        pokemon.hasEvolution &&
+        EvolutionManager.hasEvolution(pokemon) &&
         pokemon.evolutionRule.type === EvolutionType.COUNT
       ) {
         const pokemonEvolved = EvolutionManager.tryEvolve(pokemon, player, {
@@ -1618,7 +1618,7 @@ export default class GameRoom extends Room<{ state: GameState }> {
 
         if (this.state.specialGameRule === SpecialGameRule.CHOSEN_ONES) {
           pokemonsObtained = pokemonsObtained.map((pkm) => {
-            const evolution = pkm.hasEvolution
+            const evolution = EvolutionManager.hasEvolution(pkm)
               ? EvolutionManager.getEvolution(pkm, player, {
                   type: EvolutionType.COUNT,
                   state: this.state,

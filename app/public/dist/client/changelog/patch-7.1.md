@@ -4,11 +4,13 @@
 - Carkol
 - Coalossal
 
-# Changes to the Atlas
+# Changes to the Atlas and the Town Encounters
 
+- Switch positions of Dynamax Band and Rare candy keystones
 - New effect for Spinda Atlas Node: Spin'da wheel and get a random reward, possibly activating another random encounter in the atlas
 - Nerf Azurill node: 30→10 HP and 3→1 ATK per STAR level
 - Nerf Bidoof node: 30→20 HP and 3→2 ATK per STAR level
+- New town encounter: Spoink ; gives you free shop rerolls based on your current rank
 
 # Changes to Pokemon & Abilities
 
@@ -20,10 +22,16 @@
 - Rework Sacred Sword of the Grasslands (Virizion): PP 120 → 50. DASH through the target, dealing [20,35,50,100,SP] TRUE to them. Every third cast, also slash ADJACENT enemies after dashing, dealing [20,35,50,100,SP] SPECIAL and healing for [50,SP]% of the damage dealt by the slash
 - Rework Sacred Sword of the Caverns (Terrakion): PP 120 → 100. Taunt ADJACENT enemies and gain [5,10,15,30] DEF for 3 seconds, then slash enemies in a 2-tile range CONE, dealing [20,35,50,100,SP]% of the PHYSICAL blocked during that time as TRUE (minimum [20,35,50,100]). When casting again before the end of the effect, slash early and restart the effect
 - Rework Sacred Sword of the Iron Will (Cobalion): PP 120 → 100. Gain [1,1,2,4] ATK and DEF per fallen ally, then deal [100,200,300,600,SP]% of user's ATK as TRUE to the target. If this KOs the target, regain [1,3,5,10] PP per fallen ally
+- Buff Charge Beam (Xurkitree): after the damage, the residual charge increases the user's AP by [10,20,30,40]
 - Change both Indeedee to be 2 STAR. Adjusted abilities to perform the same.
 - Change Payday (TM): Deals 100% of user ATK + 10/20/40/80/160 AP SPECIAL. If the target is KO'd, the allied player receives 1/2/3/4/5 GOLD.
+- Poliwhirl now evolves in Poliwrath if FIGHTING synergy is active, or Politoed instead.
 - New ability for Poliwrath: Circle Throw - Grabs the target and hurls it toward a distant spot, dealing 15/30/60/120/240 SPECIAL. Can knock it off the field if the target's max HP is less than half of the user's max HP.
 - Kingler now gets MONSTER type on evolution.
+- Partial revert of Heavy Slam (Aron line) nerf from 6.8, Heavy Slam gives 10/20/40/80 SHIELD to user.
+- Nerf Twister (Dratini): 40/80/100/100/100 → 40/80/80/80/80 SPECIAL
+- Nerf Mega Banette: PP 100 → 120; Shadow Clone clone HP%: 50/50/90/120/240 → 50/50/75/100/200%
+- Terapagos now keeps NORMAL as first synergy when transforming into Stellar Form
 
 # Animations
 
@@ -68,6 +76,8 @@
 - New visual animation for Sacred Sword of the Iron Will (Cobalion): a tall blade of light, longer with each fallen ally, falls on the target; if the KO restores PP, its light flows back to Cobalion
 - New visual animation for Overheat (Moltres): a wall of fire spreads from Moltres and bursts on every enemy hit
 - New visual animation for Fiery Wrath (Galarian Moltres): a swirling aura spreads around Galarian Moltres and dark flames erupt under every enemy hit
+- New visual animation for Charge Beam (Xurkitree): the beam jumps from one enemy hit to the next
+- New visual animation for Roar of Time (Dialga)
 - New auto attack visual for Genesect
 - New auto attack visual for Xerneas
 - New auto attack visual for Xurkitree
@@ -76,6 +86,9 @@
 
 - Change Ground 8: Gain from +4 to +20 DEF and SPE_DEF, +5 extra DEF and SPE_DEF if starting in a fully dug row, +10 ATK at max depth, and +5 extra ATK when your board is fully dug
 - Artificial 2 tier renamed to "Tool Scrapper" to avoid confusion with the item Dubious Disc
+- Buff AMAZE_MULCH: now also gives 5 ATK
+- FLORA mulch cap reduced at 6th and 7th level: 27→26, 36→35
+- Synergy order introduced in 7.0 has been updated to better match with their unit frequency, taking regional variations into account
 
 # Changes to Items
 
@@ -87,12 +100,16 @@
 - Change RED_ORB base stats: 10 ATK → 8 ATK 3 DEF
 - Change FLAME_ORB base stats: 5 ATK 3 DEF → 10 ATK ; ATK buff: 100 → 75%
 - Buff POKE_DOLL: 3 DEF / 3 SPE_DEF → 5 DEF / 5 SPE_DEF
+- GOLD_BOW can no longer be found in TREASURE_BOX. Instead, EMERA can be found.
+- Buff LOOPLET: when fully sealed, get SAFEGUARD for 5 → 10 seconds ; Red Node: 30→50% base ATK ; Yellow Buff: 30 → 40 SPEED ; Green buff: 30→50% base max HP; Blue buff: 30 → 50 starting PP
+- Buff SOOTHE_BELL: Soothe Bell shops have higher rarity and increased chances to find the Pokémon you are looking for
 
 # Gameplay
 
 - Auto attack timing now follows each Pokemon's animation: the hit lands when the attack connects (end of the dash for melee Pokemon, launch for ranged ones) instead of being capped at half of the attack. Slow Pokemon now hit much sooner after starting their attack, while some fast Pokemon with a long wind-up hit slightly later
 - Changed the way rarity are ordered for electing the STRONGEST Pokémon for example. Previous order: Special, Common, Uncommon, Rare, Epic, Ultra, Hatch, Unique, Legendary ; New order: Common, Uncommon, Rare, Hatch, Special, Epic, Ultra, Unique, Legendary
 - Pokémons avatars on carousels and portals stages are now tangible and immovable until release time
+- Added new technical term "Channel": Channeling causes the caster to become occupied for a period of time when casting their ability, preventing them from moving and attacking. Chanelled abilities can be interrupted if the caster is silenced, KO or resurrecting. Abilities reworded as Channeled abilities: Dark Harvest, Uproar, Electro Shot
 
 # UI
 
@@ -106,6 +123,7 @@
 - An attack now shows a single damage number, in the color of its main damage type. A critical hit shows a bigger number with the critical hit icon, which replaces the "CRIT !" text
 - Damage, heal and shield numbers are now easier to read: pixel art digits, all the same size except critical hits, without the portrait of the attacker, and with clear icons for hazards such as Hail or Spikes
 - The texts "DODGE!", "BLOCK!", "BURN!", "ZAP!" and gold gains are now in pixel art like the numbers, and stay on their Pokemon instead of covering the numbers and the Pokemon behind. A coin replaces the word "GOLD"
+- The replays page now has separate tabs for played and spectated games. Each tab has its own setting for how many to keep, and the cap has been raised to 100
 
 # Bugfix
 
@@ -144,6 +162,8 @@
 - Fix Zygarde and STAR_PIECE interaction when evolving mid-fight to 100% form
 - Fix many fairy wands ON_HIT effects not applying correctly on LOADED_DICE secondary hits
 - Fix Substitute not always resetting aggro properly
+- Fix weather visual effects not updating correctly on spectate mode
+- Cooked dishes are removed when the chef is sold
 
 # Misc
 

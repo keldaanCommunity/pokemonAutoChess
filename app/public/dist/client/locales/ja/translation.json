@@ -1750,6 +1750,9 @@
 		"CRUSTLE": "イワパレス"
 	},
 	"ability_description": {
+		"UPROAR": "3秒間CHANNELし、RANGE内のすべての敵に毎秒[5,10,20,40,SP] SPECIALを与える。この間、範囲内の味方はSLEEPを受けない。",
+		"DARK_HARVEST": "敵が最も集まっている場所へテレポートし、3秒間CHANNELする。その間、ADJACENTの敵のHPを吸収し、毎秒[5,10,20,40,SP] SPECIALを与え、与えたダメージの30%を回復する。",
+		"ELECTRO_SHOT": "2秒間CHANNELした後、40 APを獲得し、直線上に高圧ショットを放って[80,100,120,240,SP]を与える。STORM中は即時発射する。",
 		"SOFT_BOILED": "すべての状態異常を治し、味方全員に[20,40,80,160,SP]のSHIELDを与える",
 		"SONG_OF_DESIRE": "後衛の敵[1,1,2,3]人を3秒間CHARM状態にし、ATKを[3,SP]減少させる",
 		"CONFUSING_MIND": "CONFUSION [3,SP] 秒間、後衛の対戦相手 [1,2,3,5] 人に",
@@ -1768,7 +1771,7 @@
 		"ECHO": "敵チームに[3,6,9,12,SP]のSPECIALを与え、ポケモンが能力を使うたびに[3,6,9,12,SP]ずつ増加します",
 		"PETAL_DANCE": "最も近い敵[3,4,5,6]に[20,30,50,100,SP] SPECIALを与える",
 		"HYPER_VOICE": "ターゲットの列にいるすべての敵ポケモンに [25,50,100,200,400,SP] SPECIAL を与え、[1,2,3,6,6] 秒間 [30,LK]% CONFUSION にする",
-		"SHADOW_CLONE": "使用者の最大HPの[50,50,90,120,240,SP]%のクローンを召喚する。クローンは現在のターゲットからランダムなアイテムを1つ奪う。",
+		"SHADOW_CLONE": "使用者の最大HPの[50,50,75,100,200,SP]%のクローンを召喚する。クローンは現在のターゲットからランダムなアイテムを1つ奪う。",
 		"VOLT_SWITCH": "敵後衛に突進し[25,50,100,200,SP]SPECIALを与える",
 		"LIQUIDATION": "[20,40,80,160,SP] SPECIALを与え、ターゲットからDEFを[4,8,16,32,SP]削除します",
 		"TOXIC": "[1.5,3,4.5,9,ND=1] + [1.5,3,4.5,9,SP,ND=1]秒間、[1,2,3,4]人の最も近い敵に POISONED を適用します",
@@ -2335,7 +2338,7 @@
 		"EGG": "中で何かが動いているのを感じることができる",
 		"HATCH": "孵化したポケモンは5段階で自動進化",
 		"SYNCHRO": "ポケモンが毒、やけど、傷、沈黙の影響を受けた場合、敵の術者も同じマイナスのステータスを被ります。",
-		"TADPOLE": "Poliwhirl はフロントレーンに配置されると Poliwrath に進化し、それ以外の場合は Politoed になります。",
+		"TADPOLE": "かくとうシナジーが有効な場合、Poliwhirl は Poliwrath に進化し、そうでない場合は Politoed に進化します。",
 		"DROUGHT": "天気を太陽に変更",
 		"ZENITH": "天気を晴れに変更",
 		"RAIN": "天気を雨に変更",
@@ -2733,7 +2736,7 @@
 	},
 	"game_stats": {
 		"damage_dealt": "与えたダメージ",
-		"damage_blocked": "ブロックしたダメージ",
+		"damage_mitigated": "ブロックしたダメージ",
 		"heal_shield": "回復とシールドが付与される"
 	},
 	"lvl": "レベル",
@@ -3137,5 +3140,11 @@
 	"server_announcement": {
 		"planned_restart_message": "サーバーは {{date}} に再起動する予定です。理由: {{reason}}",
 		"planned_restart_room_warning_message": "サーバーは {{date}} に再起動する予定です。理由: {{reason}}。再起動がこのゲームの途中で行われる可能性があり、現在のゲームデータはすべて、このゲームが最初から行われなかったかのように消去されます。"
+	},
+	"technical_terms": {
+		"CHANNEL": "チャネル"
+	},
+	"technical_terms_definitions": {
+		"CHANNEL": "能力を使用している間、使用者は一定時間行動不能になり、移動と攻撃ができなくなります。使用者がKO、SILENCE、または蘇生中になった場合、チャネル能力は中断されます。"
 	}
 }

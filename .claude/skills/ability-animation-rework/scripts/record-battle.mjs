@@ -432,19 +432,37 @@ function startRecording({ times, ability, watched }) {
       for (const state of states) delete state.key
     }
     const flip = scene.battle.flip
+    const map = scene.mapName
     return {
       video: await toBase64(new Blob(chunks)),
       sheets,
-      log: { watched, ability, flip, frames, events, units }
+      log: { watched, ability, flip, map, frames, events, units }
     }
   }
 }
 
-function report({ events, units, frames, flip, ability }, sheets) {
-  const gaps = frames.slice(1).map((time, i) => time - frames[i])
+/** Some regions tint the Pokemon, not the effects. */
+function describeTint(map) {
+  const regions = readFileSync(join(ROOT, "app/config/maps/regions.ts"), "utf8")
+  const region = regions
+    .split(`\n  [DungeonPMDO.${map}]: {`)[1]
+    ?.split("\n  }")[0]
+  const tint = region?.match(/tint: 0x(\w{6})/)?.[1]
+  return tint ? `Pokemon tinted #${tint}` : "no tint"
+}
+
+function report({ events, units, frames, flip, map, ability }, sheets) {
+  const gaps = frames
+    .slice(1)
+    .map((time, i) => ({ time, length: time - frames[i] }))
+    .sort((a, b) => b.length - a.length)
+    .slice(0, 5)
+    .map(({ time, length }) => {
+      return `${length.toFixed(0)} ms at ${(time / 1000).toFixed(1)} s`
+    })
   const span = (frames.at(-1) - frames[0]) / 1000
   log(
-    `${(gaps.length / span).toFixed(0)} images/s, longest gap ${Math.max(...gaps).toFixed(0)} ms, ${flip ? "flipped" : "normal"} view`
+    `${((frames.length - 1) / span).toFixed(0)} images/s, longest gaps ${gaps.join(", ")}, ${flip ? "flipped" : "normal"} view, map ${map} (${describeTint(map)})`
   )
   if (!events.some((event) => event.skill === ability)) {
     log(`No cast of ${ability}: give a longer --seconds or a tougher team`)
@@ -521,6 +539,11 @@ try {
     if (state.stage > stage) throw new Error(`Stage ${stage} was skipped`)
     if (state.stage === stage && state.phase === PICK) return true
     await send(team, "DEV", { action: "skipStage" })
+    // A slow computer shows the new phase late: a second skip would jump over the stage.
+    await waitFor("the phase change", async () => {
+      const next = await getState(team)
+      return next.stage !== state.stage || next.phase !== state.phase
+    })
   })
   await send(team, "OVERWRITE_BOARD", boards.team)
   await send(enemies, "OVERWRITE_BOARD", boards.enemies)

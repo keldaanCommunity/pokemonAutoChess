@@ -6,8 +6,9 @@ import { DungeonPMDO } from "../types/enum/Dungeon"
 import { Pkm, PkmFamily } from "../types/enum/Pokemon"
 import { TownEncounters } from "../types/enum/TownEncounter"
 import { getAltFormForPlayer } from "./alt-form-logic"
-import { assignStarters } from "./pools"
+import { assignLegendaries, assignStarters } from "./pools"
 import {
+  addToBoard,
   createTestGameState,
   createTestPlayer,
   createTestRoom,
@@ -72,4 +73,54 @@ test("Hisui Avalugg is in the regional pool only when Bergmite is an additional 
       additionalPokemons.length > 0
     )
   }
+})
+
+test("the starters offer Eevee or one of its evolutions once at most, also in the Azurill encounter (2d417352c)", (t) => {
+  t.mock.method(Math, "random", () => 0) // Eevee replaces every starter it can
+  for (const encounter of [null, TownEncounters.AZURILL]) {
+    const { state } = createTestRoom()
+    const player = createTestPlayer(state, "player")
+    state.townEncounter = encounter
+
+    assignStarters(player, state, [])
+
+    const families = [...player.choices[0].pokemons].map(
+      (p) => PkmFamily[p as Pkm]
+    )
+    assert.equal(
+      families.filter((family) => family === Pkm.EEVEE).length,
+      1,
+      `${encounter}: ${families}`
+    )
+  }
+})
+
+test("a legendary is not offered to the owner of another form of it (6abf29f69)", (t) => {
+  t.mock.method(Math, "random", seededRandom(7))
+  const owned = [
+    Pkm.DARKRAI, // the unit itself
+    Pkm.DEOXYS_ATTACK,
+    Pkm.ORIGIN_GIRATINA,
+    Pkm.PIROUETTE_MELOETTA,
+    Pkm.SHAYMIN_SKY,
+    Pkm.ULTRA_NECROZMA
+  ]
+  const families = owned.map((p) => PkmFamily[p])
+
+  /** The families of the owned units among the legendaries offered. */
+  const offeredWith = (units: Pkm[]) => {
+    const { state } = createTestRoom()
+    const player = createTestPlayer(state, "player")
+    units.forEach((name, x) => addToBoard(player, { name, x, y: 1 }))
+    const offered = new Set<string>()
+    for (let i = 0; i < 100; i++) {
+      assignLegendaries(player, []).forEach((p) =>
+        offered.add(PkmFamily[p as Pkm])
+      )
+    }
+    return families.filter((family) => offered.has(family))
+  }
+
+  assert.deepEqual(offeredWith([]), families)
+  assert.deepEqual(offeredWith(owned), [])
 })

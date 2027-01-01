@@ -11,8 +11,8 @@ export class TeraBlastStrategy extends AbilityStrategy {
   requiresTarget = false
   process(pokemon: PokemonEntity, board: Board, target: null, crit: boolean) {
     super.process(pokemon, board, target, crit, true)
-    const activeSynergies = Object.values(Synergy).filter((type) =>
-      pokemon.hasSynergyEffect(type) && type !== Synergy.STELLAR
+    const activeSynergies = Object.values(Synergy).filter(
+      (type) => pokemon.hasSynergyEffect(type) && type !== Synergy.STELLAR
     )
     const damage = [40, 80, 120, 200, 300][pokemon.stars - 1] ?? 300
     const shards = OrientationArray.map((orientation) => {

@@ -25,6 +25,7 @@ import { DungeonMusic, type DungeonPMDO } from "../../../../types/enum/Dungeon"
 import { GamePhaseState } from "../../../../types/enum/Game"
 import { Gifts, Item, ItemRecipe, Mulches } from "../../../../types/enum/Item"
 import type { Pkm } from "../../../../types/enum/Pokemon"
+import { Weather } from "../../../../types/enum/Weather"
 import { isIn } from "../../../../utils/array"
 import { throttle } from "../../../../utils/function"
 import { logger } from "../../../../utils/logger"
@@ -186,7 +187,12 @@ export default class GameScene extends Scene {
       )
 
       this.weatherManager = new WeatherManager(this)
-      this.weatherManager?.setTownDaytime(0)
+      if (this.room.state.phase === GamePhaseState.FIGHT) {
+        const simulation = this.room.state.simulations.get(player.simulationId)
+        this.weatherManager.setWeather(simulation?.weather ?? Weather.NEUTRAL)
+      } else {
+        this.weatherManager.setTownDaytime(0)
+      }
 
       this.wandererManager = new WanderersManager(this)
       if (!this.music) {
@@ -421,6 +427,10 @@ export default class GameScene extends Scene {
     }
 
     if (newPhase === GamePhaseState.FIGHT) {
+      const simulation = this.room?.state.simulations.get(
+        this.board?.player.simulationId ?? ""
+      )
+      this.weatherManager?.setWeather(simulation?.weather ?? Weather.NEUTRAL)
       this.board?.battleMode(true)
     } else if (newPhase === GamePhaseState.TOWN) {
       this.board?.minigameMode()

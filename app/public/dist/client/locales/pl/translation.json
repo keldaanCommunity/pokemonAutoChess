@@ -796,6 +796,9 @@
 		"GRIMMSNARL": "Grimmsnarl"
 	},
 	"ability_description": {
+		"UPROAR": "Kanałuj przez 3 sekundy i zadaj [5,10,20,40,SP] SPECIAL co sekundę wszystkim wrogom w RANGE; przez ten czas sojusznicy na tym obszarze są odporni na SLEEP.",
+		"DARK_HARVEST": "Teleportuj się do największej grupy wrogich Pokémonów. Kanałuj przez 3 sekundy i wyssij HP z ADJACENT wrogów, zadając [5,10,20,40,SP] SPECIAL co sekundę i lecząc 30% zadanych obrażeń.",
+		"ELECTRO_SHOT": "Kanałuj przez 2 sekundy, następnie zyskaj 40 AP i wystrzel wysoko napięte uderzenie w linii prostej, zadając [80,100,120,240,SP]. Podczas STORM strzał zostaje wystrzelony natychmiast.",
 		"SOFT_BOILED": "Leczy wszystkie efekty statusu i zapewnia [20,40,80,160,SP] SHIELD każdemu sojuszniczemu Pokémonowi",
 		"CONFUSING_MIND": "Make [1,2,3,5] opponents in the backline CONFUSION for [3,SP] seconds",
 		"KNOWLEDGE_THIEF": "Użyj zdolności celu. Gracz otrzymuje [1,1,1,2,3] XP.",
@@ -899,11 +902,13 @@
 		"results": "Wyniki"
 	},
 	"technical_terms": {
+		"CHANNEL": "Kanałowanie",
 		"STRONGEST": "najsilniejszy",
 		"ADJACENT": "sąsiadujące",
 		"ADJACENT_IN_THE_SAME_ROW": "sąsiadujące w tym samym rzędzie"
 	},
 	"technical_terms_definitions": {
+		"CHANNEL": "sprawia, że rzucający zostaje zajęty na określony czas podczas używania zdolności, co uniemożliwia mu ruch i atakowanie. Kanałowane zdolności mogą zostać przerwane, jeśli rzucający zostanie znokautowany, otrzyma SILENCE lub będzie się wskrzeszał.",
 		"ADJACENT": "8 pól otaczających jednostkę"
 	},
 	"victory_road": {

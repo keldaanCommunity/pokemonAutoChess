@@ -308,7 +308,7 @@ export const AtlasNodeEffects: { [nodeId in AtlasNodeId]?: AtlasNodeEffect } = {
         player.board.has(pokemon.id) &&
         (pokemon.rarity === Rarity.COMMON ||
           pokemon.rarity === Rarity.UNCOMMON) &&
-        pokemon.hasEvolution &&
+        EvolutionManager.hasEvolution(pokemon) &&
         pokemon.evolutionRule.type === EvolutionType.COUNT &&
         !isOnBench(pokemon)
       ) {
