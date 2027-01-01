@@ -40,7 +40,7 @@ export const TownEncountersByStage: {
     [TownEncounters.SPINDA]: 1 / 20
   },
   12: {
-    [TownEncounters.SPOINK]: 1,
+    [TownEncounters.SPOINK]: 1 / 20,
     [TownEncounters.KANGASKHAN]: 1 / 20,
     [TownEncounters.WOBBUFFET]: 1 / 20,
     [TownEncounters.KECLEON]: 1 / 20,
