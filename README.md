@@ -103,7 +103,7 @@ You need to generate a SDK Admin Firebase private key for the server to be able 
 
 This option is available in Project settings > Service accounts
 
-The private key is a json that contain those informations:
+The private key is a json that contains this information:
 
 ```json
 {
@@ -121,7 +121,7 @@ The private key is a json that contain those informations:
 }
 ```
 
-Add those informations to the `.env`
+Add this information to the `.env`
 
 ```
 FIREBASE_CLIENT_EMAIL=<client_email>
@@ -163,10 +163,10 @@ You might want to have full access rights on your local version. To do so, you c
 
 # Development
 
-- Assets are automatically packed from `public/src/assets` to `public/dist/client/assets` with assetpack: `npm run assetpack` ; You will need to run assetpack everytime you change the assets
+- Assets are automatically packed from `public/src/assets` to `public/dist/client/assets` with assetpack: `npm run assetpack` ; You will need to run assetpack every time you change the assets
 - The source `app/public/src/assets/atlas.json` is formatted and checked by Biome; Assetpack writes a minified copy to the client assets in `dist`.
 - AssetPack 1.7 emits packed atlases next to the output path of their `{tps}` directory. Run `npm test --prefix edit/assetpack` to check the Phaser atlas and index pipeline.
-- The game use precomputed data stored in `app/models/precomputed` folder ; You will need to run `npm run precompute` everytime you change pokemon or synergy data
+- The game use precomputed data stored in `app/models/precomputed` folder ; You will need to run `npm run precompute` every time you change pokemon or synergy data
 - We recommend VSCode and the extension Biome for formatting and linting
 - Run the tests with `npm test`. See [TESTING.md](TESTING.md) for where to put a test and how to write one
 
