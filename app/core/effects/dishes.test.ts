@@ -1,9 +1,12 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import { SetSchema } from "@colyseus/schema"
+import { assertNoProblems } from "../../test-report"
 import { Item } from "../../types/enum/Item"
 import { Pkm } from "../../types/enum/Pokemon"
 import { Synergy } from "../../types/enum/Synergy"
-import { createTestBattle } from "../test-helpers"
+import { schemaValues } from "../../utils/schemas"
+import { createTestBattle, statsOf } from "../test-helpers"
 
 test("the Rainbow Bean of a ghost gives no reward to the player of the ghost (8519714a0)", () => {
   for (const isGhostBattle of [false, true]) {
@@ -36,4 +39,42 @@ test("the Rainbow Bean of a ghost gives no reward to the player of the ghost (85
       )
     }
   }
+})
+
+test("a Sandwich gives something for every type, Poison and Stellar included (2443ecd48)", () => {
+  /** The stats with which a unit of a single type starts the fight. */
+  const statsWith = (type: Synergy, dishes: Item[]) => {
+    const battle = createTestBattle({
+      blue: [{ name: Pkm.MAGIKARP, x: 3, y: 1, dishes }],
+      beforeFight: ({ board }) =>
+        schemaValues(board).forEach((pokemon) => {
+          pokemon.types = new SetSchema<Synergy>([type])
+        })
+    })
+    battle.simulation.start()
+    const [unit] = battle.blueUnits()
+    assert.deepEqual(schemaValues(unit.types), [type])
+    return {
+      ...statsOf(unit),
+      shield: unit.shield,
+      dodge: unit.dodge,
+      luck: unit.luck,
+      pp: unit.pp
+    }
+  }
+  const types = Object.values(Synergy)
+  assert.ok(types.length > 30)
+
+  const nothing = types.filter((type) => {
+    const [without, withSandwich] = [[], [Item.SANDWICH]].map((dishes) =>
+      JSON.stringify(statsWith(type, dishes))
+    )
+    return without === withSandwich
+  })
+
+  assertNoProblems(nothing, {
+    what: "types for which a Sandwich gives nothing",
+    why: "Its description promises a bonus for each type of the unit (Poison and Stellar were missing, 2443ecd48).",
+    fix: "add the type to the effect of Item.SANDWICH, in app/core/effects/dishes.ts."
+  })
 })

@@ -79,3 +79,30 @@ test("Bergmites stay in the shop of the owner of an Avalugg, which they can join
     assert.deepEqual([...player.getFinalizedLines()], finalizedLines, name)
   }
 })
+
+test("a unit that changes form keeps its synergies active meanwhile, so no scarf of the team goes back to the inventory (dcd5c7cdc)", () => {
+  // 3 Normals, thanks to the Friend Bow: the tier that gives a Silk Scarf
+  const { player, units, drop, move } = createTestPickPhase([
+    {
+      name: Pkm.CHERRIM,
+      x: 0,
+      y: 1,
+      items: [Item.CHOICE_SPECS, Item.FRIEND_BOW] // the bow comes last
+    },
+    { name: Pkm.ROGGENROLA, x: 6, y: 1 }, // Light, with Cherrim
+    { name: Pkm.MUNCHLAX, x: 1, y: 1 },
+    { name: Pkm.LICKITUNG, x: 2, y: 1 }
+  ])
+  const [cherrim, , munchlax] = units
+  assert.ok(player.items.includes(Item.SILK_SCARF))
+  drop(Item.SILK_SCARF, munchlax)
+  player.lightX = 3
+  player.lightY = 3
+
+  move(cherrim, 3, 3) // in the spotlight
+
+  const names = [...player.board.values()].map((p) => p.name)
+  assert.ok(names.includes(Pkm.CHERRIM_SUNLIGHT), `${names}`)
+  assert.ok(munchlax.items.has(Item.SILK_SCARF), "still held")
+  assert.equal(player.items.includes(Item.SILK_SCARF), false)
+})

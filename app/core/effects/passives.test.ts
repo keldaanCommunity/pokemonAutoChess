@@ -6,12 +6,15 @@ import {
   SynergyConfigs
 } from "../../config"
 import PokemonFactory from "../../models/pokemon-factory"
+import { getPokemonData } from "../../models/precomputed/precomputed-pokemon-data"
 import { Ability } from "../../types/enum/Ability"
 import { EffectEnum } from "../../types/enum/Effect"
 import { AttackType, PokemonActionState, Team } from "../../types/enum/Game"
 import { Item } from "../../types/enum/Item"
 import { Pkm } from "../../types/enum/Pokemon"
 import { Synergy } from "../../types/enum/Synergy"
+import { ZMoves } from "../../types/enum/ZMoves"
+import { isIn } from "../../utils/array"
 import { schemaValues } from "../../utils/schemas"
 import { AbilityStrategies } from "../abilities/abilities"
 import { castAbility } from "../abilities/cast"
@@ -400,6 +403,38 @@ test("Zygarde 100% keeps its stats after a resurrection (1e18b6232)", () => {
   assert.deepEqual(statsOf(zygarde), before)
 })
 
+test("Zygarde gains a star when it reaches its 100% form, on top of a Star Piece (c54cf2518)", () => {
+  for (const items of [[], [Item.STAR_PIECE]]) {
+    const battle = createTestBattle({
+      blue: [{ name: Pkm.ZYGARDE_10, x: 3, y: 2, items }],
+      beforeFight: (bluePlayer) => {
+        // every hole fully dug: 24 cells a second
+        for (let i = 0; i < 24; i++) {
+          bluePlayer.groundHoles[i] = SynergyConfigs.GROUND.maxDepth
+        }
+      }
+    })
+    const [zygarde] = battle.blueUnits()
+    const starsWithItems = zygarde.stars
+    const cells = [...zygarde.effectsSet].find(
+      (effect) => effect instanceof PeriodicEffect
+    )
+    assert.ok(cells)
+
+    for (let second = 0; second < 6; second++) {
+      cells.update(1000, zygarde, battle.board)
+      battle.advance(1000)
+    }
+
+    assert.equal(zygarde.name, Pkm.ZYGARDE_100)
+    assert.equal(zygarde.stars, starsWithItems + 1)
+    assert.equal(
+      zygarde.stars,
+      getPokemonData(Pkm.ZYGARDE_100).stars + items.length
+    )
+  }
+})
+
 for (const [name, form] of [
   [Pkm.MIMIKYU, Pkm.MIMIKYU_BUSTED],
   [Pkm.DARMANITAN, Pkm.DARMANITAN_ZEN],
@@ -618,3 +653,26 @@ for (const [item, kind] of [
     }
   })
 }
+
+test("Vespiquen keeps its Z-Move when it changes row, instead of the order of the row (3bdf6aaa8)", () => {
+  for (const zMove of [false, true]) {
+    const { player, units, move } = createTestPickPhase([
+      { name: Pkm.VESPIQUEN, x: 3, y: 1, items: zMove ? [Item.Z_RING] : [] }
+    ])
+    const [vespiquen] = units
+    if (zMove) player.pickZMove(Item.BUGINIUM_Z, vespiquen.id)
+    const { skill } = vespiquen
+    assert.equal(isIn(ZMoves, skill), zMove)
+
+    for (const [y, order, range] of [
+      [2, Ability.HEAL_ORDER, 2],
+      [3, Ability.DEFEND_ORDER, 1],
+      [1, Ability.ATTACK_ORDER, 3]
+    ] as const) {
+      move(vespiquen, 3, y)
+
+      assert.equal(vespiquen.skill, zMove ? skill : order)
+      assert.equal(vespiquen.range, range, "the range still follows the row")
+    }
+  }
+})
