@@ -383,7 +383,7 @@ export default class Shop {
         schemaValues(p.types).some((t) => specificTypes.includes(t))
     )
     for (let i = 0; i < SHOP_SIZE; i++) {
-      if (chance(0.2)) {
+      if (pokemonsAboutToEvolve.length > 0 && chance(0.2)) {
         player.shop[i] = pickRandomIn(pokemonsAboutToEvolve).name
       } else {
         player.shop[i] = this.pickPokemon(player, state, {

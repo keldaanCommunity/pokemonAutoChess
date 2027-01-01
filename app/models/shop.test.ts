@@ -2,7 +2,13 @@ import assert from "node:assert/strict"
 import { describe, test } from "node:test"
 import { SellPrices } from "../config"
 import type { PokemonEntity } from "../core/pokemon-entity"
-import { createTestGameState, createTestPlayer } from "../core/test-helpers"
+import {
+  addToBoard,
+  createTestGameState,
+  createTestPlayer,
+  createTestRoom,
+  dropItem
+} from "../core/test-helpers"
 import { assertNoProblems } from "../test-report"
 import { Rarity } from "../types/enum/Game"
 import { Item } from "../types/enum/Item"
@@ -124,6 +130,38 @@ describe("Magnet Pull", () => {
         steelLeft ? poolSize - 1 : poolSize
       )
     }
+  })
+})
+
+describe("Soothe Bell", () => {
+  /** The shop after giving a Soothe Bell to the only unit of the board. */
+  function sootheBellShop(name: Pkm) {
+    const { room, state } = createTestRoom()
+    const player = createTestPlayer(state, "player")
+    const pokemon = addToBoard(player, { name, x: 3, y: 1 })
+    player.items.push(Item.SOOTHE_BELL)
+    dropItem(room, player, Item.SOOTHE_BELL, pokemon)
+    assert.ok(!player.items.includes(Item.SOOTHE_BELL))
+    return [...player.shop]
+  }
+
+  test("fills the shop when no unit of the board is about to evolve (c5afc5fd8)", (t) => {
+    t.mock.method(Math, "random", () => 0) // every slot looks for such a unit
+    const wantedTypes = getPokemonData(Pkm.PIDGEOT).types
+    const shop = sootheBellShop(Pkm.PIDGEOT)
+    assert.equal(shop.length, 6)
+    for (const name of shop) {
+      const { types } = getPokemonData(name)
+      assert.ok(
+        types.some((type) => wantedTypes.includes(type)),
+        name
+      )
+    }
+  })
+
+  test("offers the units of the board that are about to evolve", (t) => {
+    t.mock.method(Math, "random", () => 0)
+    assert.deepEqual(sootheBellShop(Pkm.SPEAROW), Array(6).fill(Pkm.SPEAROW))
   })
 })
 
