@@ -2,12 +2,7 @@ import { MapSchema, Schema, type } from "@colyseus/schema"
 import { BOARD_HEIGHT, BOARD_SIDE_HEIGHT, BOARD_WIDTH } from "../config"
 import { AtlasTree } from "../config/game/atlas"
 import { EffectConfigs } from "../config/game/effects"
-import {
-  AMORPHOUS_HP_BUFF_PER_SYNERGY_TIER,
-  AMORPHOUS_SPEED_BUFF_PER_SYNERGY_TIER,
-  SynergyConfigs,
-  SynergyTiers
-} from "../config/game/synergies"
+import { SynergyConfigs, SynergyTiers } from "../config/game/synergies"
 import { WeatherConfigs } from "../config/game/weathers"
 import type Player from "../models/colyseus-models/player"
 import type { Pokemon } from "../models/colyseus-models/pokemon"
@@ -50,7 +45,6 @@ import { count, deduplicateArray, isIn, removeFromArray } from "../utils/array"
 import { getAvatarString } from "../utils/avatar"
 import { isOnBench } from "../utils/board"
 import { logger } from "../utils/logger"
-import { max } from "../utils/number"
 import { pickRandomIn, randomBetween, shuffleArray } from "../utils/random"
 import { schemaValues } from "../utils/schemas"
 import { AbilityStrategies } from "./abilities/abilities"
@@ -61,26 +55,15 @@ import { DishEffects } from "./effects/dishes"
 import {
   OnDishConsumedEffect,
   OnSimulationStartEffect,
-  OnSpawnEffect
+  OnSpawnEffect,
+  SynergyEffect
 } from "./effects/effect"
 import { WaterSpringEffect } from "./effects/passives"
 import {
   cloneBugs,
-  electricTripleAttackEffect,
-  FightingKnockbackEffect,
-  FireHitEffect,
-  FlyingProtectionEffect,
-  FossilPowerEffect,
   fightingTrainingEffect,
-  GroundHoleEffect,
-  humanHealEffect,
-  normalShieldEffect,
-  OnFieldDeathEffect,
-  onFlowerMonDeath,
-  pounceWandEffect,
   SoundCryEffect,
-  SynergyEffects,
-  wildBerserkEffect
+  SynergyEffects
 } from "./effects/synergies"
 import { PokemonEntity } from "./pokemon-entity"
 import type { SimulationCommand } from "./simulation-command"
@@ -557,27 +540,25 @@ export default class Simulation extends Schema implements ISimulation {
   applySynergyEffects(pokemon: PokemonEntity, singleType?: Synergy) {
     const allyEffects =
       pokemon.team === Team.BLUE_TEAM ? this.blueEffects : this.redEffects
-    const apply = (effect) => {
-      this.applyEffect(pokemon, effect)
-    }
 
     if (singleType) {
-      const effect = SynergyTiers[singleType].find((e) => allyEffects.has(e))
-      if (effect && !pokemon.effects.has(effect)) {
-        apply(effect)
+      const activeTier = SynergyTiers[singleType].find((e) =>
+        allyEffects.has(e)
+      )
+      if (activeTier && !pokemon.effects.has(activeTier)) {
+        this.applyEffect(pokemon, activeTier)
       }
     } else {
       allyEffects.forEach((effect) => {
-        apply(effect)
+        this.applyEffect(pokemon, effect)
       })
     }
 
     if (
-      (singleType === Synergy.SOUND ||
-        (!singleType && pokemon.hasSynergy(Synergy.SOUND))) &&
-      !SynergyTiers[Synergy.SOUND].some((e) => allyEffects.has(e))
+      pokemon.hasSynergy(Synergy.SOUND) &&
+      ![...pokemon.effectsSet.values()].some((e) => e instanceof SoundCryEffect)
     ) {
-      // allow sound pokemon to always wake up allies without searching through the board twice
+      // Sound Pokémon always wake up allies even if synergy is not active ; fallback to basic SoundCryEffect with no active tier
       pokemon.effectsSet.add(new SoundCryEffect())
     }
 
@@ -589,6 +570,7 @@ export default class Simulation extends Schema implements ISimulation {
         pokemon.addSpeed(2 * nbCellBatteries, pokemon, 0, false)
       }
     }
+
     if (pokemon.refToBoardPokemon.supercharged) {
       const { speedBonus, shield } = EffectConfigs[EffectEnum.SUPERCHARGE]
       pokemon.refToBoardPokemon.supercharged = false
@@ -862,401 +844,37 @@ export default class Simulation extends Schema implements ISimulation {
 
   applyEffect(pokemon: PokemonEntity, effect: EffectEnum) {
     const player = pokemon.player
+    const synergy = (
+      Object.entries(SynergyTiers) as [Synergy, EffectEnum[]][]
+    ).find(([, tiers]) => tiers.includes(effect))?.[0]
+    const hasSynergy = synergy !== undefined && pokemon.hasSynergy(synergy)
+    const synergyEffects = SynergyEffects[effect]
+
+    if (synergyEffects?.length) {
+      synergyEffects.forEach((effectOrEffectFn) => {
+        const effectInstance =
+          typeof effectOrEffectFn === "function"
+            ? effectOrEffectFn(effect)
+            : effectOrEffectFn
+        const canApply =
+          hasSynergy ||
+          (effectInstance instanceof SynergyEffect &&
+            effectInstance.doesNotRequireType)
+
+        if (canApply) {
+          pokemon.effects.add(effect)
+          if (effectInstance instanceof SynergyEffect) {
+            effectInstance.apply({ pokemon })
+          } else {
+            pokemon.effectsSet.add(effectInstance)
+          }
+        }
+      })
+    } else if (hasSynergy) {
+      pokemon.effects.add(effect)
+    }
+
     switch (effect) {
-      case EffectEnum.HONE_CLAWS:
-        if (pokemon.hasSynergy(Synergy.DARK)) {
-          const { critChancePercent, critPowerPercent } =
-            EffectConfigs.HONE_CLAWS
-          pokemon.addCritChance(critChancePercent, pokemon, 0, false)
-          pokemon.addCritPower(critPowerPercent, pokemon, 0, false)
-          pokemon.effects.add(EffectEnum.HONE_CLAWS)
-        }
-        break
-
-      case EffectEnum.ASSURANCE:
-        if (pokemon.hasSynergy(Synergy.DARK)) {
-          const { critChancePercent, critPowerPercent } =
-            EffectConfigs.ASSURANCE
-          pokemon.addCritChance(critChancePercent, pokemon, 0, false)
-          pokemon.addCritPower(critPowerPercent, pokemon, 0, false)
-          pokemon.effects.add(EffectEnum.ASSURANCE)
-        }
-        break
-
-      case EffectEnum.BEAT_UP:
-        if (pokemon.hasSynergy(Synergy.DARK)) {
-          const { critChancePercent, critPowerPercent } = EffectConfigs.BEAT_UP
-          pokemon.addCritChance(critChancePercent, pokemon, 0, false)
-          pokemon.addCritPower(critPowerPercent, pokemon, 0, false)
-          pokemon.effects.add(EffectEnum.BEAT_UP)
-        }
-        break
-
-      case EffectEnum.ANCIENT_POWER:
-      case EffectEnum.ELDER_POWER:
-      case EffectEnum.FORGOTTEN_POWER:
-        if (pokemon.hasSynergy(Synergy.FOSSIL)) {
-          pokemon.effects.add(effect)
-          pokemon.effectsSet.add(new FossilPowerEffect(effect))
-        }
-        break
-
-      case EffectEnum.FLAME_BODY:
-      case EffectEnum.WILDFIRE:
-      case EffectEnum.BLAZE:
-      case EffectEnum.DESOLATE_LAND:
-        if (pokemon.hasSynergy(Synergy.FIRE)) {
-          pokemon.effects.add(effect)
-          pokemon.effectsSet.add(new FireHitEffect(effect))
-        }
-        break
-
-      case EffectEnum.INGRAIN:
-      case EffectEnum.GROWTH:
-      case EffectEnum.SPORE:
-      case EffectEnum.OVERGROW:
-        if (pokemon.hasSynergy(Synergy.GRASS)) {
-          pokemon.effects.add(effect)
-        }
-        break
-
-      case EffectEnum.RAIN_DANCE:
-      case EffectEnum.DRIZZLE:
-      case EffectEnum.PRIMORDIAL_SEA:
-        if (pokemon.hasSynergy(Synergy.WATER)) {
-          pokemon.effects.add(effect)
-        }
-        break
-
-      case EffectEnum.STAMINA:
-      case EffectEnum.STRENGTH:
-      case EffectEnum.ENDURE:
-      case EffectEnum.PURE_POWER:
-        if (pokemon.hasSynergy(Synergy.NORMAL)) {
-          pokemon.effects.add(effect)
-          pokemon.effectsSet.add(normalShieldEffect)
-        }
-        break
-
-      case EffectEnum.RISING_VOLTAGE:
-      case EffectEnum.POWER_SURGE:
-      case EffectEnum.SUPERCHARGED:
-        if (pokemon.hasSynergy(Synergy.ELECTRIC)) {
-          pokemon.effects.add(effect)
-          pokemon.effectsSet.add(electricTripleAttackEffect)
-        }
-        break
-
-      case EffectEnum.GUTS:
-      case EffectEnum.STURDY:
-      case EffectEnum.DEFIANT:
-      case EffectEnum.COACHING:
-        if (pokemon.hasSynergy(Synergy.FIGHTING)) {
-          pokemon.effects.add(effect)
-          pokemon.effectsSet.add(new FightingKnockbackEffect(effect))
-        }
-        break
-
-      case EffectEnum.STEEL_SURGE:
-      case EffectEnum.STEEL_SPIKE:
-      case EffectEnum.CORKSCREW_CRASH:
-      case EffectEnum.MAX_MELTDOWN:
-        pokemon.addDefense(SynergyConfigs.STEEL.teamDefense, pokemon, 0, false)
-        if (pokemon.hasSynergy(Synergy.STEEL)) {
-          pokemon.effects.add(effect)
-        }
-        break
-
-      case EffectEnum.BULK_UP:
-      case EffectEnum.RAGE:
-      case EffectEnum.ANGER_POINT:
-        if (pokemon.hasSynergy(Synergy.FIELD)) {
-          pokemon.effects.add(effect)
-          pokemon.effectsSet.add(new OnFieldDeathEffect(effect))
-        }
-        break
-
-      case EffectEnum.PURSUIT:
-      case EffectEnum.BRUTAL_SWING:
-      case EffectEnum.POWER_TRIP:
-      case EffectEnum.MERCILESS:
-        if (pokemon.hasSynergy(Synergy.MONSTER)) {
-          pokemon.effects.add(effect)
-        }
-        break
-
-      case EffectEnum.PRECOGNITION:
-        if (pokemon.hasSynergy(Synergy.PSYCHIC)) {
-          pokemon.effects.add(EffectEnum.PRECOGNITION)
-          pokemon.addAbilityPower(
-            EffectConfigs.PRECOGNITION.abilityPower,
-            pokemon,
-            0,
-            false
-          )
-        }
-        break
-
-      case EffectEnum.AURA:
-        if (pokemon.hasSynergy(Synergy.PSYCHIC)) {
-          pokemon.effects.add(EffectEnum.AURA)
-          pokemon.addAbilityPower(
-            EffectConfigs.AURA.abilityPower,
-            pokemon,
-            0,
-            false
-          )
-        }
-        break
-
-      case EffectEnum.TRANSCENDENCE:
-        if (pokemon.hasSynergy(Synergy.PSYCHIC)) {
-          pokemon.effects.add(EffectEnum.TRANSCENDENCE)
-          pokemon.addAbilityPower(
-            EffectConfigs.TRANSCENDENCE.abilityPower,
-            pokemon,
-            0,
-            false
-          )
-        }
-        break
-
-      case EffectEnum.MEDITATE:
-      case EffectEnum.FOCUS_ENERGY:
-      case EffectEnum.CALM_MIND:
-        if (pokemon.hasSynergy(Synergy.HUMAN)) {
-          pokemon.effects.add(effect)
-          pokemon.effectsSet.add(humanHealEffect)
-        }
-        break
-
-      case EffectEnum.TAILWIND:
-      case EffectEnum.FEATHER_DANCE:
-      case EffectEnum.MAX_AIRSTREAM:
-      case EffectEnum.SKYDIVE:
-        if (pokemon.hasSynergy(Synergy.FLYING)) {
-          pokemon.effects.add(effect)
-          pokemon.effectsSet.add(new FlyingProtectionEffect(effect))
-        }
-        break
-
-      case EffectEnum.SWIFT_SWIM:
-      case EffectEnum.HYDRATION:
-      case EffectEnum.WATER_VEIL:
-      case EffectEnum.SURGE_SURFER:
-        pokemon.effects.add(effect)
-        break
-
-      case EffectEnum.COTTONWEED:
-      case EffectEnum.FLYCATCHER:
-      case EffectEnum.FRAGRANT:
-      case EffectEnum.FLOWER_POWER:
-        if (pokemon.hasSynergy(Synergy.FLORA)) {
-          pokemon.effects.add(effect)
-          pokemon.effectsSet.add(onFlowerMonDeath)
-        }
-        break
-
-      case EffectEnum.BATTLE_ARMOR:
-        if (pokemon.hasSynergy(Synergy.ROCK)) {
-          pokemon.addDefense(
-            EffectConfigs.BATTLE_ARMOR.defense,
-            pokemon,
-            0,
-            false
-          )
-          pokemon.effects.add(EffectEnum.BATTLE_ARMOR)
-        }
-        break
-
-      case EffectEnum.MOUTAIN_RESISTANCE:
-        if (pokemon.hasSynergy(Synergy.ROCK)) {
-          pokemon.addDefense(
-            EffectConfigs.MOUTAIN_RESISTANCE.defense,
-            pokemon,
-            0,
-            false
-          )
-          pokemon.effects.add(EffectEnum.MOUTAIN_RESISTANCE)
-        }
-        break
-
-      case EffectEnum.DIAMOND_STORM:
-        if (pokemon.hasSynergy(Synergy.ROCK)) {
-          pokemon.addDefense(
-            EffectConfigs.DIAMOND_STORM.defense,
-            pokemon,
-            0,
-            false
-          )
-          pokemon.effects.add(EffectEnum.DIAMOND_STORM)
-        }
-        break
-
-      case EffectEnum.AROMATIC_MIST:
-      case EffectEnum.FAIRY_AURA:
-      case EffectEnum.PIXILATE:
-      case EffectEnum.MOON_FORCE:
-        if (pokemon.hasSynergy(Synergy.FAIRY)) {
-          pokemon.effects.add(effect)
-          if (
-            pokemon.player?.items.includes(Item.LONG_WAND) &&
-            pokemon.range > 1
-          ) {
-            pokemon.range += 1
-          }
-          if (pokemon.player?.items.includes(Item.POUNCE_WAND)) {
-            pokemon.effectsSet.add(pounceWandEffect)
-          }
-          if (effect === EffectEnum.MOON_FORCE) {
-            pokemon.addLuck(EffectConfigs.MOON_FORCE.luck, pokemon, 0, false)
-          }
-        }
-        break
-
-      case EffectEnum.DRAGON_ENERGY:
-      case EffectEnum.DRAGON_SCALES:
-      case EffectEnum.DRAGON_DANCE:
-        if (pokemon.hasSynergy(Synergy.DRAGON)) {
-          pokemon.effects.add(effect)
-          if (player) {
-            const dragonLevel = schemaValues(player.board).reduce(
-              (acc, p) =>
-                acc +
-                (p.hasSynergy(Synergy.DRAGON) && !isOnBench(p) ? p.stars : 0),
-              0
-            )
-            if (
-              effect === EffectEnum.DRAGON_SCALES ||
-              effect === EffectEnum.DRAGON_DANCE
-            ) {
-              const shield =
-                dragonLevel * EffectConfigs.DRAGON_SCALES.shieldPerStar
-              pokemon.addShield(shield, pokemon, 0, false)
-            }
-            if (effect === EffectEnum.DRAGON_DANCE) {
-              const { abilityPowerPerStar, speedPerStar } =
-                EffectConfigs.DRAGON_DANCE
-              pokemon.addAbilityPower(
-                dragonLevel * abilityPowerPerStar,
-                pokemon,
-                0,
-                false
-              )
-              pokemon.addSpeed(dragonLevel * speedPerStar, pokemon, 0, false)
-            }
-          }
-        }
-        break
-
-      case EffectEnum.CHILLY:
-        pokemon.effects.add(EffectEnum.CHILLY)
-        pokemon.addSpecialDefense(
-          EffectConfigs.CHILLY.specialDefense,
-          pokemon,
-          0,
-          false
-        )
-        break
-
-      case EffectEnum.FROSTY:
-        pokemon.effects.add(EffectEnum.FROSTY)
-        pokemon.addSpecialDefense(
-          EffectConfigs.FROSTY.specialDefense,
-          pokemon,
-          0,
-          false
-        )
-        break
-
-      case EffectEnum.FREEZING:
-        pokemon.effects.add(EffectEnum.FREEZING)
-        pokemon.addSpecialDefense(
-          EffectConfigs.FREEZING.specialDefense,
-          pokemon,
-          0,
-          false
-        )
-        break
-
-      case EffectEnum.SHEER_COLD:
-        pokemon.effects.add(EffectEnum.SHEER_COLD)
-        pokemon.addSpecialDefense(
-          EffectConfigs.SHEER_COLD.specialDefense,
-          pokemon,
-          0,
-          false
-        )
-        break
-
-      case EffectEnum.POISONOUS:
-      case EffectEnum.VENOMOUS:
-      case EffectEnum.TOXIC:
-        if (pokemon.hasSynergy(Synergy.POISON)) {
-          pokemon.effects.add(effect)
-        }
-        break
-
-      case EffectEnum.LARGO:
-      case EffectEnum.ALLEGRO:
-      case EffectEnum.PRESTO:
-        if (pokemon.hasSynergy(Synergy.SOUND)) {
-          pokemon.effects.add(effect)
-          pokemon.effectsSet.add(new SoundCryEffect(effect))
-        }
-        break
-
-      case EffectEnum.COCOON:
-      case EffectEnum.INFESTATION:
-      case EffectEnum.HORDE:
-      case EffectEnum.HEART_OF_THE_SWARM:
-        if (pokemon.hasSynergy(Synergy.BUG)) {
-          pokemon.effects.add(effect)
-        }
-        break
-
-      case EffectEnum.TILLER:
-      case EffectEnum.DIGGER:
-      case EffectEnum.DRILLER:
-      case EffectEnum.DEEP_MINER:
-        if (pokemon.hasSynergy(Synergy.GROUND)) {
-          pokemon.effects.add(effect)
-          pokemon.effectsSet.add(new GroundHoleEffect(effect))
-        }
-        break
-
-      case EffectEnum.DUBIOUS_DISC:
-      case EffectEnum.LINK_CABLE:
-      case EffectEnum.GOOGLE_SPECS:
-        if (pokemon.hasSynergy(Synergy.ARTIFICIAL) && pokemon.items.size > 0) {
-          const nbItems = max(3)(
-            pokemon.items.size + (pokemon.items.has(Item.WONDER_BOX) ? 1 : 0)
-          )
-          const linkCableBonus = EffectConfigs.LINK_CABLE.itemBonusPercent
-          const googleSpecsBonus = EffectConfigs.GOOGLE_SPECS.itemBonusPercent
-          const attackBoost = {
-            [EffectEnum.DUBIOUS_DISC]: 0,
-            [EffectEnum.LINK_CABLE]: (linkCableBonus / 100) * pokemon.baseAtk,
-            [EffectEnum.GOOGLE_SPECS]:
-              (googleSpecsBonus / 100) * pokemon.baseAtk
-          }[effect]
-          const apBoost = {
-            [EffectEnum.DUBIOUS_DISC]: 0,
-            [EffectEnum.LINK_CABLE]: linkCableBonus,
-            [EffectEnum.GOOGLE_SPECS]: googleSpecsBonus
-          }[effect]
-          const shieldBoost = {
-            [EffectEnum.DUBIOUS_DISC]: 0,
-            [EffectEnum.LINK_CABLE]: (linkCableBonus / 100) * pokemon.maxHP,
-            [EffectEnum.GOOGLE_SPECS]: (googleSpecsBonus / 100) * pokemon.maxHP
-          }[effect]
-          pokemon.addAttack(attackBoost * nbItems, pokemon, 0, false)
-          pokemon.addAbilityPower(apBoost * nbItems, pokemon, 0, false)
-          pokemon.addShield(shieldBoost * nbItems, pokemon, 0, false)
-          pokemon.effects.add(effect)
-        }
-        break
-
       case EffectEnum.GRASSY_TERRAIN:
         if (pokemon.hasSynergy(Synergy.GRASS)) {
           pokemon.status.grassField = true
@@ -1282,186 +900,6 @@ export default class Simulation extends Schema implements ISimulation {
         if (pokemon.hasSynergy(Synergy.FAIRY)) {
           pokemon.status.fairyField = true
           pokemon.effects.add(EffectEnum.MISTY_TERRAIN)
-        }
-        break
-
-      case EffectEnum.SHINING_RAY:
-        if (pokemon.inSpotlight) {
-          pokemon.status.light = true
-          pokemon.effects.add(EffectEnum.SHINING_RAY)
-          const { baseAttackBonusPercent, abilityPower } =
-            EffectConfigs.SHINING_RAY
-          pokemon.addAttack(
-            Math.ceil(pokemon.baseAtk * (baseAttackBonusPercent / 100)),
-            pokemon,
-            0,
-            false
-          )
-          pokemon.addAbilityPower(abilityPower, pokemon, 0, false)
-        }
-        break
-
-      case EffectEnum.LIGHT_PULSE:
-        if (pokemon.inSpotlight) {
-          pokemon.status.light = true
-          pokemon.effects.add(EffectEnum.LIGHT_PULSE)
-          const { baseAttackBonusPercent, abilityPower } =
-            EffectConfigs.SHINING_RAY
-          pokemon.addAttack(
-            Math.ceil(pokemon.baseAtk * (baseAttackBonusPercent / 100)),
-            pokemon,
-            0,
-            false
-          )
-          pokemon.addAbilityPower(abilityPower, pokemon, 0, false)
-        }
-        break
-
-      case EffectEnum.ETERNAL_LIGHT:
-        if (pokemon.inSpotlight) {
-          pokemon.status.light = true
-          pokemon.effects.add(EffectEnum.ETERNAL_LIGHT)
-          const { baseAttackBonusPercent, abilityPower } =
-            EffectConfigs.SHINING_RAY
-          const { safeguardDurationSeconds, defenseBonusPercent } =
-            EffectConfigs.ETERNAL_LIGHT
-          pokemon.addAttack(
-            Math.ceil(pokemon.baseAtk * (baseAttackBonusPercent / 100)),
-            pokemon,
-            0,
-            false
-          )
-          pokemon.addAbilityPower(abilityPower, pokemon, 0, false)
-          pokemon.status.triggerSafeguard(
-            safeguardDurationSeconds * 1000,
-            pokemon,
-            pokemon
-          )
-          pokemon.addDefense(
-            (defenseBonusPercent / 100) * pokemon.baseDef,
-            pokemon,
-            0,
-            false
-          )
-          pokemon.addSpecialDefense(
-            (defenseBonusPercent / 100) * pokemon.baseSpeDef,
-            pokemon,
-            0,
-            false
-          )
-        }
-        break
-
-      case EffectEnum.MAX_ILLUMINATION:
-        if (pokemon.inSpotlight) {
-          pokemon.status.light = true
-          pokemon.effects.add(EffectEnum.MAX_ILLUMINATION)
-          const { baseAttackBonusPercent, abilityPower } =
-            EffectConfigs.SHINING_RAY
-          const { safeguardDurationSeconds, defenseBonusPercent } =
-            EffectConfigs.ETERNAL_LIGHT
-          pokemon.addAttack(
-            Math.ceil(pokemon.baseAtk * (baseAttackBonusPercent / 100)),
-            pokemon,
-            0,
-            false
-          )
-          pokemon.addAbilityPower(abilityPower, pokemon, 0, false)
-          pokemon.status.triggerSafeguard(
-            safeguardDurationSeconds * 1000,
-            pokemon,
-            pokemon
-          )
-          pokemon.addDefense(
-            (defenseBonusPercent / 100) * pokemon.baseDef,
-            pokemon,
-            0,
-            false
-          )
-          pokemon.addSpecialDefense(
-            (defenseBonusPercent / 100) * pokemon.baseSpeDef,
-            pokemon,
-            0,
-            false
-          )
-          pokemon.addShield(
-            EffectConfigs.MAX_ILLUMINATION.shield,
-            pokemon,
-            0,
-            false
-          )
-          pokemon.status.addResurrection(pokemon)
-        }
-        break
-
-      case EffectEnum.QUICK_FEET:
-        if (pokemon.hasSynergy(Synergy.WILD)) {
-          pokemon.effects.add(EffectEnum.QUICK_FEET)
-          pokemon.addSpeed(EffectConfigs.QUICK_FEET.speed, pokemon, 0, false)
-        }
-        break
-
-      case EffectEnum.RUN_AWAY:
-        if (pokemon.hasSynergy(Synergy.WILD)) {
-          pokemon.effects.add(EffectEnum.RUN_AWAY)
-          pokemon.addSpeed(EffectConfigs.RUN_AWAY.speed, pokemon, 0, false)
-        }
-        break
-
-      case EffectEnum.HUSTLE:
-        if (pokemon.hasSynergy(Synergy.WILD)) {
-          pokemon.effects.add(EffectEnum.HUSTLE)
-          const { baseAttackBonusPercent, speed } = EffectConfigs.HUSTLE
-          pokemon.addAttack(
-            Math.ceil((baseAttackBonusPercent / 100) * pokemon.baseAtk),
-            pokemon,
-            0,
-            false
-          )
-          pokemon.addSpeed(speed, pokemon, 0, false)
-        }
-        break
-
-      case EffectEnum.BERSERK:
-        if (pokemon.hasSynergy(Synergy.WILD)) {
-          pokemon.effects.add(EffectEnum.BERSERK)
-          pokemon.effectsSet.add(wildBerserkEffect)
-          const { baseAttackBonusPercent, speed } = EffectConfigs.HUSTLE
-          pokemon.addAttack(
-            Math.ceil((baseAttackBonusPercent / 100) * pokemon.baseAtk),
-            pokemon,
-            0,
-            false
-          )
-          pokemon.addSpeed(speed, pokemon, 0, false)
-        }
-        break
-
-      case EffectEnum.FLUID:
-      case EffectEnum.SHAPELESS:
-      case EffectEnum.ETHEREAL: {
-        const activeSynergies = player?.synergies.countActiveSynergies() || 0
-        const tier = SynergyTiers[Synergy.AMORPHOUS].indexOf(effect) + 1
-        const speedFactor = AMORPHOUS_SPEED_BUFF_PER_SYNERGY_TIER[tier] ?? 0
-        const hpFactor = AMORPHOUS_HP_BUFF_PER_SYNERGY_TIER[tier] ?? 0
-        pokemon.effects.add(effect)
-        pokemon.addSpeed(speedFactor * activeSynergies, pokemon, 0, false)
-        pokemon.addMaxHP(hpFactor * activeSynergies, pokemon, 0, false)
-        break
-      }
-
-      case EffectEnum.CURSE_OF_VULNERABILITY:
-      case EffectEnum.CURSE_OF_WEAKNESS:
-      case EffectEnum.CURSE_OF_TORMENT:
-      case EffectEnum.CURSE_OF_FATE:
-        if (pokemon.hasSynergy(Synergy.GHOST)) {
-          pokemon.effects.add(effect)
-          pokemon.addDodgeChance(
-            SynergyConfigs.GHOST.effectChance.value / 100,
-            pokemon,
-            0,
-            false
-          )
         }
         break
 
@@ -1558,16 +996,6 @@ export default class Simulation extends Schema implements ISimulation {
 
       default:
         break
-    }
-
-    if (effect in SynergyEffects && pokemon.effects.has(effect)) {
-      SynergyEffects[effect]!.forEach((effectOrEffectFn) => {
-        if (typeof effectOrEffectFn === "function") {
-          pokemon.effectsSet.add(effectOrEffectFn(effect))
-        } else {
-          pokemon.effectsSet.add(effectOrEffectFn)
-        }
-      })
     }
   }
 

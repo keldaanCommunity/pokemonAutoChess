@@ -143,7 +143,6 @@ export class PokemonEntity extends Schema implements IPokemonEntity {
   specialDamageReduced: number
   shieldDamageTaken: number
   shieldDone: number
-  grassHealCooldown = SynergyConfigs.GRASS.healIntervalSeconds * 1000
   sandstormDamageTimer = 0
   fairySplashCooldown = 0
   isSpawn = false

@@ -165,7 +165,7 @@ export const SynergyTiers = {
   ],
   [Synergy.SOUND]: [EffectEnum.LARGO, EffectEnum.ALLEGRO, EffectEnum.PRESTO],
   [Synergy.ARTIFICIAL]: [
-    EffectEnum.DUBIOUS_DISC,
+    EffectEnum.TOOL_SCRAPPER,
     EffectEnum.LINK_CABLE,
     EffectEnum.GOOGLE_SPECS
   ],

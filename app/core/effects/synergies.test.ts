@@ -8,6 +8,10 @@ import {
   SynergyConfigs
 } from "../../config"
 import { EffectConfigs } from "../../config/game/effects"
+import {
+  AMORPHOUS_HP_BUFF_PER_SYNERGY_TIER,
+  AMORPHOUS_SPEED_BUFF_PER_SYNERGY_TIER
+} from "../../config/game/synergies"
 import { EffectEnum } from "../../types/enum/Effect"
 import { AttackType, Team } from "../../types/enum/Game"
 import { Item } from "../../types/enum/Item"
@@ -18,13 +22,14 @@ import {
   createTestPlayer,
   createTestRoom
 } from "../test-helpers"
-import { OnStageStartEffect } from "./effect"
+import { OnStageStartEffect, PeriodicEffect, SynergyEffect } from "./effect"
 import {
   electricTripleAttackEffect,
   GroundHoleEffect,
   MonsterKillEffect,
   SoundCryEffect,
-  SynergyEffects
+  SynergyEffects,
+  wildBerserkEffect
 } from "./synergies"
 
 test("Monster 8 (Merciless) gives its bonus when the last enemy is knocked out (270f3e98d, aad519243)", () => {
@@ -161,6 +166,322 @@ test("Overgrow grows 3 berry trees, not a fourth one (e035219b9)", () => {
     .forEach((effect) => effect.apply({ player, room }))
 
   assert.deepEqual([...player.berryTreesStages], [2, 2, 2])
+})
+
+test("Grass synergy healing uses a periodic effect and preserves its initial interval", (t) => {
+  const battle = createTestBattle()
+  const pokemon = battle.spawn(Pkm.BULBASAUR, 3, 1, Team.BLUE_TEAM)
+  battle.simulation.applyEffect(pokemon, EffectEnum.INGRAIN)
+  const grassHeal = [...pokemon.effectsSet].find(
+    (effect) => effect instanceof PeriodicEffect
+  )
+
+  assert.ok(grassHeal instanceof PeriodicEffect)
+  const heal = t.mock.method(pokemon, "handleHeal")
+  const broadcast = t.mock.method(pokemon, "broadcastAbility")
+  const intervalMs = SynergyConfigs.GRASS.healIntervalSeconds * 1000
+
+  grassHeal.update(intervalMs - 1, pokemon, battle.board)
+  assert.equal(heal.mock.callCount(), 0)
+
+  grassHeal.update(1, pokemon, battle.board)
+  assert.equal(heal.mock.calls[0]?.arguments[0], EffectConfigs.INGRAIN.heal)
+  assert.equal(broadcast.mock.calls[0]?.arguments[0]?.skill, "GRASS_HEAL")
+})
+
+test("Steel team effects apply to units without Steel synergy", () => {
+  const battle = createTestBattle()
+  const pokemon = battle.spawn(Pkm.BULBASAUR, 3, 1, Team.BLUE_TEAM)
+  const steelEffects = [
+    EffectEnum.STEEL_SURGE,
+    EffectEnum.STEEL_SPIKE,
+    EffectEnum.CORKSCREW_CRASH,
+    EffectEnum.MAX_MELTDOWN
+  ]
+
+  assert.equal(pokemon.hasSynergy(Synergy.STEEL), false)
+  for (const effect of steelEffects) {
+    assert.ok(
+      SynergyEffects[effect]?.some(
+        (effectOrEffectFn) =>
+          effectOrEffectFn instanceof SynergyEffect &&
+          effectOrEffectFn.doesNotRequireType
+      )
+    )
+  }
+
+  battle.simulation.blueEffects.add(EffectEnum.STEEL_SURGE)
+  const initialDefense = pokemon.def
+  battle.simulation.applySynergyEffects(pokemon)
+
+  assert.equal(pokemon.effects.has(EffectEnum.STEEL_SURGE), true)
+  assert.equal(pokemon.def - initialDefense, SynergyConfigs.STEEL.teamDefense)
+})
+
+test("Aquatic team effects apply to units without Aquatic synergy", () => {
+  const battle = createTestBattle()
+  const pokemon = battle.spawn(Pkm.BULBASAUR, 3, 1, Team.BLUE_TEAM)
+  const aquaticEffects = [
+    EffectEnum.SWIFT_SWIM,
+    EffectEnum.HYDRATION,
+    EffectEnum.WATER_VEIL,
+    EffectEnum.SURGE_SURFER
+  ]
+
+  assert.equal(pokemon.hasSynergy(Synergy.AQUATIC), false)
+  for (const effect of aquaticEffects) {
+    assert.ok(
+      SynergyEffects[effect]?.some(
+        (effectOrEffectFn) =>
+          effectOrEffectFn instanceof SynergyEffect &&
+          effectOrEffectFn.doesNotRequireType
+      )
+    )
+  }
+
+  battle.simulation.blueEffects.add(EffectEnum.SWIFT_SWIM)
+  battle.simulation.applySynergyEffects(pokemon)
+
+  assert.equal(pokemon.effects.has(EffectEnum.SWIFT_SWIM), true)
+})
+
+test("Ice team effects apply to units without Ice synergy", () => {
+  const battle = createTestBattle()
+  const pokemon = battle.spawn(Pkm.BULBASAUR, 3, 1, Team.BLUE_TEAM)
+  const iceEffects = [
+    EffectEnum.CHILLY,
+    EffectEnum.FROSTY,
+    EffectEnum.FREEZING,
+    EffectEnum.SHEER_COLD
+  ]
+
+  assert.equal(pokemon.hasSynergy(Synergy.ICE), false)
+  for (const effect of iceEffects) {
+    assert.ok(
+      SynergyEffects[effect]?.some(
+        (effectOrEffectFn) =>
+          effectOrEffectFn instanceof SynergyEffect &&
+          effectOrEffectFn.doesNotRequireType
+      )
+    )
+    const initialSpecialDefense = pokemon.speDef
+    battle.simulation.applyEffect(pokemon, effect)
+    assert.equal(pokemon.effects.has(effect), true)
+    assert.equal(
+      pokemon.speDef - initialSpecialDefense,
+      EffectConfigs[effect].specialDefense
+    )
+  }
+})
+
+test("Wild effects are installed through SynergyEffects", () => {
+  const battle = createTestBattle()
+  const pokemon = battle.spawn(Pkm.BULBASAUR, 3, 1, Team.BLUE_TEAM)
+
+  assert.equal(pokemon.hasSynergy(Synergy.WILD), false)
+  battle.simulation.applyEffect(pokemon, EffectEnum.QUICK_FEET)
+  assert.equal(pokemon.effects.has(EffectEnum.QUICK_FEET), false)
+
+  pokemon.types.add(Synergy.WILD)
+  const initialSpeed = pokemon.speed
+  const initialAttack = pokemon.atk
+
+  for (const effect of [
+    EffectEnum.QUICK_FEET,
+    EffectEnum.RUN_AWAY,
+    EffectEnum.HUSTLE,
+    EffectEnum.BERSERK
+  ]) {
+    assert.ok(
+      SynergyEffects[effect]?.some(
+        (effectOrEffectFn) => effectOrEffectFn instanceof SynergyEffect
+      )
+    )
+    battle.simulation.applyEffect(pokemon, effect)
+    assert.equal(pokemon.effects.has(effect), true)
+  }
+
+  assert.equal(
+    pokemon.speed - initialSpeed,
+    EffectConfigs.QUICK_FEET.speed +
+      EffectConfigs.RUN_AWAY.speed +
+      2 * EffectConfigs.HUSTLE.speed
+  )
+  assert.equal(
+    pokemon.atk - initialAttack,
+    2 *
+      Math.ceil(
+        (EffectConfigs.HUSTLE.baseAttackBonusPercent / 100) * pokemon.baseAtk
+      )
+  )
+  assert.ok(pokemon.effectsSet.has(wildBerserkEffect))
+})
+
+test("Amorphous effects buff the whole team based on active synergies", (t) => {
+  const battle = createTestBattle()
+  const pokemon = battle.spawn(Pkm.BULBASAUR, 3, 1, Team.BLUE_TEAM)
+  const activeSynergies = 3
+  t.mock.method(
+    battle.bluePlayer.synergies,
+    "countActiveSynergies",
+    () => activeSynergies
+  )
+  const effects = [EffectEnum.FLUID, EffectEnum.SHAPELESS, EffectEnum.ETHEREAL]
+
+  assert.equal(pokemon.hasSynergy(Synergy.AMORPHOUS), false)
+  for (const [index, effect] of effects.entries()) {
+    assert.ok(
+      SynergyEffects[effect]?.some(
+        (effectOrEffectFn) =>
+          effectOrEffectFn instanceof SynergyEffect &&
+          effectOrEffectFn.doesNotRequireType
+      )
+    )
+    const initialSpeed = pokemon.speed
+    const initialMaxHP = pokemon.maxHP
+    battle.simulation.applyEffect(pokemon, effect)
+    assert.equal(pokemon.effects.has(effect), true)
+    assert.equal(
+      pokemon.speed - initialSpeed,
+      (AMORPHOUS_SPEED_BUFF_PER_SYNERGY_TIER[index + 1] ?? 0) * activeSynergies
+    )
+    assert.equal(
+      pokemon.maxHP - initialMaxHP,
+      (AMORPHOUS_HP_BUFF_PER_SYNERGY_TIER[index + 1] ?? 0) * activeSynergies
+    )
+  }
+})
+
+test("Ghost effects add dodge chance through SynergyEffects", () => {
+  const battle = createTestBattle()
+  const pokemon = battle.spawn(Pkm.BULBASAUR, 3, 1, Team.BLUE_TEAM)
+  const ghostEffects = [
+    EffectEnum.CURSE_OF_VULNERABILITY,
+    EffectEnum.CURSE_OF_WEAKNESS,
+    EffectEnum.CURSE_OF_TORMENT,
+    EffectEnum.CURSE_OF_FATE
+  ]
+
+  assert.equal(pokemon.hasSynergy(Synergy.GHOST), false)
+  battle.simulation.applyEffect(pokemon, ghostEffects[0])
+  assert.equal(pokemon.effects.has(ghostEffects[0]), false)
+
+  pokemon.types.add(Synergy.GHOST)
+  const initialDodge = pokemon.dodge
+  for (const effect of ghostEffects) {
+    assert.ok(
+      SynergyEffects[effect]?.some(
+        (effectOrEffectFn) => effectOrEffectFn instanceof SynergyEffect
+      )
+    )
+    battle.simulation.applyEffect(pokemon, effect)
+    assert.equal(pokemon.effects.has(effect), true)
+  }
+
+  assert.equal(
+    pokemon.dodge - initialDodge,
+    (SynergyConfigs.GHOST.effectChance.value / 100) * ghostEffects.length
+  )
+})
+
+test("Dragon effects apply board-scaled buffs through SynergyEffects", () => {
+  const battle = createTestBattle({
+    blue: [{ name: Pkm.DRATINI, x: 3, y: 1, stars: 2 }]
+  })
+  const [pokemon] = battle.blueUnits()
+  const dragonEffects = [
+    EffectEnum.DRAGON_ENERGY,
+    EffectEnum.DRAGON_SCALES,
+    EffectEnum.DRAGON_DANCE
+  ]
+  const initialShield = pokemon.shield
+  const initialAbilityPower = pokemon.ap
+  const initialSpeed = pokemon.speed
+
+  assert.equal(pokemon.hasSynergy(Synergy.DRAGON), true)
+  for (const effect of dragonEffects) {
+    assert.ok(
+      SynergyEffects[effect]?.some(
+        (effectOrEffectFn) => effectOrEffectFn instanceof SynergyEffect
+      )
+    )
+    battle.simulation.applyEffect(pokemon, effect)
+    assert.equal(pokemon.effects.has(effect), true)
+  }
+
+  assert.equal(
+    pokemon.shield - initialShield,
+    4 * EffectConfigs.DRAGON_SCALES.shieldPerStar
+  )
+  assert.equal(
+    pokemon.ap - initialAbilityPower,
+    2 * EffectConfigs.DRAGON_DANCE.abilityPowerPerStar
+  )
+  assert.equal(
+    pokemon.speed - initialSpeed,
+    2 * EffectConfigs.DRAGON_DANCE.speedPerStar
+  )
+})
+
+test("Artificial effects scale with held items through SynergyEffects", () => {
+  const battle = createTestBattle()
+  const pokemon = battle.spawn(Pkm.BULBASAUR, 3, 1, Team.BLUE_TEAM)
+  pokemon.types.add(Synergy.ARTIFICIAL)
+
+  battle.simulation.applyEffect(pokemon, EffectEnum.TOOL_SCRAPPER)
+  assert.equal(pokemon.effects.has(EffectEnum.TOOL_SCRAPPER), false)
+
+  pokemon.items.add(Item.WONDER_BOX)
+  const initialAttack = pokemon.atk
+  const initialAbilityPower = pokemon.ap
+  const initialShield = pokemon.shield
+  const effects = [
+    EffectEnum.TOOL_SCRAPPER,
+    EffectEnum.LINK_CABLE,
+    EffectEnum.GOOGLE_SPECS
+  ]
+
+  for (const effect of effects) {
+    assert.ok(
+      SynergyEffects[effect]?.some(
+        (effectOrEffectFn) => effectOrEffectFn instanceof SynergyEffect
+      )
+    )
+    battle.simulation.applyEffect(pokemon, effect)
+    assert.equal(pokemon.effects.has(effect), true)
+  }
+
+  const nbItems = 2
+  const totalBonusPercent =
+    EffectConfigs.LINK_CABLE.itemBonusPercent +
+    EffectConfigs.GOOGLE_SPECS.itemBonusPercent
+  assert.equal(
+    pokemon.atk - initialAttack,
+    Math.round(
+      (EffectConfigs.LINK_CABLE.itemBonusPercent / 100) *
+        pokemon.baseAtk *
+        nbItems
+    ) +
+      Math.round(
+        (EffectConfigs.GOOGLE_SPECS.itemBonusPercent / 100) *
+          pokemon.baseAtk *
+          nbItems
+      )
+  )
+  assert.equal(pokemon.ap - initialAbilityPower, totalBonusPercent * nbItems)
+  assert.equal(
+    pokemon.shield - initialShield,
+    Math.round(
+      (EffectConfigs.LINK_CABLE.itemBonusPercent / 100) *
+        pokemon.maxHP *
+        nbItems
+    ) +
+      Math.round(
+        (EffectConfigs.GOOGLE_SPECS.itemBonusPercent / 100) *
+          pokemon.maxHP *
+          nbItems
+      )
+  )
 })
 
 test("the Electric triple attack of a Drummer is two drum beats, not two attacks (2191abcf6)", (t) => {

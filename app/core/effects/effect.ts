@@ -28,6 +28,19 @@ export abstract class Effect<EffectArgs, EffectReturnArgs = void> {
   }
 }
 
+// applied for each active synergy effect on fight start, or when spawned, or when gaining synergy dynamically during fight
+export class SynergyEffect extends Effect<{ pokemon: PokemonEntity }> {
+  readonly doesNotRequireType: boolean // true when the effect is granted regardless of the Pokemon's type
+
+  constructor(
+    effect: (args: { pokemon: PokemonEntity }) => void,
+    options?: { doesNotRequireType: boolean }
+  ) {
+    super(effect)
+    this.doesNotRequireType = options?.doesNotRequireType ?? false
+  }
+}
+
 // applied on fight start or when spawning
 export class OnSpawnEffect extends Effect<{
   entity: PokemonEntity

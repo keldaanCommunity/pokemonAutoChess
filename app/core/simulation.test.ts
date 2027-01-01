@@ -71,6 +71,23 @@ test("Light adds a part of the base ATK, whatever the ATK buffs before it (7a6f1
   }
 })
 
+test("Light effects are not applied outside the spotlight", () => {
+  const battle = createTestBattle()
+  const unit = battle.spawn(Pkm.CHINCHOU, 3, 2, Team.BLUE_TEAM)
+  battle.bluePlayer.lightX = 0
+  battle.bluePlayer.lightY = 0
+  assert.equal(unit.inSpotlight, false)
+  const initialStats = [unit.atk, unit.ap, unit.def, unit.speDef]
+
+  for (const effect of SynergyTiers[Synergy.LIGHT]) {
+    battle.simulation.applyEffect(unit, effect)
+    assert.equal(unit.effects.has(effect), false, effect)
+  }
+
+  assert.equal(unit.status.light, false)
+  assert.deepEqual([unit.atk, unit.ap, unit.def, unit.speDef], initialStats)
+})
+
 test("a Tidal Wave hits a unit once, even if it moves to a cell the wave has not reached yet (250cb9799)", (t: TestContext) => {
   for (const teleports of [false, true]) {
     const battle = createTestBattle()

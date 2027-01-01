@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { assertNoProblems } from "../../test-report"
 import { DishEffects } from "./dishes"
-import { Effect, OnSpawnEffect } from "./effect"
+import { Effect, OnSpawnEffect, SynergyEffect } from "./effect"
 import { ItemEffects } from "./items"
 import { PassiveEffects } from "./passives"
 import { SynergyEffects } from "./synergies"
@@ -30,7 +30,11 @@ test("the effects shared between units keep no state (76435cda7)", () => {
   assert.ok(shared.length > 300)
 
   const withState = shared.flatMap(({ name, effect }) => {
-    const fields = Object.keys(effect).filter((field) => !ownFields.has(field))
+    const fields = Object.keys(effect).filter(
+      (field) =>
+        !ownFields.has(field) &&
+        !(effect instanceof SynergyEffect && field === "doesNotRequireType")
+    )
     return fields.length > 0
       ? [`${name} (${effect.constructor.name}): ${fields.join(", ")}`]
       : []
