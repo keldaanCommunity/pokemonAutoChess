@@ -2368,12 +2368,9 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
         ) {
           const nbPokemonsToSpawn = Math.ceil(this.state.stageLevel / 2)
           for (let i = 0; i < nbPokemonsToSpawn; i++) {
-            const pkm = this.state.shop.pickPokemon(
-              player,
-              this.state,
-              -1,
-              true
-            )
+            const pkm = this.state.shop.pickPokemon(player, this.state, {
+              noSpecial: true
+            })
             player.spawnWanderingPokemon({
               pkm,
               type: WandererType.CATCHABLE,

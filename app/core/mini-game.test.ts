@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { MapSchema } from "@colyseus/schema"
 import { ItemCarouselStages } from "../config"
+import { TownEncountersByStage } from "../config/game/town-encounters"
 import type { FloatingItem } from "../models/colyseus-models/floating-item"
 import type { PokemonAvatarModel } from "../models/colyseus-models/pokemon-avatar"
 import { SpecialGameRule } from "../types/enum/SpecialGameRule"
@@ -29,6 +30,14 @@ test("no stage 0 town encounter with a special rule, in scribble games (0573957c
 
   assert.equal(stageZeroEncounter(null), TownEncounters.AZURILL)
   assert.equal(stageZeroEncounter(SpecialGameRule.UNIQUE_STARTER), null)
+})
+
+test("the chances of the town encounters of a stage do not exceed 1 (d3b37cd51)", () => {
+  for (const [stage, encounters] of Object.entries(TownEncountersByStage)) {
+    // what is left of 1 is the chance to get no encounter
+    const total = Object.values(encounters).reduce((sum, n) => sum + n, 0)
+    assert.ok(total <= 1, `stage ${stage}: ${total}`)
+  }
 })
 
 test("two players who took no item in the carousel get different leftover items (23cdb23a7)", (t) => {

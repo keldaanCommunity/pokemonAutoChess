@@ -4,12 +4,13 @@
 - Carkol
 - Coalossal
 
-# Changes to the Atlas
+# Changes to the Atlas and the Town Encounters
 
 - Switch positions of Dynamax Band and Rare candy keystones
 - New effect for Spinda Atlas Node: Spin'da wheel and get a random reward, possibly activating another random encounter in the atlas
 - Nerf Azurill node: 30→10 HP and 3→1 ATK per STAR level
 - Nerf Bidoof node: 30→20 HP and 3→2 ATK per STAR level
+- New town encounter: Spoink ; gives you free shop rerolls based on your current rank
 
 # Changes to Pokemon & Abilities
 
@@ -101,6 +102,7 @@
 - Buff POKE_DOLL: 3 DEF / 3 SPE_DEF → 5 DEF / 5 SPE_DEF
 - GOLD_BOW can no longer be found in TREASURE_BOX. Instead, EMERA can be found.
 - Buff LOOPLET: when fully sealed, get SAFEGUARD for 5 → 10 seconds ; Red Node: 30→50% base ATK ; Yellow Buff: 30 → 40 SPEED ; Green buff: 30→50% base max HP; Blue buff: 30 → 50 starting PP
+- Buff SOOTHE_BELL: Soothe Bell shops have higher rarity and increased chances to find the Pokémon you are looking for
 
 # Gameplay
 

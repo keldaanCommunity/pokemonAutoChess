@@ -33,9 +33,11 @@ import {
 import { EffectConfigs } from "../config/game/effects"
 import { REPEAT_BALL_LEGENDARY_INTERVAL } from "../config/game/shop"
 import { getAltFormForPlayer } from "../core/alt-form-logic"
+import { EvolutionManager } from "../core/evolution-logic/evolution-manager"
 import { getWildChance } from "../core/synergies"
 import type GameState from "../rooms/states/game-state"
 import type { IPokemonEntity } from "../types"
+import { EvolutionType } from "../types/EvolutionRules"
 import { EffectEnum } from "../types/enum/Effect"
 import { Rarity } from "../types/enum/Game"
 import { type FishingRod, Item } from "../types/enum/Item"
@@ -51,8 +53,9 @@ import {
 } from "../types/enum/Pokemon"
 import { SpecialGameRule } from "../types/enum/SpecialGameRule"
 import { Synergy } from "../types/enum/Synergy"
+import { isOnBench } from "../utils/board"
 import { logger } from "../utils/logger"
-import { clamp, min } from "../utils/number"
+import { clamp, max, min } from "../utils/number"
 import {
   chance,
   pickRandomIn,
@@ -314,13 +317,10 @@ export default class Shop {
     // No need to release pokemons since they won't be changed
     player.shop.forEach((pokemon, i) => {
       if (pokemon === Pkm.MAGIKARP || pokemon === Pkm.DEFAULT) {
-        player.shop[i] = this.pickPokemon(
-          player,
-          state,
-          i,
-          false,
+        player.shop[i] = this.pickPokemon(player, state, {
+          shopIndex: i,
           specificTypes
-        )
+        })
       }
     })
   }
@@ -363,7 +363,7 @@ export default class Shop {
     } else {
       // Regular shop
       for (let i = 0; i < SHOP_SIZE; i++) {
-        player.shop[i] = this.pickPokemon(player, state, i)
+        player.shop[i] = this.pickPokemon(player, state, { shopIndex: i })
       }
     }
   }
@@ -374,8 +374,25 @@ export default class Shop {
     specificTypes: Synergy[]
   ) {
     player.shop.forEach((pkm) => this.releasePokemon(pkm, player, state))
+    // find pokemons about to be fully evolved on board and add them to the shop with higher probability
+    const pokemonsAboutToEvolve = schemaValues(player.board).filter(
+      (p) =>
+        !isOnBench(p) &&
+        EvolutionManager.hasEvolution(p) &&
+        p.evolutionRule.type === EvolutionType.COUNT &&
+        schemaValues(p.types).some((t) => specificTypes.includes(t))
+    )
     for (let i = 0; i < SHOP_SIZE; i++) {
-      player.shop[i] = this.pickPokemon(player, state, i, true, specificTypes)
+      if (pokemonsAboutToEvolve.length > 0 && chance(0.2)) {
+        player.shop[i] = pickRandomIn(pokemonsAboutToEvolve).name
+      } else {
+        player.shop[i] = this.pickPokemon(player, state, {
+          shopIndex: i,
+          noSpecial: true,
+          specificTypes,
+          sootheBellShop: true
+        })
+      }
     }
   }
 
@@ -444,10 +461,19 @@ export default class Shop {
   pickPokemon(
     player: Player,
     state: GameState,
-    shopIndex: number = -1,
-    noSpecial = false,
-    specificTypes?: Synergy[]
+    options: {
+      shopIndex?: number
+      noSpecial?: boolean
+      specificTypes?: Synergy[]
+      sootheBellShop?: boolean
+    } = {}
   ): Pkm {
+    const {
+      shopIndex = -1,
+      noSpecial = false,
+      specificTypes,
+      sootheBellShop = false
+    } = options
     const dittoRate =
       DITTO_BASE_RATE +
       DITTO_RATE_PER_REROLL * player.gameStats.rerollCountSinceLastDitto
@@ -476,7 +502,8 @@ export default class Shop {
 
     if (
       player.effects.has(EffectEnum.FALINKS_BRASS) &&
-      chance(FALINKS_TROOPER_RATE)
+      chance(FALINKS_TROOPER_RATE) &&
+      !noSpecial
     ) {
       return Pkm.FALINKS_TROOPER
     }
@@ -538,7 +565,13 @@ export default class Shop {
     }
 
     const probas = RarityProbabilityPerLevel[player.experienceManager.level]
-    const rarity_seed = Math.random()
+    let rarity_seed = Math.random()
+    if (sootheBellShop) {
+      // Soothe Bell increases the chance of higher rarity. Stays below 1, which
+      // the sum of the probabilities may not reach because of their rounding
+      rarity_seed = max(0.999)(rarity_seed + 0.2)
+    }
+
     let i = 0,
       threshold = 0
     while (rarity_seed > threshold) {
