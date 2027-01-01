@@ -13,13 +13,12 @@ export class DeepFreezeStrategy extends AbilityStrategy {
   ) {
     super.process(pokemon, board, target, crit, true)
 
-    // Ability constants
     const damage = 10 // Damage per ice bolt
     const armorReduction = -1 // Special defense reduction per hit
     const totalBolts = [5, 7, 9, 20][pokemon.stars - 1] ?? 20 // Total number of ice bolts to fire
-    const boltDelay = 333 // Delay between bolts in milliseconds
+    const totalDuration = 3000
+    const boltDelay = totalDuration / totalBolts // Delay between bolts in milliseconds
 
-    // Tracking variables
     let currentTarget: PokemonEntity | undefined = target
     let startingProjectileCoordinates = {
       x: pokemon.positionX,
@@ -31,6 +30,14 @@ export class DeepFreezeStrategy extends AbilityStrategy {
     const fireBolt = () => {
       // Stop if no target or no bolts remaining
       if (!currentTarget || boltsRemaining <= 0) return
+      // Stop if KO, Resurrecting, or Silenced
+      if (
+        pokemon.hp <= 0 ||
+        pokemon.status.resurrecting ||
+        pokemon.status.silence
+      ) {
+        return
+      }
 
       // Animate ice bolt from current position to target
       pokemon.broadcastAbility({
