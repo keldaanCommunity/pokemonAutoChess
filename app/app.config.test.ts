@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import type { AddressInfo } from "node:net"
 import { test } from "node:test"
-import express, { type Express } from "express"
+import express, { type ErrorRequestHandler, type Express } from "express"
 import { deleteApp, initializeApp } from "firebase-admin/app"
 import { getAuth, type UserRecord } from "firebase-admin/auth"
 import { server } from "./app.config"
@@ -26,6 +26,11 @@ test("any player who is signed in gets the synergy meta report, not only the adm
     options: { express: (app: Express) => void }
   }
   options.express(app)
+  const errors: string[] = [] // thrown by the routes
+  app.use(((error, _req, _res, next) => {
+    errors.push(error.message)
+    next(error)
+  }) as ErrorRequestHandler)
   const http = app.listen(0)
   await new Promise((resolve) => http.once("listening", resolve))
   const { port } = http.address() as AddressInfo
@@ -39,6 +44,7 @@ test("any player who is signed in gets the synergy meta report, not only the adm
   try {
     assert.equal(await statusWith("player-token"), 200)
     assert.equal(await statusWith("wrong-token"), 401)
+    assert.deepEqual(errors, [], "a single answer to each request")
   } finally {
     http.close()
     http.closeAllConnections()
