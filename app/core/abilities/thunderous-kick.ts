@@ -60,7 +60,9 @@ export class ThunderousKickStrategy extends AbilityStrategy {
         }
       }
 
-      if (!isBlocked) {
+      // the target passes over the allies, but only lands on a free cell
+      const isAllyCell = cell.value?.team === pokemon.team
+      if (!isBlocked && !isAllyCell) {
         farthestReached = cell
       }
     })

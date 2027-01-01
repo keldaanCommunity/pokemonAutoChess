@@ -162,6 +162,7 @@
 - Fix Substitute not always resetting aggro properly
 - Fix weather visual effects not updating correctly on spectate mode
 - Cooked dishes are removed when the chef is sold
+- Fixed Thunderous Kick (Galarian Zapdos) swapping its target with an ally standing at the end of the line: the target now lands on the last free cell
 
 # Misc
 
