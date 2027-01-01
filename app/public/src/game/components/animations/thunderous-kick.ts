@@ -19,6 +19,7 @@ import {
   getPokemonAnchors,
   getSpriteFrameTimes,
   isBoardCellObject,
+  POKEMON_SHADOW_Y_OFFSET,
   syncPokemonRims,
   syncPokemonTintOverlay
 } from "./helpers"
@@ -46,6 +47,16 @@ const BLADE_FADE = [120, 185]
 const NEEDLE_COUNT = 9
 const NEEDLE_LIFE = 90
 const GLOW_FADE = [300, 380]
+
+// Leap of the caster up to its target, then back to its cell before its sprite
+// ends. Only its image and its shadow leave the cell, as in a melee attack.
+const LEAP_START = 165
+const LEAP_BACK = 420
+const LEAP_END = 595
+const LEAP_HEIGHT = 20
+const LEAP_BACK_HEIGHT = 14
+/** Distance kept with the cell of the target, for Zapdos not to cover it. */
+const LEAP_GAP = 70
 
 // Bolt from the caster to its target: jumps over the caster, then dives.
 const BOLT_START = 160
@@ -80,12 +91,15 @@ const TRAIL_LAG = 130
 const TRAIL_JOINT = 30
 const TRAIL_WIDTH = 6
 
-// Foot of the kick: stamped on the target, it follows through then shrinks.
+// Foot of the kick: comes at the head of the bolt, is stamped on the target,
+// follows through then shrinks, sooner when it hides a target that stays there.
 const FOOT_SIZE = 80
+const FOOT_RIDE = 50
 const FOOT_STAMP = 60
 const FOOT_FOLLOW = 20
-const FOOT_FADE = 180
+const FOOT_FADE = 50
 const FOOT_LIFE = 230
+const FOOT_BLOCKED_LIFE = 120
 const FOOT_TILT = 0.35
 
 const BURST_OPEN = 95
@@ -335,18 +349,26 @@ function drawBurst(graphics: GameObjects.Graphics, burst: Burst, age: number) {
   }
 }
 
-/** Foot stamped on `center`, leaning then moving by `follow` px along the kick. */
+/**
+ * Foot growing until its contact at the age 0, then stamped on `center`. It leans
+ * along the kick and follows a target pushed by `push` px.
+ */
 function drawFoot(
   graphics: GameObjects.Graphics,
   center: Point,
   aim: Point,
-  follow: number,
+  push: number,
   age: number
 ) {
-  if (age < 0 || age >= FOOT_LIFE) return
+  const end = push > 0 ? FOOT_LIFE : FOOT_BLOCKED_LIFE
+  if (age <= -FOOT_RIDE || age >= end) return
+  const ride = Quadratic.In(clamp01(1 + age / FOOT_RIDE))
   const stamp = 1 - Cubic.Out(clamp01(age / FOOT_STAMP))
-  const fade = clamp01((age - FOOT_FADE) / (FOOT_LIFE - FOOT_FADE))
-  const size = FOOT_SIZE * (1 + 0.5 * stamp - 0.5 * fade)
+  const fade = clamp01(1 - (end - age) / FOOT_FADE)
+  const size =
+    FOOT_SIZE *
+    (age < 0 ? Linear(0.35, 1.4, ride) : 1 + 0.4 * stamp - 0.5 * fade)
+  const follow = Math.min(FOOT_FOLLOW, push)
   const advance = follow * Cubic.Out(clamp01((age - HIT_STOP) / 150))
   const cos = Math.cos(aim.x * FOOT_TILT)
   const sin = Math.sin(aim.x * FOOT_TILT)
@@ -564,6 +586,63 @@ function drawNeedle(
 }
 
 /**
+ * Moves the image and the shadow of the caster to `strike`, reached at CONTACT,
+ * then back onto its cell, even if it walks meanwhile.
+ */
+function createLeap(caster: PokemonSprite | undefined, strike: Point) {
+  let from: Point | undefined
+  let last: Point = { x: 0, y: 0 }
+  let isOver = false
+
+  const place = (caster: PokemonSprite, offset: Point, height: number) => {
+    last = { x: offset.x, y: offset.y - height }
+    caster.sprite.setPosition(last.x, last.y)
+    caster.shadow?.setPosition(offset.x, offset.y + POKEMON_SHADOW_Y_OFFSET)
+  }
+  // An auto attack moves the image too: it then owns its position.
+  const isTakenOver = ({ sprite }: PokemonSprite) =>
+    from !== undefined && (sprite.x !== last.x || sprite.y !== last.y)
+
+  return {
+    update(time: number) {
+      if (isOver || time < LEAP_START || !caster?.active) return
+      const { scene, sprite, shadow, x, y } = caster
+      if (isTakenOver(caster)) {
+        isOver = true
+        return
+      }
+      if (!from) {
+        // May still come back from an auto attack.
+        for (const part of [sprite, shadow]) {
+          if (part) scene.tweens.killTweensOf(part)
+        }
+        from = { x: x + sprite.x, y: y + sprite.y }
+      }
+      const go = Quadratic.In(
+        clamp01((time - LEAP_START) / (CONTACT - LEAP_START))
+      )
+      const back = Quadratic.InOut(
+        clamp01((time - LEAP_BACK) / (LEAP_END - LEAP_BACK))
+      )
+      place(
+        caster,
+        {
+          x: (Linear(from.x, strike.x, go) - x) * (1 - back),
+          y: (Linear(from.y, strike.y, go) - y) * (1 - back)
+        },
+        LEAP_HEIGHT * Math.sin(Math.PI * go) +
+          LEAP_BACK_HEIGHT * Math.sin(Math.PI * back)
+      )
+      isOver = back === 1
+    },
+    destroy() {
+      if (isOver || !from || !caster?.active || isTakenOver(caster)) return
+      place(caster, { x: 0, y: 0 }, 0)
+    }
+  }
+}
+
+/**
  * The server moves the enemies at the cast: holds one in place until `launch`,
  * then throws it, fast then slowing down, within `duration`. An enemy can walk
  * back, or be KO'd, before the kick lands: with a `landing`, it is thrown there
@@ -650,8 +729,8 @@ function createThrow(
 }
 
 /**
- * Golden blades and needles of light gather on the caster, which dives onto its
- * target as a zigzag bolt. The target, held until the kick, is thrown to its new
+ * Golden blades and needles of light gather on the caster, which leaps onto its
+ * target behind a zigzag bolt carrying its foot. The target, held until the kick, is thrown to its new
  * cell along a trail of lightning, hitting every enemy on its path.
  */
 export const thunderousKickAnimation: AbilityAnimation = (args) => {
@@ -683,6 +762,11 @@ export const thunderousKickAnimation: AbilityAnimation = (args) => {
     y: (targetCell.y - casterCell.y) / reach
   }
   const aimAngle = Math.atan2(aim.y, aim.x)
+  const leapDistance = Math.max(0, reach - LEAP_GAP)
+  const leap = createLeap(caster, {
+    x: casterCell.x + aim.x * leapDistance,
+    y: casterCell.y + aim.y * leapDistance
+  })
 
   // Push of the target, then of every enemy it meets.
   const push = Math.hypot(landing.x - targetCell.x, landing.y - targetCell.y)
@@ -782,12 +866,14 @@ export const thunderousKickAnimation: AbilityAnimation = (args) => {
     delay,
     companions: [
       tint,
+      leap,
       targetThrow,
       ...rims.map((rim) => rim.overlay),
       ...hits.flatMap((hit) => [hit.tint, hit.throw])
     ],
     onUpdate: (time) => {
       const casterTime = (time * CONTACT) / contact
+      leap.update(casterTime)
       targetThrow.update(time)
       for (const hit of hits) hit.throw.update(time)
       drawCharge(casterTime)
@@ -838,7 +924,10 @@ export const thunderousKickAnimation: AbilityAnimation = (args) => {
     }
     const head = clamp01((time - BOLT_START) / (CONTACT - BOLT_START)) ** 1.25
     const tail = Quadratic.InOut(clamp01(sinceContact / BOLT_RETRACT))
-    drawBolt(front, sliceBolt(bolt, tail, head), 1 - 0.4 * tail)
+    const joints = sliceBolt(bolt, tail, head)
+    drawBolt(front, joints, 1 - 0.4 * tail)
+    const tip = joints.at(-1)
+    if (sinceContact < 0 && tip) drawFoot(front, tip, aim, push, time - CONTACT)
   }
 
   function drawContact(age: number) {
@@ -856,7 +945,7 @@ export const thunderousKickAnimation: AbilityAnimation = (args) => {
     drawShockwave(below, ground, ringTurn, (age - 20) / RING_LIFE)
     for (const puff of puffs) drawPuff(below, front, ground, puff, age)
     drawBurst(front, burst, age)
-    drawFoot(front, burst.center, aim, Math.min(FOOT_FOLLOW, push), age)
+    drawFoot(front, burst.center, aim, push, age)
   }
 
   function drawPush(time: number) {

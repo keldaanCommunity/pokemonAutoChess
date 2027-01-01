@@ -80,7 +80,11 @@ import {
   displayAbility,
   displayBoost
 } from "./abilities-animations"
-import { drawFourPointStar, getShadowLocalCenter } from "./animations/helpers"
+import {
+  drawFourPointStar,
+  getShadowLocalCenter,
+  POKEMON_SHADOW_Y_OFFSET
+} from "./animations/helpers"
 import {
   autoAttackProjectileFliesStraight,
   autoAttackProjectileTravelsUnderground,
@@ -108,7 +112,6 @@ import {
 
 const spriteCountPerPokemon = new Map<string, number>()
 const STELLAR_PARTICLE_TEXTURE = "stellar-star-particle"
-const POKEMON_SHADOW_Y_OFFSET = 5
 const MELEE_LUNGE_IMPACT_HOLD = 40
 /** How long before a projectile's arrival its damage event may come and still be its hit. */
 const PROJECTILE_DAMAGE_MATCH_WINDOW = 400
