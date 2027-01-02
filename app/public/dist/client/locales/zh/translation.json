@@ -3645,11 +3645,11 @@
 		"RED_NECTAR": "对花舞鸟使用，使其变化为热辣热辣风格。",
 		"DIRE_HIT": "一种具有某些副作用的强效兴奋剂，其已知副作用包括使携带者陷入POISONED以及改变肤色。",
 		"DUBIOUS_DISC": "携带者ON_ATTACK随机获得以下增幅之一：+5 SPEED，+3 ATK，+5% CRIT_CHANCE，+10% CRIT_POWER",
-		"EJECT_BUTTON": "HP首次低于30%时，携带者弹入空中，砸向最远的敌方宝可梦，对其造成[100,SP]点SPECIAL",
+		"EJECT_BUTTON": "HP首次低于30%时，携带者弹入空中，砸向最远的敌方宝可梦，对其造成100点SPECIAL",
 		"GRIP_CLAW": "携带者近战ON_ATTACK有[30,LK]%的概率使目标和自身同时陷入LOCKED 5秒。",
 		"LUCKY_PUNCH": "携带者ON_ATTACK有[5,LK]%的概率触发超强爆击，直接将目标踢出场外。",
 		"PROGRESS_DEVICE": "每5秒，将携带者的HP恢复至其获得此道具时的数值，至多触发5次。",
-		"UTILITY_UMBRELLA": "携带者免疫状态异常和沙暴伤害。受到攻击时，攻击者有[5,LK]%的概率被雷击而受到[100,SP]点SPECIAL。"
+		"UTILITY_UMBRELLA": "携带者免疫状态异常和沙暴伤害。受到攻击时，攻击者有[5,LK]%的概率被雷击而受到100点SPECIAL。"
 	},
 	"passive_description": {
 		"NONE": "无被动能力",

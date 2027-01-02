@@ -489,6 +489,7 @@ const ejectButtonEffect = new OnDamageReceivedEffect(({ pokemon, board }) => {
               board,
               AttackType.SPECIAL,
               pokemon,
+              false,
               false
             )
           }
@@ -1855,6 +1856,7 @@ export const ItemEffects: {
           board,
           AttackType.SPECIAL,
           pokemon,
+          false,
           false
         )
       }

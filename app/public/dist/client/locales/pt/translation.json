@@ -3617,11 +3617,11 @@
 		"BLACK_SLUDGE": "Causa POISONED ao Pokémon que comer. Caso tenha a sinergia POISON, recupera 5% do HP máximo a cada 2 segundos. Na próxima batalha receba [30,LK]% chance de infligir POISONED por 2 segundos ON_HIT. O primeiro ataque sempre causa POISONED",
 		"DIRE_HIT": "Um esteroide poderoso com alguns efeitos colaterais, tal como infligir POISONED no portador e trocar a cor da pele",
 		"DUBIOUS_DISC": "O portador ganha um desses bonus aleatórios ON_ATTACK: +5 SPEED, +3 ATK, +5% CRIT_CHANCE ou +10% CRIT_POWER",
-		"EJECT_BUTTON": "Quando abaixo de 30% HP, o portador do item é ejetado aos céus e cai no inimigo mais distante, causando [100,SP] SPECIAL",
+		"EJECT_BUTTON": "Quando abaixo de 30% HP, o portador do item é ejetado aos céus e cai no inimigo mais distante, causando 100 SPECIAL",
 		"GRIP_CLAW": "O portador tem [30,LK]% chance de infligir LOCKED por 5 segundos a si mesmo e ao alvo ON_ATTACK em curto alcance",
 		"LUCKY_PUNCH": "ON_ATTACK o portador tem [5,LK]% de chance de acionar o super ataque que chuta o alvo pra fora do tabuleiro",
 		"PROGRESS_DEVICE": "A cada 5 segundos, e até 5 vezes, restaura o HP do portador ao valor que estava quando recebeu o item",
-		"UTILITY_UMBRELLA": "O portador se torna imune a todas as condições negativas, além de dano de tempestade de areia. Quando atacado, quem atacar tem [5,LK]% de chance de ser atingido por um raio, recebendo [100,SP] SPECIAL"
+		"UTILITY_UMBRELLA": "O portador se torna imune a todas as condições negativas, além de dano de tempestade de areia. Quando atacado, quem atacar tem [5,LK]% de chance de ser atingido por um raio, recebendo 100 SPECIAL"
 	},
 	"passive_description": {
 		"NONE": "Sem passiva",

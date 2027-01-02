@@ -3646,11 +3646,11 @@
 		"RED_NECTAR": "Can be given to Oricorio to switch to Baile Style",
 		"DIRE_HIT": "A powerful steroid with some side effects, such as inflicting POISONED to the holder and changing skin color.",
 		"DUBIOUS_DISC": "Holder gains one of those bonuses randomly ON_ATTACK: +5 SPEED, +3 ATK, +5% CRIT_CHANCE, +10% CRIT_POWER",
-		"EJECT_BUTTON": "Once below 30% HP, holder is ejected in the sky and falls on the furthest enemy, dealing [100,SP] SPECIAL",
+		"EJECT_BUTTON": "Once below 30% HP, holder is ejected in the sky and falls on the furthest enemy, dealing 100 SPECIAL",
 		"GRIP_CLAW": "Holder has [30,LK]% chance to inflict LOCKED for 5 seconds to both the attacker and the target ON_ATTACK at close range.",
 		"LUCKY_PUNCH": "ON_ATTACK, holder has [5,LK]% chance to trigger a super attack that can kick the target out of the board.",
 		"PROGRESS_DEVICE": "Every 5 seconds and up to 5 times, restore the HP of the holder to the amount they had when they received this item.",
-		"UTILITY_UMBRELLA": "Holder is immune to all negative status effects and sandstorm damage. When being attacked, the attacker has [5,LK]% chance of being struck by lightning, receiving [100,SP] SPECIAL."
+		"UTILITY_UMBRELLA": "Holder is immune to all negative status effects and sandstorm damage. When being attacked, the attacker has [5,LK]% chance of being struck by lightning, receiving 100 SPECIAL."
 	},
 	"passive_description": {
 		"NONE": "No passive",

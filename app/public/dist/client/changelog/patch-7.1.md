@@ -104,6 +104,7 @@
 - GOLD_BOW can no longer be found in TREASURE_BOX. Instead, EMERA can be found.
 - Buff LOOPLET: when fully sealed, get SAFEGUARD for 5 → 10 seconds ; Red Node: 30→50% base ATK ; Yellow Buff: 30 → 40 SPEED ; Green buff: 30→50% base max HP; Blue buff: 30 → 50 starting PP
 - Buff SOOTHE_BELL: Soothe Bell shops have higher rarity and increased chances to find the Pokémon you are looking for
+- Removed AP scaling on EJECT_BUTTON and UTILITY_UMBRELLA, which now deal a flat 100 SPECIAL damage on proc
 
 # Gameplay
 
