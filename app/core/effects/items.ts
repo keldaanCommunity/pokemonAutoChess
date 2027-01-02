@@ -740,6 +740,7 @@ const cookDish = ({
     chef.cook = {
       dishesMade: [],
       fedPokemonsId: [],
+      nbDishesRecycled: 0,
       cookingProcess: cookInterval
     }
   }
@@ -767,19 +768,21 @@ const cookWhenGivenHatEffect = new OnItemDroppedEffect(
       pokemon.canHoldItems &&
       pokemon.hasSynergy(Synergy.GOURMET) &&
       !pokemon.items.has(Item.CHEF_HAT) &&
-      pokemon.items.size < 3
+      pokemon.items.size < 3  
     if (!canEquip) return false // prevent item effect if not equipped
-    if (pokemon.cook && pokemon.cook.dishesMade.length > 0) {
+    const { cook } = pokemon
+    if (cook && cook.dishesMade.length + cook.nbDishesRecycled > 0) {
       const nbDishes =
         NB_DISHES_PER_GOURMET_SYNERGY[
           getSynergyTier(player.synergies, Synergy.GOURMET)
         ] ?? 0
-      pokemon.cook.dishesMade.forEach((dishToAddBack, i) => {
-        if (i >= nbDishes) return // gourmet tier decreased, don't give more dishes than allowed
+      cook.dishesMade.forEach((dishToAddBack, i) => {
+         // gourmet tier decreased, don't give more dishes than allowed
+        if (i + cook.nbDishesRecycled >= nbDishes) return
         if (isIn(DishesGoingToInventory, dishToAddBack)) {
           player.items.push(dishToAddBack)
-        } else if (pokemon.cook!.fedPokemonsId[i]) {
-          let pokemonEating = player.board.get(pokemon.cook!.fedPokemonsId[i])
+        } else if (cook.fedPokemonsId[i]) {
+          let pokemonEating = player.board.get(cook.fedPokemonsId[i])
           if (!pokemonEating || !pokemonEating.canEat) {
             // find another pokemon to give the dish to
             const candidates = schemaValues(player.board).filter(
