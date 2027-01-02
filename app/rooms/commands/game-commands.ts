@@ -30,6 +30,7 @@ import { EffectConfigs } from "../../config/game/effects"
 import { AbilityStrategies } from "../../core/abilities/abilities"
 import { castAbility } from "../../core/abilities/cast"
 import { getAltFormForPlayer } from "../../core/alt-form-logic"
+import { cancelCook } from "../../core/effects/dishes"
 import {
   OnChangePositionEffect,
   OnItemDroppedEffect,
@@ -1006,6 +1007,7 @@ export class OnSellPokemonCommand extends Command<
     }
 
     player.board.delete(pokemonId)
+    if (pokemon.cook) cancelCook({ pokemon, player })
     this.state.shop.releasePokemon(pokemon.name, player, this.state)
 
     const sellPrice = getSellPrice(pokemon, this.state.specialGameRule)

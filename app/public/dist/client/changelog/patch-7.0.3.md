@@ -1,0 +1,5 @@
+- Fix Chef Hat dishes taken back twice or from the wrong unit
+- Fixed an exploit where Trubbish could gain unlimited max HP by recycling the apples or Nanab Berries of a chef whose Chef Hat was taken off and put back
+- Cooked dishes are properly removed when the chef is sold
+- Fix many fairy wands ON_HIT effects not applying correctly on LOADED_DICE secondary hits
+- Prevent Zygarde with Z-Ring to lose Z-Move when transforming into 100% form

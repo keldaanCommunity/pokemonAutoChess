@@ -5,4 +5,6 @@ export interface Cook {
   cookingProcess: Delayed
   dishesMade: Item[]
   fedPokemonsId: string[]
+  /** dishes made then recycled by Trubbish: gone for good, the chef can neither take them back nor give them back */
+  nbDishesRecycled: number
 }
