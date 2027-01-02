@@ -3552,7 +3552,7 @@
 		"TWIST_BAND": "Stat debuffs inflicted by enemies become buffs instead. Holder stat buffs cannot be stolen.",
 		"BIG_EATER_BELT": "Increase all stat buffs received by 25% (rounded down, not affecting PP). Allows the wearer to eat 2 different dishes per round.",
 		"LUCKY_RIBBON": "Holder gets 20 LUCK and has [15,LK]% chance to dodge attacks.",
-		"COVER_BAND": "If an ADJACENT ally is about to get KO with some incoming damage, the wearer takes the damage instead.",
+		"COVER_BAND": "If an ADJACENT ally is about to get KO with some incoming damage, the wearer takes the damage instead if able.",
 		"EFFICIENT_BANDANNA": "The holder and allies ADJACENT_IN_THE_SAME_ROW have their max PP reduced by 15%.",
 		"WANTED_NOTICE": "Wanted: Fainted or Alive\n Reward: 10 GOLD",
 		"TATSUGIRI_CURLY": "Can command a Dondozo.",

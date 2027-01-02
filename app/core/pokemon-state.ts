@@ -713,7 +713,10 @@ export default abstract class PokemonState {
               ally &&
               ally.team === pokemon.team &&
               ally.items.has(Item.COVER_BAND) &&
-              ally.hp > 0
+              ally.hp > 0 &&
+              !ally.status.protect &&
+              !ally.status.skydiving &&
+              !ally.status.resurrecting
           )
         if (coverAlly) {
           // cover ally takes the hit instead
