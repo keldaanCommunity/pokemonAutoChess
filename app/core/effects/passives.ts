@@ -1949,7 +1949,7 @@ export const PassiveEffects: Partial<
   [Passive.VESPIQUEN]: [
     new OnChangePositionEffect(({ newY, pokemon }) => {
       const changeSkill = (skill: Ability) => {
-        if(!isIn(ZMoves, pokemon.skill)){
+        if (!isIn(ZMoves, pokemon.skill)) {
           pokemon.skill = skill
         }
       }

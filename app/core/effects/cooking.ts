@@ -12,12 +12,10 @@ import {
   HerbaMysticas,
   NonSpecialBerries,
   Sweets,
-  Title,
   Transfer
 } from "../../types"
 import { PokemonActionState } from "../../types/enum/Game"
 import { Item } from "../../types/enum/Item"
-import { Passive } from "../../types/enum/Passive"
 import { Pkm } from "../../types/enum/Pokemon"
 import { Synergy } from "../../types/enum/Synergy"
 import { isIn, removeFromArray } from "../../utils/array"
@@ -65,13 +63,6 @@ export const cookDish = ({
     chef.items.has(Item.GOURMET_MEMORY)
   ) {
     dish = Item.SANDWICH
-  }
-
-  if (chef.passive === Passive.GLUTTON) {
-    chef.addMaxHP(30)
-    if (chef.maxHP > 750) {
-      player.titles.add(Title.GLUTTON)
-    }
   }
 
   if (dish) {

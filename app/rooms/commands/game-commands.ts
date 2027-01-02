@@ -1907,6 +1907,12 @@ export class OnUpdatePhaseCommand extends Command<GameRoom> {
 
       player.board.forEach((pokemon) => {
         if (pokemon.cook) {
+          if (pokemon.cook.dishesMade?.length > 0) {
+            pokemon.addMaxHP(30)
+            if (pokemon.maxHP > 750) {
+              player.titles.add(Title.GLUTTON)
+            }
+          }
           pokemon.cook.cookingProcess?.clear()
           delete pokemon.cook
         }
