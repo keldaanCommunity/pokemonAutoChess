@@ -19,7 +19,7 @@ import {
   syncPokemonTintOverlay
 } from "./helpers"
 import { fillPixelRing } from "./terrain-pulse"
-import { fillPixelPolygon } from "./torn-flames"
+import { fillPixelPolygon, snap } from "./torn-flames"
 
 const TAU = Math.PI * 2
 
@@ -43,10 +43,17 @@ const MOTE_COUNT = 10
 const MOTE_LIFETIME = 130
 const CHARGE_TICKS = 8
 
-// Original animation on Dialga: the Time Gear of Pokemon Mystery Dungeon.
-const GEAR_FRAMES = 28
-const getGearFrame = (frame: number) =>
-  `${Ability.ROAR_OF_TIME}/${String(frame).padStart(3, "0")}.png`
+// Time Gear of Pokemon Mystery Dungeon: the original animation of the ability,
+// laid on the ground. Converging dots, then one radius per frame.
+const GEAR_DOT_FRAMES = 13
+const GEAR_RADII = [72, 66, 60, 40, 32, 16, 32, 48, 54, 60, 68, 68, 76, 84, 88]
+const GEAR_FRAMES = GEAR_DOT_FRAMES + GEAR_RADII.length
+const GEAR_LIGHT_FRAMES = 5
+const GEAR_FIRST_SPARK = 8
+const GEAR_DISC_RADIUS = 40
+const GEAR_TEETH = 16
+const GEAR_TOOTH_HALF = 7
+const GEAR_HOLE = 24
 
 const TRAIL_LENGTH = 150
 const COLUMN_HALF = 24
@@ -117,6 +124,12 @@ const SKY = 0x67bfe7
 const CYAN = 0x97e7f7
 const SILVER = 0xdfe7f7
 const WHITE = 0xffffff
+
+// Outline of the gear, then its original colors from the tips of its teeth
+// inward, and how far from the tips each one starts.
+const GEAR_BANDS = [-3, 0, 4, 14]
+const GEAR_LIGHT = [NIGHT, 0xbdc6ce, 0xdedede, WHITE]
+const GEAR_BLUE = [NIGHT, 0x007bd6, 0x2994de, 0x5ab5ef]
 
 /**
  * Mouth of Dialga in its RearUp frames, in source pixels, per facing: head
@@ -243,6 +256,68 @@ function drawOrb(
   drawDisc(graphics, center, radius - 1, SKY)
   drawDisc(graphics, center, radius * 0.7, CYAN)
   drawDisc(graphics, center, radius * 0.42, WHITE)
+}
+
+/** Time Gear opening on the ground, `time` in [0, 1] over its animation. */
+function drawGear(graphics: GameObjects.Graphics, center: Point, time: number) {
+  if (time >= 1) return
+  const dot = (angle: number, radius: number) => {
+    const { x, y } = groundPoint(center, angle, radius)
+    graphics.fillStyle(WHITE, 1)
+    graphics.fillRect(snap(x), snap(y), 2, 2)
+  }
+  const frame = Math.floor(time * GEAR_FRAMES) - GEAR_DOT_FRAMES
+  if (frame < 0) {
+    const turn = (time * GEAR_FRAMES * 2) / GEAR_DOT_FRAMES
+    for (const phase of [0, 0.5]) {
+      const radius = Linear(60, 12, (turn + phase) % 1)
+      for (let index = 0; index < 28; index++) dot((index / 28) * TAU, radius)
+    }
+    return
+  }
+
+  const radius = GEAR_RADII[frame]
+  const isLight = frame < GEAR_LIGHT_FRAMES
+  const circle = (size: number) =>
+    Array.from({ length: 33 }, (_, step) =>
+      groundPoint(center, (step / 32) * TAU, size)
+    )
+  if (radius <= GEAR_DISC_RADIUS) {
+    const color = isLight ? WHITE : radius < 32 ? 0xb5efff : 0x84d6f7
+    fillPixelPolygon(graphics, circle(radius), color)
+    return
+  }
+
+  const pitch = TAU / GEAR_TEETH
+  for (const [band, inset] of GEAR_BANDS.entries()) {
+    const tip = radius - inset
+    const half = GEAR_TOOTH_HALF - Math.min(0, inset)
+    const valley = Math.min(tip, half / Math.sin(pitch / 2))
+    const outline = Array.from({ length: GEAR_TEETH }, (_, index) => [
+      groundPoint(center, index * pitch, tip, -half),
+      groundPoint(center, index * pitch, tip, half),
+      groundPoint(center, (index + 0.5) * pitch, valley)
+    ]).flat()
+    // A seam joins the hole to the outline, in a single polygon.
+    const hole = isLight
+      ? []
+      : circle(Math.min(GEAR_HOLE, radius / 3) + Math.min(0, inset))
+    fillPixelPolygon(
+      graphics,
+      [...outline, outline[0], ...hole.reverse(), outline[0]],
+      (isLight ? GEAR_LIGHT : GEAR_BLUE)[band]
+    )
+  }
+  if (isLight) return
+  // Sparks run along the opening teeth.
+  const spread =
+    (frame - GEAR_FIRST_SPARK) / (GEAR_RADII.length - 1 - GEAR_FIRST_SPARK)
+  if (spread < 0) return
+  for (let index = 0; index < 32; index++)
+    dot(
+      ((index + 0.5) / 32) * TAU,
+      Linear(GEAR_HOLE + 8, radius + 6, spread) + (index % 2 === 0 ? 4 : -4)
+    )
 }
 
 /**
@@ -766,19 +841,6 @@ export const roarOfTimeAnimation: AbilityAnimation = ({
     )
   }
 
-  // Behind the units, and of the same size at any AP, to leave them readable.
-  const gear = scene.add
-    .sprite(casterX, casterY, "abilities", getGearFrame(0))
-    .setScale(2)
-    .setDepth(DEPTH.ABILITY_BELOW_POKEMON)
-    .setVisible(false)
-  function playGear(elapsed: number) {
-    // It flashes at the contact and is fully open when the clock closes.
-    const frame = Math.floor((elapsed / (contact + DIAL_CLOSED)) * GEAR_FRAMES)
-    gear.setVisible(frame < GEAR_FRAMES)
-    if (gear.visible) gear.setFrame(getGearFrame(frame))
-  }
-
   const [ground, back, front] = addProceduralEffect(scene, {
     depths: [
       DEPTH.ABILITY_GROUND_LEVEL,
@@ -787,13 +849,15 @@ export const roarOfTimeAnimation: AbilityAnimation = ({
     ],
     duration: contact + (hasAlly ? AFTERMATH : DIAL_CLOSED),
     delay,
-    companions: [tint, glow, gear],
+    companions: [tint, glow],
     onUpdate: (elapsed) => {
-      playGear(elapsed)
       // A unit that dies meanwhile leaves its effect where it stood.
       if (caster?.active)
         casterAnchors = getPokemonAnchors(caster, casterAnchors)
       if (ally?.active) allyAnchors = getPokemonAnchors(ally, allyAnchors)
+
+      // It flashes at the contact and is fully open when the clock closes.
+      drawGear(ground, casterAnchors, elapsed / (contact + DIAL_CLOSED))
 
       const mouth = launchPoint ??
         getMouthPoint(caster) ?? {
