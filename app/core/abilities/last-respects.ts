@@ -29,25 +29,26 @@ export class LastRespectsStrategy extends AbilityStrategy {
     )
 
     // Find all adjacent enemies that aren't already cursed
-    const cells = board
+    const candidateTargets = board
       .getAdjacentCells(pokemon.positionX, pokemon.positionY)
       .filter((c) => c.value?.team === target.team && !c.value?.status.curse)
       .map((c) => c.value)
 
     // Pick a random uncursed ally to curse, fallback to original target
-    const curseTarget = pickRandomIn(cells)
-    const damageTarget = curseTarget || target
+    const curseTarget = target.status.curse
+      ? (pickRandomIn(candidateTargets) ?? target)
+      : target
 
     // Broadcast ability animation
     pokemon.broadcastAbility({
-      targetX: damageTarget.positionX,
-      targetY: damageTarget.positionY,
+      targetX: curseTarget.positionX,
+      targetY: curseTarget.positionY,
       positionX: pokemon.positionX,
       positionY: pokemon.positionY
     })
 
     // Deal immediate damage to the target
-    damageTarget.handleSpecialDamage(
+    curseTarget.handleSpecialDamage(
       damage,
       board,
       AttackType.SPECIAL,
@@ -56,6 +57,6 @@ export class LastRespectsStrategy extends AbilityStrategy {
     )
 
     // Apply curse status that will KO after the calculated delay
-    curseTarget?.status.triggerCurse(curseDelay, curseTarget)
+    curseTarget.status.triggerCurse(curseDelay, curseTarget)
   }
 }
