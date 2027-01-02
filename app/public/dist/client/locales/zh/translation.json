@@ -3552,7 +3552,7 @@
 		"TWIST_BAND": "来自敌方宝可梦的属性下降改为上升。携带者的属性增幅无法被偷取。",
 		"BIG_EATER_BELT": "所有提升属性的效果（PP除外）额外提升25%的属性（向下取整）。携带者可以在同一轮食用2份料理。",
 		"LUCKY_RIBBON": "携带者提升20点LUCK，并有[15,LK]%的概率闪避攻击。",
-		"COVER_BAND": "ADJACENT我方宝可梦即将受到致命伤害时，改为由携带者承受此伤害。",
+		"COVER_BAND": "ADJACENT我方宝可梦即将受到致命伤害时，若携带者能够受伤，改为由携带者承受此伤害。",
 		"EFFICIENT_BANDANNA": "携带者与ADJACENT_IN_THE_SAME_ROW我方宝可梦的PP上限降低15%。",
 		"WANTED_NOTICE": "悬赏：击倒或捉拿\n 赏金：10 GOLD",
 		"TATSUGIRI_CURLY": "米立龙作为发号施令的要员而被吃吼霸吞下去了。",
