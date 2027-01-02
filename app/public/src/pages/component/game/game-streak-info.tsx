@@ -64,7 +64,7 @@ export function GameStreakInfo(props: { variant?: "shop" | "inline" }) {
         <p className="help">{`${t("shop.streak")}: ${streakLabel}`}</p>
       </Tooltip>
       <span className="streak-count">{streak + 1}</span>
-      <img className="icon-streak" src={streakIcon} alt={streakAlt} />
+      <img className="icon icon-streak" src={streakIcon} alt={streakAlt} />
     </span>
   )
 }

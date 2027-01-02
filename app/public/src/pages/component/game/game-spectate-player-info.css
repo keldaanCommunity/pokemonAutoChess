@@ -27,9 +27,7 @@
   gap: 0.5em;
 }
 
-.game-spectate-player-info .icon-life,
-.game-spectate-player-info .icon-money,
-.game-spectate-player-info .icon-streak {
+.game-spectate-player-info .icon {
   width: 1.5em;
   height: 1.5em;
 }

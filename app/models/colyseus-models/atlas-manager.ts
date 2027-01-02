@@ -23,6 +23,7 @@ export default class AtlasManager extends Schema implements IAtlasManager {
     if (this.canUnlockNode(nodeId, player)) {
       this.emera--
       this.unlockedNodes.add(nodeId)
+      player.gameStats.atlasUnlockedNodes++
       activateAtlasNode(nodeId, player, room)
     }
   }

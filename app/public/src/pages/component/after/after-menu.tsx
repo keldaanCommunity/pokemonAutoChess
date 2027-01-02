@@ -174,6 +174,11 @@ function PlayerStatsTooltip({ player }: { player: IAfterGamePlayer }) {
       value: player.gameStats.rerollCount
     },
     {
+      icon: "assets/ui/connection_orb.png",
+      label: t("game_stats.atlas_nodes_unlocked"),
+      value: player.gameStats.atlasUnlockedNodes
+    },
+    {
       icon: "assets/icons/HP.png",
       label: t("game_stats.maxHP"),
       value: player.gameStats.maxHP

@@ -157,9 +157,13 @@
 
 #game-connection-orb {
   position: relative;
-  padding-left: 2em;
   display: flex;
   align-items: center;
+  padding-left: 0.25em;
+
+  &.orb-available {
+    padding-left: 2em;
+  }
 }
 
 @keyframes flash-red {

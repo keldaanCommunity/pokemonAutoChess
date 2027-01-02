@@ -17,6 +17,7 @@ export interface GameStats {
   totalMoneyEarned: number
   totalInterestsEarned: number
   totalPlayerDamageDealt: number
+  atlasUnlockedNodes: number
 }
 
 export type GameStat = keyof GameStats
@@ -39,7 +40,8 @@ export const initialGameStats: GameStats = {
   rerollCountSinceLastDitto: 0,
   totalMoneyEarned: 0,
   totalInterestsEarned: 0,
-  totalPlayerDamageDealt: 0
+  totalPlayerDamageDealt: 0,
+  atlasUnlockedNodes: 0
 }
 
 export const GameStatsList = Object.keys(initialGameStats) as GameStat[]

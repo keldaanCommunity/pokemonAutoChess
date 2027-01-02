@@ -5731,7 +5731,8 @@
 		"maxShield": "Max SHIELD given in a fight",
 		"maxHeal": "Max HP healed in a fight",
 		"maxWinStreak": "Longest win streak in the game",
-		"dittosUsed": "Number of Ditto copies used in the game"
+		"dittosUsed": "Number of Ditto copies used in the game",
+		"atlas_nodes_unlocked": "Number of Atlas nodes unlocked"
 	},
 	"tier_list": {
 		"title": "My new tier list",

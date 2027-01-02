@@ -11,14 +11,16 @@ export function GameConnectionOrb() {
   const atlasVisible = useAppSelector((state) => state.game.atlasVisible)
   const emera = useAppSelector((state) => state.game.atlasManager.emera)
 
-  if (!orbAvailable) {
+  if (emera <= 0 && !orbAvailable) {
     return null
   }
 
   return (
     <div
       id="game-connection-orb"
-      className="my-container information"
+      className={cc("my-container", "information", {
+        "orb-available": orbAvailable
+      })}
       data-tooltip-id="detail-connection-orb"
     >
       <Tooltip
@@ -28,12 +30,14 @@ export function GameConnectionOrb() {
       >
         <p className="help">{t("shop.connection_orb_hint")}</p>
       </Tooltip>
-      <img
-        id="game-connection-orb-icon"
-        onClick={() => store.dispatch(setAtlasVisible(!atlasVisible))}
-        src="/assets/ui/connection_orb.png"
-        className={cc({ active: atlasVisible, usable: emera > 0 })}
-      />
+      {orbAvailable && (
+        <img
+          id="game-connection-orb-icon"
+          onClick={() => store.dispatch(setAtlasVisible(!atlasVisible))}
+          src="/assets/ui/connection_orb.png"
+          className={cc({ active: atlasVisible, usable: emera > 0 })}
+        />
+      )}
       <span>{emera}</span>
       <img className="icon" src="/assets/ui/emera.png" alt={t("atlas.emera")} />
     </div>

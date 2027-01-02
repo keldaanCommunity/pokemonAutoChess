@@ -29,6 +29,12 @@
   display: flex;
   justify-content: space-around;
   gap: 1em;
+
+  & span {
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
+  }
 }
 
 .game-player-detail-section {

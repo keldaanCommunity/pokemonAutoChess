@@ -12,7 +12,7 @@ export function Money(props: { value?: number | string; className?: string }) {
         </span>
       )}
       <img
-        className="icon-money"
+        className="icon icon-money"
         src="/assets/icons/money.svg"
         alt="$"
         style={{ marginLeft: "4px" }}

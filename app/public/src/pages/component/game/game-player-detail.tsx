@@ -6,6 +6,7 @@ import type { IPlayer } from "../../../../../types"
 import { BattleResult } from "../../../../../types/enum/Game"
 import type { Pkm } from "../../../../../types/enum/Pokemon"
 import { getAvatarSrc } from "../../../../../utils/avatar"
+import { selectConnectionOrbAvailable, useAppSelector } from "../../../hooks"
 import { Life } from "../icons/life"
 import { Money } from "../icons/money"
 import GameNextFight from "./game-next-fight"
@@ -13,6 +14,8 @@ import "./game-player-detail.css"
 
 export default function GamePlayerDetail(props: { player: IPlayer }) {
   const { t } = useTranslation()
+  const orbAvailable = useAppSelector(selectConnectionOrbAvailable)
+
   const synergyList = useMemo(
     () =>
       sortSynergies(props.player.synergies.toMap())
@@ -85,6 +88,16 @@ export default function GamePlayerDetail(props: { player: IPlayer }) {
           />{" "}
           {props.player.gameStats.rerollCount}
         </span>
+        {orbAvailable && (
+          <span title={t("game_stats.atlas_nodes_unlocked")}>
+            <img
+              src="assets/ui/connection_orb.png"
+              alt="💎"
+              style={{ width: "24px", height: "24px" }}
+            />{" "}
+            {props.player.gameStats.atlasUnlockedNodes}
+          </span>
+        )}
       </div>
       {props.player.history.length > 0 && (
         <div className="game-player-detail-section">

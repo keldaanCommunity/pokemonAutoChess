@@ -1,6 +1,10 @@
 import { useTranslation } from "react-i18next"
 import { DEPTH } from "../../../game/depths"
-import { selectSpectatedPlayer, useAppSelector } from "../../../hooks"
+import {
+  selectConnectionOrbAvailable,
+  selectSpectatedPlayer,
+  useAppSelector
+} from "../../../hooks"
 import { Life } from "../icons/life"
 import { Money } from "../icons/money"
 import PokemonPortrait from "../pokemon-portrait"
@@ -12,6 +16,7 @@ import "./game-spectate-player-info.css"
 export default function GameSpectatePlayerInfo() {
   const { t } = useTranslation()
   const spectatedPlayer = useAppSelector(selectSpectatedPlayer)
+  const orbAvailable = useAppSelector(selectConnectionOrbAvailable)
   return (
     spectatedPlayer && (
       <div
@@ -47,6 +52,18 @@ export default function GameSpectatePlayerInfo() {
             <span>
               <Money value={spectatedPlayer.money} />
             </span>
+            {(spectatedPlayer.atlasManager.emera > 0 || orbAvailable) && (
+              <span>
+                <span style={{ verticalAlign: "middle" }}>
+                  {spectatedPlayer.atlasManager.emera}
+                </span>
+                <img
+                  className="icon"
+                  src="/assets/ui/emera.png"
+                  alt={t("atlas.emera")}
+                />
+              </span>
+            )}
             <GameStreakInfo variant="inline" />
           </div>
           <div className="game-spectate-player-stats">
@@ -75,6 +92,16 @@ export default function GameSpectatePlayerInfo() {
               />{" "}
               {spectatedPlayer.gameStats.rerollCount}
             </span>
+            {orbAvailable && (
+              <span title={t("game_stats.atlas_nodes_unlocked")}>
+                <img
+                  src="assets/ui/connection_orb.png"
+                  alt="💎"
+                  style={{ width: "24px", height: "24px" }}
+                />{" "}
+                {spectatedPlayer.gameStats.atlasUnlockedNodes}
+              </span>
+            )}
           </div>
         </div>
       </div>
