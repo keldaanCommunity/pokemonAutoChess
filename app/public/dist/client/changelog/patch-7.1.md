@@ -19,6 +19,7 @@
 - Buff Horn Attack (Nidoran Male): 300/400/500/1000 → 500/500/500/1000% of ATK
 - Buff Wiglett line: PP 100 → 70
 - Buff Rollout (Sandshrew): DEF buff 2/5/10 → 3/6/10
+- Buff Primal Groudon: ATK 18 → 20
 - Rework Sacred Sword of the Grasslands (Virizion): PP 120 → 50. DASH through the target, dealing [20,35,50,100,SP] TRUE to them. Every third cast, also slash ADJACENT enemies after dashing, dealing [20,35,50,100,SP] SPECIAL and healing for [50,SP]% of the damage dealt by the slash
 - Rework Sacred Sword of the Caverns (Terrakion): PP 120 → 100. Taunt ADJACENT enemies and gain [5,10,15,30] DEF for 3 seconds, then slash enemies in a 2-tile range CONE, dealing [20,35,50,100,SP]% of the PHYSICAL blocked during that time as TRUE (minimum [20,35,50,100]). When casting again before the end of the effect, slash early and restart the effect
 - Rework Sacred Sword of the Iron Will (Cobalion): PP 120 → 100. Gain [1,1,2,4] ATK and DEF per fallen ally, then deal [100,200,300,600,SP]% of user's ATK as TRUE to the target. If this KOs the target, regain [1,3,5,10] PP per fallen ally
@@ -31,7 +32,9 @@
 - Partial revert of Heavy Slam (Aron line) nerf from 6.8, Heavy Slam gives 10/20/40/80 SHIELD to user.
 - Nerf Twister (Dratini): 40/80/100/100/100 → 40/80/80/80/80 SPECIAL
 - Nerf Mega Banette: PP 100 → 120; Shadow Clone clone HP%: 50/50/90/120/240 → 50/50/75/100/200%
+- Nerf Luvdisc: PP 60 → 80, ATK 14 → 11
 - Terapagos now keeps NORMAL as first synergy when transforming into Stellar Form
+- Simplified targeting rule of Last Respects (Greavard): CURSE and damage now always target the same enemy, which is by default current target if not already CURSE
 
 # Animations
 
@@ -101,6 +104,7 @@
 - Change RED_ORB base stats: 10 ATK → 8 ATK 3 DEF
 - Change FLAME_ORB base stats: 5 ATK 3 DEF → 10 ATK ; ATK buff: 100 → 75%
 - Buff POKE_DOLL: 3 DEF / 3 SPE_DEF → 5 DEF / 5 SPE_DEF
+- COVER_BAND no longer works if the holder is under PROTECT or is skydiving
 - GOLD_BOW can no longer be found in TREASURE_BOX. Instead, EMERA can be found.
 - Buff LOOPLET: when fully sealed, get SAFEGUARD for 5 → 10 seconds ; Red Node: 30→50% base ATK ; Yellow Buff: 30 → 40 SPEED ; Green buff: 30→50% base max HP; Blue buff: 30 → 50 starting PP
 - Buff SOOTHE_BELL: Soothe Bell shops have higher rarity and increased chances to find the Pokémon you are looking for
