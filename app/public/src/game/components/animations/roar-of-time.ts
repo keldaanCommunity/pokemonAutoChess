@@ -19,9 +19,13 @@ import {
   syncPokemonTintOverlay
 } from "./helpers"
 import { fillPixelRing } from "./terrain-pulse"
-import { fillPixelPolygon } from "./torn-flames"
+import { fillPixelPolygon, snap } from "./torn-flames"
+
+const TAU = Math.PI * 2
 
 type Point = { x: number; y: number }
+/** Points given along a ray from the center, then to its side. */
+type Shape = [number, number][]
 type Anchors = ReturnType<typeof getPokemonAnchors>
 
 // Dialga's RearUp animation: the mouth is open from frame 3 on.
@@ -39,9 +43,17 @@ const MOTE_COUNT = 10
 const MOTE_LIFETIME = 130
 const CHARGE_TICKS = 8
 
-const COROLLA_PETALS = [16, 12]
-const COROLLA_RADIUS = 92
-const COROLLA_LIFETIME = 300
+// Time Gear of Pokemon Mystery Dungeon: the original animation of the ability,
+// laid on the ground. Converging dots, then one radius per frame.
+const GEAR_DOT_FRAMES = 13
+const GEAR_RADII = [72, 66, 60, 40, 32, 16, 32, 48, 54, 60, 68, 68, 76, 84, 88]
+const GEAR_FRAMES = GEAR_DOT_FRAMES + GEAR_RADII.length
+const GEAR_LIGHT_FRAMES = 5
+const GEAR_FIRST_SPARK = 8
+const GEAR_DISC_RADIUS = 40
+const GEAR_TEETH = 16
+const GEAR_TOOTH_HALF = 7
+const GEAR_HOLE = 24
 
 const TRAIL_LENGTH = 150
 const COLUMN_HALF = 24
@@ -53,8 +65,45 @@ const MARK_LIFETIME = 240
 const DIAL_OPEN = 110
 const DIAL_SWEPT = 430
 const DIAL_CLOSED = 500
-const DIAL_TICKS = 12
-const DIAL_RADIUS = [54, 72]
+const DIAL_RADIUS = [94, 108]
+// Ornament around the Time Gears, as shares of the dial radius: a ring with
+// inner teeth, rays on the hours, and two winged spikes between noon and three
+// and between six and nine. A ray at noon would stick out above the ally's head.
+const DIAL_RING = 0.5
+const DIAL_RAYS = [3, 4, 5, 6, 9, 10, 11]
+const DIAL_SPIKES = [1.5, 7.5]
+const RAY: Shape = [
+  [0.58, -0.06],
+  [0.74, -0.09],
+  [0.86, -0.09],
+  [1, 0],
+  [0.86, 0.09],
+  [0.74, 0.09],
+  [0.58, 0.06]
+]
+const SPIKE: Shape = [
+  [0.46, -0.07],
+  [0.76, -0.08],
+  [1.06, 0],
+  [0.76, 0.08],
+  [0.46, 0.07]
+]
+const TOOTH: Shape = [
+  [0.48, -0.13],
+  [0.34, -0.07],
+  [0.34, 0.07],
+  [0.48, 0.13]
+]
+// Half a wing of a spike: angle from the spike, and distance to the center.
+const WING: Shape = [
+  [0, 0.84],
+  [0.3, 0.84],
+  [0.56, 0.8],
+  [0.56, 0.62],
+  [0.44, 0.62],
+  [0.4, 0.73],
+  [0, 0.73]
+]
 const HEXAGON_COUNT = 5
 const HEXAGON_BREAK = 0.42
 const HEXAGON_LIFETIME = 380
@@ -76,6 +125,12 @@ const CYAN = 0x97e7f7
 const SILVER = 0xdfe7f7
 const WHITE = 0xffffff
 
+// Outline of the gear, then its original colors from the tips of its teeth
+// inward, and how far from the tips each one starts.
+const GEAR_BANDS = [-3, 0, 4, 14]
+const GEAR_LIGHT = [NIGHT, 0xbdc6ce, 0xdedede, WHITE]
+const GEAR_BLUE = [NIGHT, 0x007bd6, 0x2994de, 0x5ab5ef]
+
 /**
  * Mouth of Dialga in its RearUp frames, in source pixels, per facing: head
  * down (frames 0 and 1), rising (frame 2), roaring. Facing away (directions 3
@@ -92,7 +147,6 @@ const MOUTHS = [
   [17, 40, 24, 25, 21, 27]
 ]
 
-const TAU = Math.PI * 2
 const random = Phaser.Math.FloatBetween
 const { Cubic, Quadratic } = Phaser.Math.Easing
 const { Linear } = Phaser.Math
@@ -156,6 +210,20 @@ function drawTick(
   )
 }
 
+/** Point on the ground, `along` the ray at `angle`, then to its `side`. */
+const groundPoint = (
+  { x, y }: Point,
+  angle: number,
+  along: number,
+  side = 0
+): Point => ({
+  x: x + Math.cos(angle) * along - Math.sin(angle) * side,
+  y:
+    y +
+    (Math.sin(angle) * along + Math.cos(angle) * side) *
+      GROUND_EFFECT_HEIGHT_RATIO
+})
+
 /** Orb of time: a white core in a cyan ball bristling with torn spikes. */
 function drawOrb(
   graphics: GameObjects.Graphics,
@@ -190,74 +258,77 @@ function drawOrb(
   drawDisc(graphics, center, radius * 0.42, WHITE)
 }
 
-/**
- * Joined petals of light opening on the ground. They thin out into a ring, or
- * close in on the marks of the dial when it opens at the same place.
- */
-function drawCorolla(
-  graphics: GameObjects.Graphics,
-  center: Point,
-  age: number,
-  dialRadius?: number
-) {
-  const closing = dialRadius !== undefined
-  const progress = age / (closing ? FLIGHT : COROLLA_LIFETIME)
-  if (progress <= 0 || progress >= 1) return
-  const close = closing ? Quadratic.InOut(clamp01(progress * 2 - 1)) : 0
-  const opened =
-    COROLLA_RADIUS *
-    Linear(0.4, 1, Cubic.Out(closing ? clamp01(progress * 1.6) : progress))
-  const outer = Linear(opened, dialRadius ?? opened, close)
-  const inner =
-    outer *
-    (closing
-      ? Linear(0.35, 0.62, progress)
-      : Linear(0.35, 0.94, Quadratic.In(progress)))
-  const span = outer - inner
-  const petals = COROLLA_PETALS[closing ? 1 : 0]
-  const width = TAU / petals
-  // Outer rim, body and heart of the petals, as shares of their length.
-  for (const [from, to, half, color] of [
-    [0, 1, 0.5, NIGHT],
-    [0, 0.9, 0.44, BLUE],
-    [0, 0.66, 0.36, SKY],
-    [0, 0.34, 0.3, CYAN]
-  ]) {
-    const side = half * Linear(1, 0.4, close)
-    for (let index = 0; index < petals; index++) {
-      const angle = index * width + (closing ? 0 : progress * 0.25)
-      const near = inner + span * from
-      const far = inner + span * to
-      const shoulder = near + (far - near) * 0.6
-      const at = (radius: number, offset: number) =>
-        polar(
-          center,
-          radius,
-          angle + offset * width,
-          GROUND_EFFECT_HEIGHT_RATIO
-        )
-      fillPixelPolygon(
-        graphics,
-        [
-          at(near, -side),
-          at(shoulder, -side),
-          at(far, 0),
-          at(shoulder, side),
-          at(near, side)
-        ],
-        color
-      )
-    }
+/** Time Gear opening on the ground, `time` in [0, 1] over its animation. */
+function drawGear(graphics: GameObjects.Graphics, center: Point, time: number) {
+  if (time >= 1) return
+  const dot = (angle: number, radius: number) => {
+    const { x, y } = groundPoint(center, angle, radius)
+    graphics.fillStyle(WHITE, 1)
+    graphics.fillRect(snap(x), snap(y), 2, 2)
   }
+  const frame = Math.floor(time * GEAR_FRAMES) - GEAR_DOT_FRAMES
+  if (frame < 0) {
+    const turn = (time * GEAR_FRAMES * 2) / GEAR_DOT_FRAMES
+    for (const phase of [0, 0.5]) {
+      const radius = Linear(60, 12, (turn + phase) % 1)
+      for (let index = 0; index < 28; index++) dot((index / 28) * TAU, radius)
+    }
+    return
+  }
+
+  const radius = GEAR_RADII[frame]
+  const isLight = frame < GEAR_LIGHT_FRAMES
+  const circle = (size: number) =>
+    Array.from({ length: 33 }, (_, step) =>
+      groundPoint(center, (step / 32) * TAU, size)
+    )
+  if (radius <= GEAR_DISC_RADIUS) {
+    const color = isLight ? WHITE : radius < 32 ? 0xb5efff : 0x84d6f7
+    fillPixelPolygon(graphics, circle(radius), color)
+    return
+  }
+
+  const pitch = TAU / GEAR_TEETH
+  for (const [band, inset] of GEAR_BANDS.entries()) {
+    const tip = radius - inset
+    const half = GEAR_TOOTH_HALF - Math.min(0, inset)
+    const valley = Math.min(tip, half / Math.sin(pitch / 2))
+    const outline = Array.from({ length: GEAR_TEETH }, (_, index) => [
+      groundPoint(center, index * pitch, tip, -half),
+      groundPoint(center, index * pitch, tip, half),
+      groundPoint(center, (index + 0.5) * pitch, valley)
+    ]).flat()
+    // A seam joins the hole to the outline, in a single polygon.
+    const hole = isLight
+      ? []
+      : circle(Math.min(GEAR_HOLE, radius / 3) + Math.min(0, inset))
+    fillPixelPolygon(
+      graphics,
+      [...outline, outline[0], ...hole.reverse(), outline[0]],
+      (isLight ? GEAR_LIGHT : GEAR_BLUE)[band]
+    )
+  }
+  if (isLight) return
+  // Sparks run along the opening teeth.
+  const spread =
+    (frame - GEAR_FIRST_SPARK) / (GEAR_RADII.length - 1 - GEAR_FIRST_SPARK)
+  if (spread < 0) return
+  for (let index = 0; index < 32; index++)
+    dot(
+      ((index + 0.5) / 32) * TAU,
+      Linear(GEAR_HOLE + 8, radius + 6, spread) + (index % 2 === 0 ? 4 : -4)
+    )
 }
 
-/** Clock face on the ground whose hand runs one full turn, faster and faster. */
+/**
+ * Clock on the ground in the shape of the ornament of the Time Gears. Its hand
+ * runs one full turn, faster and faster, and lights the rays that it passes.
+ */
 function drawDial(
   graphics: GameObjects.Graphics,
   center: Point,
   size: number,
-  age: number,
-  opened: boolean
+  age: number
 ) {
   if (age <= 0 || age >= DIAL_CLOSED) return
   const ratio = GROUND_EFFECT_HEIGHT_RATIO
@@ -266,7 +337,7 @@ function drawDial(
   )
   const radius =
     size *
-    (opened ? 1 : Linear(0.3, 1, Cubic.Out(clamp01(age / DIAL_OPEN)))) *
+    Linear(0.3, 1, Cubic.Out(clamp01(age / DIAL_OPEN))) *
     (1 - 0.6 * close)
   const sweep = Quadratic.In(
     clamp01((age - DIAL_OPEN) / (DIAL_SWEPT - DIAL_OPEN))
@@ -275,25 +346,18 @@ function drawDial(
   const hand = top + sweep * TAU
   // The faster the hand runs, the longer the light it drags.
   const comet = Math.min(sweep, 0.1 + 0.32 * sweep) * TAU * (1 - close)
-  const wedge = (span: number, reach: number) => {
+  const wedge = (span: number) => {
     const steps = Math.max(2, Math.ceil(span * 6))
     return [
       { x: center.x, y: center.y },
       ...Array.from({ length: steps + 1 }, (_, step) =>
-        polar(center, radius * reach, hand - span * (1 - step / steps), ratio)
+        polar(center, ring, hand - span * (1 - step / steps), ratio)
       )
     ]
   }
-  const ring = (offset: number, thickness: number, color: number) =>
-    fillPixelRing(
-      graphics,
-      center.x,
-      center.y,
-      radius + offset,
-      (radius + offset) * ratio,
-      thickness * (1 - close * 0.6),
-      color
-    )
+  const ring = radius * DIAL_RING
+  // The rays shoot out of the ring.
+  const reach = Cubic.Out(clamp01((age - 50) / DIAL_OPEN))
 
   // Time already run, lit behind the hand.
   if (sweep > 0) {
@@ -302,7 +366,7 @@ function drawDial(
     for (let step = 0; step <= steps; step++) {
       const { x, y } = polar(
         center,
-        radius - 4,
+        ring - 4,
         top + (step / steps) * sweep * TAU,
         ratio
       )
@@ -319,40 +383,82 @@ function drawDial(
       [0.3, CYAN]
     ]) {
       if (comet * share > 0.04)
-        fillPixelPolygon(graphics, wedge(comet * share, 0.92), color)
+        fillPixelPolygon(graphics, wedge(comet * share), color)
     }
   }
 
-  ring(3, 11, NIGHT)
-  ring(1, 7, BLUE)
-  ring(0, 3, CYAN)
-
-  for (let index = 0; index < DIAL_TICKS; index++) {
-    const angle = top + (index / DIAL_TICKS) * TAU
-    const lit = sweep * DIAL_TICKS >= index && sweep > 0
-    const from = radius * (index % 3 === 0 ? 0.6 : 0.74)
-    drawTick(graphics, center, from - 2, radius, angle, 5, NIGHT, ratio)
-    drawTick(
-      graphics,
-      center,
-      from,
-      radius,
-      angle,
-      index % 3 === 0 ? 3 : 2,
-      lit ? WHITE : SKY,
-      ratio
-    )
+  const hourAngle = (hour: number) => top + (hour / 12) * TAU
+  const isLit = (hour: number) => sweep > 0 && sweep * 12 >= hour
+  const pieces: { points: Point[]; lit: boolean }[] = []
+  const addPiece = (hour: number, shape: Shape, lit = isLit(hour)) =>
+    pieces.push({
+      points: shape.map(([along, side]) =>
+        groundPoint(
+          center,
+          hourAngle(hour),
+          radius * Linear(Math.min(along, DIAL_RING), along, reach),
+          radius * side * reach
+        )
+      ),
+      lit
+    })
+  for (let hour = 1; hour < 12; hour += 2) addPiece(hour, TOOTH, false)
+  for (const hour of DIAL_RAYS) addPiece(hour, RAY)
+  for (const hour of DIAL_SPIKES) {
+    const wing = [
+      ...WING,
+      ...WING.map(([turn, along]) => [-turn, along]).reverse()
+    ]
+    pieces.push({
+      points: wing.map(([turn, along]) =>
+        groundPoint(
+          center,
+          hourAngle(hour) + turn * reach,
+          radius * Linear(DIAL_RING, along, reach)
+        )
+      ),
+      lit: isLit(hour)
+    })
+    addPiece(hour, SPIKE)
   }
+
+  const fillRing = (offset: number, thickness: number, color: number) =>
+    fillPixelRing(
+      graphics,
+      center.x,
+      center.y,
+      ring + offset,
+      (ring + offset) * ratio,
+      thickness * (1 - close * 0.6),
+      color
+    )
+  for (const { points } of pieces)
+    for (const [x, y] of [
+      [-2, 0],
+      [2, 0],
+      [0, -2],
+      [0, 2]
+    ])
+      fillPixelPolygon(
+        graphics,
+        points.map((point) => ({ x: point.x + x, y: point.y + y })),
+        NIGHT
+      )
+  fillRing(3, 12, NIGHT)
+  for (const { points, lit } of pieces)
+    fillPixelPolygon(graphics, points, lit ? WHITE : BLUE)
+  fillRing(1, 8, BLUE)
+  fillRing(0, 3, CYAN)
 
   if (close > 0) return
   // The hand reaches past the rim, where no body hides it.
-  for (const [reach, half, color] of [
+  for (const [length, half, color] of [
     [1.06, 6, NIGHT],
     [1, 3.5, WHITE]
   ]) {
-    drawTick(graphics, center, 0, radius * reach, hand, half, color, ratio)
+    drawTick(graphics, center, 0, ring * length, hand, half, color, ratio)
   }
-  const tip = polar(center, radius * 1.02, hand, ratio)
+  const tip = polar(center, ring * 1.02, hand, ratio)
   drawDisc(graphics, tip, 9, NIGHT)
   drawDisc(graphics, tip, 6, WHITE)
 }
@@ -499,11 +605,11 @@ export const roarOfTimeAnimation: AbilityAnimation = ({
     (ally?.sprite?.frame.cutWidth ?? 0) * (ally?.sprite?.scaleX ?? 1)
   const bodyRadius = Phaser.Math.Clamp(Math.abs(width) / 2, 18, 56)
   const dialRadius = Phaser.Math.Clamp(
-    Math.abs(width) * 0.62,
+    Math.abs(width),
     DIAL_RADIUS[0],
     DIAL_RADIUS[1]
   )
-  const isSelf = hasAlly && targetX === positionX && targetY === positionY
+  const isSelf = targetX === positionX && targetY === positionY
   const tint = addPokemonTintOverlay(scene, ally, CYAN)
   const glow = addPokemonTintOverlay(scene, ally, CYAN)
 
@@ -741,7 +847,7 @@ export const roarOfTimeAnimation: AbilityAnimation = ({
       DEPTH.ABILITY_BELOW_POKEMON,
       DEPTH.HIT_FX_ABOVE_POKEMON
     ],
-    duration: hasAlly ? contact + AFTERMATH : launch + COROLLA_LIFETIME,
+    duration: contact + (hasAlly ? AFTERMATH : DIAL_CLOSED),
     delay,
     companions: [tint, glow],
     onUpdate: (elapsed) => {
@@ -749,6 +855,9 @@ export const roarOfTimeAnimation: AbilityAnimation = ({
       if (caster?.active)
         casterAnchors = getPokemonAnchors(caster, casterAnchors)
       if (ally?.active) allyAnchors = getPokemonAnchors(ally, allyAnchors)
+
+      // It flashes at the contact and is fully open when the clock closes.
+      drawGear(ground, casterAnchors, elapsed / (contact + DIAL_CLOSED))
 
       const mouth = launchPoint ??
         getMouthPoint(caster) ?? {
@@ -760,16 +869,11 @@ export const roarOfTimeAnimation: AbilityAnimation = ({
         return
       }
       launchPoint = mouth
-      drawCorolla(
-        ground,
-        casterAnchors,
-        elapsed - launch,
-        isSelf ? dialRadius : undefined
-      )
       if (!hasAlly) return
 
       const age = elapsed - contact
-      drawDial(ground, allyAnchors, dialRadius, age, isSelf)
+      // On Dialga itself, its gear takes the place of the clock.
+      if (!isSelf) drawDial(ground, allyAnchors, dialRadius, age)
       drawRise(front, mouth, elapsed)
       drawFall({ back, front }, allyAnchors, age, elapsed)
       if (age < 0) return
