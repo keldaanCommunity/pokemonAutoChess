@@ -32,6 +32,7 @@
 - Partial revert of Heavy Slam (Aron line) nerf from 6.8, Heavy Slam gives 10/20/40/80 SHIELD to user.
 - Nerf Twister (Dratini): 40/80/100/100/100 → 40/80/80/80/80 SPECIAL
 - Nerf Mega Banette: PP 100 → 120; Shadow Clone clone HP%: 50/50/90/120/240 → 50/50/75/100/200%
+- Nerf Luvdisc: PP 60 → 80, ATK 14 → 11
 - Terapagos now keeps NORMAL as first synergy when transforming into Stellar Form
 - Simplified targeting rule of Last Respects (Greavard): CURSE and damage now always target the same enemy, which is by default current target if not already CURSE
 

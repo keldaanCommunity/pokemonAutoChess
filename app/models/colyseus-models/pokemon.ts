@@ -16607,11 +16607,11 @@ export class Luvdisc extends Pokemon {
   rarity = Rarity.UNIQUE
   stars = 3
   hp = 150
-  atk = 14
+  atk = 11
   speed = 56
   def = 6
   speDef = 10
-  maxPP = 60
+  maxPP = 80
   range = 3
   skill = Ability.CHARM
   passive = Passive.LUVDISC
